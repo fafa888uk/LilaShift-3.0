@@ -516,6 +516,58 @@ extension BackupRestorePipelineTests {
     }
 
     @MainActor
+    func testHomeOrderBackupKeepsLegacyFilesPortableAndPreservesNewerChoices() async throws {
+        try await withPreferenceStore { defaults, store, _ in
+            let key = LilaUsageStore.essentialsOrderKey
+            let ids = ["home.signing", "page.watchPairing", "page.dvtLocation"]
+            let legacy = try LilaPreferenceBackup.data(for: store.snapshot())
+            XCTAssertEqual(try LilaPreferenceBackup.decode(legacy).payload.version, 1)
+            defaults.set(LilaUsageStore.encode(ids), forKey: key)
+            defaults.set(true, forKey: LilaUsageStore.professionalModeKey)
+            let old = try await store.preview(legacy)
+            XCTAssertEqual(old.changes, [.professional])
+            try await store.restore(old)
+            XCTAssertEqual(try store.snapshot()[.essentialsOrder], .ids(ids))
+
+            let bytes = try await store.files.export(store.snapshot())
+            let archive = try LilaPreferenceBackup.decode(bytes)
+            XCTAssertEqual(archive.payload.version, 2)
+            XCTAssertEqual(archive.payload.entries.map(\.field), LilaPreferenceField.allCases)
+            defaults.removeObject(forKey: key)
+            let plan = try await store.preview(bytes)
+            XCTAssertEqual(plan.changes, [.essentialsOrder])
+            try await store.restore(plan)
+            let restored = try XCTUnwrap(defaults.string(forKey: key))
+            XCTAssertEqual(Array(AuroraHomeCore.orderedEssentials(restored).prefix(ids.count)), ids)
+            XCTAssertEqual(Set(AuroraHomeCore.orderedEssentials(restored)), Set(AuroraHomeCore.essentialIDs))
+        }
+    }
+
+    @MainActor
+    func testHomeOrderRestoreJournalPreservesUnsetAndRejectsInvalidTiles() async throws {
+        try await withPreferenceStore { defaults, store, _ in
+            var state = LilaPreferenceSnapshot()
+            for ids in [["extra.networkHub"], ["page.backups", "page.backups"], ["page.ipaAudit"], ["missing"]] {
+                state[.essentialsOrder] = .ids(ids)
+                XCTAssertThrowsError(try LilaPreferenceBackup.data(for: state))
+            }
+            state[.essentialsOrder] = .ids(["page.networkProbe", "home.signing"])
+            let plan = try await store.preview(LilaPreferenceBackup.data(for: state))
+            try await store.files.prepareRestore(plan)
+            let interrupted = try await store.files.pendingRestore()
+            let journal = try XCTUnwrap(interrupted)
+            XCTAssertEqual(try LilaPreferenceBackup.decode(journal.beforeData).payload.version, 2)
+            defaults.set("page.networkProbe,home.signing", forKey: LilaUsageStore.essentialsOrderKey)
+            let undo = try await store.preview(journal.beforeData)
+            XCTAssertEqual(undo.after[.essentialsOrder], .unset)
+            try await store.restore(undo)
+            XCTAssertNil(defaults.object(forKey: LilaUsageStore.essentialsOrderKey))
+            let cleared = try await store.files.pendingRestore()
+            XCTAssertNil(cleared)
+        }
+    }
+
+    @MainActor
     func testPreferenceBackupMigratesAliasesPreservesOrderAndRestoresAnEmptyGrid() async throws {
         try await withPreferenceStore { defaults, store, _ in
             defaults.set("classic.backups,dash.dvtLocation,page.backups", forKey: LilaUsageStore.favoritesKey)

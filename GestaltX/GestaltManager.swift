@@ -3509,6 +3509,7 @@ final class GestaltManager: ObservableObject {
         case .grid: return LilaCopy.localized("网格布局", "Grid layout")
         case .professional: return LilaCopy.localized("专业模式", "Professional mode")
         case .toolOrder: return LilaCopy.localized("工具排序", "Tool order")
+        case .essentialsOrder: return LilaCopy.localized("首页常用工具排序", "Home essentials order")
         case .hiddenTools: return LilaCopy.localized("隐藏工具", "Hidden tools")
         case .quotaReminders: return LilaCopy.localized("流量提醒", "Quota reminders")
         case .automaticUpdates: return LilaCopy.localized("自动检查更新", "Automatic update checks")

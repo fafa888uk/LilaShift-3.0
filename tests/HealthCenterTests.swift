@@ -17,6 +17,26 @@ final class HealthCenterTests: XCTestCase {
         XCTAssertEqual(WatchLinkStatus.read(supported: true, active: true, paired: false).paired, false)
     }
 
+    func testWatchFaceImportRequiresPositivePairingAndLocalizedGuideLinks() throws {
+        for state in [WatchLinkStatus.checking, .failed, .unpaired, .unavailable] {
+            XCTAssertFalse(state.canImportFace)
+        }
+        XCTAssertTrue(WatchLinkStatus.paired.canImportFace)
+        XCTAssertEqual(LilaFeatureRegistry.feature(id: "page.watchPairing")?.nameEN, "Watch Settings")
+        for (language, prefix) in [("zh-Hans", "/zh-cn/"), ("zh-Hant-HK", "/zh-tw/"),
+                                   ("zh-Hant-TW", "/zh-tw/"), ("en", "/")] {
+            var routes = Set<String>()
+            for guide in WatchSettingsGuide.allCases {
+                let url = try XCTUnwrap(guide.url(for: language))
+                XCTAssertEqual(url.scheme, "https")
+                XCTAssertEqual(url.host, "support.apple.com")
+                XCTAssertTrue(url.path.hasPrefix(prefix))
+                XCTAssertTrue(routes.insert(String(url.path.dropFirst(prefix.count))).inserted)
+            }
+            XCTAssertEqual(routes, ["guide/watch/apd127ec93ac/watchos", "108368", "102253", "108320"])
+        }
+    }
+
     func testWatchFaceSelectionRejectsLinksDirectoriesAndWrongTypes() {
         let file = URL(fileURLWithPath: "/fixture/My.WATCHFACE")
         XCTAssertTrue(WatchFaceInput.accepted(file, regular: true, symlink: false, bytes: 12))

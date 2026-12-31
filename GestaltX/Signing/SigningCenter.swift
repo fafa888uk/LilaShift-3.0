@@ -17,6 +17,17 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
     struct Profile: Sendable {
         let facts: SigningPolicy.ProfileMatchFacts
         let deviceCovered: Bool?
+        var team: String? = nil
+        var grantsIncreasedMemory: Bool? = nil
+    }
+
+    // Mirror BundleSigner.signWithOutcome's usableProfile selection, including
+    // tie order. Never combine the scope or grants of two different profiles.
+    static func selected(for target: String, profiles: [Profile], now: Date) -> Profile? {
+        profiles.lazy.filter {
+            $0.facts.containsCertificate && $0.facts.expiration > now &&
+                SigningPolicy.matches(pattern: $0.facts.identifier, id: target)
+        }.max { $0.facts.expiration < $1.facts.expiration }
     }
 
     enum Status: Equatable, Sendable {
@@ -55,18 +66,18 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
             mapping = Dictionary(uniqueKeysWithValues: ids.map { ($0, $0) })
         }
         let facts = profiles.map(\.facts)
+        let mainTeam = selected(for: mapping[pending.bundleID] ?? pending.bundleID, profiles: profiles, now: now)?.team
         return ids.map { source in
             let target = mapping[source] ?? source
             let status: Status
             switch SigningPolicy.diagnoseProfile(componentID: target, profiles: facts, now: now) {
             case .ok:
-                let matches = profiles.filter {
-                    $0.facts.containsCertificate && $0.facts.expiration > now &&
-                    SigningPolicy.matches(pattern: $0.facts.identifier, id: target)
+                guard let active = selected(for: target, profiles: profiles, now: now) else {
+                    return Self(id: source, target: target, status: .missing)
                 }
-                if matches.contains(where: { $0.deviceCovered == true }) { status = .matched }
-                else if matches.contains(where: { $0.deviceCovered == nil }) { status = .deviceUnknown }
-                else { status = .wrongDevice }
+                if let mainTeam, let team = active.team, team != mainTeam { status = .wrongTeam }
+                else if let covered = active.deviceCovered { status = covered ? .matched : .wrongDevice }
+                else { status = .deviceUnknown }
             case .noProfiles, .identifierMismatch: status = .missing
             case .certificateMismatch, .identifierAndCertificateMismatch: status = .wrongCertificate
             case .expired: status = .expired
@@ -96,6 +107,14 @@ extension SigningOverview {
         return SigningComponentCheck.evaluate(pending, renameTo: renameTarget, profiles: checks, now: now)
     }
 
+    func pendingMemoryGrant(for pending: PendingImport, renameTarget: String?, now: Date = Date()) -> Bool? {
+        guard pending == pendingImport, appleIDUsername == nil, !pending.isLilaShiftUpdate,
+              let checks = pendingProfileChecks else { return nil }
+        if let renameTarget, !pendingRenameCandidates.contains(renameTarget) { return nil }
+        return SigningComponentCheck.selected(for: renameTarget ?? pending.bundleID,
+                                               profiles: checks, now: now)?.grantsIncreasedMemory
+    }
+
     var installChannelStatus: String {
         switch installPairingRecordPresent {
         case true?:
@@ -112,7 +131,7 @@ extension SigningOverview {
     /// Only known blockers for this import. An unrelated expired profile in
     /// the pool does not rule out a match, and an Apple ID can refresh profiles.
     func manualInstallBlocker(for pending: PendingImport, renameTarget: String?,
-                              now: Date = Date()) -> String? {
+                              requiresIncreasedMemory: Bool = false, now: Date = Date()) -> String? {
         guard pendingImport == pending else { return signingDescription(SigningLocalError.staleTask) }
         if pending.isLilaShiftUpdate && (pending.updateSHA256 == nil || renameTarget != nil) {
             return signCopy("这是旧版留下的更新包，请回到「软件更新」重新校验后再安装。",
@@ -151,6 +170,10 @@ extension SigningOverview {
             return issue.status.label + " · " + issue.target + "\n" +
                 signCopy("请核对主程序和每个扩展的描述文件，再重新检查。不会自动删除扩展。",
                          "Check profiles for the app and all extensions, then check again. No extension is removed.")
+        }
+        if requiresIncreasedMemory, pendingMemoryGrant(for: pending, renameTarget: renameTarget, now: now) == false {
+            return signCopy("该包名的描述文件未授予大内存权限。请在「可选设置」中关闭大内存，或更换匹配的描述文件。",
+                            "This profile does not grant increased memory. Turn it off in Options or use a matching profile.")
         }
         return nil
     }
@@ -1899,7 +1922,8 @@ final class SigningCenter: ObservableObject {
             record(overviewError, failed: true)
             return false
         }
-        if let reason = overview.manualInstallBlocker(for: pending, renameTarget: renameTarget) {
+        if let reason = overview.manualInstallBlocker(for: pending, renameTarget: renameTarget,
+                                                       requiresIncreasedMemory: enhancements.increasedMemory) {
             record(reason, failed: true)
             return false
         }

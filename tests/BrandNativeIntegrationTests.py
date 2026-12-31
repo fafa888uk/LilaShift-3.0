@@ -7,6 +7,33 @@ def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
 
 class BrandNativeIntegrationTests(unittest.TestCase):
+    def test_pull_refresh_reads_only_summary_and_never_overwrites_a_document(self):
+        home = read("AuroraHomeView.swift")
+        self.assertIn(".refreshable { await refreshSummary() }", home)
+        pull = home.split("private func refreshSummary()", 1)[1].split("private func refreshStorageIfNeeded", 1)[0]
+        for required in ("refreshStorageIfNeeded(force: true)", "refreshPairingStatus()",
+                         "refreshBattery()", "certificate.recheckSignature()", "vpnRevision &+= 1"):
+            self.assertIn(required, pull)
+        for side_effect in ("model.connect(", "checkForUpdates(", "tunnel.start(", "tunnel.stop("):
+            self.assertNotIn(side_effect, pull)
+        self.assertIn("certificate.refreshOnForeground()", home)
+        self.assertIn("Task.detached", home.split("private func refreshPairingStatus()", 1)[1].split("private func probeSmartStatus()", 1)[0])
+
+    def test_network_surfaces_only_poll_local_counters_for_the_same_session(self):
+        detail = read("NetworkHub/NetworkHubTunnelView.swift")
+        hub = read("NetworkHub/NetworkHubView.swift")
+        for page in [hub, detail]:
+            self.assertIn("HubLiveReadings(tunnel: tunnel)", page)
+            self.assertIn("await tunnel.pollVisibleTraffic()", page)
+        sample = detail.split("func readTraffic() async", 1)[1].split("func runProxyMeasurement()", 1)[0]
+        for value in ["request == trafficRequest", "connectedAt == sessionStart", "await message(1)",
+                      "clearTraffic(unavailable: true)", "while !Task.isCancelled, state == .connected"]:
+            self.assertIn(value, sample)
+        self.assertNotIn("message(2", sample)
+        self.assertIn("state != .connected || previousStart != connectedAt", detail)
+        self.assertIn("latestLiveSample", detail)
+        self.assertIn("tunnel.refreshFromSystem()", hub.split(".refreshable {", 1)[1])
+
     def test_retired_thermal_action_has_no_mutating_switch_or_search_alias(self):
         tweaks = read("SystemTweaksView.swift")
         view = tweaks.split("struct SystemTweaksView:", 1)[1].split("struct SigningHealthView:", 1)[0]
@@ -53,6 +80,27 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         self.assertLess(home.index(marker), home.index(".safeAreaInset(edge: .top"))
         for label in ("wordmark", "open-search", "settings", "search-field", "search-close"):
             self.assertEqual(home.count('.accessibilityIdentifier("aurora-home-' + label + '")'), 1)
+
+    def test_signing_options_are_explicit_per_ipa_and_recheck_actual_grants(self):
+        ui = read("Signing/SigningView.swift")
+        self.assertIn("@State private var showsSigningOptions = false", ui)
+        change = ui.split(".onChange(of: center.overview.pendingImport)", 1)[1].split(".onAppear", 1)[0]
+        for flag in ("installConfirmation = nil", "showsSigningOptions = false", "selectedPluginIDs = []",
+                     "pluginWeakDowngrade = false", "enhanceDraft = SigningEnhanceDraft()"):
+            self.assertIn(flag, change)
+        options = ui.split("private func signingOptions(", 1)[1].split("private var otherAppsSection:", 1)[0]
+        expanded = options.split("if showsSigningOptions {", 1)[1].split("} else if changed", 1)[0]
+        self.assertIn("SigningEnhanceSection(", expanded)
+        self.assertIn("PluginSelectionSection(", expanded)
+        self.assertIn("signing-options-summary", options)
+        selection = read("PluginInject/PluginInjectView.swift").split("struct PluginSelectionSection:", 1)[1]
+        self.assertNotIn("selectedIDs = enabledRecords.map", selection)
+        self.assertIn("selectedIDs = selectedIDs.filter", selection)
+        enhancement = read("Signing/SigningEnhanceView.swift")
+        self.assertIn(".task(id: center.overview.pendingImport)", enhancement)
+        self.assertIn("item == photoItem, pending == center.overview.pendingImport", enhancement)
+        self.assertIn("pendingMemoryGrant(for: pending, renameTarget: confirmedRenameTarget)", expanded)
+        self.assertIn("requiresIncreasedMemory: enhancements.increasedMemory", read("Signing/SigningCenter.swift"))
 
     def test_single_watch_session_and_system_handled_watch_faces(self):
         self.assertIn("WatchGestaltView {", read("AuroraClassicPageHost.swift"))

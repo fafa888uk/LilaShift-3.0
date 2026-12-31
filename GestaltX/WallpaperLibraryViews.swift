@@ -373,6 +373,71 @@ final class HomeBackgroundModel: ObservableObject {
 
 // MARK: - Creation studio
 
+/// The first row starts projects; the second refines them. Expansion is
+/// still a projection of the registry, not a second source of routes.
+enum LilaStudioShelf {
+    static let featuredIDs = [
+        "page.wallpaperStudio", "page.camloVideo", "page.camloCutout",
+        "page.camloMorph", "page.camloParallax", "page.camloParticles"
+    ]
+    enum Group: String, CaseIterable, Identifiable {
+        case compose, effects, library, other
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .compose: return LilaCopy.localized("图片与视频", "Photos & video")
+            case .effects: return LilaCopy.localized("特效与预览", "Effects & preview")
+            case .library: return LilaCopy.localized("壁纸管理", "Manage wallpapers")
+            case .other: return LilaCopy.localized("其他工具", "More tools")
+            }
+        }
+        static func group(_ id: String) -> Self {
+            switch id {
+            case "page.wallpaperStudio", "page.camloVideo", "page.camloCutout", "page.camloDayNight":
+                return .compose
+            case "page.camloMorph", "page.camloParallax", "page.camloParticles", "page.camloPreview":
+                return .effects
+            case "page.camloInstalled", "page.camloXray", "page.posterBoard", "page.installedWallpapers":
+                return .library
+            default: return .other
+            }
+        }
+    }
+
+    static func ordered(_ items: [LilaFeature]) -> [LilaFeature] {
+        let available = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var seen = Set<String>()
+        return (featuredIDs + items.map(\.id)).compactMap { id -> LilaFeature? in
+            guard seen.insert(id).inserted else { return nil }
+            return available[id]
+        }
+    }
+
+    static func title(for item: LilaFeature) -> String {
+        switch item.id {
+        case "page.wallpaperStudio": return LilaCopy.localized("壁纸工坊", "Wallpapers")
+        case "page.camloVideo": return LilaCopy.localized("视频壁纸", "Video Wallpaper")
+        case "page.camloCutout": return LilaCopy.localized("AI 抠图", "AI Cutout")
+        case "page.camloMorph": return LilaCopy.localized("上滑变身", "Slide Morph")
+        case "page.camloParallax": return LilaCopy.localized("3D 视差", "3D Parallax")
+        case "page.camloParticles": return LilaCopy.localized("粒子流光", "Particles")
+        default: return item.displayName
+        }
+    }
+
+    static func tint(for id: String) -> Color {
+        switch id {
+        case "page.wallpaperStudio": return .indigo
+        case "page.camloVideo": return .pink
+        case "page.camloCutout": return .teal
+        case "page.camloMorph": return .purple
+        case "page.camloParallax": return .blue
+        case "page.camloParticles": return .orange
+        default: return LilaColors.brand
+        }
+    }
+}
+
 /// Both the fourth tab and the existing library route use the same gallery.
 /// Only the tab lists creation tools, so the wallpaper workshop never
 /// navigates recursively through another studio.
@@ -444,7 +509,9 @@ struct WallpaperLibraryView: View {
 
     private var tools: [LilaFeature] {
         guard showsStudioTools else { return [] }
-        if query.search.isEmpty { return LilaFeatureRegistry.features(in: .studio) }
+        if LilaFeatureRegistry.searchKey(query.search).isEmpty {
+            return LilaStudioShelf.ordered(LilaFeatureRegistry.features(in: .studio))
+        }
         return LilaFeatureRegistry.search(query.search, category: .studio)
     }
 
@@ -475,7 +542,10 @@ struct WallpaperLibraryView: View {
             .padding(LilaSpacing.large)
             .lilaContentWidth()
         }
-        .background(LilaColors.lightBackground.ignoresSafeArea())
+        .background {
+            if showsStudioTools { LilaBrandCanvas() }
+            else { LilaColors.lightBackground.ignoresSafeArea() }
+        }
         .navigationTitle(showsStudioTools ? LilaCopy.localized("创作", "Create") : L("Wallpaper Library"))
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query.search, prompt: showsStudioTools
@@ -527,13 +597,9 @@ struct WallpaperLibraryView: View {
         if !matches.isEmpty {
             // Keep the import control and gallery on the first screen.
             // Search always considers the entire catalog.
-            let limit = typeSize.isAccessibilitySize ? 2 : 8
-            let folding = query.search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && matches.count > limit
-            let displayed = folding && !showsAllTools ? Array(matches.prefix(limit)) : matches
-            let count = LilaLayout.gridColumns(widthClass, accessibility: typeSize.isAccessibilitySize)
-            let cells = folding && !showsAllTools
-                ? Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium, alignment: .top), count: count)
-                : columns
+            let limit = typeSize.isAccessibilitySize ? 2 : LilaStudioShelf.featuredIDs.count
+            let searching = !LilaFeatureRegistry.searchKey(query.search).isEmpty
+            let folding = !searching && matches.count > limit
             let stack = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.xSmall))
                 : AnyLayout(HStackLayout(spacing: LilaSpacing.small))
@@ -558,25 +624,78 @@ struct WallpaperLibraryView: View {
                     .accessibilityIdentifier("studio-toggle-tools")
                 }
             }
-            LazyVGrid(columns: cells, spacing: LilaSpacing.medium) {
-                ForEach(displayed) { feature in
-                    AuroraFeatureLink(feature: feature) {
+            if searching {
+                // Keep exact search results ahead of partial matches.
+                toolTiles(matches, showcase: false)
+            } else if !showsAllTools && folding {
+                toolTiles(Array(matches.prefix(limit)), showcase: true)
+            } else {
+                let grouped = Dictionary(grouping: matches) { LilaStudioShelf.Group.group($0.id) }
+                ForEach(LilaStudioShelf.Group.allCases) { group in
+                    if let items = grouped[group], !items.isEmpty {
+                        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                            Text(group.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(LilaColors.muted)
+                                .accessibilityAddTraits(.isHeader)
+                            toolTiles(items, showcase: false)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func toolTiles(_ items: [LilaFeature], showcase: Bool) -> some View {
+        let useGems = showcase && typeSize < .xxxLarge
+        let regular = widthClass == .regular
+        let count = useGems
+            ? (typeSize >= .xLarge ? (regular ? 3 : 2) : (regular ? 6 : 3))
+            : LilaLayout.gridColumns(widthClass, accessibility: typeSize >= .xxLarge)
+        let cells = Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.small, alignment: .top), count: count)
+        return LazyVGrid(columns: cells, spacing: LilaSpacing.medium) {
+            ForEach(items) { feature in
+                AuroraFeatureLink(feature: feature) {
+                    if useGems {
+                        VStack(spacing: LilaSpacing.small) {
+                            LilaToolGem(symbol: feature.systemImage, tint: LilaStudioShelf.tint(for: feature.id))
+                            Text(LilaStudioShelf.title(for: feature))
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(LilaColors.ink)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
+                        .contentShape(Rectangle())
+                    } else {
                         HStack(spacing: LilaSpacing.small) {
-                            LilaFeatureGlyph(symbol: feature.systemImage, size: 32)
-                            Text(feature.displayName)
+                            Image(systemName: feature.systemImage)
+                                .foregroundStyle(LilaStudioShelf.tint(for: feature.id))
+                                .frame(width: 24)
+                                .accessibilityHidden(true)
+                            Text(LilaStudioShelf.title(for: feature))
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(LilaColors.ink)
+                                .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(.horizontal, LilaSpacing.medium)
-                        .padding(.trailing, 40)
                         .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
-                        .padding(.vertical, LilaSpacing.small)
-                        .background(LilaColors.surface, in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius))
+                        .padding(.vertical, LilaSpacing.xSmall)
+                        .background(Color(uiColor: .secondarySystemGroupedBackground),
+                                    in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius, style: .continuous))
                         .contentShape(Rectangle())
                     }
-                    .accessibilityIdentifier("aurora-catalog-feature.\(feature.id)")
                 }
+                .accessibilityIdentifier("aurora-catalog-feature.\(feature.id)")
+            }
+        }
+        .padding(.horizontal, useGems ? LilaSpacing.small : 0)
+        .padding(.vertical, useGems ? LilaSpacing.large : 0)
+        .background {
+            if useGems {
+                RoundedRectangle(cornerRadius: LilaSpacing.cardRadius, style: .continuous)
+                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
             }
         }
     }

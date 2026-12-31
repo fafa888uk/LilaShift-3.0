@@ -610,6 +610,39 @@ final class AuroraNavigationUITests: XCTestCase {
         }
     }
 
+    func testStudioKeepsImportVisibleAndLinksTheVideoWorkflow() {
+        let app = launch()
+        open(3, in: app, round: 1)
+        let elements = app.descendants(matching: .any)
+        let toggle = app.buttons["studio-toggle-tools"].firstMatch
+        let add = elements["studio-import"].firstMatch
+        XCTAssertTrue(toggle.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        XCTAssertTrue(add.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        let still = elements["aurora-catalog-feature.page.wallpaperStudio"].firstMatch
+        let video = elements["aurora-catalog-feature.page.camloVideo"].firstMatch
+        XCTAssertTrue(still.isHittable)
+        XCTAssertTrue(video.isHittable)
+        XCTAssertFalse(still.frame.intersects(video.frame))
+        XCTAssertFalse(add.frame.intersects(video.frame))
+        toggle.tap()
+        XCTAssertTrue(app.staticTexts["图片与视频"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(toggle.label.contains("收起"))
+        attachBrandScreen(app, name: "studio-expanded")
+        toggle.tap()
+        XCTAssertTrue(add.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        XCTAssertTrue(toggle.label.contains("全部"))
+        XCTAssertTrue(still.isHittable)
+        still.tap()
+        let child = elements["studio-open-video"].firstMatch
+        XCTAssertTrue(child.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        attachBrandScreen(app, name: "wallpaper-studio")
+        child.tap()
+        let result = elements["aurora-destination.creative.camloVideo"].firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.navigationBars["视频壁纸生成"].firstMatch.waitForExistence(timeout: 5))
+        attachBrandScreen(app, name: "video-studio")
+    }
+
     func testCaptureFiveTabs() {
         let app = launch(grid: true)
         for index in roots.indices {

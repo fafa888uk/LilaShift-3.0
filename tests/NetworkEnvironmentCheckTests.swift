@@ -203,6 +203,29 @@ final class NetworkEnvironmentCheckTests: XCTestCase {
 
     // MARK: - Run lifecycle (LS-AUDIT-0007)
 
+    func testIncompleteAndInterruptedNetworkChecksCannotShowAnOldGrade() {
+        let timestamp = Date(timeIntervalSince1970: 50)
+        func report(_ missing: [String]) -> NetEnvReport {
+            NetEnvReport(ip: "192.0.2.2", country: nil, countryCode: nil, region: nil, city: nil,
+                         isp: nil, org: nil, asn: nil, asnHolder: nil, reverseDNS: nil,
+                         reverseDNSOutcome: .noRecord, ipType: .residential, isNative: true,
+                         riskScore: 8, factors: [], leaks: [], incompleteChecks: missing, checkedAt: timestamp)
+        }
+        XCTAssertNil(report(["DNS"]).displayedScore)
+        var state = NetEnvPresentation.measured(report([]))
+        XCTAssertEqual(state.result?.displayedScore, 8)
+        let late = [NetEnvLeakRow(title: "DNS", detail: "test", status: .unknown)]
+        state.publishLeaks(late, measuredAt: timestamp.addingTimeInterval(-1))
+        XCTAssertEqual(state.result?.leaks.count, 0)
+        state.publishLeaks(late, measuredAt: timestamp)
+        XCTAssertEqual(state.result?.leaks.count, 1)
+        for next in [NetEnvPresentation.checking, .failed("offline"), .interrupted, .pathChanged] {
+            state = next
+            state.publishLeaks(late, measuredAt: timestamp)
+            XCTAssertNil(state.result)
+        }
+    }
+
     func testRunGuardRejectsConcurrentBegin() {
         let guard_ = NetEnvRunGuard()
         let first = guard_.begin()

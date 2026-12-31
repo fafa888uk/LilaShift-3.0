@@ -202,6 +202,11 @@ enum LilaFeatureRegistry {
         case "page.oneClickRestore": return ["一键还原", "一键恢复", "恢复原状", "全部还原", "出厂", "恢复出厂", "one-click restore", "restore all", "yjhy"]
         case "page.deviceDiagnostics": return ["本机", "设备", "设备诊断", "机型", "存储", "屏幕", "CPU", "storage", "model"]
         case "page.wallpaperStudio": return ["创作", "壁纸", "壁纸工坊", "视频壁纸", "动态壁纸", "素材", "wallpaper", "spbz"]
+        case "page.camloVideo": return ["视频壁纸", "影片桌布", "视频海报帧导出", "动态壁纸", "video wallpaper", "video poster frame export"]
+        case "page.camloCutout": return ["智能抠图", "AI 抠图", "AI抠图", "去背景", "cutout"]
+        case "page.camloMorph": return ["上滑变身", "slide morph"]
+        case "page.camloParallax": return ["3D 视差", "3D视差", "parallax"]
+        case "page.camloParticles": return ["粒子流光", "particles"]
         case "page.structuredLog": return ["结构化日志"]
         case "page.ipaAudit": return ["IPA 安全审计"]
         case "page.networkProbe": return ["网络诊断", "网络探针", "Ping", "网络环境检测", "环境检测", "风控", "风控值", "纯净度", "泄露检测", "DNS泄露", "WebRTC", "ping0", "hj"]
@@ -315,12 +320,31 @@ enum LilaFeatureRegistry {
     private static func listingTitle(for id: String) -> (zh: String, en: String)? {
         switch id {
         case "page.appGlass": ("应用液态玻璃", "App Liquid Glass")
+        case "page.watchPairing": ("手表系统设置", "Watch Settings")
         case "page.networkProbe": ("网络环境检测", "Network Environment Check")
         case "page.siriLLM": ("Siri 模型接口检查", "Siri Model Endpoint Check")
         case "page.wallpaperStudio": ("壁纸与视频壁纸", "Wallpapers & Video Wallpaper")
+        case "page.camloVideo": ("视频壁纸", "Video Wallpaper")
         case "page.batteryPower": ("充电速率", "Charging Rate")
         case "page.personalization": ("整理工具", "Organize Tools")
         default: nil
+        }
+    }
+
+    private static func listingSummary(_ item: FeatureCatalogItem) -> String {
+        switch item.id {
+        case "page.watchPairing":
+            return LilaCopy.localized("检测配对、导入表盘，查看健康数据与设置指南。",
+                                      "Check pairing, add watch faces and find health data and settings guides.")
+        case "page.personalization":
+            return LilaCopy.localized("调整全部工具的顺序与显示，或单独设置预设与卡片",
+                                      "Reorder or hide tools, or configure presets and cards separately")
+        case "page.wallpaperStudio":
+            return LilaCopy.localized("合成分层图片，或从视频生成壁纸包。", "Layer still images or make a wallpaper package from video.")
+        case "page.camloVideo":
+            return LilaCopy.localized("从视频生成壁纸包或导出海报帧，系统墙纸需自行选用。",
+                                      "Make a wallpaper package or poster from video. Apply the result in Settings.")
+        default: return item.chineseDescription
         }
     }
 
@@ -331,10 +355,7 @@ enum LilaFeatureRegistry {
                 id: item.id,
                 nameZH: title.map { LilaCopy.localized($0.zh, $0.en) } ?? item.chineseName,
                 nameEN: title?.en ?? item.englishTitle,
-                summary: item.id == "page.personalization"
-                    ? LilaCopy.localized("调整全部工具的顺序与显示，或单独设置预设与卡片",
-                                         "Reorder or hide tools, or configure presets and cards separately")
-                    : item.chineseDescription,
+                summary: listingSummary(item),
                 keywords: [item.chineseName, item.englishTitle, item.id] + (title.map { [$0.zh] } ?? []),
                 initials: initials(of: item.englishTitle),
                 category: category(for: item),
@@ -561,6 +582,7 @@ enum LilaUsageStore {
     static let gridKey = "LilaShift.aurora.home.grid.v1"
     static let defaultGridEnabled = true
     static let shortcutsKey = "LilaShift.aurora.home.shortcuts.v1"
+    static let essentialsOrderKey = "LilaShift.home.essentials.order"
     static let toolsOrderKey = "LilaShift.aurora.tools.order.v1"
     static let toolsHiddenKey = "LilaShift.aurora.tools.hidden.v1"
     /// Default home shortcuts. The categorized core entries are
@@ -574,7 +596,7 @@ enum LilaUsageStore {
 
     /// Custom quick actions, de-duplicated before counting:
     /// stored duplicates (including alias IDs), entries fixed in
-    /// the first-screen common-8 (signing included) and
+    /// the first-screen essentials or service card and
     /// unroutable entries never consume one of the four slots,
     /// so the customization count always matches what Home
     /// actually shows. Entries that merely also appear in a

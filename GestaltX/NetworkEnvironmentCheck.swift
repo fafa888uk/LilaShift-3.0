@@ -179,6 +179,7 @@ struct NetEnvReport: Sendable {
     let checkedAt: Date
 
     var isComplete: Bool { incompleteChecks.isEmpty }
+    var displayedScore: Int? { isComplete ? riskScore : nil }
 
 
     /// Describe observed signals only; this is not an assurance of safety.
@@ -1164,40 +1165,74 @@ final class NetEnvRunGuard: @unchecked Sendable {
 
 // MARK: - View
 
-/// ping0-style environment section, shown at the top of the
-/// network diagnostics card. Auto-runs once on appear.
+extension EnvironmentValues {
+    @Entry var lilaProbePathRevision: UInt = 0
+}
+
+/// Keep stale, failed and measured states mutually exclusive. A failed
+/// retry must never put the previous IP or grade under the current header.
+enum NetEnvPresentation {
+    case idle, checking, pathChanged, interrupted
+    case measured(NetEnvReport)
+    case failed(String)
+
+    var isChecking: Bool {
+        if case .checking = self { return true }
+        return false
+    }
+
+    var result: NetEnvReport? {
+        if case .measured(let value) = self { return value }
+        return nil
+    }
+
+    mutating func publishLeaks(_ leaks: [NetEnvLeakRow], measuredAt: Date) {
+        guard let report = result, report.checkedAt == measuredAt else { return }
+        self = .measured(report.withLeaks(leaks))
+    }
+}
+
 struct NetworkEnvironmentSection: View {
-    @State private var report: NetEnvReport?
-    @State private var running = false
-    @State private var errorText: String?
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.lilaProbePathRevision) private var pathRevision
+    @State private var display = NetEnvPresentation.idle
+    private var running: Bool { display.isChecking }
     @State private var runTask: Task<Void, Never>?
     @State private var leaksTask: Task<Void, Never>?
     @State private var runGuard = NetEnvRunGuard()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
+            let heading = typeSize >= .xxLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout(spacing: 8))
+            heading {
                 Text(LilaCopy.localized("网络环境检测", "Network Environment"))
                     .font(.headline)
-                Spacer()
-                if running { ProgressView() }
-                Button(running
-                       ? LilaCopy.localized("检测中…", "Checking…")
-                       : LilaCopy.localized("重新检测", "Re-check")) {
-                    start()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    if running { invalidate(.interrupted) } else { start() }
+                } label: {
+                    Label(running ? LilaCopy.localized("取消", "Cancel") : LilaCopy.localized("重新检测", "Re-check"),
+                          systemImage: running ? "xmark" : "arrow.clockwise")
+                        .font(.subheadline.weight(.medium))
+                        .frame(minHeight: LilaSpacing.minTapTarget)
+                        .contentShape(Rectangle())
                 }
-                .font(.subheadline)
-                .disabled(running)
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("environment-refresh")
             }
-            if let report {
+            switch display {
+            case .measured(let report):
                 scoreHeader(report)
                 if !report.isComplete {
                     Text(LilaCopy.localized("检测不完整：", "Check incomplete: ")
                         + report.incompleteChecks.joined(
                             separator: LilaCopy.localized("、", ", "))
                         + LilaCopy.localized("未完成，相关项未计入评分", " did not finish; those items are not scored"))
-                        .font(.caption)
-                        .foregroundStyle(.orange)
+                        .font(.footnote)
+                        .foregroundStyle(riskColor(50))
                 }
                 chips(report)
                 detailRows(report)
@@ -1207,29 +1242,42 @@ struct NetworkEnvironmentSection: View {
                                         "Local diagnostic score. Leak checks are shown separately and are not scored."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-            } else if running {
-                Text(LilaCopy.localized("正在检测当前出口环境…", "Checking current egress…"))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            if let errorText {
-                Text(errorText)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+            case .checking:
+                HStack {
+                    ProgressView()
+                    Text(LilaCopy.localized("正在检测当前出口环境…", "Checking current egress…"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            case .failed(let message):
+                Label(message, systemImage: "exclamationmark.triangle")
+                    .font(.footnote).foregroundStyle(LilaColors.error)
+            case .pathChanged:
+                Label(LilaCopy.localized("网络路径已变化，请重新检测。", "Network changed. Check again for a current reading."),
+                      systemImage: "arrow.triangle.2.circlepath")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            case .interrupted:
+                Text(LilaCopy.localized("上次检测已结束。点「重新检测」获取当前结果。", "Check again to get a fresh result."))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            case .idle:
+                EmptyView()
             }
         }
-        .onAppear { if report == nil, !running { start() } }
-        .onDisappear {
-            // Leaving the screen ends the run for good: cancel
-            // the tasks, invalidate their generation so a late
-            // completion publishes nothing, and reset `running`
-            // so a preserved view state never comes back stuck
-            // (LS-AUDIT-0007).
-            runTask?.cancel()
-            leaksTask?.cancel()
-            runGuard.invalidate()
-            running = false
+        .onAppear { if case .idle = display { start() } }
+        .onChange(of: pathRevision) { _, _ in invalidate(.pathChanged) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { invalidate(.interrupted) }
         }
+        .onDisappear { invalidate(.interrupted) }
+    }
+
+    private func invalidate(_ next: NetEnvPresentation) {
+        runGuard.invalidate()
+        runTask?.cancel()
+        leaksTask?.cancel()
+        runTask = nil
+        leaksTask = nil
+        display = next
     }
 
     private func start() {
@@ -1238,8 +1286,7 @@ struct NetworkEnvironmentSection: View {
         guard let generation = runGuard.begin() else { return }
         runTask?.cancel()
         leaksTask?.cancel()
-        running = true
-        errorText = nil
+        display = .checking
         runTask = Task {
             do {
                 // Phase one renders as soon as the core lands; the
@@ -1249,80 +1296,89 @@ struct NetworkEnvironmentSection: View {
                 // A stale run (superseded or the view left) must
                 // not publish its report or touch the new state.
                 guard runGuard.isLatest(generation) else { return }
-                report = core.report
-                running = false
+                display = .measured(core.report)
                 leaksTask = Task {
                     let leaks = await NetworkEnvironmentCheck.runLeaks(core.pending)
                     guard runGuard.isLatest(generation) else { return }
-                    if let current = report, current.checkedAt == core.report.checkedAt {
-                        report = current.withLeaks(leaks)
-                    }
+                    display.publishLeaks(leaks, measuredAt: core.report.checkedAt)
                 }
             } catch {
                 runGuard.coreFinished(generation)
                 guard runGuard.isLatest(generation) else { return }
-                running = false
-                errorText = LilaCopy.localized("检测失败：", "Check failed: ")
-                    + error.localizedDescription
+                display = .failed(LilaCopy.localized("检测失败：", "Check failed: ") + error.localizedDescription)
             }
         }
     }
 
     private func riskColor(_ score: Int) -> Color {
+        // The same band color is used for small text, not just the arc.
         switch score {
-        case ...15: return Color(red: 0.05, green: 0.55, blue: 0.25)
-        case ...25: return .green
-        case ...40: return Color(red: 0.55, green: 0.75, blue: 0.15)
-        case ...50: return .yellow
-        case ...70: return .orange
-        default: return .red
+        case ...25: return NativeDesign.adaptive(light: 0x116446, dark: 0x8ADFB7)
+        case ...40: return LilaColors.selectedInk
+        case ...70: return NativeDesign.adaptive(light: 0x8D4507, dark: 0xFFC47B)
+        default: return NativeDesign.adaptive(light: 0xA42838, dark: 0xFF9CA8)
         }
     }
 
     private func scoreHeader(_ report: NetEnvReport) -> some View {
-        let tint: Color = report.isComplete ? riskColor(report.riskScore) : .secondary
-        return HStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .stroke(Color.secondary.opacity(0.2), lineWidth: 8)
-                Circle()
-                    .trim(from: 0, to: report.isComplete ? CGFloat(report.riskScore) / 100 : 0)
-                    .stroke(tint,
-                            style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                VStack(spacing: 0) {
-                    Text(report.isComplete ? "\(report.riskScore)" : "—")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(tint)
-                    Text(LilaCopy.localized("风控值", "Risk"))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(width: 84, height: 84)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(report.gradeLabel)
-                    .font(.title3.weight(.semibold))
+        let tint = report.displayedScore.map(riskColor) ?? LilaColors.muted
+        let score = report.isComplete ? "\(report.riskScore)" : "—"
+        let layout = typeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 16))
+        return layout {
+            if typeSize >= .xxLarge {
+                Text(LilaCopy.localized("风险指数", "Risk index") + " · " + score)
+                    .font(.title3.bold().monospacedDigit())
                     .foregroundStyle(tint)
-                Text(report.verdict).font(.caption).foregroundStyle(.secondary)
+            } else {
+                ZStack {
+                    Circle().stroke(Color.secondary.opacity(0.16), lineWidth: 7)
+                    if let value = report.displayedScore, value > 0 {
+                        Circle()
+                            .trim(from: 0, to: CGFloat(value) / 100)
+                            .stroke(tint, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                    VStack(spacing: 1) {
+                        Text(score).font(.title2.bold().monospacedDigit()).foregroundStyle(tint)
+                        Text(LilaCopy.localized("风险指数", "Risk"))
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(width: 88, height: 88)
+                .padding(4)
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text(report.gradeLabel).font(.headline).foregroundStyle(tint)
+                Text(report.verdict).font(.footnote).foregroundStyle(.secondary)
                 Text(LilaCopy.localized("风险指数 0–100 · 非概率", "Risk index 0–100 · Not a probability"))
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.secondary)
                 Text(report.checkedAt, style: .time).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(LilaSpacing.medium)
+        .background(tint.opacity(0.07), in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func chipLabels(_ report: NetEnvReport) -> some View {
+        chip(report.ipType.label, color: LilaColors.selectedInk)
+        if let isNative = report.isNative {
+            chip(isNative
+                 ? LilaCopy.localized("原生 IP", "Native IP")
+                 : LilaCopy.localized("广播 IP", "Broadcast IP"),
+                 color: LilaColors.selectedInk)
+        }
+        chip(report.ip.contains(":") ? "IPv6" : "IPv4", color: LilaColors.muted)
     }
 
     private func chips(_ report: NetEnvReport) -> some View {
-        HStack(spacing: 8) {
-            chip(report.ipType.label,
-                 color: report.ipType == .unknown ? .gray : (report.ipType == .datacenter ? .orange : .green))
-            if let isNative = report.isNative {
-                chip(isNative
-                     ? LilaCopy.localized("原生 IP", "Native IP")
-                     : LilaCopy.localized("广播 IP", "Broadcast IP"),
-                     color: isNative ? .green : .orange)
-            }
-            chip(report.ip.contains(":") ? "IPv6" : "IPv4", color: .secondary)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { chipLabels(report) }.fixedSize()
+            VStack(alignment: .leading, spacing: 6) { chipLabels(report) }
         }
     }
 
@@ -1337,7 +1393,7 @@ struct NetworkEnvironmentSection: View {
 
     private func detailRows(_ report: NetEnvReport) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            row(LilaCopy.localized("当前 IP", "Current IP"), report.ip, mono: true)
+            row(LilaCopy.localized("出口 IP", "Egress IP"), report.ip, mono: true)
             let place = [report.country, report.region, report.city]
                 .compactMap { $0 }.joined(separator: " · ")
             if !place.isEmpty {
@@ -1372,13 +1428,17 @@ struct NetworkEnvironmentSection: View {
     }
 
     private func row(_ label: String, _ value: String, mono: Bool = false) -> some View {
-        HStack(alignment: .top, spacing: 8) {
+        let large = typeSize >= .xLarge
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        return layout {
             Text(label)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .frame(width: 76, alignment: .leading)
+                .frame(width: large ? nil : 76, alignment: .leading)
             Text(value)
                 .font(mono ? .subheadline.monospaced() : .subheadline)
+                .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
         }
     }

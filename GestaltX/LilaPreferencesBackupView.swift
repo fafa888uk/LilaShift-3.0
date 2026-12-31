@@ -136,8 +136,8 @@ struct LilaPreferencesBackupView: View {
             actionRow(LilaCopy.localized("导出当前偏好", "Export preferences"), "square.and.arrow.up") { start(.export(nil)) }
             actionRow(LilaCopy.localized("从文件导入", "Import from Files"), "doc.badge.plus") { start(.pick) }
         } header: {
-            Text(LilaCopy.localized("收藏、最近使用、快捷入口与网格、工具排序与隐藏、专业模式、流量提醒、自动检查更新和仅用 Wi-Fi 下载",
-                                    "Favorites, recents, shortcuts and grid, tool order and visibility, professional mode, quota reminders, automatic update checks and Wi-Fi-only downloads"))
+            Text(LilaCopy.localized("收藏、最近使用、首页常用工具排序、快捷入口与网格、工具排序与隐藏、专业模式、流量提醒、自动检查更新和仅用 Wi-Fi 下载",
+                                    "Favorites, recents, Home essentials order, shortcuts and grid, tool order and visibility, professional mode, quota reminders, automatic update checks and Wi-Fi-only downloads"))
                 .textCase(nil)
         } footer: {
             Text(LilaCopy.localized("JSON 文件未加密，包含最近使用记录。不包含语言、更新通道、订阅、节点、账号、凭据、应用锁或设备信息。",
@@ -316,6 +316,7 @@ struct LilaPreferencesBackupView: View {
         case .grid: return LilaCopy.localized("快捷网格", "Shortcut grid")
         case .professional: return LilaCopy.localized("专业模式", "Professional mode")
         case .toolOrder: return LilaCopy.localized("工具排序", "Tool order")
+        case .essentialsOrder: return LilaCopy.localized("首页常用工具排序", "Home essentials order")
         case .hiddenTools: return LilaCopy.localized("隐藏工具", "Hidden tools")
         case .quotaReminders: return LilaCopy.localized("订阅流量提醒", "Subscription quota reminders")
         case .automaticUpdates: return LilaCopy.localized("自动检查更新", "Automatically check for updates")
@@ -328,8 +329,10 @@ struct LilaPreferencesBackupView: View {
         case .unset: return LilaCopy.localized("默认 · ", "Default · ") + describe(field.fallback, field)
         case .toggle(let enabled): return enabled ? LilaCopy.localized("开", "On") : LilaCopy.localized("关", "Off")
         case .ids(let ids):
-            guard !ids.isEmpty else { return LilaCopy.localized("空列表", "Empty list") }
-            return LilaFeatureRegistry.features(ids: ids)
+            let shown = field == .essentialsOrder
+                ? AuroraHomeCore.orderedEssentials(LilaUsageStore.encode(ids)) : ids
+            guard !shown.isEmpty else { return LilaCopy.localized("空列表", "Empty list") }
+            return LilaFeatureRegistry.features(ids: shown)
                 .map(\.displayName)
                 .joined(separator: LilaCopy.localized("、", ", "))
         }

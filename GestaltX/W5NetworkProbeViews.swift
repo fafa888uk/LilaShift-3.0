@@ -26,7 +26,8 @@ import Network
 final class W5ReachabilityMonitor: ObservableObject {
     @Published private(set) var isOnline = false
     @Published private(set) var hasChecked = false
-
+    @Published private(set) var pathRevision: UInt = 0
+    private var lastPath: NWPath?
     private var monitor: NWPathMonitor?
     private let queue = DispatchQueue(label: "com.lilashift.w5-reachability")
 
@@ -34,23 +35,31 @@ final class W5ReachabilityMonitor: ObservableObject {
     /// cancelled `NWPathMonitor` cannot be restarted, so a fresh
     /// one is created when the previous one was stopped.
     func start() {
-        if monitor == nil {
-            let created = NWPathMonitor()
-            created.pathUpdateHandler = { [weak self] path in
-                let online = path.status == .satisfied
-                DispatchQueue.main.async {
-                    self?.isOnline = online
-                    self?.hasChecked = true
+        guard monitor == nil else { return }
+        let created = NWPathMonitor()
+        created.pathUpdateHandler = { [weak self, weak created] path in
+            DispatchQueue.main.async { [weak self, weak created] in
+                guard let self, let created, self.monitor === created else { return }
+                // A Wi-Fi to cellular handover (or tunnel change) may stay
+                // satisfied throughout. Ignore the first baseline and repeats.
+                if let previous = self.lastPath, previous != path {
+                    self.pathRevision &+= 1
                 }
+                self.lastPath = path
+                self.isOnline = path.status == .satisfied
+                self.hasChecked = true
             }
-            monitor = created
         }
-        monitor?.start(queue: queue)
+        monitor = created
+        created.start(queue: queue)
     }
 
     func stop() {
         monitor?.cancel()
         monitor = nil
+        lastPath = nil
+        hasChecked = false
+        isOnline = false
     }
 }
 
@@ -143,6 +152,7 @@ struct NetworkProbeCard: View {
                 }
 
                 NetworkEnvironmentSection()
+                    .environment(\.lilaProbePathRevision, reachability.pathRevision)
                 Divider()
                 pingSection
                 Divider()
@@ -158,8 +168,11 @@ struct NetworkProbeCard: View {
             stopProbes()
             reachability.stop()
         }
+        .onChange(of: reachability.pathRevision) { _, _ in
+            invalidatePathResults()
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { stopProbes() }
+            if phase == .background { invalidatePathResults() }
         }
     }
 
@@ -575,6 +588,19 @@ struct NetworkProbeCard: View {
         egressRun.cancel()
         egressTask?.cancel()
         egressTask = nil
+    }
+
+    private func invalidatePathResults() {
+        stopProbes()
+        // Keep the chosen targets and counts, not results from a different
+        // network. A new path never silently starts a user-initiated probe.
+        pingSamples = []
+        traceHops = []
+        traceCompletion = nil
+        egressInfo = nil
+        pingError = nil
+        traceError = nil
+        egressError = nil
     }
 
     private func stopProbes() {

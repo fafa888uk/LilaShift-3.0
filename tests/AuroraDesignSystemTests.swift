@@ -200,6 +200,24 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertEqual(AuroraHomeView.marketingName(for: "iPhone18,4"), "iPhone Air")
     }
 
+    func testManualCapacityRefreshWinsAndFailedReadRetriesEarlier() throws {
+        let start = ContinuousClock.now
+        var reading = HomeCapacityReading()
+        XCTAssertNil(reading.sampledAt)
+        let automatic = try XCTUnwrap(reading.begin(force: false, now: start))
+        let manual = try XCTUnwrap(reading.begin(force: true, now: start))
+        reading.finish("12 GB", ticket: manual, now: start)
+        reading.finish("1 GB", ticket: automatic, now: start)
+        XCTAssertEqual(reading.value, "12 GB")
+        XCTAssertNil(reading.begin(force: false, now: start.advanced(by: .seconds(59))))
+        XCTAssertNotNil(reading.begin(force: false, now: start.advanced(by: .seconds(60))))
+        let retry = try XCTUnwrap(reading.begin(force: true, now: start))
+        reading.finish(nil, ticket: retry, now: start)
+        XCTAssertNil(reading.value)
+        XCTAssertNil(reading.begin(force: false, now: start.advanced(by: .seconds(4))))
+        XCTAssertNotNil(reading.begin(force: false, now: start.advanced(by: .seconds(5))))
+    }
+
     func testHomeStatusRowsUseTheCanonicalDestinations() {
         let resolved = AuroraStatusRoute.allCases.compactMap {
             LilaFeatureRegistry.feature(id: $0.rawValue)?.auroraDestination
@@ -448,6 +466,32 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertEqual(reset.flat, LilaToolDirectory.defaults)
     }
 
+    func testCreationShelfPreservesRoutesAndBringsVideoToTheFirstRow() throws {
+        let registered = LilaFeatureRegistry.features(in: .studio)
+        let ordered = LilaStudioShelf.ordered(Array(registered.reversed()) + registered)
+        let featured = LilaStudioShelf.featuredIDs
+        XCTAssertEqual(Set(featured).count, featured.count)
+        XCTAssertEqual(ordered.prefix(featured.count).map(\.id), featured)
+        XCTAssertEqual(ordered.prefix(2).map(\.id), ["page.wallpaperStudio", "page.camloVideo"])
+        XCTAssertEqual(ordered.count, registered.count)
+        let groups = Dictionary(grouping: ordered) { LilaStudioShelf.Group.group($0.id) }
+        let grouped = LilaStudioShelf.Group.allCases.flatMap { groups[$0] ?? [] }
+        XCTAssertEqual(grouped.map(\.id).sorted(), registered.map(\.id).sorted())
+        XCTAssertEqual(groups[.compose]?.prefix(2).map(\.id), ["page.wallpaperStudio", "page.camloVideo"])
+        XCTAssertFalse(featured.contains("page.brightnessWrite"))
+        XCTAssertEqual(LilaStudioShelf.ordered(registered.filter { $0.id == "page.brightnessWrite" }).map(\.id),
+                       ["page.brightnessWrite"])
+        for feature in ordered {
+            XCTAssertNotNil(feature.auroraDestination)
+            XCTAssertFalse(LilaStudioShelf.title(for: feature).isEmpty)
+        }
+        XCTAssertEqual(try XCTUnwrap(LilaFeatureRegistry.feature(id: "page.camloVideo")).auroraDestination, .creative(.camloVideo))
+        for needle in ["视频壁纸", "视频海报帧导出", "video wallpaper", "video poster frame export"] {
+            let results = LilaFeatureRegistry.search(needle, category: .studio)
+            XCTAssertEqual(results.filter { $0.id == "page.camloVideo" }.count, 1, needle)
+        }
+    }
+
     func testCatalogSearchMatchesCurrentAndLegacyTitlesAndKeepsOrderForTies() {
         let order = "page.camloVideo,extra.studio,page.wallpaperCatalog,page.facetBackups"
         for (id, current, old) in [
@@ -500,6 +544,22 @@ final class AuroraDesignSystemTests: XCTestCase {
     /// Evidence for release review: inventory, not a claim that the hardware path ran.
     /// Only compile-time catalog labels and IDs are emitted. No device or user state.
     func testCanonicalEntryInventoryIncludesEveryCurrentPageAndPreset() throws {
+        let defaults = UserDefaults.standard
+        let original = defaults.string(forKey: LilaLanguage.storageKey)
+        defer {
+            if let original { defaults.set(original, forKey: LilaLanguage.storageKey) }
+            else { defaults.removeObject(forKey: LilaLanguage.storageKey) }
+        }
+        let baseline = LilaFeatureRegistry.visible
+        let routes = Set(baseline.map { $0.id + ":" + $0.routeID })
+        for language in ["en", "zh-Hant-TW", "zh-Hans"] {
+            defaults.set(language, forKey: LilaLanguage.storageKey)
+            let localized = LilaFeatureRegistry.visible
+            XCTAssertEqual(localized.count, baseline.count, language)
+            XCTAssertEqual(Set(localized.map { $0.id + ":" + $0.routeID }), routes, language)
+            XCTAssertTrue(localized.allSatisfy { !$0.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }, language)
+        }
+        XCTAssertEqual(LilaLanguage.selected, "zh-Hans")
         let visible = LilaFeatureRegistry.visible
         let pages = FeatureCatalog.pageItems
         let presets = FeatureCatalog.presetItems

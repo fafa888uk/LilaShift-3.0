@@ -89,8 +89,8 @@ enum AuroraStatusRoute: String, CaseIterable {
     case pairing = "page.dvtLocation"
 }
 
-/// Home is a curated subset of the directory. The first eight shortcuts
-/// keep their established order; the remaining sections are grouped by
+/// Home is a curated subset of the directory. Essentials respect the
+/// saved order; the remaining sections are grouped by
 /// user scenario (58000062 regrouping: signing, device, network,
 /// beautify and cleanup lead; high-frequency features sit at the front
 /// of each group, and the eSIM wizard, splash-ad lock and cache cleaner
@@ -164,8 +164,12 @@ enum AuroraHomeCore {
         ]
     }
 
+    // The network service already has its own live row; no preference can
+    // add it to the grid a second time. The backup allow-list uses this too.
+    static let essentialIDs = (sections.first?.entryIDs ?? []).filter { $0 != "extra.networkHub" }
+
     static func orderedEssentials(_ raw: String) -> [String] {
-        let defaults = (sections.first?.entryIDs ?? []).filter { $0 != "extra.networkHub" }
+        let defaults = essentialIDs
         let saved = LilaFeatureRegistry.canonicalIDs(LilaUsageStore.decode(raw))
         var available = Set(defaults)
         // Pins survive upgrades. Retired entries, duplicates and the
@@ -250,6 +254,28 @@ enum AuroraHomeCore {
     }
 }
 
+/// Tab re-entry should be cheap; a pull is an explicit request for current
+/// capacity. A slow automatic read may not overwrite a newer manual result.
+struct HomeCapacityReading {
+    private(set) var value: String?
+    private(set) var sampledAt: ContinuousClock.Instant?
+    private var ticket: UInt = 0
+
+    mutating func begin(force: Bool, now: ContinuousClock.Instant = .now) -> UInt? {
+        if !force, let sampledAt, sampledAt.duration(to: now) < (value == nil ? .seconds(5) : .seconds(60)) {
+            return nil
+        }
+        ticket &+= 1
+        return ticket
+    }
+
+    mutating func finish(_ result: String?, ticket: UInt, now: ContinuousClock.Instant = .now) {
+        guard self.ticket == ticket else { return }
+        value = result
+        sampledAt = now
+    }
+}
+
 struct AuroraHomeView: View {
     private let snapshotInputs: AuroraHomeSnapshotInputs?
 
@@ -283,15 +309,16 @@ struct AuroraHomeView: View {
     @State private var showingHomeSearch = false
     @State private var scrolledUnderHeader = false
     @FocusState private var homeSearchFocused: Bool
-    @AppStorage("LilaShift.home.essentials.order") private var essentialsOrder = ""
+    @AppStorage(LilaUsageStore.essentialsOrderKey) private var essentialsOrder = ""
     @State private var editingEssentials = false
     @AppStorage(CloudBackupAuto.confirmedUploadKey) private var lastCloudUpload = 0.0
     @State private var layoutCache = AuroraHomeCore.LayoutCache()
     @StateObject private var searchDebouncer = SearchDebouncer()
     @State private var appliedSearch = ""
     @State private var searchMatches: [LilaFeature] = []
-    @State private var storageValue: String?
-    @State private var storageReadAt: ContinuousClock.Instant?
+    @State private var capacity = HomeCapacityReading()
+    @State private var refreshingSummary = false
+    @State private var pairingRevision: UInt = 0
     @State private var batteryPercent: Int?
     @State private var ownsBatteryMonitoring = false
 
@@ -346,6 +373,7 @@ struct AuroraHomeView: View {
         // Attach to the scroller, not to the composite view. Otherwise
         // SwiftUI propagates the root ID into every safe-area header control.
         .accessibilityIdentifier("aurora-screen-home")
+        .refreshable { await refreshSummary() }
         .sheet(isPresented: $editingEssentials) {
             NavigationStack {
                 List {
@@ -613,10 +641,10 @@ struct AuroraHomeView: View {
         }
         .task(id: scenePhase) {
             guard snapshotInputs == nil, scenePhase == .active else { return }
-            if signing.overviewReadAt == nil || signing.overviewStale {
+            if !signing.busy && (signing.overviewReadAt == nil || signing.overviewStale) {
                 _ = await signing.readOverview()
             }
-            if !Task.isCancelled { certificate.refresh() }
+            if !Task.isCancelled { certificate.refreshOnForeground() }
         }
         .onReceive(signing.$overview.dropFirst()) { _ in
             if snapshotInputs == nil { certificate.refresh() }
@@ -896,20 +924,36 @@ struct AuroraHomeView: View {
     }
 
     private var storageText: String {
-        storageValue ?? (storageReadAt == nil ? AL("Not Checked") : AL("Unavailable"))
+        capacity.value ?? (capacity.sampledAt == nil ? AL("Not Checked") : AL("Unavailable"))
     }
 
-    private func refreshStorageIfNeeded() async {
-        if let last = storageReadAt, last.duration(to: .now) < .seconds(60) { return }
-        let reading = Task.detached(priority: .utility) { Self.readStorageValue() }
+    // Pull-to-refresh covers the live summary only. It must not trigger an
+    // OTA request, start a VPN or replace a user's open/edited document.
+    private func refreshSummary() async {
+        guard snapshotInputs == nil, scenePhase == .active, !refreshingSummary,
+              LilaFeatureRegistry.searchKey(searchText).isEmpty else { return }
+        refreshingSummary = true
+        defer { refreshingSummary = false }
+        refreshBattery()
+        vpnRevision &+= 1
+        await refreshStorageIfNeeded(force: true)
+        guard !Task.isCancelled, scenePhase == .active else { return }
+        await refreshPairingStatus()
+        guard !Task.isCancelled, scenePhase == .active, !signing.busy else { return }
+        _ = await signing.readOverview()
+        if !Task.isCancelled, scenePhase == .active { await certificate.recheckSignature() }
+    }
+
+    private func refreshStorageIfNeeded(force: Bool = false) async {
+        guard let ticket = capacity.begin(force: force) else { return }
+        let reading = Task.detached(priority: force ? .userInitiated : .utility) { Self.readStorageValue() }
         let value = await withTaskCancellationHandler(operation: {
             await reading.value
         }, onCancel: {
             reading.cancel()
         })
         guard !Task.isCancelled else { return }
-        storageReadAt = .now
-        if storageValue != value { storageValue = value }
+        capacity.finish(value, ticket: ticket)
     }
 
     private nonisolated static func readStorageValue() -> String? {
@@ -1510,13 +1554,24 @@ struct AuroraHomeView: View {
         }
     }
 
+    private func refreshPairingStatus() async {
+        pairingRevision &+= 1
+        let ticket = pairingRevision
+        // Keychain queries can block. Nothing beyond availability leaves the worker.
+        let present = await Task.detached(priority: .utility) {
+            try? DVTPairingStore().hasPairingFile()
+        }.value
+        guard !Task.isCancelled, ticket == pairingRevision else { return }
+        guard let present else {
+            pairingStatus = .failed
+            return
+        }
+        pairingStatus = present ? .needsVerification : .needsPairing
+    }
+
     private func probeSmartStatus() async {
         guard snapshotInputs == nil, !Task.isCancelled else { return }
-        do {
-            pairingStatus = try DVTPairingStore().hasPairingFile() ? .needsVerification : .needsPairing
-        } catch {
-            pairingStatus = .failed
-        }
+        await refreshPairingStatus()
         guard updateCenter.store.autoCheckEnabled, !Task.isCancelled else { return }
         await updateCenter.checkForUpdates()
     }

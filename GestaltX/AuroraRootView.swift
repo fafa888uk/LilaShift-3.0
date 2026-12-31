@@ -577,54 +577,39 @@ struct AuroraProfileView: View {
     @Environment(\.signingDestination) private var signingDestination
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var showingTutorial = false
+    @ObservedObject private var signing = SigningCenter.shared
+
+    private var versionLine: String {
+        let version = AL("Version") + " " + GestaltBrand.versionLabel
+        guard !signing.overviewStale, let variant = signing.overview.variant else { return version }
+        return version + (variant == .full ? " · Full" : " · Free")
+    }
 
     var body: some View {
         List {
             Section {
                 HStack(spacing: LilaSpacing.medium) {
-                    if !textSize.isAccessibilitySize { BrandMark(size: 52) }
+                    if !textSize.isAccessibilitySize {
+                        BrandMark(size: 60).accessibilityHidden(true)
+                    }
                     VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
                         Text(verbatim: GestaltBrand.productTitle)
                             .font(LilaTypography.brandTitle)
                             .foregroundStyle(LilaColors.ink)
+                            .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("aurora-profile-brand")
-                        Text(AL("Version") + " " + GestaltBrand.versionLabel)
+                        Text(versionLine)
                             .font(.subheadline.monospacedDigit())
                             .foregroundStyle(LilaColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.vertical, LilaSpacing.small)
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                .listRowInsets(EdgeInsets())
             }
 
             Section {
-                // One-tap restore: the same catalog page the tools tab
-                // links to, surfaced here because users look for restore
-                // under 我的 first. Entry only — no duplicated logic.
-                if let feature = LilaFeatureRegistry.feature(id: "page.oneClickRestore") {
-                    AuroraFeatureLink(feature: feature) {
-                        Label {
-                            VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                                Text(feature.displayName)
-                                Text(LilaCopy.localized("把紫序改过的内容一次全部还原",
-                                                        "Restore everything LilaShift changed, in one tap"))
-                                    .font(.footnote)
-                                    .foregroundStyle(LilaColors.muted)
-                            }
-                        } icon: {
-                            Image(systemName: feature.systemImage)
-                        }
-                    }
-                    .accessibilityIdentifier("aurora-profile-one-click-restore")
-                }
-            }
-
-            Section {
-                // The one tutorial entry (next-release item 8):
-                // no in-app tutorial catalog remains; this row
-                // opens the website tutorial page in-app. First
-                // row of the first section so it is easy to find.
                 Button {
                     showingTutorial = true
                 } label: {
@@ -635,21 +620,13 @@ struct AuroraProfileView: View {
                 catalogRow("extra.otaUpdateCenter")
                 if let signingDestination {
                     NavigationLink { signingDestination() } label: {
-                        Label {
-                            VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                                Text(LilaCopy.localized("应用签名", "App Signing"))
-                                Text(LilaCopy.localized("轻松签名，自动续签，到期提前提醒",
-                                                        "Sign easily, renew automatically, get expiry reminders"))
-                                    .font(.footnote)
-                                    .foregroundStyle(LilaColors.muted)
-                            }
-                        } icon: {
-                            Image(systemName: "signature")
-                        }
+                        Label(LilaCopy.localized("应用签名与续签", "Signing & Renewal"), systemImage: "signature")
                     }
                     .accessibilityIdentifier("aurora-signing")
                 }
                 catalogRow("page.appearance", title: LilaCopy.localized("外观与偏好", "Appearance & Preferences"))
+            } header: {
+                Text(LilaCopy.localized("设备与应用", "Device & app"))
             }
 
             Section {
@@ -661,11 +638,25 @@ struct AuroraProfileView: View {
                 .accessibilityIdentifier("aurora-profile-preferences-backup")
                 catalogRow("page.backups", title: LilaCopy.localized("配置备份", "Configuration Backups"))
                 catalogRow("page.modifiedValues")
-                catalogRow("page.restoreIntelligence")
-                catalogRow("dash.restore")
                 catalogRow("dash.presets")
             } header: {
-                Text(LilaCopy.localized("备份与恢复", "Backup & Restore"))
+                Text(LilaCopy.localized("备份与记录", "Backups & activity"))
+            }
+
+            Section {
+                catalogRow("page.restoreIntelligence")
+                catalogRow("dash.restore")
+                if let feature = LilaFeatureRegistry.feature(id: "page.oneClickRestore") {
+                    AuroraFeatureLink(feature: feature) {
+                        Label(feature.displayName, systemImage: feature.systemImage)
+                    }
+                    .accessibilityIdentifier("aurora-profile-one-click-restore")
+                }
+            } header: {
+                Text(LilaCopy.localized("恢复选项", "Restore options"))
+            } footer: {
+                Text(LilaCopy.localized("恢复前请核对备份与修改记录，可恢复的项目以检测结果为准。",
+                                        "Review backups and changes first. Available items depend on the restore check."))
             }
 
             Section {
@@ -689,8 +680,10 @@ struct AuroraProfileView: View {
         }
         .lilaContentWidth()
         .lilaRefreshRateHint()
-        .lilaPageBackground()
+        .scrollContentBackground(.hidden)
+        .background(LilaBrandCanvas())
         .navigationTitle(LilaCategory.profile.title)
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingTutorial) {
             LilaSafariView(url: GestaltBrand.tutorial)
                 .ignoresSafeArea()

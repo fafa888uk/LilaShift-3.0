@@ -44,6 +44,41 @@ final class HubConnectionIntentTests: XCTestCase {
 
     // MARK: - Set / clear / generation
 
+    func testTrafficReadingsRequireMonotonicBytesAndACurrentInterval() throws {
+        func delta(_ seconds: Double, up: UInt64 = 13, down: UInt64 = 27) -> HubTrafficSample? {
+            HubTrafficSample.delta(uploaded: up, downloaded: down, previousUp: 3, previousDown: 7,
+                                   seconds: seconds, date: Date(timeIntervalSince1970: 10))
+        }
+        let sample = try XCTUnwrap(delta(2))
+        XCTAssertEqual(sample.uploadPerSecond, 5)
+        XCTAssertEqual(sample.downloadPerSecond, 10)
+        XCTAssertEqual(delta(2, up: 3, down: 7)?.downloadPerSecond, 0)
+        XCTAssertNil(delta(2, up: 2))
+        XCTAssertNil(delta(2, down: 6))
+        for interval in [-1.0, 0, 0.001, 10, 600, Double.nan, Double.infinity] {
+            XCTAssertNil(delta(interval))
+        }
+        XCTAssertEqual(HubTrafficSample.rate(.nan), "—")
+        XCTAssertEqual(HubTrafficSample.rate(-1), "—")
+        XCTAssertTrue(HubTrafficSample.rate(128).hasSuffix(" B/s"))
+        XCTAssertTrue(HubTrafficSample.rate(1024).hasSuffix(" KB/s"))
+        XCTAssertTrue(HubTrafficSample.rate(1_048_576).hasSuffix(" MB/s"))
+    }
+
+    func testOnlyVerifiedVPNMeasurementsCanPopulateTheLatencyTile() {
+        func reading(_ ms: Double?, address: String? = "192.0.2.10", error: String? = nil) -> Double? {
+            HubProxyMeasurement(address: address, milliseconds: ms, error: error, detail: nil).verifiedLatency
+        }
+        XCTAssertEqual(reading(11.5), 11.5)
+        XCTAssertNil(reading(12, address: nil))
+        XCTAssertNil(reading(12, address: "  "))
+        XCTAssertNil(reading(12, error: "timeout"))
+        XCTAssertNil(reading(nil))
+        for value in [Double.infinity, .nan, -1, .greatestFiniteMagnitude, Double(Int.max)] {
+            XCTAssertNil(reading(value))
+        }
+    }
+
     func testWantedRecordCarriesProfileGeneration() {
         record(wanted: true, generation: "gen-1", now: 100)
         let intent = load()

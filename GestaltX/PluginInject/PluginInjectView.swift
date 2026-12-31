@@ -286,7 +286,7 @@ struct PluginInjectView: View {
 
 /// Plugin selection embedded in the signing page's other-apps
 /// section: enabled library plugins with per-install ticks
-/// (default: all enabled), plus the missing-dependency
+/// (default: none selected), plus the missing-dependency
 /// weak-link downgrade switch. Selection state lives in the
 /// signing view and is passed to the install call.
 struct PluginSelectionSection: View {
@@ -296,7 +296,6 @@ struct PluginSelectionSection: View {
     @Binding var selectedIDs: [UUID]
     @Binding var weakDowngrade: Bool
     @State private var records: [PluginRecord] = []
-    @State private var loaded = false
 
     private var enabledRecords: [PluginRecord] {
         records.filter(\.enabled)
@@ -314,8 +313,8 @@ struct PluginSelectionSection: View {
     var body: some View {
         Group {
             if enabledRecords.isEmpty {
-                Text(piText("插件注入：插件库暂无已启用插件。在主页「签名与安装 → 插件注入」导入 dylib / deb 等插件后，可在这里勾选注入到本次签名。",
-                            "Plugin injection: no enabled plugins in the library. Import dylib / deb plugins under Home → Signing & Install → Plugin Injection, then tick them here to inject into this signing."))
+                Text(piText("暂无已启用插件。本次签名默认不添加插件。",
+                            "No enabled plugins. Nothing is added by default."))
                     .font(.footnote).foregroundStyle(.secondary)
                     .accessibilityIdentifier("signing-plugin-empty")
             } else {
@@ -366,15 +365,9 @@ struct PluginSelectionSection: View {
         }
         .task {
             records = PluginLibraryStore.shared.load()
-            if !loaded {
-                // Default: every enabled plugin is ticked for
-                // this install; the user unticks per install.
-                selectedIDs = enabledRecords.map(\.id)
-                loaded = true
-            } else {
-                let enabled = Set(enabledRecords.map(\.id))
-                selectedIDs = selectedIDs.filter { enabled.contains($0) }
-            }
+            // Opening or expanding Options must never opt into add-ons.
+            let enabled = Set(enabledRecords.map(\.id))
+            selectedIDs = selectedIDs.filter { enabled.contains($0) }
         }
     }
 }

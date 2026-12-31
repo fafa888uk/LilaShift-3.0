@@ -104,8 +104,8 @@ struct SigningView: View {
     /// (120 Hz, memory, rename, icon, Info.plist edits).
     /// Reset for each newly imported package.
     @State private var enhanceDraft = SigningEnhanceDraft()
-    /// Plugin injection selection for the next manual
-    /// install (enabled library plugins, ticked by default).
+    @State private var showsSigningOptions = false
+    /// Only explicitly selected changes apply to this import.
     @State private var selectedPluginIDs: [UUID] = []
     @State private var pluginWeakDowngrade = false
     private var selectedPluginIDStrings: [String] {
@@ -194,10 +194,11 @@ struct SigningView: View {
     @ViewBuilder private func installControls(_ pending: PendingImport) -> some View {
         let blocker = center.overviewStale
             ? signCopy("签名资料尚未重新读取，请先刷新。", "Refresh the signing material first.")
-            : center.overview.manualInstallBlocker(for: pending, renameTarget: confirmedRenameTarget)
+            : center.overview.manualInstallBlocker(for: pending, renameTarget: confirmedRenameTarget,
+                                                    requiresIncreasedMemory: enhanceDraft.increasedMemory)
         let needsPairing = center.overview.installPairingRecordPresent != true
         if let blocker {
-            Text(blocker).font(.footnote).foregroundStyle(.orange)
+            Text(blocker).font(.footnote).foregroundStyle(LilaColors.warning)
                 .textSelection(.enabled)
                 .accessibilityIdentifier("signing-install-warning")
         }
@@ -211,11 +212,19 @@ struct SigningView: View {
             .accessibilityIdentifier("signing-install-pairing")
         }
         if blocker != nil || needsPairing {
-            Button(signCopy("重新检查安装条件", "Recheck install requirements")) {
+            Button {
                 Task { await center.readOverview(); refillDeviceIfNeeded() }
+            } label: {
+                Label(signCopy("重新检查安装条件", "Recheck install requirements"), systemImage: "arrow.clockwise")
+                    .frame(minHeight: LilaSpacing.minTapTarget)
             }
         }
-        Button(signCopy("签名并安装", "Sign and install")) { prepareInstall(pending) }
+        Button { prepareInstall(pending) } label: {
+            Label(signCopy("签名并安装", "Sign and install"), systemImage: "checkmark.shield")
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
+        }
+            .buttonStyle(.borderedProminent)
             .disabled(center.busy || blocker != nil || needsPairing)
             .accessibilityIdentifier("signing-install")
     }
@@ -240,6 +249,54 @@ struct SigningView: View {
     }
 
     var body: some View { signingPresentations }
+
+    // Avoid loading the archive's editable metadata before it is requested.
+    // The summary remains visible after collapse, as does the final confirmation.
+    @ViewBuilder private func signingOptions(_ pending: PendingImport) -> some View {
+        let changed = !enhanceDraft.isEmpty || !selectedPluginIDs.isEmpty
+        let closed = signCopy("可选设置", "Options")
+        let opened = signCopy("收起可选设置", "Hide options")
+        Button { showsSigningOptions.toggle() } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "slider.horizontal.3")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(showsSigningOptions ? opened : closed).font(.subheadline.bold())
+                    if !showsSigningOptions && !changed {
+                        Text(signCopy("名称、图标与高级选项 · 默认不修改", "Name, icon and advanced options · Off by default"))
+                            .font(.footnote).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: showsSigningOptions ? "chevron.up" : "chevron.down")
+                    .font(.footnote).accessibilityHidden(true)
+            }
+            .frame(minHeight: LilaSpacing.minTapTarget)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("signing-options-toggle")
+        if showsSigningOptions {
+            SigningEnhanceSection(draft: $enhanceDraft, memoryGrant: center.overviewStale ? nil :
+                center.overview.pendingMemoryGrant(for: pending, renameTarget: confirmedRenameTarget))
+            PluginSelectionSection(selectedIDs: $selectedPluginIDs, weakDowngrade: $pluginWeakDowngrade)
+        } else if changed {
+            VStack(alignment: .leading, spacing: 6) {
+                if !enhanceDraft.isEmpty { Text(enhanceSummary) }
+                if !selectedPluginIDs.isEmpty {
+                    Text(signCopy("本次已选插件 \(selectedPluginIDs.count) 个", "\(selectedPluginIDs.count) plugins selected for this install"))
+                }
+                Button(signCopy("清除可选设置", "Clear optional changes")) {
+                    enhanceDraft = SigningEnhanceDraft()
+                    selectedPluginIDs = []
+                    pluginWeakDowngrade = false
+                }
+                .buttonStyle(.borderless)
+                .frame(minHeight: LilaSpacing.minTapTarget)
+            }
+            .font(.footnote)
+            .accessibilityIdentifier("signing-options-summary")
+        }
+    }
 
     @ViewBuilder private var otherAppsSection: some View {
         Section {
@@ -290,9 +347,7 @@ struct SigningView: View {
                                   "LilaShift updates use the verified package without enhancements or plugins. Reopen to check the version."))
                         .font(.footnote).foregroundStyle(.secondary)
                 } else {
-                    SigningEnhanceSection(draft: $enhanceDraft)
-                    PluginSelectionSection(selectedIDs: $selectedPluginIDs,
-                                           weakDowngrade: $pluginWeakDowngrade)
+                    signingOptions(pending)
                 }
                 installControls(pending)
             }
@@ -489,7 +544,8 @@ struct SigningView: View {
                         Task { await center.readOverview(); refillDeviceIfNeeded() }
                     }
                 } else if let pending = overview.pendingImport,
-                          let blocker = overview.manualInstallBlocker(for: pending, renameTarget: confirmedRenameTarget) {
+                          let blocker = overview.manualInstallBlocker(for: pending, renameTarget: confirmedRenameTarget,
+                                                                      requiresIncreasedMemory: enhanceDraft.increasedMemory) {
                     VStack(alignment: .leading, spacing: 10) {
                         Label(signCopy("当前 IPA 需处理", "This IPA needs attention"), systemImage: "exclamationmark.triangle")
                             .font(.subheadline.bold()).foregroundStyle(LilaColors.warning)
@@ -573,6 +629,7 @@ struct SigningView: View {
         .task { await center.readOverview(); refillDeviceIfNeeded() }
         .onChange(of: center.overview.pendingImport) { _, _ in
             installConfirmation = nil
+            showsSigningOptions = false
             selectedPluginIDs = []
             pluginWeakDowngrade = false
             // Each newly imported package starts from the

@@ -182,6 +182,8 @@ enum WatchLinkStatus: Equatable {
         }
     }
 
+    var canImportFace: Bool { paired == true }
+
     static func read(supported: Bool, active: Bool, paired: @autoclosure () -> Bool) -> Self {
         guard supported else { return .unavailable }
         guard active else { return .checking }

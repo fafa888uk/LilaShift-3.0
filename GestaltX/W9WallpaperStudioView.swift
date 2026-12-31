@@ -55,6 +55,17 @@ struct W9WallpaperStudioView: View {
 
     var body: some View {
         List {
+            // The catalog promises both workflows. Link to the existing
+            // video tool, never to another copy of the studio tab.
+            if let video = LilaFeatureRegistry.feature(id: "page.camloVideo") {
+                Section {
+                    AuroraFeatureLink(feature: video, pressKind: .row) {
+                        Label(video.displayName, systemImage: video.systemImage)
+                    }
+                    .accessibilityIdentifier("studio-open-video")
+                    .disabled(isRendering || isCutting || request != nil)
+                }
+            }
             Section {
                 Button { choose(.background) } label: { Label(label("Choose Background"), systemImage: "photo") }
                 Button { choose(.foreground) } label: { Label(label("Choose PNG Foreground"), systemImage: "square.stack") }
@@ -70,6 +81,8 @@ struct W9WallpaperStudioView: View {
                         shift = 0
                     }
                 }
+            } header: {
+                Text(LilaCopy.localized("图片合成", "Image layers"))
             }
             .disabled(isRendering || request != nil)
 

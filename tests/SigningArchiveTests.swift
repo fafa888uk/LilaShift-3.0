@@ -43,6 +43,67 @@ final class SigningArchiveTests: XCTestCase {
         }
     }
 
+    func testSigningPreflightKeepsTeamDeviceAndMemoryWithTheChosenProfile() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func profile(_ id: String, after: TimeInterval = 120, team: String = "A", device: Bool? = true,
+                     memory: Bool = false, certificate: Bool = true) -> SigningComponentCheck.Profile {
+            .init(facts: .init(identifier: id, expiration: now.addingTimeInterval(after),
+                               containsCertificate: certificate), deviceCovered: device, team: team,
+                  grantsIncreasedMemory: memory)
+        }
+
+        for suffixes in [[".share", ".widget", ".vpn"], [".share", ".widget"], [".share", ".vpn"], [".share"]] {
+            let ids = ["fixture.app"] + suffixes.map { "fixture.app" + $0 }
+            let pending = PendingImport(bundleID: ids[0], version: "1", build: "1", importedAt: now, componentIDs: ids)
+            var overview = SigningOverview()
+            overview.pendingImport = pending
+            overview.certificateExpiry = now.addingTimeInterval(600)
+            overview.profileCount = 6
+            overview.pendingRenameCandidates = ["fixture.one", "fixture.two"]
+            let options = [profile("fixture.one", after: 90, memory: true),
+                           profile("fixture.one", after: 150),
+                           profile("fixture.one", after: 550, memory: true, certificate: false),
+                           profile("fixture.one.*"),
+                           profile("fixture.two", after: 240, memory: true),
+                           profile("fixture.two.*", after: 240)]
+            overview.pendingProfileChecks = options
+            XCTAssertEqual(overview.pendingMemoryGrant(for: pending, renameTarget: "fixture.one", now: now), false)
+            XCTAssertEqual(overview.pendingMemoryGrant(for: pending, renameTarget: "fixture.two", now: now), true)
+            XCTAssertNil(overview.pendingMemoryGrant(for: pending, renameTarget: nil, now: now))
+            XCTAssertNil(overview.pendingMemoryGrant(for: pending, renameTarget: "fixture.stale", now: now))
+            XCTAssertNil(overview.manualInstallBlocker(for: pending, renameTarget: "fixture.one", now: now))
+            XCTAssertNotNil(overview.manualInstallBlocker(for: pending, renameTarget: "fixture.one",
+                                                         requiresIncreasedMemory: true, now: now))
+            XCTAssertNil(overview.manualInstallBlocker(for: pending, renameTarget: "fixture.two",
+                                                      requiresIncreasedMemory: true, now: now))
+            for (extra, status) in [
+                (profile("fixture.one.share", after: 210, team: "B"), SigningComponentCheck.Status.wrongTeam),
+                (profile("fixture.one.share", after: 210, device: false), .wrongDevice),
+                (profile("fixture.one.share", after: 210, device: nil), .deviceUnknown),
+                (profile("fixture.one.share", after: 80, device: false), .matched)
+            ] {
+                overview.pendingProfileChecks = options + [extra]
+                let rows = overview.componentChecks(for: pending, renameTarget: "fixture.one", now: now)
+                XCTAssertEqual(rows.first(where: { $0.target == "fixture.one.share" })?.status, status)
+                XCTAssertEqual(overview.manualInstallBlocker(for: pending, renameTarget: "fixture.one", now: now) != nil,
+                               status.blocks)
+            }
+            var legacy = pending
+            legacy.componentIDs = nil
+            overview.pendingImport = legacy
+            XCTAssertNil(overview.pendingMemoryGrant(for: pending, renameTarget: "fixture.one", now: now))
+            XCTAssertTrue(overview.componentChecks(for: legacy, renameTarget: "fixture.one", now: now).isEmpty)
+            XCTAssertEqual(overview.pendingMemoryGrant(for: legacy, renameTarget: "fixture.one", now: now), false)
+            overview.appleIDUsername = "fixture"
+            XCTAssertNil(overview.pendingMemoryGrant(for: legacy, renameTarget: "fixture.one", now: now))
+            var update = legacy
+            update.bundleID = SigningPolicy.aurora
+            overview.pendingImport = update
+            overview.appleIDUsername = nil
+            XCTAssertNil(overview.pendingMemoryGrant(for: update, renameTarget: "fixture.two", now: now))
+        }
+    }
+
     func testPendingComponentInventoryLegacyAndOTAStayDistinct() throws {
         let pending = PendingImport(bundleID: "fixture.app", version: "1", build: "1", importedAt: Date())
         let bytes = try PropertyListEncoder().encode(pending)

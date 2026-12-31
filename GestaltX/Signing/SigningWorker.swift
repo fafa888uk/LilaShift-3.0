@@ -45,12 +45,6 @@ struct SigningOverview: Sendable {
     // Current material only. No profile blobs, certificates or UDIDs are
     // retained by the component checklist.
     var pendingProfileChecks: [SigningComponentCheck.Profile]?
-    /// Whether the saved profile that would sign the pending
-    /// import grants the increased memory limit. Nil when it
-    /// cannot be known yet (no material, or an Apple ID
-    /// refresh may still fetch a granting profile); signing
-    /// itself is the final check and fails by name.
-    var pendingGrantsIncreasedMemory: Bool?
     var signedApps: [SignedAppRecord] = []
     /// Material file present, whether or not its
     /// certificate still parses. Distinct from "nothing
@@ -764,7 +758,8 @@ actor SigningWorker {
                     facts: SigningPolicy.ProfileMatchFacts(
                         identifier: profile.identifier, expiration: profile.expiration,
                         containsCertificate: profile.certificates.contains(identity.certificate)),
-                    deviceCovered: covers)
+                    deviceCovered: covers, team: profile.team,
+                    grantsIncreasedMemory: profile.grantsIncreasedMemory)
             }
             let facts = checks.map(\.facts)
             result.pendingProfileChecks = checks
@@ -775,21 +770,6 @@ actor SigningWorker {
                 mainID: pending.bundleID, profiles: facts, now: now)
             result.pendingRenameCandidates = SigningComponentCheck.prioritize(
                 candidates, pending: pending, profiles: checks, now: now)
-            // The profile that would sign the main component
-            // (as-is, or renamed to a bound identifier) is
-            // the one whose memory grant counts.
-            let signableIDs = [pending.bundleID] + result.pendingRenameCandidates
-            let signingProfiles = parsed
-                .filter { profile in
-                    profile.certificates.contains(identity.certificate)
-                        && profile.expiration > Date()
-                        && signableIDs.contains {
-                            SigningPolicy.matches(pattern: profile.identifier, id: $0)
-                        }
-                }
-            if let main = signingProfiles.max(by: { $0.expiration < $1.expiration }) {
-                result.pendingGrantsIncreasedMemory = main.grantsIncreasedMemory
-            }
         }
         // Older builds could file a verified self-update as another app.
         // Leave the historical files intact, but never schedule them as peers.

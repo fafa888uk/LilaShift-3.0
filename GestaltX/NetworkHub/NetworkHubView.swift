@@ -44,8 +44,10 @@ struct NetworkHubView: View {
                             Text(vpnStatus).font(.title2.bold()).foregroundStyle(LilaColors.ink)
                             Label(hubText("VPN 连接", "VPN connection"), systemImage: "lock.shield")
                                 .font(.subheadline.bold()).foregroundStyle(LilaColors.selectedInk)
-                            Text(hubText("导入订阅，一键连接，随时切换", "Import a subscription, connect in one tap, switch anytime"))
+                            Text(vpnHint)
                                 .font(.footnote).foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(.leading, 16)
                         .frame(maxWidth: .infinity)
@@ -219,7 +221,16 @@ struct NetworkHubView: View {
         .onReceive(NotificationCenter.default.publisher(for: SharedNetworkInbox.notification)) { _ in
             model.findSharedConfiguration()
         }
-        .refreshable { await model.refreshAndWait() }
+        .task(id: isSelected && scenePhase == .active && tunnel.state == .connected) {
+            guard isSelected, scenePhase == .active else { return }
+            await tunnel.pollVisibleTraffic()
+        }
+        .refreshable {
+            if NetworkHubTunnelView.providerIsEmbedded {
+                await tunnel.refreshFromSystem()
+            }
+            if !Task.isCancelled { await model.refreshAndWait() }
+        }
         .modifier(HubFeedback(model: model))
     }
 
@@ -236,6 +247,10 @@ struct NetworkHubView: View {
                         .multilineTextAlignment(.trailing)
                         .accessibilityLabel(hubText("系统 VPN", "System VPN") + " · " + vpnStatus)
                 }
+            }
+            if NetworkHubTunnelView.providerIsEmbedded && tunnel.state == .connected {
+                HubLiveReadings(tunnel: tunnel)
+                    .accessibilityIdentifier("network-live-traffic")
             }
             HubFact(hubText("当前网络", "Network path"), model.path)
             if NetworkHubTunnelView.providerIsEmbedded {
@@ -277,6 +292,24 @@ struct NetworkHubView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 8)
+    }
+
+    private var vpnHint: String {
+        switch tunnel.state {
+        case .unreadable, .unknown:
+            return hasLoadedTunnel
+                ? LilaCopy.localized("点按重查系统 VPN，确认安装包的签名权限。", "Tap to recheck VPN status and verify app entitlements.")
+                : LilaCopy.localized("正在读取系统 VPN 设置…", "Reading system VPN settings…")
+        case .reasserting:
+            return LilaCopy.localized("正在等待网络恢复或验证出口。", "Waiting for a network or verifying the route.")
+        case .connecting: return LilaCopy.localized("正在建立连接，点按查看进度。", "Connecting. Tap to see progress.")
+        case .disconnecting: return LilaCopy.localized("正在关闭连接和按需重连。", "Stopping VPN and On Demand.")
+        case .connected: return LilaCopy.localized("点按查看连接详情或切换节点。", "Tap for connection details or to switch nodes.")
+        case .failed: return LilaCopy.localized("点按查看连接错误并重试。", "Tap to review the error and retry.")
+        case .unsupported: return LilaCopy.localized("此安装包可导入节点与订阅，未包含 VPN 扩展。", "This package supports nodes and subscriptions but has no VPN extension.")
+        case .notConfigured, .disconnected:
+            return hubText("导入订阅，一键连接，随时切换", "Import a subscription, connect in one tap, switch anytime")
+        }
     }
 
     private var vpnStatus: String {

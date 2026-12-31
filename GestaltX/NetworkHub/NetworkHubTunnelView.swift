@@ -14,6 +14,30 @@ struct HubTrafficSample: Identifiable {
     let date: Date
     let uploadPerSecond: Double
     let downloadPerSecond: Double
+
+    // Sampling is every 2s. A long gap is generally backgrounding or a
+    // missing reply, not a live interval. Reset instead of displaying an
+    // average across multiple sessions as a current speed.
+    static func delta(uploaded: UInt64, downloaded: UInt64, previousUp: UInt64,
+                      previousDown: UInt64, seconds: Double, date: Date) -> Self? {
+        guard seconds.isFinite, (0.05...8).contains(seconds),
+              uploaded >= previousUp, downloaded >= previousDown else { return nil }
+        return Self(date: date, uploadPerSecond: Double(uploaded - previousUp) / seconds,
+                    downloadPerSecond: Double(downloaded - previousDown) / seconds)
+    }
+
+    static func rate(_ value: Double) -> String {
+        guard value.isFinite, value >= 0 else { return "—" }
+        let units = ["B/s", "KB/s", "MB/s", "GB/s", "TB/s"]
+        var amount = value
+        var index = 0
+        while amount >= 1024, index + 1 < units.count {
+            index += 1
+            amount /= 1024
+        }
+        let places = amount < 100 && index > 0 ? 1 : 0
+        return amount.formatted(.number.precision(.fractionLength(places))) + " " + units[index]
+    }
 }
 
 struct HubProxyMeasurement: Decodable {
@@ -21,6 +45,13 @@ struct HubProxyMeasurement: Decodable {
     let milliseconds: Double?
     let error: String?
     let detail: String?
+
+    var verifiedLatency: Double? {
+        guard error == nil, let address, !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let milliseconds, milliseconds.isFinite, milliseconds >= 0,
+              milliseconds < Double(Int.max) else { return nil }
+        return milliseconds
+    }
 
     /// Specific Simplified Chinese diagnosis for the failure category the
     /// tunnel core reported, so a dead outbound says why it is dead.
@@ -222,6 +253,14 @@ final class NetworkHubTunnelController {
     /// the local diagnostic timeline share one session identity.
     @ObservationIgnored private var activeDiagnosticsSession: String?
     private var lastSample: ContinuousClock.Instant?
+    @ObservationIgnored private var trafficRequest: UUID?
+    private(set) var trafficUnavailable = false
+
+    var latestLiveSample: HubTrafficSample? {
+        guard state == .connected, let lastSample,
+              lastSample.duration(to: .now) <= .seconds(8) else { return nil }
+        return samples.last
+    }
     private var manager: NETunnelProviderManager?
     @ObservationIgnored private var ruleSourceSave: Task<Void, Never>?
     /// Whether the current rule sources are safely in the Keychain.
@@ -391,9 +430,11 @@ final class NetworkHubTunnelController {
                 [NEVPNStatus.disconnected, .invalid].contains(duplicate.connection.status) {
                 try? await duplicate.removeFromPreferences()
             }
+            if loadFailed { error = nil }
             loadFailed = false
             managerPresent = manager != nil
             autoReconnectEnabled = manager?.isEnabled == true && manager?.isOnDemandEnabled == true
+            if autoReconnectEnabled || manager == nil { reconnectWarning = nil }
             updateStatus()
             armOnDemandFromPersistedIntentIfNeeded()
         } catch {
@@ -508,6 +549,7 @@ final class NetworkHubTunnelController {
     }
 
     func updateStatus() {
+        let previousStart = connectedAt
         status = manager?.connection.status ?? .invalid
         connectedAt = manager?.connection.connectedDate
         if status == .connected || status == .connecting || status == .reasserting {
@@ -527,14 +569,11 @@ final class NetworkHubTunnelController {
            !autoReconnectEnabled, !busy, !stopping, !loadFailed {
             enableAutoReconnectIfNeeded()
         }
-        if status != .connected {
-            uploaded = nil
-            downloaded = nil
-            flowWriteFailures = nil
-            residentMemory = nil
-            routeTraffic = nil
-            lastSample = nil
-            samples = []
+        // A system restart while the app is suspended can present a new
+        // connectedDate without delivering an intermediate disconnect.
+        if state != .connected || previousStart != connectedAt {
+            trafficRequest = nil
+            clearTraffic(unavailable: false)
             if measurement != nil { measurementIsStale = true }
             hasMeasurementError = false
             measurementFailure = nil
@@ -1072,23 +1111,42 @@ final class NetworkHubTunnelController {
         updateStatus()
     }
 
+    private func clearTraffic(unavailable: Bool) {
+        uploaded = nil
+        downloaded = nil
+        flowWriteFailures = nil
+        residentMemory = nil
+        routeTraffic = nil
+        lastSample = nil
+        samples = []
+        trafficUnavailable = unavailable
+    }
+
     func readTraffic() async {
-        guard status == .connected, let sessionStart = connectedAt else { return }
+        guard state == .connected, let sessionStart = connectedAt, trafficRequest == nil,
+              !Task.isCancelled else { return }
+        let request = UUID()
+        trafficRequest = request
+        defer { if trafficRequest == request { trafficRequest = nil } }
         let data = await message(1)
-        guard status == .connected, connectedAt == sessionStart, let data,
-              let snapshot = try? JSONDecoder().decode(HubPacketTraffic.self, from: data) else { return }
+        guard !Task.isCancelled, request == trafficRequest,
+              state == .connected, connectedAt == sessionStart else { return }
+        guard let data, let snapshot = try? JSONDecoder().decode(HubPacketTraffic.self, from: data) else {
+            clearTraffic(unavailable: true)
+            return
+        }
+        trafficUnavailable = false
         let now = ContinuousClock.now
         if let last = lastSample, let uploaded, let downloaded {
-            if snapshot.uploaded < uploaded || snapshot.downloaded < downloaded {
-                samples = []
+            let delta = last.duration(to: now).components
+            let seconds = Double(delta.seconds) + Double(delta.attoseconds) / 1e18
+            if let sample = HubTrafficSample.delta(uploaded: snapshot.uploaded, downloaded: snapshot.downloaded,
+                                                  previousUp: uploaded, previousDown: downloaded,
+                                                  seconds: seconds, date: Date()) {
+                samples.append(sample)
+                if samples.count > 60 { samples.removeFirst() }
             } else {
-                let delta = last.duration(to: now).components
-                let seconds = Double(delta.seconds) + Double(delta.attoseconds) / 1e18
-                if seconds > 0 {
-                    samples.append(HubTrafficSample(date: Date(), uploadPerSecond: Double(snapshot.uploaded - uploaded) / seconds,
-                                                    downloadPerSecond: Double(snapshot.downloaded - downloaded) / seconds))
-                    if samples.count > 60 { samples.removeFirst() }
-                }
+                samples = []
             }
         }
         uploaded = snapshot.uploaded
@@ -1098,8 +1156,17 @@ final class NetworkHubTunnelController {
         routeTraffic = snapshot.routes
         lastSample = now
     }
+
+    func pollVisibleTraffic() async {
+        // Local extension counters only. Never launch an outbound probe.
+        while !Task.isCancelled, state == .connected {
+            await readTraffic()
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+        }
+    }
+
     func runProxyMeasurement() async {
-        guard status == .connected, let sessionStart = connectedAt, !measuring else { return }
+        guard state == .connected, let sessionStart = connectedAt, !measuring else { return }
         measuring = true
         hasMeasurementError = false
         measurementFailure = nil
@@ -1108,7 +1175,7 @@ final class NetworkHubTunnelController {
         // as a timeout the user can retry, not a spinner forever.
         guard let data = await message(2, timeout: .seconds(25)),
               let result = try? JSONDecoder().decode(HubProxyMeasurement.self, from: data) else {
-            if status == .connected, connectedAt == sessionStart {
+            if state == .connected, connectedAt == sessionStart {
                 HubTunnelDiagnostics.record(
                     session: activeDiagnosticsSession, event: "probe",
                     fields: ["category": "noResponse"])
@@ -1122,8 +1189,7 @@ final class NetworkHubTunnelController {
         }
         // Whether the probe verified an egress is all the diagnostic
         // timeline may know; the address itself never enters it.
-        let egressVerified = result.address != nil
-        guard status == .connected, connectedAt == sessionStart else { return }
+        guard state == .connected, connectedAt == sessionStart else { return }
         if let failure = result.failureText {
             HubTunnelDiagnostics.record(
                 session: activeDiagnosticsSession, event: "probe",
@@ -1131,8 +1197,7 @@ final class NetworkHubTunnelController {
             measurementFailure = result.detail.map { failure + "\n" + $0 } ?? failure
             hasMeasurementError = true
             if measurement != nil { measurementIsStale = true }
-        } else if let milliseconds = result.milliseconds, milliseconds.isFinite, milliseconds >= 0,
-                  egressVerified {
+        } else if let milliseconds = result.verifiedLatency {
             HubTunnelDiagnostics.record(
                 session: activeDiagnosticsSession, event: "probe",
                 fields: ["category": "ok", "ms": String(Int(milliseconds))])
@@ -1232,6 +1297,39 @@ struct HubRuleFilePicker: UIViewControllerRepresentable {
             complete(urls)
             cancel()
         }
+    }
+}
+
+/// One counter presentation for the hub and the connection page. Both
+/// consume the same, session-bound readings from the controller.
+struct HubLiveReadings: View {
+    let tunnel: NetworkHubTunnelController
+    @Environment(\.dynamicTypeSize) private var labelSize
+
+    var body: some View {
+        let latest = tunnel.latestLiveSample
+        let latency = tunnel.state == .connected && !tunnel.measurementIsStale
+            ? tunnel.measurement?.verifiedLatency : nil
+        let layout = labelSize >= .xxLarge ? AnyLayout(VStackLayout(spacing: 12))
+                                            : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
+            reading(hubText("下载", "Download"), "arrow.down", latest.map { HubTrafficSample.rate($0.downloadPerSecond) })
+            reading(hubText("上传", "Upload"), "arrow.up", latest.map { HubTrafficSample.rate($0.uploadPerSecond) })
+            reading(hubText("上次延迟", "Last latency"), "waveform.path.ecg", latency.map { hubMilliseconds($0) })
+        }
+        .padding(.horizontal, 6).padding(.vertical, 15)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private func reading(_ title: String, _ symbol: String, _ value: String?) -> some View {
+        VStack(spacing: 8) {
+            Label(title, systemImage: symbol).font(.caption).foregroundStyle(.secondary)
+            Text(value ?? "—").font(.subheadline.bold().monospacedDigit())
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1372,13 +1470,9 @@ struct NetworkHubTunnelView: View {
             if !tunnel.busy { form = tunnel.activeSettings ?? tunnel.settings }
             Task { await tunnel.refreshFromSystem() }
         }
-        .task(id: scenePhase) {
+        .task(id: scenePhase == .active && tunnel.state == .connected) {
             guard scenePhase == .active else { return }
-            while !Task.isCancelled {
-                await tunnel.readTraffic()
-                do { try await Task.sleep(for: .seconds(2)) }
-                catch { return }
-            }
+            await tunnel.pollVisibleTraffic()
         }
     }
 
@@ -1489,40 +1583,12 @@ struct NetworkHubTunnelView: View {
             }
             Label(hubText("按需重连", "On Demand") + " · " + auto, systemImage: "arrow.clockwise")
                 .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
-            trafficStrip
+            HubLiveReadings(tunnel: tunnel)
         }
         .padding(.top, 8)
         .frame(maxWidth: .infinity)
         .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 0, trailing: 0))
         .listRowBackground(Color.clear)
-    }
-
-    @Environment(\.dynamicTypeSize) private var labelSize
-
-    private var trafficStrip: some View {
-        let latest = tunnel.state == .connected ? tunnel.samples.last : nil
-        let latency = tunnel.state == .connected && !tunnel.measurementIsStale
-            ? tunnel.measurement?.milliseconds : nil
-        let layout = labelSize >= .xxxLarge ? AnyLayout(VStackLayout(spacing: 12))
-                                            : AnyLayout(HStackLayout(spacing: 4))
-        return layout {
-            reading(hubText("下载", "Download"), "arrow.down", latest.map { rate($0.downloadPerSecond) })
-            reading(hubText("上传", "Upload"), "arrow.up", latest.map { rate($0.uploadPerSecond) })
-            reading(hubText("上次延迟", "Last latency"), "waveform.path.ecg", latency.map { hubMilliseconds($0) })
-        }
-        .padding(.horizontal, 6).padding(.vertical, 15)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-
-    private func reading(_ title: String, _ symbol: String, _ value: String?) -> some View {
-        VStack(spacing: 8) {
-            Label(title, systemImage: symbol).font(.caption).foregroundStyle(.secondary)
-            Text(value ?? "—").font(.subheadline.bold().monospacedDigit())
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var connectionSection: some View {
@@ -1986,7 +2052,7 @@ struct NetworkHubTunnelView: View {
     }
 
     @ViewBuilder private var trafficSection: some View {
-        if tunnel.status == .connected {
+        if tunnel.state == .connected {
             Section(hubText("本次连接的隧道流量", "Tunnel traffic this session")) {
                 if let bytes = tunnel.uploaded { LabeledContent(hubText("上传", "Upload"), value: formatted(bytes)) }
                 if let bytes = tunnel.downloaded { LabeledContent(hubText("下载", "Download"), value: formatted(bytes)) }
@@ -2011,9 +2077,12 @@ struct NetworkHubTunnelView: View {
                         Text(since, style: .timer).monospacedDigit()
                     }
                 }
-                if let latest = tunnel.samples.last {
-                    LabeledContent(hubText("实时上传", "Upload rate"), value: rate(latest.uploadPerSecond))
-                    LabeledContent(hubText("实时下载", "Download rate"), value: rate(latest.downloadPerSecond))
+                if tunnel.trafficUnavailable {
+                    Label(LilaCopy.localized("未收到本次流量读数，正在重试。", "No traffic sample received. Retrying."),
+                          systemImage: "arrow.clockwise")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if tunnel.latestLiveSample != nil {
                     Chart(tunnel.samples) { point in
                         LineMark(x: .value("Time", point.date), y: .value("Bytes per second", point.uploadPerSecond))
                             .foregroundStyle(by: .value("Direction", hubText("上传", "Upload")))
@@ -2028,7 +2097,7 @@ struct NetworkHubTunnelView: View {
     }
 
     @ViewBuilder private var measurementSection: some View {
-        if tunnel.status == .connected {
+        if tunnel.state == .connected {
             Section(hubText("真实代理路径", "Proxy outbound")) {
                 Text(hubText("测量会通过所选代理请求 ipify.org。该服务可看到代理出口 IP。",
                              "The measurement uses the selected proxy to contact ipify.org, which can see the proxy egress IP."))
@@ -2082,11 +2151,6 @@ struct NetworkHubTunnelView: View {
         case .unsupported, .connecting, .connected, .reasserting,
              .disconnecting, .unreadable, .unknown: false
         }
-    }
-
-    private func rate(_ value: Double) -> String {
-        let bounded = min(max(0, value), Double(Int64.max).nextDown)
-        return formatted(UInt64(bounded)) + "/s"
     }
 
     private func formatted(_ value: UInt64) -> String {

@@ -35,6 +35,21 @@ class NetworkEnvironmentWiringTests(unittest.TestCase):
         self.assertIn("DNS 泄露", source)
         self.assertIn("WebRTC / STUN 泄露", source)
 
+    def test_route_and_retry_invalidate_previous_results_without_another_request(self):
+        views = read("GestaltX/W5NetworkProbeViews.swift")
+        section = read("GestaltX/NetworkEnvironmentCheck.swift")
+        self.assertIn("previous != path", views)
+        self.assertIn("self.monitor === created", views)
+        self.assertIn(r".environment(\.lilaProbePathRevision, reachability.pathRevision)", views)
+        self.assertIn("onChange(of: pathRevision) { _, _ in invalidate(.pathChanged) }", section)
+        self.assertIn("display = .checking", section)
+        self.assertIn("display = .failed(", section)
+        reset = section.split("private func invalidate(_ next:", 1)[1].split("private func start()", 1)[0]
+        for required in ["runGuard.invalidate()", "runTask?.cancel()", "leaksTask?.cancel()", "display = next"]:
+            self.assertIn(required, reset)
+        self.assertNotIn("start()", reset)
+        self.assertIn("report.displayedScore", section)
+
     def test_card_wiring(self):
         views = read("GestaltX/W5NetworkProbeViews.swift")
         self.assertIn("NetworkEnvironmentSection()", views)
