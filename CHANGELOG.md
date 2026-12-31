@@ -2,6 +2,14 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.4.7] - Build 60000044 · Development candidate
+
+- Signing starts with your certificate and matching provisioning profiles. Exporting a supported build to Files is separate from installing it. A new certificate does not change whether the executable is protected.
+- Virtual location checks the built-in loopback, local service and pairing separately. Network diagnostics distinguish repeated route notifications from a confirmed network change.
+- The local, read-only IPA report explains permissions and components. It recognizes standard directory markers and still rejects unsafe or ambiguous paths.
+- Home adapts to available width and larger text. Tool search runs off the main thread. A new optional catalog is included in the default list; removed sources stay removed.
+- This is a test build. Device acceptance and frame-rate measurements are pending.
+
 ## [6.4.3] - Build 60000040 · Virtual location tunnel default, cloud backup binding fixes
 
 - Virtual location: on the Full package, a fresh install now defaults the tunnel provider to LilaShift's built-in loopback instead of LocalDevVPN (which was delisted from the App Store), and the built-in loopback leads the provider list. A provider you picked yourself is never changed. Free packages, which have no tunnel extension, now default to the Shadowrocket route instead of the delisted app.
