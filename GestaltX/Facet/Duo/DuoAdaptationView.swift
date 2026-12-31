@@ -83,7 +83,14 @@ final class DuoAdaptationModel: ObservableObject {
         didSet { scheduleSearch() }
     }
     @Published var targetOption: DuoTargetOption {
-        didSet { defaults.set(targetOption.rawValue, forKey: Self.targetKey) }
+        didSet {
+            guard targetOption != oldValue else { return }
+            defaults.set(targetOption.rawValue, forKey: Self.targetKey)
+            let hadPending = !session.pending.isEmpty
+            session.resetSelection()
+            batchMessage = hadPending ? LilaCopy.localized("目标已更换，请重新选择应用。", "Target changed. Select apps again.") : nil
+            rebuildRows()
+        }
     }
 
     private var apps: [DuoAppRecord] = []
@@ -91,6 +98,7 @@ final class DuoAdaptationModel: ObservableObject {
     private var appliedSearch = ""
     private var searchTask: Task<Void, Never>?
     private var operationGeneration = 0
+    private nonisolated static let inventoryReader = DispatchSemaphore(value: 1)
     private var session = DuoSession()
     private let defaults: UserDefaults
     private var legacy: DuoSavedState
@@ -114,6 +122,15 @@ final class DuoAdaptationModel: ObservableObject {
 
     var busy: Bool { loading || applying }
     var empty: Bool { apps.isEmpty }
+    var appCount: Int { rows.count }
+    var selectionSummary: String {
+        rows.filter { session.pending.contains($0.id) }.map { $0.app.name }.joined(separator: " · ")
+    }
+    func clearSelection() {
+        guard !busy else { return }
+        session.resetSelection()
+        rebuildRows()
+    }
     func selected(_ id: String) -> Bool { session.pending.contains(id) }
 
     func row(for install: DuoInstallation) -> DuoRowData? {
@@ -206,6 +223,8 @@ final class DuoAdaptationModel: ObservableObject {
     }
 
     func invalidate() {
+        // Let a confirmed action finish recording its original values and re-read.
+        if applying { fresh = false; return }
         operationGeneration += 1
         loading = false
         applying = false
@@ -226,6 +245,8 @@ final class DuoAdaptationModel: ObservableObject {
     func apply() {
         guard fresh, !busy, !session.pending.isEmpty else { return }
         let requests = session.readings.filter { session.pending.contains($0.key) }
+        guard !requests.isEmpty, requests.count == pendingCount,
+              Set(rows.filter(\.canToggle).map(\.id)).isSuperset(of: requests.keys) else { return }
         let changes = Dictionary(uniqueKeysWithValues: requests.keys.map {
             ($0, targetOption.currentVersion(for: $0))
         })
@@ -249,7 +270,7 @@ final class DuoAdaptationModel: ObservableObject {
         let generation = operationGeneration
         errorMessage = nil
         batchMessage = nil
-        Task { [weak self] in
+        Task { [self] in
             let writeError = await Task.detached(priority: .userInitiated) {
                 () -> String? in
                 do {
@@ -260,12 +281,13 @@ final class DuoAdaptationModel: ObservableObject {
                         ?? error.localizedDescription
                 }
             }.value
-            guard let self, generation == self.operationGeneration else { return }
+            guard generation == self.operationGeneration else { return }
             self.applying = false
             if let writeError {
                 self.errorMessage = LilaCopy.localized(
-                    "写入失败，未更改应用：\(writeError)",
-                    "Write failed; no apps changed: \(writeError)")
+                    "写入未确认，请刷新后核对原设置：\(writeError)",
+                    "Write unconfirmed. Refresh and check the original values: \(writeError)")
+                self.fresh = false
                 self.rebuildRows()
                 return
             }
@@ -310,20 +332,22 @@ final class DuoAdaptationModel: ObservableObject {
         batchMessage = nil
         let names = Dictionary(uniqueKeysWithValues: apps.map { ($0.bundleID, $0.name) })
         Task { [weak self] in
-            let result = await Task.detached(priority: .userInitiated) {
-                Result { () throws -> ([DuoAppRecord], [String: DuoReading]) in
+            let result: Result<([DuoAppRecord], [String: DuoReading]), Error> =
+                await WorkDeadline.run(stage: LilaCopy.localized("应用列表", "App list"), seconds: 18) {
+                    guard Self.inventoryReader.wait(timeout: .now()) == .success else { throw CocoaError(.fileReadUnknown) }
+                    defer { Self.inventoryReader.signal() }
                     let list = try DuoAdaptationEngine.loadApps().filter {
                         !($0.signer.isEmpty && $0.bundleID.hasPrefix("com.apple."))
                     }
                     let hints = SharedApplicationInventory.shared.cachedGenerations()
                     var readings: [String: DuoReading] = [:]
                     for app in list {
+                        try Task.checkCancellation()
                         guard readings[app.bundleID] == nil else { throw CocoaError(.fileReadCorruptFile) }
                         readings[app.bundleID] = DuoReading(app, cachedGeneration: hints[app.bundleID])
                     }
                     return (list, readings)
                 }
-            }.value
             guard let self, generation == self.operationGeneration else { return }
             self.loading = false
             self.applying = false
@@ -337,9 +361,11 @@ final class DuoAdaptationModel: ObservableObject {
                 observed = nil
                 self.fresh = false
                 self.session.invalidate()
-                self.errorMessage = LilaCopy.localized(
-                    "本次读取未通过。已保留之前的列表与待核对选择，刷新后再试。未更改应用。",
-                    "Read failed. Previous rows and pending selections were kept. Refresh to retry. No apps changed.")
+                self.errorMessage = afterWrite
+                    ? LilaCopy.localized("写入后的回读失败。当前列表是上次读取的，请刷新核对后再操作。",
+                                         "Read-back failed after writing. Refresh the previous list before continuing.")
+                    : LilaCopy.localized("本次读取未通过。已保留之前的列表与待核对选择，刷新后再试。",
+                                         "Read failed. Previous rows and selections were kept. Refresh to retry.")
             }
             let batch = DuoAdaptationEngine.verifyConfigurations(
                 requests: requests, observed: observed, confirmed: self.session.confirmed,
@@ -563,6 +589,7 @@ private struct DuoCompatibilityDetails: View {
 struct DuoAdaptationView: View {
     @StateObject private var model = DuoAdaptationModel()
     @State private var detail: DuoInstallation?
+    @State private var confirmsApply = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -584,6 +611,9 @@ struct DuoAdaptationView: View {
                               onDetails: { detail = row.reading.install })
                         .equatable()
                 }
+                if !model.empty && model.visibleRows.isEmpty && !model.busy {
+                    ContentUnavailableView.search(text: model.search)
+                }
                 if model.empty && !model.busy && model.errorMessage == nil {
                     Text(LilaCopy.localized("还没有读到应用列表，请刷新重试。", "No apps read yet. Refresh to retry."))
                 }
@@ -593,14 +623,23 @@ struct DuoAdaptationView: View {
         .scrollDismissesKeyboard(.interactively)
         .searchable(text: $model.search, prompt: LilaCopy.localized("搜索应用", "Search apps"))
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: LilaSpacing.medium) { controls }.fixedSize(horizontal: true, vertical: false)
-                VStack(spacing: LilaSpacing.small) { controls }
+            if model.pendingCount > 0 {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { actions }.fixedSize(horizontal: true, vertical: false)
+                    VStack(spacing: 6) { actions }
+                }
+                .disabled(model.busy)
+                .padding(.horizontal).padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .background(.regularMaterial)
             }
-            .disabled(model.busy)
-            .padding(LilaSpacing.medium)
-            .frame(maxWidth: .infinity)
-            .background(.ultraThinMaterial)
+        }
+        .confirmationDialog(LilaCopy.localized("确认应用选中的设置？", "Apply the selected settings?"),
+                            isPresented: $confirmsApply, titleVisibility: .visible) {
+            Button(LilaCopy.localized("确认应用 \(model.pendingCount) 项", "Apply \(model.pendingCount) changes")) { model.apply() }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: {
+            Text(model.selectionSummary + "\n" + LilaCopy.localized("包括搜索结果之外的已选应用。请在重启后检查内外屏。", "Includes selections outside the search results. Check both displays after restarting."))
         }
         .sheet(item: $detail) { install in
             DuoCompatibilityDetails(model: model, install: install)
@@ -613,46 +652,59 @@ struct DuoAdaptationView: View {
         .accessibilityIdentifier("duo-adaptation.page")
     }
 
-    @ViewBuilder private var controls: some View {
-        Picker(LilaCopy.localized("目标 SDK", "Target SDK"), selection: $model.targetOption) {
-            Text(LilaCopy.localized("推荐（抖音 27.0·其他 27.1）",
-                                    "Recommended (Douyin 27.0, others 27.1)"))
-                .tag(DuoTargetOption.recommended)
-            Text(LilaCopy.localized("全部 27.1", "All 27.1")).tag(DuoTargetOption.v271)
-            Text(LilaCopy.localized("全部 27.2", "All 27.2")).tag(DuoTargetOption.v272)
-            Text(LilaCopy.localized("跟随系统", "Follow system")).tag(DuoTargetOption.system)
-        }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("duo-adaptation.target")
-        Button(LilaCopy.localized("刷新", "Refresh")) { model.reload() }
+    @ViewBuilder private var actions: some View {
+        Button(LilaCopy.localized("清空选择", "Clear selection")) { model.clearSelection() }
             .buttonStyle(.bordered)
-        Button(LilaCopy.localized("应用全屏 \(model.pendingCount) 项",
-                                  "Apply fullscreen to \(model.pendingCount)")) { model.apply() }
-            .buttonStyle(.borderedProminent)
-            .disabled(!model.fresh || model.pendingCount == 0)
+        Button(LilaCopy.localized("核对 \(model.pendingCount) 项", "Review \(model.pendingCount)")) {
+            confirmsApply = true
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(Color.gestaltAccent)
+        .disabled(!model.fresh || model.pendingCount == 0)
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: LilaSpacing.small) {
-            // Kept short in 60000009: the channel note (updated
-            // for the restored multi-route lease — it no longer
-            // depends on worse_query alone) and the post-write
-            // restart requirement are functional facts, not
-            // decoration; the how-to paragraph is gone.
-            Text(LilaCopy.localized(
-                "iOS 27.3 注意：本页读写走多路访问通道；全部通道失败时读写都不会成功，也不会对任何应用做任何修改，反复重试无效。",
-                "iOS 27.3 note: this page reads and writes through the multi-route access layer; if every route fails, nothing here can be read or written and no app will be modified — retrying will not help."))
-                .font(.footnote)
-                .foregroundStyle(LilaColors.muted)
-            Text(LilaCopy.localized(
-                "写入后必须重启设备再冷启动目标应用，内屏布局才会按新标记重排；标记写入成功不等于应用内布局一定正常。",
-                "After writing, restart the device and cold-launch the app so the inner display reflows with the new tag; a confirmed tag does not guarantee in-app layout."))
-                .font(.footnote)
-                .foregroundStyle(LilaColors.muted)
-            Text(LilaCopy.localized(
-                "抖音内屏专用替代客户端（独立客户端，需单独安装签名）",
-                "Douyin inner-display alternative client (independent client, install and sign separately)"))
-                .font(.footnote)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Label(LilaCopy.localized("内屏全屏适配", "Inner display"), systemImage: "rectangle.expand.vertical")
+                        .font(.headline)
+                    Text(model.fresh
+                         ? LilaCopy.localized("共 \(model.appCount) 个应用 · 已选 \(model.pendingCount)", "\(model.appCount) apps · \(model.pendingCount) selected")
+                         : LilaCopy.localized("应用列表待核对", "App list unverified"))
+                        .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                }
+                Spacer()
+                Button { model.reload() } label: {
+                    Image(systemName: "arrow.clockwise").frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.bordered).buttonBorderShape(.circle)
+                .accessibilityLabel(LilaCopy.localized("刷新应用", "Refresh apps"))
+            }
+            Divider()
+            Picker(LilaCopy.localized("目标 SDK", "Target SDK"), selection: $model.targetOption) {
+                Text(LilaCopy.localized("推荐", "Recommended")).tag(DuoTargetOption.recommended)
+                Text("27.1").tag(DuoTargetOption.v271)
+                Text("27.2").tag(DuoTargetOption.v272)
+                Text(LilaCopy.localized("跟随系统", "System")).tag(DuoTargetOption.system)
+            }
+            .pickerStyle(.menu).frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("duo-adaptation.target")
+            if model.targetOption == .recommended {
+                Text(LilaCopy.localized("推荐目标：抖音 27.0，其他应用 27.1。", "Recommended: Douyin 27.0, others 27.1."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Text(LilaCopy.localized("选择目标后，勾选要调整的应用。点应用名称可查看兼容性与还原记录。",
+                                    "Choose a target, then select apps. Tap a name for compatibility and restore records."))
+                .font(.subheadline)
+            DisclosureGroup(LilaCopy.localized("如何确认效果？", "Check the result")) {
+                Text(LilaCopy.localized("回读成功只表示配置一致。请重启设备，冷启动应用，切换内外屏并旋转，检查布局和点击位置。没有原值记录时不提供还原。",
+                                        "A read-back only checks settings. Restart the device, open the app, switch displays and rotate. Check layout and touch targets. Restore needs an original record."))
+                    .font(.footnote).foregroundStyle(.secondary).padding(.top, 6)
+            }
         }
+        .disabled(model.busy)
+        .padding(NativeDesign.panelPadding)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: LilaSpacing.cardRadius, style: .continuous))
     }
 }

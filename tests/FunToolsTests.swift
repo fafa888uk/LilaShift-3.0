@@ -8,6 +8,27 @@ import XCTest
 @testable import GestaltX
 
 final class FunToolsTests: XCTestCase {
+    func testSpringBoardReadPlanCoalescesAndRequiresEveryVisibleDependency() throws {
+        let a = SBTweak(key: "A", domain: .camera, group: "group", titleKey: "a", detailKey: "a",
+                        companionDomains: [.accessibility])
+        let b = SBTweak(key: "B", domain: .camera, group: "group", titleKey: "b", detailKey: "b")
+        var reads: [PlistDomain] = []
+        var indices = [Int]()
+        let values = try SpringBoardReadPlan.snapshot([a, b], includeSpringboard: false) { domain in
+            reads.append(domain)
+            return ["A": domain == .camera, "B": true]
+        } progress: { step, _ in indices.append(step) }
+        XCTAssertEqual(Set(reads), [.camera, .accessibility])
+        XCTAssertEqual(indices, [0, 1])
+        XCTAssertEqual(values, ["A": false, "B": true])
+        XCTAssertThrowsError(try SpringBoardReadPlan.snapshot([a, b], includeSpringboard: false,
+            read: { domain in
+                if domain == .accessibility { throw CocoaError(.fileReadUnknown) }
+                return ["A": true, "B": false]
+            }, progress: { _, _ in }))
+        XCTAssertFalse(SpringBoardReadPlan.displayed.contains(where: \.internalOnly))
+    }
+
 
     private var savedLanguage: String?
 

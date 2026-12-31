@@ -24,71 +24,79 @@ struct FunSpringBoardView: View {
     @State private var confirmsApply = false
 
     /// Tweaks this page shows: catalog-available, minus internal-only.
-    private var shownTweaks: [SBTweak] {
-        SBCatalog.availableTweaks.filter { !$0.internalOnly }
-    }
+    private var shownTweaks: [SBTweak] { SpringBoardReadPlan.displayed }
+    private var shownDomains: Set<PlistDomain> { SpringBoardReadPlan.domains }
+    private var dirty: Bool { model.dirty }
+    private var count: Int { shownTweaks.filter { model.hasChange($0.key) }.count }
 
-    private var shownGroups: [String] {
-        let active = Set(shownTweaks.map(\.group))
-        return SBCatalog.groups.filter { active.contains($0) }
+    @ViewBuilder private var overview: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 12) {
+                Label(sbText("桌面与系统偏好", "Home Screen & preferences"), systemImage: "square.grid.2x2")
+                    .font(.headline).foregroundStyle(Color.gestaltAccent)
+                if model.busy || model.reading {
+                    HStack {
+                        ProgressView()
+                        Text(model.busy ? model.busyTitle : sbText("读取偏好", "Reading preferences"))
+                        Spacer()
+                        if model.reading { Text(model.progress).monospacedDigit() }
+                    }
+                } else if let error = model.readError {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                } else if model.loaded {
+                    LabeledContent(sbText("已读取", "Loaded"), value: sbText("\(model.state.count) 项", "\(model.state.count) settings"))
+                    if let ms = model.readMilliseconds {
+                        LabeledContent(sbText("本次用时", "Read time"), value: "\(ms) ms").monospacedDigit()
+                    }
+                    if dirty {
+                        Label(sbText("已选 \(count) 项改动，尚未写入", "\(count) pending edits"), systemImage: "circle.dashed")
+                            .foregroundStyle(Color.gestaltAccent)
+                    }
+                }
+                if !model.busy && !model.reading && !dirty {
+                    Button { Task { await model.load(force: true) } } label: {
+                        Label(sbText("重新读取", "Read again"), systemImage: "arrow.clockwise")
+                    }.buttonStyle(.bordered)
+                }
+            }.padding(.vertical, 4)
+        }
+        Section(sbText("使用方法", "How to use")) {
+            Label(sbText("读取完成后，在下方选择开关。退出前未应用的改动不会保存。",
+                         "Wait for a full read and choose settings. Leaving discards unapplied edits."), systemImage: "1.circle")
+            Label(sbText("点「应用改动」，核对清单后确认。写入前会备份原值。",
+                         "Tap Apply and confirm the list. Original values are backed up before writing."), systemImage: "2.circle")
+            Label(sbText("按提示整机重启或刷新桌面。直写磁盘时应立即重启，单独刷新桌面可能覆盖改动。重启后重新读取并检查实际效果。",
+                         "Follow the alert. Direct writes require an immediate restart, not just a Home Screen refresh. Read again and verify the effect."), systemImage: "3.circle")
+            if !SBCatalog.springboardDomainWritable {
+                Text(sbText("已隐藏当前系统下缺少写入支持的桌面开关。", "Unsupported Home Screen switches are hidden."))
+                    .foregroundStyle(.secondary)
+            }
+        }.font(.subheadline)
+        if model.loaded {
+            Section(sbText("原值备份", "Original values")) {
+                if let backup = model.backup {
+                    LabeledContent(sbText("读取通道", "Read channel"), value: backup.channel)
+                    let note = backup.latest?.formatted(date: .abbreviated, time: .shortened)
+                    Text(backup.exists ? (note ?? sbText("已备份", "Backed up")) :
+                         sbText("暂无备份。首次应用前自动创建。", "No backup yet. Created before the first write."))
+                } else if model.metadataIssue {
+                    Button(sbText("备份状态未确认 · 重新检查", "Backup not confirmed · Check again")) {
+                        Task { await model.refreshBackup() }
+                    }
+                } else {
+                    Text(sbText("正在核对备份…", "Checking backups…")).foregroundStyle(.secondary)
+                }
+            }.font(.subheadline)
+        }
     }
-
-    private var shownDomains: Set<PlistDomain> {
-        Set(shownTweaks.map(\.domain))
-    }
-
-    private var dirty: Bool { model.isDirty(for: shownDomains) }
 
     var body: some View {
         List {
-            Section {
-                Text(sbText("按组开关系统偏好（需要 令牌通道）。改动先攒在本页，点「应用改动」才写入；写入前自动备份每个键的原值，可一键还原。应用后请按弹窗提示操作：直写磁盘时须立即整机重启、不要只刷新 SpringBoard（cfprefsd 会忽略并可能覆盖直写内容）。个别开关在部分机型/系统版本上可能不生效，以真机为准。",
-                            "Grouped system-preference switches (needs the token channel). Changes stage on this page until you tap Apply; original values are backed up before writing and can be restored. After applying, follow the alert: direct disk writes need an immediate reboot, not just a respring (cfprefsd ignores and may overwrite disk edits). Some switches may not take effect on every model/OS version; judge on device."))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            if !SBCatalog.springboardDomainWritable {
-                Section(sbText("本机系统版本说明", "About this OS version")) {
-                    Text(sbText("iOS 27 起 com.apple.springboard 偏好文件无法从沙盒内写入，SpringBoard 也不再从全局偏好读取这些键，因此属于 springboard 域的开关（如隐藏充电横幅、充电时保持亮屏、隐藏低电量提醒、隐藏返回上一应用提示、锁屏监督文本、崩溃后不锁定）已在本页隐藏，不会假装可写。下方只列出仍可写入的其他偏好域开关。",
-                                "From iOS 27 the com.apple.springboard preference file is not writable from a sandboxed app, and SpringBoard no longer picks those keys up from global preferences. Springboard-domain switches (hide charging banner, stay awake while charging, hide low-power alerts, hide the back-to-app breadcrumb, Lock Screen supervision text, don't lock after a crash) are therefore hidden here instead of pretending to work. Only switches in still-writable domains are listed below."))
-                        .font(.subheadline)
-                        .foregroundStyle(.orange)
-                }
-            }
-
-            Section(sbText("状态", "Status")) {
-                LabeledContent(sbText("通道", "Channel"), value: model.accessMethod)
-                LabeledContent(sbText("未应用改动", "Unapplied changes"),
-                               value: dirty ? sbText("有，待应用", "Yes, pending apply")
-                                            : sbText("无", "None"))
-                if model.hasBackup(for: shownDomains) {
-                    LabeledContent(sbText("原偏好备份", "Original-preference backup"),
-                                   value: model.backupDate(for: shownDomains).map {
-                                       $0.formatted(date: .abbreviated, time: .shortened)
-                                   } ?? sbText("已备份", "Backed up"))
-                } else {
-                    LabeledContent(sbText("原偏好备份", "Original-preference backup"),
-                                   value: sbText("暂无（首次应用前自动备份）",
-                                                 "None yet (created before first apply)"))
-                }
-                if model.busy {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text(model.busyTitle).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                } else if !model.loaded {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text(sbText("正在读取当前偏好…", "Reading current preferences…"))
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-            }
-
-            ForEach(shownGroups, id: \.self) { group in
+            overview
+            ForEach(model.loaded ? SpringBoardReadPlan.groups : [], id: \.self) { group in
                 Section(L(group)) {
-                    ForEach(shownTweaks.filter { $0.group == group }) { tweak in
+                    ForEach(SpringBoardReadPlan.groupItems[group] ?? []) { tweak in
                         Toggle(isOn: Binding(
                             get: { model.state[tweak.key] ?? false },
                             set: { value in
@@ -112,19 +120,13 @@ struct FunSpringBoardView: View {
             }
 
             Section {
-                Button {
-                    confirmsApply = true
-                } label: {
-                    Label(sbText("应用改动", "Apply changes"), systemImage: "checkmark.circle")
-                }
-                .disabled(model.busy || !model.loaded || !dirty)
                 Button(role: .destructive) {
                     confirmsRestore = true
                 } label: {
                     Label(sbText("还原原偏好", "Restore original preferences"),
                           systemImage: "arrow.uturn.backward")
                 }
-                .disabled(model.busy || !model.loaded || !model.hasBackup(for: shownDomains))
+                .disabled(model.busy || !model.loaded || model.backup?.exists != true)
                 Text(sbText("还原恢复到首次写入前的原值（只动本页涉及的偏好域）。还原后同样按弹窗提示整机重启或刷新 SpringBoard。",
                             "Restore returns to the values from before the first write (only the domains shown on this page). Afterwards, reboot or refresh SpringBoard as the alert says."))
                     .font(.caption)
@@ -151,7 +153,19 @@ struct FunSpringBoardView: View {
         .background(LilaAuroraBackground())
         .navigationTitle(sbText("SpringBoard 调整", "SpringBoard Tweaks"))
         .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) {
+            if dirty {
+                Button { confirmsApply = true } label: {
+                    Label(sbText("应用改动 · \(count) 项", "Apply \(count) changes"), systemImage: "checkmark.circle")
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.borderedProminent).tint(Color.gestaltAccent)
+                .disabled(model.busy || !model.loaded)
+                .padding(.horizontal).padding(.vertical, 8).background(.regularMaterial)
+            }
+        }
         .task { await model.load() }
+        .task(id: model.metadataRequest) { await model.refreshBackup() }
         .confirmationDialog(sbText("备份原值并应用这些改动？","Back up originals and apply these changes?"),
                             isPresented: $confirmsApply, titleVisibility: .visible) {
             Button(sbText("确认写入","Confirm write")) {

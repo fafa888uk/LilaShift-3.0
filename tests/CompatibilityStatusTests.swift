@@ -248,6 +248,19 @@ final class DuoCompatibilityTests: XCTestCase {
         return DuoReading(app, cachedGeneration: "/\(container)/Test.app|\(build)|/Data")
     }
 
+    func testDuoTargetChangeRemovesSelectionWithoutDiscardingEvidence() {
+        let a = reading("a"), b = reading("b")
+        var session = DuoSession()
+        session.reconcile(["a": a, "b": b])
+        session.setPending(a, true)
+        session.setPending(b, true)
+        session.resetSelection()
+        XCTAssertTrue(session.pending.isEmpty)
+        XCTAssertEqual(session.readings, ["a": a, "b": b])
+        session.setPending(reading("a", container: "Other"), true)
+        XCTAssertTrue(session.pending.isEmpty)
+    }
+
     func testBatchCountsArePerAppAndNeverAssumeMissingAppsApplied() {
         let a = reading("a"), b = reading("b"), c = reading("c"), d = reading("d"), e = reading("e")
         var session = DuoSession()

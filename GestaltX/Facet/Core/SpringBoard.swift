@@ -533,6 +533,45 @@ enum SBCatalog {
     }
 }
 
+/// One verified read per visible dependency. Never infer "off" from a missing domain.
+enum SpringBoardReadPlan {
+    static let displayed = SBCatalog.availableTweaks.filter { !$0.internalOnly }
+    static let groupItems = Dictionary(grouping: displayed, by: \.group)
+    static let groups = SBCatalog.groups.filter { groupItems[$0] != nil }
+    static let domains = Set(displayed.map(\.domain))
+
+    static func dependencies(_ controls: [SBTweak], includeSpringboard: Bool) -> [PlistDomain] {
+        let used = Set(controls.flatMap { [$0.domain] + $0.companionDomains })
+        return PlistDomain.allCases.filter { used.contains($0) && (includeSpringboard || $0 != .springboard) }
+    }
+
+    static func snapshot(_ controls: [SBTweak], includeSpringboard: Bool,
+                         read: (PlistDomain) throws -> [String: Any],
+                         progress: (Int, Int) -> Void) throws -> [String: Bool] {
+        let sources = dependencies(controls, includeSpringboard: includeSpringboard)
+        var dicts: [PlistDomain: [String: Any]] = [:]
+        for (index, domain) in sources.enumerated() {
+            try Task.checkCancellation()
+            progress(index, sources.count)
+            dicts[domain] = try read(domain)
+        }
+        try Task.checkCancellation()
+        var result = [String: Bool]()
+        for tweak in controls {
+            let dependencies = [tweak.domain] + tweak.companionDomains.filter { includeSpringboard || $0 != .springboard }
+            result[tweak.key] = try dependencies.allSatisfy { domain in
+                guard let values = dicts[domain] else { throw CocoaError(.fileReadCorruptFile) }
+                let current = values[tweak.effectiveKey]
+                if let expected = tweak.onValue as? Bool { return (current as? Bool) == expected }
+                if tweak.onValue is Int { return ((current as? Int) ?? 0) != 0 }
+                if tweak.onValue != nil { return current != nil }
+                return (current as? Bool) ?? false
+            }
+        }
+        return result
+    }
+}
+
 @MainActor
 final class SpringBoardModel: ObservableObject {
     /// Desired on/off state per key, seeded from disk.
@@ -548,87 +587,103 @@ final class SpringBoardModel: ObservableObject {
 
     private var baseline: [String: Bool] = [:]
 
-    var accessMethod: String { PlistStore.shared.accessMethod }
-    var hasBackup: Bool { PlistDomain.allCases.contains { PlistStore.shared.hasBackup($0) } }
-
-    func hasBackup(for domains: Set<PlistDomain>) -> Bool {
-        domains.contains { PlistStore.shared.hasBackup($0) }
+    // Metadata queries used to touch the filesystem repeatedly inside List.body.
+    struct BackupStatus: Sendable {
+        let exists: Bool
+        let latest: Date?
+        let channel: String
     }
+    @Published private(set) var backup: BackupStatus?
+    @Published private(set) var metadataIssue = false
+    @Published private(set) var metadataRequest = UUID()
+    @Published private(set) var readError: String?
+    @Published private(set) var reading = false
+    @Published private(set) var progress = ""
+    @Published private(set) var readMilliseconds: Int?
+    private var readID = UUID()
+    private nonisolated static let reader = DispatchSemaphore(value: 1)
+    private nonisolated static let backupReader = DispatchSemaphore(value: 1)
 
-    func backupDate(for domains: Set<PlistDomain>) -> Date? {
-        domains.compactMap { PlistStore.shared.backupDate($0) }.max()
-    }
-
-    var dirty: Bool { state != baseline }
-
+    var dirty: Bool { loaded && state != baseline }
     func hasChange(_ key: String) -> Bool { loaded && state[key] != baseline[key] }
 
-    func isDirty(for domains: Set<PlistDomain>) -> Bool {
-        SBCatalog.availableTweaks(for: domains).contains { state[$0.key] != baseline[$0.key] }
+    private func requestMetadata() {
+        backup = nil
+        metadataIssue = false
+        metadataRequest = UUID()
     }
 
-    func load() async {
-        guard !loaded else { return }
-        let store = PlistStore.shared
-        let sbWritable = SBCatalog.springboardDomainWritable
-        let allTweaks = SBCatalog.availableTweaks
-        // Companion domains are read alongside the primary domain; a
-        // tweak counts as on only when every writable domain that
-        // receives it agrees. The springboard companion is skipped on
-        // iOS 27+, where that domain is not writable (same filter the
-        // apply path uses).
-        let activeDomains = Array(Set(allTweaks.flatMap {
-            [$0.domain] + $0.companionDomains.filter { sbWritable || $0 != .springboard }
-        }))
-        // 60000009 (F-15): verified reads only. `dictionary(for:)`
-        // collapses grant failure / read failure / parse failure
-        // into an empty dictionary; building `state` AND
-        // `baseline` on it showed every tweak off and made that
-        // fiction the dirty-comparison baseline, so a later apply
-        // computed its change set against a state the device was
-        // never in. A failed domain now aborts the load entirely:
-        // nothing is marked loaded, and the next appearance
-        // retries against the real file.
-        let snapshot: [String: Bool]? = await Task.detached {
-            var dicts: [PlistDomain: [String: Any]] = [:]
-            for domain in activeDomains {
-                guard let dict = try? store.verifiedDictionary(for: domain) else { return nil }
-                dicts[domain] = dict
-            }
-            func matches(_ tweak: SBTweak, in dict: [String: Any]) -> Bool {
-                if let expectedBool = tweak.onValue as? Bool {
-                    return (dict[tweak.effectiveKey] as? Bool) == expectedBool
-                } else if tweak.onValue is Int {
-                    return ((dict[tweak.effectiveKey] as? Int) ?? 0) != 0
-                } else if tweak.onValue != nil {
-                    return dict[tweak.effectiveKey] != nil
-                } else {
-                    return (dict[tweak.effectiveKey] as? Bool) ?? false
+    func refreshBackup() async {
+        guard loaded, !busy else { return }
+        let request = metadataRequest
+        let result: Result<BackupStatus, Error> = await WorkDeadline.run(stage: L("Backup"), seconds: 8) {
+            guard Self.backupReader.wait(timeout: .now()) == .success else { throw CocoaError(.fileReadUnknown) }
+            defer { Self.backupReader.signal() }
+            let store = PlistStore.shared
+            let sources = SpringBoardReadPlan.dependencies(SpringBoardReadPlan.displayed,
+                                                           includeSpringboard: SBCatalog.springboardDomainWritable)
+            var exists = false
+            var latest: Date?
+            for domain in sources {
+                try Task.checkCancellation()
+                if store.hasBackup(domain) {
+                    exists = true
+                    if let date = store.backupDate(domain), latest == nil || date > (latest ?? .distantPast) {
+                        latest = date
+                    }
                 }
             }
-            var result: [String: Bool] = [:]
-            for tweak in allTweaks {
-                let domainsToCheck = [tweak.domain] + tweak.companionDomains.filter {
-                    sbWritable || $0 != .springboard
-                }
-                result[tweak.key] = domainsToCheck.allSatisfy {
-                    matches(tweak, in: dicts[$0] ?? [:])
-                }
-            }
-            return result
-        }.value
-        guard let snapshot else {
-            FacetLog.shared.append("[springboard] load aborted: a preference domain could not be read; state left untouched")
-            return
+            return BackupStatus(exists: exists, latest: latest, channel: store.accessMethod)
         }
-        state = snapshot
-        baseline = snapshot
-        loaded = true
-        FacetLog.shared.append("[springboard] loaded \(snapshot.count) toggles from system plists")
+        guard !Task.isCancelled, loaded, metadataRequest == request else { return }
+        backup = try? result.get()
+        metadataIssue = backup == nil
+    }
+
+    func load(force: Bool = false) async {
+        guard !busy, !reading, !loaded || (force && !dirty) else { return }
+        let ticket = UUID()
+        readID = ticket
+        loaded = false
+        reading = true
+        readError = nil
+        progress = ""
+        let start = ProcessInfo.processInfo.systemUptime
+        defer { reading = false }
+        let update: @Sendable (Int, Int) -> Void = { [weak self] done, total in
+            Task { @MainActor in
+                guard let self, self.readID == ticket, self.reading else { return }
+                self.progress = "\(done) / \(total)"
+            }
+        }
+        let result: Result<[String: Bool], Error> = await WorkDeadline.run(stage: L("SpringBoard"), seconds: 15) {
+            guard Self.reader.wait(timeout: .now()) == .success else { throw CocoaError(.fileReadUnknown) }
+            defer { Self.reader.signal() }
+            let store = PlistStore.shared
+            return try SpringBoardReadPlan.snapshot(SpringBoardReadPlan.displayed,
+                includeSpringboard: SBCatalog.springboardDomainWritable, read: { domain in
+                    try store.verifiedDictionary(for: domain)
+                }, progress: update)
+        }
+        guard !Task.isCancelled else { return }
+        readMilliseconds = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
+        switch result {
+        case .success(let snapshot):
+            state = snapshot
+            baseline = snapshot
+            loaded = true
+            requestMetadata()
+            FacetLog.shared.append("[springboard] loaded \(snapshot.count) toggles from system plists")
+        case .failure(let error):
+            readError = error is WorkDeadline.TimeoutError
+                ? LilaCopy.localized("读取超时。当前值未确认，稍后可重新读取。", "Read timed out. Values are unconfirmed; retry shortly.")
+                : LilaCopy.localized("部分偏好未读到，已暂停编辑。请核对设备读取权限后重试。", "Some preferences were not read. Check device access and retry before editing.")
+            FacetLog.shared.append("[springboard] load aborted: a preference domain could not be read; state left untouched")
+        }
     }
 
     func apply(domains: Set<PlistDomain> = Set(PlistDomain.allCases)) async {
-        guard !busy else { return }
+        guard !busy, loaded, dirty, !reading else { return }
         busy = true
         busyTitle = L("Applying changes…")
         log = []
@@ -685,6 +740,7 @@ final class SpringBoardModel: ObservableObject {
         }.value
 
         busy = false
+        requestMetadata()
         log = collector.snapshot
         switch result {
         case .success(let requiresReboot):
@@ -704,7 +760,7 @@ final class SpringBoardModel: ObservableObject {
     }
 
     func restoreOriginal(domains: Set<PlistDomain> = Set(PlistDomain.allCases)) async {
-        guard !busy else { return }
+        guard !busy, loaded, !reading, backup?.exists == true else { return }
         busy = true
         busyTitle = L("Restoring…")
         log = []
@@ -716,11 +772,11 @@ final class SpringBoardModel: ObservableObject {
         let expandedDomains = Set(domains).union(
             SBCatalog.availableTweaks.filter { domains.contains($0.domain) }
                 .flatMap(\.companionDomains))
-        let targetDomains = PlistDomain.allCases.filter { expandedDomains.contains($0) && store.hasBackup($0) }
+        let targetDomains = PlistDomain.allCases.filter { expandedDomains.contains($0) }
         let result: Result<Bool, Error> = await Task.detached(priority: .userInitiated) {
             do {
                 var usedFallback = false
-                for domain in targetDomains {
+                for domain in targetDomains where store.hasBackup(domain) {
                     let primaryKeys = SBCatalog.tweaks(for: domain)
                         .flatMap { [$0.effectiveKey] + $0.companionKeys }
                     let companionKeys = SBCatalog.availableTweaks

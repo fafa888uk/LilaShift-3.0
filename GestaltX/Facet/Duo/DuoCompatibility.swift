@@ -218,6 +218,9 @@ struct DuoSession {
         reviews.removeAll()
     }
 
+    // A choice refers to a concrete target, not a blanket consent for future targets.
+    mutating func resetSelection() { pending.removeAll() }
+
     mutating func setPending(_ reading: DuoReading, _ selected: Bool) {
         let id = reading.install.id
         guard readings[id] == reading else { return }
