@@ -8,7 +8,10 @@
 //    off -> starting -> ready -> closing -> off
 //    any start failure -> failed(reason), with no half-open state
 //    relaunch after an unclean end -> expired (the old session
-//    died with the process or the reboot; its changes are gone)
+//    died with the process or the reboot; changes it wrote live
+//    in SpringBoard's memory and may still be in effect there —
+//    they only clear on reboot, and the fresh journal is empty,
+//    so they cannot be rolled back from here)
 //
 //  The profile gate runs before any backend call: an unmatched
 //  device/build pair never reaches backend setup. Closing the

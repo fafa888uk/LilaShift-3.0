@@ -77,8 +77,8 @@ struct KernelChannelLabView: View {
                            value: phaseText)
             if session.phase == .expired {
                 Text(LilaCopy.localized(
-                    "上一次会话已随 App 退出或设备重启失效，它做的改动也一并失效。下面可以重新开启。",
-                    "The previous session expired when the app exited or the device rebooted; its changes expired with it. You can start a new one below."))
+                    "上一次会话已失效；它做的改动可能仍残留在桌面进程中，重启设备后恢复原状，在这里无法恢复。下面可以重新开启。",
+                    "The previous session has expired. Changes it made may still be in effect inside the SpringBoard process; they only clear when the device reboots, and they cannot be undone from here. You can start a new one below."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -100,8 +100,8 @@ struct KernelChannelLabView: View {
     private var consentSection: some View {
         Section(LilaCopy.localized("风险说明", "Before you enable")) {
             Text(LilaCopy.localized(
-                "这个通道会在当前系统里建立一个临时内核读写会话，只在 iOS 27.0–27.2.1 的已收录机型/构建组合上工作。它可能不稳定，极端情况下可能导致系统或桌面重启；会话和它做的改动都是临时的，App 退出或设备重启后全部失效。它不是越狱，不会安装任何常驻组件。",
-                "This channel opens a temporary kernel read/write session on this system. It only works on recorded device/build pairs on iOS 27.0–27.2.1. It can be unstable and may, in the worst case, restart the system or SpringBoard. The session and everything it changes are temporary: they end when the app exits or the device reboots. It is not a jailbreak and installs nothing persistent."))
+                "这个通道会在当前系统里建立一个临时内核读写会话，只在 iOS 27.0–27.2.1 的已收录机型/构建组合上工作。它可能不稳定，极端情况下可能导致系统或桌面重启；会话在 App 退出或设备重启后结束，它做的改动只存在于桌面进程的内存里，设备重启后恢复原状。它不是越狱，不会安装任何常驻组件。",
+                "This channel opens a temporary kernel read/write session on this system. It only works on recorded device/build pairs on iOS 27.0–27.2.1. It can be unstable and may, in the worst case, restart the system or SpringBoard. The session ends when the app exits or the device reboots; changes it makes live only in the SpringBoard process's memory and are undone when the device reboots. It is not a jailbreak and installs nothing persistent."))
                 .font(.footnote)
             Button(LilaCopy.localized("我了解风险，开启实验通道", "I understand the risk — enable the experimental channel")) {
                 session.acceptConsent()
