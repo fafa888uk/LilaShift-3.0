@@ -132,68 +132,6 @@ enum AppSourceIssue: LocalizedError {
     }
 }
 
-/// Resume-once bridge for `AppSourceReader.runWithDeadline`:
-/// the work task, the deadline and caller cancellation can race
-/// in any order (including finishing before the continuation is
-/// installed); exactly one outcome is delivered, later ones are
-/// dropped.
-private final class DeadlineGate<T>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuation: CheckedContinuation<T, Error>?
-    private var workTask: Task<Void, Never>?
-    private var pending: Result<T, Error>?
-    private var timer: Task<Void, Never>?
-    private var settled = false
-
-    func install(_ continuation: CheckedContinuation<T, Error>, workTask: Task<Void, Never>) {
-        lock.lock()
-        if let pending {
-            self.pending = nil
-            lock.unlock()
-            workTask.cancel()
-            continuation.resume(with: pending)
-            return
-        }
-        self.workTask = workTask
-        self.continuation = continuation
-        lock.unlock()
-    }
-
-    func installTimer(_ timer: Task<Void, Never>) {
-        lock.lock()
-        if settled { lock.unlock(); timer.cancel(); return }
-        self.timer = timer
-        lock.unlock()
-    }
-
-    func complete(with result: Result<T, Error>) {
-        settle(result, cancelWorker: false)
-    }
-
-    func expire(with error: Error) {
-        settle(.failure(error), cancelWorker: true)
-    }
-
-    // The worker may finish before install(). Cancellation must not consume
-    // that pending result or leave the continuation suspended indefinitely.
-    private func settle(_ result: Result<T, Error>, cancelWorker: Bool) {
-        lock.lock()
-        guard !settled else { lock.unlock(); return }
-        settled = true
-        let continuation = self.continuation
-        self.continuation = nil
-        let task = workTask
-        workTask = nil
-        let timer = self.timer
-        self.timer = nil
-        if continuation == nil { pending = result }
-        lock.unlock()
-        timer?.cancel()
-        if cancelWorker { task?.cancel() }
-        continuation?.resume(with: result)
-    }
-}
-
 /// Bounded HTTPS downloads for catalogs and IPAs. Reuses the
 /// sideload tracker's redirect/size guard; a source never
 /// receives any local inventory or signing material.
@@ -317,22 +255,7 @@ actor AppSourceReader {
     static func runWithDeadline<T: Sendable>(seconds: UInt64,
                                              timeoutIssue: AppSourceIssue,
                                              _ work: @escaping @Sendable () throws -> T) async throws -> T {
-        let gate = DeadlineGate<T>()
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, Error>) in
-                let workTask = Task.detached(priority: .userInitiated) {
-                    gate.complete(with: Result { try Task.checkCancellation(); return try work() })
-                }
-                gate.install(continuation, workTask: workTask)
-                let timer = Task.detached {
-                    do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
-                    gate.expire(with: timeoutIssue)
-                }
-                gate.installTimer(timer)
-            }
-        } onCancel: {
-            gate.expire(with: CancellationError())
-        }
+        try await AsyncWorkDeadline.run(seconds: Double(seconds), timeout: timeoutIssue) { try work() }
     }
 
     /// Download one IPA and verify it really is the app and

@@ -27,6 +27,8 @@ final class W5ReachabilityMonitor: ObservableObject {
     @Published private(set) var isOnline = false
     @Published private(set) var hasChecked = false
     @Published private(set) var pathRevision: UInt = 0
+    @Published private(set) var interfaceName = "—"
+    @Published private(set) var constrained = false
     private var lastPath: NWPath?
     private var monitor: NWPathMonitor?
     private let queue = DispatchQueue(label: "com.lilashift.w5-reachability")
@@ -47,6 +49,18 @@ final class W5ReachabilityMonitor: ObservableObject {
                 }
                 self.lastPath = path
                 self.isOnline = path.status == .satisfied
+                if path.status != .satisfied {
+                    self.interfaceName = LilaCopy.localized("暂无可用路径", "No available path")
+                } else if path.usesInterfaceType(.wifi) {
+                    self.interfaceName = "Wi-Fi"
+                } else if path.usesInterfaceType(.cellular) {
+                    self.interfaceName = LilaCopy.localized("蜂窝网络", "Cellular")
+                } else if path.usesInterfaceType(.wiredEthernet) {
+                    self.interfaceName = LilaCopy.localized("有线网络", "Ethernet")
+                } else {
+                    self.interfaceName = LilaCopy.localized("其他网络路径", "Other network path")
+                }
+                self.constrained = path.status == .satisfied && path.isConstrained
                 self.hasChecked = true
             }
         }
@@ -59,6 +73,8 @@ final class W5ReachabilityMonitor: ObservableObject {
         monitor = nil
         lastPath = nil
         hasChecked = false
+        interfaceName = "—"
+        constrained = false
         isOnline = false
     }
 }
@@ -110,7 +126,7 @@ struct NetworkProbeCard: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var pingTarget = "1.1.1.1"
-    @State private var pingCount = 10
+    @State private var pingCount = 4
     @State private var pingSamples: [W5PingSample] = []
     @State private var pingError: String?
     @State private var pingRun = ProbeRunTicket()
@@ -134,45 +150,81 @@ struct NetworkProbeCard: View {
     private var egressLoading: Bool { egressRun.isRunning }
     @State private var egressTask: Task<Void, Never>?
 
-    private var pingStatistics: W5PingStatistics { W5PingStatistics(samples: pingSamples) }
+    private var pingStatistics: W5PingStatistics {
+        W5PingStatistics(samples: pingSamples.sorted { $0.sequence < $1.sequence })
+    }
+
+    private var quality: W5LinkQuality? {
+        guard !pingRunning, !pingCancelled, pingError == nil else { return nil }
+        return W5LinkQuality(samples: pingSamples, expected: pingCount)
+    }
+
+    private var headline: String {
+        if !reachability.hasChecked { return LilaCopy.localized("读取网络路径…", "Reading network path…") }
+        if !reachability.isOnline { return LilaCopy.localized("等待网络", "Waiting for network") }
+        if pingRunning { return "\(pingSamples.count) / \(pingCount)" }
+        if let quality { return "\(quality.score) / 100" }
+        if pingCancelled { return LilaCopy.localized("检测已停止", "Test stopped") }
+        if pingError != nil || !pingSamples.isEmpty { return LilaCopy.localized("样本不足", "Insufficient data") }
+        return LilaCopy.localized("网络已接入", "Network available")
+    }
+
+    private var guidance: String {
+        if !reachability.hasChecked || !reachability.isOnline {
+            return LilaCopy.localized("检查 Wi-Fi 或蜂窝数据，再测量实际连接。", "Check Wi-Fi or cellular service, then measure the connection.")
+        }
+        if pingRunning { return LilaCopy.localized("正在测量往返延迟与回包率。", "Measuring round trips and replies.") }
+        if let quality {
+            let target = String(pingTarget.prefix(64))
+            let summary: String
+            if quality.replyScore < 100 { summary = LilaCopy.localized("有未回包，建议增加次数复测", "Missing replies. Repeat with more samples") }
+            else if quality.score >= 85 { summary = LilaCopy.localized("响应平稳", "Steady replies") }
+            else if quality.stabilityScore < quality.latencyScore { summary = LilaCopy.localized("延迟波动较大", "Variable latency") }
+            else { summary = LilaCopy.localized("往返延迟较高", "High round-trip time") }
+            return summary + " · " + target
+        }
+        return LilaCopy.localized("接入不等于互联网畅通。点下方「开始」测量到目标的连接质量。", "A path is not proof of internet access. Tap Start to measure quality to this host.")
+    }
 
     var body: some View {
-        GlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
-            VStack(alignment: .leading, spacing: GlassTokens.cardSpacing) {
-                HStack(spacing: GlassTokens.rowSpacing) {
-                    GlassIconPedestal(systemImage: "network", tint: .gestaltAccent, size: GlassTokens.iconSize)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("Network Diagnostics"))
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                        Text(L("Ping, traceroute and egress ASN — real measurements only."))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
+        VStack(alignment: .leading, spacing: 14) {
+            let detail = reachability.constrained
+                ? LilaCopy.localized("低数据模式 · ", "Low Data Mode · ") + guidance : guidance
+            LilaSignatureBanner(title: LilaCopy.localized("连接质量", "Link quality") + " · " + reachability.interfaceName,
+                                value: headline, detail: detail, symbol: "waveform.path.ecg")
+            LilaGlassCard { pingSection }
+            LilaGlassCard {
                 NetworkEnvironmentSection()
                     .environment(\.lilaProbePathRevision, reachability.pathRevision)
-                Divider()
-                pingSection
-                Divider()
-                traceSection
-                Divider()
-                egressSection
-                Divider()
-                honestyNote
             }
+            LilaGlassCard { traceSection }
+            LilaGlassCard { egressSection }
+            DisclosureGroup(LilaCopy.localized("测量范围与权限", "Measurement scope and permissions")) {
+                honestyNote.padding(.top, 8)
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 20)
+        }
+        .onChange(of: pingTarget) { _, _ in resetPing() }
+        .onChange(of: pingCount) { _, _ in resetPing() }
+        .onChange(of: traceTarget) { _, _ in
+            stopTrace()
+            traceCancelled = false
+            traceError = nil
+            traceHops = []
+            traceCompletion = nil
         }
         .onAppear { reachability.start() }
         .onDisappear {
-            stopProbes()
+            invalidatePathResults()
             reachability.stop()
         }
         .onChange(of: reachability.pathRevision) { _, _ in
+            FeatureReadings.shared.clear("page.networkProbe")
             invalidatePathResults()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { invalidatePathResults() }
+            if phase == .background { FeatureReadings.shared.clear("page.networkProbe"); invalidatePathResults() }
         }
     }
 
@@ -180,7 +232,7 @@ struct NetworkProbeCard: View {
 
     private var pingSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(L("Ping"))
+            Text(LilaCopy.localized("快速测量 · Ping", "Quick measurement · Ping"))
                 .font(.headline)
                 .foregroundStyle(.primary)
             HStack(spacing: 8) {
@@ -189,13 +241,16 @@ struct NetworkProbeCard: View {
                     .textInputAutocapitalization(.never)
                     .disableAutocorrection(true)
                     .disabled(pingRunning)
+                    .submitLabel(.go)
+                    .onSubmit { if !pingRunning && !pingTarget.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { startPing() } }
                 if pingRunning {
                     Button(L("Stop")) { stopPing() }
                         .font(.subheadline)
                 } else {
                     Button(L("Start")) { startPing() }
                         .font(.subheadline)
-                        .disabled(pingTarget.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(pingTarget.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             Picker(L("Count"), selection: $pingCount) {
@@ -205,12 +260,24 @@ struct NetworkProbeCard: View {
             }
             .pickerStyle(.segmented)
             .disabled(pingRunning)
+            if let quality { qualityDetail(quality) }
+            if pingRunning {
+                ProgressView(value: Double(pingSamples.count), total: Double(pingCount))
+                    .accessibilityLabel(LilaCopy.localized("收到测量结果", "Measurements received"))
+            }
             if !pingSamples.isEmpty {
-                W5RTTChartView(samples: pingSamples)
-                pingStatisticsGrid
-                ForEach(pingSamples.suffix(50)) { sample in
-                    pingSampleRow(sample)
+                W5RTTChartView(samples: pingSamples.sorted { $0.sequence < $1.sequence })
+                if quality == nil && !pingRunning && !pingCancelled {
+                    Text(LilaCopy.localized("完整测量需至少 3 个有效回复且没有发送错误。目标可能限制 ICMP，请换目标复测。", "A score needs at least three replies and no send errors. The target may restrict ICMP; try another host."))
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
+                DisclosureGroup(LilaCopy.localized("测量明细", "Measurements")) {
+                    pingStatisticsGrid.padding(.vertical, 8)
+                    ForEach(pingSamples.sorted { $0.sequence < $1.sequence }) { sample in
+                        pingSampleRow(sample)
+                    }
+                }
+                .padding(.top, 6)
             } else if pingRunning {
                 Text(L("Waiting for replies…"))
                     .font(.subheadline)
@@ -225,6 +292,30 @@ struct NetworkProbeCard: View {
                     .foregroundStyle(.red)
             }
         }
+    }
+
+    private func qualityDetail(_ quality: W5LinkQuality) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            qualityRow(LilaCopy.localized("中位延迟", "Median RTT"), quality.latencyScore,
+                       String(format: "%.1f ms", quality.medianMS))
+            qualityRow(L("Jitter"), quality.stabilityScore, String(format: "%.1f ms", quality.jitterMS))
+            qualityRow(LilaCopy.localized("回包率", "Replies"), quality.replyScore, "\(quality.replyScore)%")
+            DisclosureGroup(LilaCopy.localized("质量分怎么算？", "How is quality scored?")) {
+                Text(LilaCopy.localized(
+                    "质量分越高越好，仅代表本次目标。中位延迟 30 ms 内满分，之后每 3 ms 扣 1 分。按发送顺序计算有效回复的相邻延迟差均值，5 ms 内满分，之后每 1 ms 扣 2 分，最低 0 分。两项按 6:4 加权，再乘回包率。小样本仅供参考，不代表带宽或安全性。",
+                    "Higher is better for this target only. Median RTT starts at 100 and loses one point per 3 ms above 30 ms. Mean absolute changes between replies in send order lose two points per ms above 5 ms, down to zero. We weight these 60:40 and multiply by reply rate. Small samples do not measure bandwidth or security."))
+                    .font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
+            }.font(.subheadline)
+        }.padding(.top, 12)
+    }
+
+    private func qualityRow(_ title: String, _ points: Int, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent(title, value: value).font(.subheadline.monospacedDigit())
+            ProgressView(value: Double(points), total: 100)
+                .tint(points >= 80 ? LilaColors.brand : Color.orange)
+                .accessibilityHidden(true)
+        }.accessibilityElement(children: .combine)
     }
 
     private var pingStatisticsGrid: some View {
@@ -303,26 +394,35 @@ struct NetworkProbeCard: View {
         }
     }
 
-    private func startPing() {
+    private func resetPing() {
         stopPing()
         pingSamples = []
         pingError = nil
         pingCancelled = false
+    }
+
+    private func startPing() {
+        FeatureReadings.shared.clear("page.networkProbe")
+        resetPing()
         let ticket = pingRun.begin()
         let host = pingTarget
         let count = pingCount
         pingTask = Task {
             defer { if pingRun.finish(ticket) { pingTask = nil } }
             do {
-                let target = try await Task.detached(priority: .userInitiated) {
+                let target = try await AsyncWorkDeadline.run(seconds: 6) {
                     try W5TargetResolver.resolveFirst(host: host)
-                }.value
+                }
                 try Task.checkCancellation()
                 guard pingRun.accepts(ticket) else { return }
                 let options = W5PingOptions(count: count, interval: 1.0, timeout: 2.0, payloadSize: 56)
                 for try await sample in W5Pinger().ping(target, options: options) {
                     guard !Task.isCancelled, pingRun.accepts(ticket) else { return }
                     pingSamples.append(sample)
+                }
+                if !Task.isCancelled, pingRun.accepts(ticket), let result = W5LinkQuality(samples: pingSamples, expected: count) {
+                    let title = LilaCopy.localized("上次连接质量 \(result.score)/100", "Last link score \(result.score)/100")
+                    FeatureReadings.shared.record("page.networkProbe", title, result.score >= 80 ? .enabled : .needsVerification, seconds: 90)
                 }
             } catch {
                 guard !Task.isCancelled, pingRun.accepts(ticket) else { return }
@@ -435,9 +535,9 @@ struct NetworkProbeCard: View {
         traceTask = Task {
             defer { if traceRun.finish(ticket) { traceTask = nil } }
             do {
-                let target = try await Task.detached(priority: .userInitiated) {
+                let target = try await AsyncWorkDeadline.run(seconds: 6) {
                     try W5TargetResolver.resolveFirst(host: host)
-                }.value
+                }
                 try Task.checkCancellation()
                 guard traceRun.accepts(ticket) else { return }
                 let options = W5TraceOptions(maxHops: 30, probesPerHop: 3, timeout: 2.0)
@@ -487,11 +587,12 @@ struct NetworkProbeCard: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(spacing: 8) {
-                Button(egressLoading ? L("Loading…") : L("Look Up Egress Info")) {
-                    fetchEgress()
+                Button(egressLoading ? L("Stop") : L("Look Up Egress Info")) {
+                    if egressLoading { stopEgress() } else { fetchEgress() }
                 }
                 .font(.subheadline)
-                .disabled(egressLoading || (reachability.hasChecked && !reachability.isOnline))
+                .disabled(!egressLoading && reachability.hasChecked && !reachability.isOnline)
+                if egressLoading { ProgressView().controlSize(.small) }
                 if let info = egressInfo {
                     Text(L("Updated") + ": " + info.fetchedAt.formatted(date: .omitted, time: .standard))
                         .font(.caption)
@@ -573,7 +674,9 @@ struct NetworkProbeCard: View {
         egressTask = Task {
             defer { if egressRun.finish(ticket) { egressTask = nil } }
             do {
-                let info = try await W5RIPEstatClient().egressInfo()
+                let info = try await AsyncWorkDeadline.run(seconds: 12) {
+                    try await W5RIPEstatClient().egressInfo()
+                }
                 guard !Task.isCancelled, egressRun.accepts(ticket) else { return }
                 egressInfo = info
             } catch {
@@ -642,11 +745,11 @@ struct W5RTTChartView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(shown) { sample in
-                    if let rtt = sample.rtt, maxRTT > 0 {
+                    if let rtt = sample.rtt {
                         RoundedRectangle(cornerRadius: 2)
                             .fill(rttColor(rtt))
                             .frame(maxWidth: .infinity)
-                            .frame(height: max(4, CGFloat(rtt / maxRTT) * 64))
+                            .frame(height: max(4, CGFloat(rtt / max(maxRTT, 0.000001)) * 64))
                     } else {
                         Text("×")
                             .font(.caption)
@@ -666,7 +769,7 @@ struct W5RTTChartView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                Text("× = " + L("timeout"))
+                Text(LilaCopy.localized("× 未回包", "× No reply"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

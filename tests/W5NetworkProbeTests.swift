@@ -364,6 +364,36 @@ final class W5NetworkProbeTests: XCTestCase {
 
     // MARK: - Ping statistics
 
+    func testLinkScoreRequiresCompleteDistinctValidSamples() throws {
+        let first = try replySample(sequence: 0, rtt: 0.01)
+        let next = try replySample(sequence: 1, rtt: 0.01)
+        let last = try replySample(sequence: 2, rtt: 0.01)
+        let timeout = timeoutSample(sequence: 3)
+        XCTAssertNil(W5LinkQuality(samples: [first, next, last], expected: 4))
+        XCTAssertNil(W5LinkQuality(samples: [first, next, last, first], expected: 4))
+        XCTAssertNil(W5LinkQuality(samples: [first, next, timeoutSample(sequence: 2), timeout], expected: 4))
+        let bad = try replySample(sequence: 3, rtt: .nan)
+        XCTAssertNil(W5LinkQuality(samples: [first, next, last, bad], expected: 4))
+        let score = try XCTUnwrap(W5LinkQuality(samples: [timeout, last, first, next], expected: 4))
+        XCTAssertEqual(score.score, 75)
+        XCTAssertEqual(score.replyScore, 75)
+        XCTAssertEqual(score.medianMS, 10, accuracy: 0.001)
+        XCTAssertEqual(score.stabilityScore, 100)
+    }
+
+    func testLinkScoreUsesSendOrderNotDeliveryOrderAndNotRiskScore() throws {
+        let records = try [0.02, 0.06, 0.02, 0.06].enumerated().map {
+            try replySample(sequence: $0.offset, rtt: $0.element)
+        }
+        let quality = try XCTUnwrap(W5LinkQuality(samples: [records[0], records[2], records[1], records[3]], expected: 4))
+        XCTAssertEqual(quality.medianMS, 40, accuracy: 0.001)
+        XCTAssertEqual(quality.jitterMS, 40, accuracy: 0.001)
+        XCTAssertEqual(quality.stabilityScore, 30)
+        XCTAssertEqual(quality.score, 70)
+        let fast = try (0..<4).map { try replySample(sequence: $0, rtt: 0.020) }
+        XCTAssertEqual(W5LinkQuality(samples: fast, expected: 4)?.score, 100)
+    }
+
     func testStatisticsEmpty() {
         let statistics = W5PingStatistics(samples: [])
         XCTAssertEqual(statistics.sent, 0)

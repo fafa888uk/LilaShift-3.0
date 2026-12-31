@@ -1029,8 +1029,8 @@ struct AuroraHomeView: View {
             LilaCopy.localized("去亮边 / Dock / 灰底回退 / 强开老 App / 高光与边框",
                                "Rim highlights, Dock, gray fallback, force older apps, opacity")
         case "page.networkProbe":
-            LilaCopy.localized("风控值、IP 类型、DNS / WebRTC 泄露检测",
-                               "Risk score, IP type, DNS / WebRTC leak checks")
+            LilaCopy.localized("连接质量、出口特征与 DNS 对照",
+                               "Link quality, egress signals and DNS comparison")
         case "extra.networkHub":
             LilaCopy.localized("订阅、节点、规则导入，一键连接",
                                "Subscriptions, nodes and rule import, one-tap connect")

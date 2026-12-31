@@ -30,6 +30,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CENTER = (ROOT / "GestaltX/AppStore/AppSourceCenter.swift").read_text(encoding="utf-8")
+DEADLINE = (ROOT / "GestaltX/AsyncWorkDeadline.swift").read_text(encoding="utf-8")
 VIEW = (ROOT / "GestaltX/AppStore/AppSourceView.swift").read_text(encoding="utf-8")
 
 
@@ -68,7 +69,11 @@ class ParseDeadlineRaceTests(unittest.TestCase):
         self.assertIn("timeoutIssue: .parseTimeout", parse)
 
     def test_gate_resumes_exactly_once(self):
-        gate = body_of(CENTER, "private final class DeadlineGate", "/// Bounded HTTPS downloads")
+        self.assertIn("try await AsyncWorkDeadline.run(seconds: Double(seconds), timeout: timeoutIssue)", CENTER)
+        self.assertIn("let gate = DeadlineGate<T>()", DEADLINE)
+        self.assertIn("gate.expire(with: CancellationError())", DEADLINE)
+        self.assertIn("gate.expire(with: timeout)", DEADLINE)
+        gate = body_of(DEADLINE, "private final class DeadlineGate", "enum AsyncWorkDeadline")
         self.assertIn("func complete(with result: Result<T, Error>)", gate)
         self.assertIn("func expire(with error: Error)", gate)
         self.assertIn("task?.cancel()", gate)
@@ -84,7 +89,7 @@ class DetailedErrorTests(unittest.TestCase):
         self.assertIn("case let urlError as URLError:", CENTER)
         self.assertIn("return describe(urlError)", CENTER)
         describe = body_of(CENTER, "static func describe(_ error: URLError)",
-                           "/// Resume-once bridge")
+                           "/// Bounded HTTPS downloads")
         self.assertIn("error.code.rawValue", describe)
         for code in (".timedOut", ".cannotFindHost", ".dnsLookupFailed",
                      ".cannotConnectToHost", ".networkConnectionLost",

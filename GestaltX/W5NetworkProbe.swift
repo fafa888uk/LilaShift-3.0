@@ -730,6 +730,47 @@ struct W5PingStatistics: Hashable, Sendable {
     }
 }
 
+/// One complete batch to one target. This is an app-local link indicator,
+/// not a security verdict, a throughput test or a rating of the user's ISP.
+struct W5LinkQuality: Equatable, Sendable {
+    let medianMS: Double
+    let jitterMS: Double
+    let latencyScore: Int
+    let stabilityScore: Int
+    let replyScore: Int
+    let score: Int
+
+    init?(samples: [W5PingSample], expected: Int) {
+        guard (4...20).contains(expected), samples.count == expected,
+              Set(samples.map(\.sequence)).count == expected else { return nil }
+        let ordered = samples.sorted { $0.sequence < $1.sequence }
+        var times: [Double] = []
+        for sample in ordered {
+            switch sample.outcome {
+            case let .reply(rtt, _, _, _):
+                guard rtt.isFinite, (0...60).contains(rtt) else { return nil }
+                times.append(rtt * 1000)
+            case .timeout: continue
+            case .unreachable, .error: return nil
+            }
+        }
+        guard times.count >= 3 else { return nil }
+        let sorted = times.sorted()
+        let p50 = (sorted[(times.count - 1) / 2] + sorted[times.count / 2]) / 2
+        let gaps = zip(times, times.dropFirst()).map { abs($0.0 - $0.1) }
+        let variation = gaps.reduce(0, +) / Double(gaps.count)
+        let latency = 100 - min(100, max(0, (p50 - 30) / 3))
+        let stability = 100 - min(100, max(0, (variation - 5) * 2))
+        let ratio = Double(times.count) / Double(expected)
+        medianMS = p50
+        jitterMS = variation
+        latencyScore = Int(latency.rounded())
+        stabilityScore = Int(stability.rounded())
+        replyScore = Int((ratio * 100).rounded())
+        score = Int(((latency * 0.6 + stability * 0.4) * ratio).rounded())
+    }
+}
+
 protocol W5PingService: Sendable {
     /// Emits one sample per probe as its outcome becomes known;
     /// finishes after `count` probes, or runs until the consuming

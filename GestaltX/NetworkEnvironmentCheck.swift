@@ -22,6 +22,9 @@
 //   • Classification is heuristic (ASN/org keywords, known
 //     hosting ASNs, reverse-DNS shape) and labelled as such.
 import CFNetwork
+#if canImport(dnssd)
+import dnssd
+#endif
 import Foundation
 import Network
 import SwiftUI
@@ -289,45 +292,15 @@ enum NetworkEnvironmentCheck {
     /// nothing awaits it any more.
     private static func withTimeout<T: Sendable>(_ seconds: Double,
                                                  _ operation: @escaping @Sendable () async -> T?) async -> T? {
-        let race = TimeoutRace<T>()
-        return await withCheckedContinuation { continuation in
-            race.install(continuation)
-            let work = Task {
-                race.finish(await operation())
-            }
-            Task {
-                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-                race.finish(nil)
-                work.cancel()
-            }
-        }
+        try? await AsyncWorkDeadline.run(seconds: seconds, operation)
     }
 
-    private final class TimeoutRace<T>: @unchecked Sendable {
-        private let lock = NSLock()
-        private var continuation: CheckedContinuation<T?, Never>?
-        private var finished = false
-
-        func install(_ continuation: CheckedContinuation<T?, Never>) {
-            lock.withLock { self.continuation = continuation }
+    static func runCore(onEgress: @MainActor @Sendable () -> Void = {}) async throws -> CoreResult {
+        let egress = try await AsyncWorkDeadline.run(seconds: 12) {
+            try await W5RIPEstatClient().egressInfo()
         }
-
-        func finish(_ value: T?) {
-            let target: CheckedContinuation<T?, Never>? = lock.withLock {
-                guard !finished else { return nil }
-                finished = true
-                return continuation
-            }
-            target?.resume(returning: value)
-        }
-    }
-
-    /// Phase one: everything the score needs, each lookup
-    /// individually time-boxed. Returns as soon as the core answers
-    /// land, with the network leak rows still marked as checking;
-    /// runLeaks(_:) resolves them afterwards.
-    static func runCore() async throws -> CoreResult {
-        let egress = try await W5RIPEstatClient().egressInfo()
+        try Task.checkCancellation()
+        await onEgress()
         let ip = egress.publicIP
         let origin = egress.origins.first
 
@@ -353,33 +326,33 @@ enum NetworkEnvironmentCheck {
         case .residential:
             risk = 8
             factors.append(NetEnvFactor(
-                label: LilaCopy.localized("家庭宽带出口，接近真实用户", "Residential egress, looks like a real household"),
+                label: LilaCopy.localized("出口特征类似家庭宽带", "Signals suggest a residential network"),
                 points: 8))
         case .mobile:
             risk = 18
             factors.append(NetEnvFactor(
-                label: LilaCopy.localized("移动网络出口，多人共享", "Mobile egress, shared by many users"),
+                label: LilaCopy.localized("出口特征类似移动网络", "Signals suggest a mobile network"),
                 points: 18))
         case .unknown:
             risk = 0
         case .datacenter:
             risk = 45
             factors.append(NetEnvFactor(
-                label: LilaCopy.localized("机房出口，平台容易识别", "Datacenter egress, easy for platforms to spot"),
+                label: LilaCopy.localized("出口特征类似机房，并不等于异常", "Datacenter-like network; not necessarily abnormal"),
                 points: 45))
         }
 
         var isNative: Bool?
-        if let registration, let code = geo?.countryCode {
-            isNative = registration.uppercased() == code.uppercased()
+        if let matches = compareRegions(registration, geo?.countryCode) {
+            isNative = matches
             if isNative == false {
                 risk += 15
                 factors.append(NetEnvFactor(
-                    label: LilaCopy.localized("广播 IP：注册地与所在地不一致", "Broadcast IP: registration and location differ"),
+                    label: LilaCopy.localized("注册地址与估算地区不同", "Registration and estimated location differ"),
                     points: 15))
             } else {
                 factors.append(NetEnvFactor(
-                    label: LilaCopy.localized("原生 IP：注册地与所在地一致", "Native IP: registration matches location"),
+                    label: LilaCopy.localized("注册地址与估算地区一致", "Registration matches estimated location"),
                     points: 0))
             }
         }
@@ -421,16 +394,12 @@ enum NetworkEnvironmentCheck {
         }
 
         let deviceTZ = TimeZone.current.identifier
-        var timezoneMatch: Bool?
-        if let ipTZ = geo?.timezoneID, let zone = TimeZone(identifier: ipTZ) {
-            let now = Date()
-            timezoneMatch = zone.secondsFromGMT(for: now) == TimeZone.current.secondsFromGMT(for: now)
-            if timezoneMatch == false {
-                risk += 8
-                factors.append(NetEnvFactor(
-                    label: LilaCopy.localized("设备时区与 IP 所在地不一致", "Device timezone differs from IP location"),
-                    points: 8))
-            }
+        let timezoneMatch = compareOffsets(geo?.timezoneID, deviceTZ)
+        if timezoneMatch == false {
+            risk += 8
+            factors.append(NetEnvFactor(
+                label: LilaCopy.localized("设备与出口地区的当前时差不同", "Current UTC offsets differ"),
+                points: 8))
         }
 
         if timezoneMatch == nil { incompleteChecks.append(LilaCopy.localized("时区比对", "Time zone comparison")) }
@@ -465,7 +434,23 @@ enum NetworkEnvironmentCheck {
         return CoreResult(report: report, pending: pending)
     }
 
-    /// Phase two: the network leak probes (system-resolver egress,
+    static func compareRegions(_ a: String?, _ b: String?) -> Bool? {
+        func code(_ raw: String?) -> String? {
+            guard let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(),
+                  value.utf8.count == 2, value.utf8.allSatisfy({ (65...90).contains($0) }),
+                  !["ZZ", "XX"].contains(value) else { return nil }
+            return value
+        }
+        guard let left = code(a), let right = code(b) else { return nil }
+        return left == right
+    }
+
+    static func compareOffsets(_ a: String?, _ b: String?, at now: Date = Date()) -> Bool? {
+        guard let a, let b, let lhs = TimeZone(identifier: a), let rhs = TimeZone(identifier: b) else { return nil }
+        return lhs.secondsFromGMT(for: now) == rhs.secondsFromGMT(for: now)
+    }
+
+    /// Phase two: the network consistency checks (system-resolver egress,
     /// STUN reflexive address, IPv4/IPv6 egress), run concurrently.
     /// Every probe is bounded; one that does not answer resolves to
     /// its "could not check" row instead of blocking the report.
@@ -478,23 +463,25 @@ enum NetworkEnvironmentCheck {
 
         let dnsResolverIP = await dnsTask
         let stunIP = await stunTask
-        let v4 = await v4Task
+        let v4Candidate = await v4Task
+        let v4 = v4Candidate.flatMap { W5IPAddress($0)?.family == .v4 ? $0 : nil }
         let v6 = await v6Task
+        guard !Task.isCancelled else { return [] }
 
         var leaks: [NetEnvLeakRow] = []
 
         if let dnsResolverIP {
-            let dnsGeo = await withTimeout(8) { await fetchGeo(ip: dnsResolverIP) }
-            let sameCountry = dnsGeo?.countryCode != nil
-                && dnsGeo?.countryCode?.uppercased() == pending.countryCode?.uppercased()
+            let dnsGeo = await withTimeout(4) { await fetchGeo(ip: dnsResolverIP) }
+            let sameCountry = compareRegions(dnsGeo?.countryCode, pending.countryCode)
+            let message = sameCountry.map {
+                $0 ? LilaCopy.localized("，与出口同地区", ", same region as egress")
+                   : LilaCopy.localized("，与出口不同地区", ", different region from egress")
+            } ?? LilaCopy.localized("，地区资料不足", ", insufficient region data")
             leaks.append(NetEnvLeakRow(
-                title: LilaCopy.localized("DNS 泄露", "DNS leak"),
+                title: LilaCopy.localized("DNS 泄露检查", "DNS egress comparison"),
                 detail: LilaCopy.localized("解析器出口 ", "Resolver egress ") + dnsResolverIP
-                    + (dnsGeo?.country.map { " · " + $0 } ?? "")
-                    + (sameCountry
-                        ? LilaCopy.localized("，与当前 IP 同地区", ", same region as current IP")
-                        : LilaCopy.localized("，与当前 IP 不同地区", ", different region from current IP")),
-                status: sameCountry ? .ok : .warning))
+                    + (dnsGeo?.country.map { " · " + $0 } ?? "") + message,
+                status: sameCountry.map { $0 ? .ok : .warning } ?? .unknown))
         } else {
             leaks.append(NetEnvLeakRow(
                 title: LilaCopy.localized("DNS 泄露", "DNS leak"),
@@ -503,14 +490,16 @@ enum NetworkEnvironmentCheck {
         }
 
         if let stunIP {
-            let same = stunIP == ip || stunIP == v4
+            let comparable = [Optional(ip), v4].compactMap { $0 }.filter { W5IPAddress($0)?.family == .v4 }
+            let same = comparable.contains(stunIP)
             leaks.append(NetEnvLeakRow(
                 title: LilaCopy.localized("WebRTC / STUN 泄露", "WebRTC / STUN leak"),
                 detail: LilaCopy.localized("STUN 反射地址 ", "STUN reflexive address ") + stunIP
-                    + (same
-                        ? LilaCopy.localized("，与出口 IP 一致", ", matches egress IP")
-                        : LilaCopy.localized("，与出口 IP 不一致", ", differs from egress IP")),
-                status: same ? .ok : .warning))
+                    + (comparable.isEmpty
+                        ? LilaCopy.localized("，缺少 IPv4 对照", ", no IPv4 reference")
+                        : (same ? LilaCopy.localized("，与出口 IP 一致", ", matches egress IP")
+                                : LilaCopy.localized("，与出口 IP 不一致", ", differs from egress IP"))),
+                status: comparable.isEmpty ? .unknown : (same ? .ok : .warning)))
         } else {
             leaks.append(NetEnvLeakRow(
                 title: LilaCopy.localized("WebRTC / STUN 泄露", "WebRTC / STUN leak"),
@@ -522,11 +511,10 @@ enum NetworkEnvironmentCheck {
         let v6Status: NetEnvLeakStatus
         if let v6 {
             v6Detail = "IPv6 " + v6 + (v4.map { " · IPv4 " + $0 } ?? "")
-            v6Status = .ok
+            v6Status = W5IPAddress(ip)?.family == .v6 ? (W5IPAddress(ip) == W5IPAddress(v6) ? .ok : .warning) : .unknown
         } else if v4 != nil {
-            v6Detail = LilaCopy.localized("只有 IPv4 出口，未发现 IPv6 泄露面",
-                                          "IPv4 egress only; no IPv6 leak surface found")
-            v6Status = .ok
+            v6Detail = LilaCopy.localized("已观察到 IPv4；本次 IPv6 未返回结果。", "IPv4 observed. No IPv6 result this run.")
+            v6Status = .unknown
         } else {
             v6Detail = LilaCopy.localized("无法检测", "Could not check")
             v6Status = .unknown
@@ -568,7 +556,7 @@ enum NetworkEnvironmentCheck {
                 title: LilaCopy.localized("时区一致性", "Timezone consistency"),
                 detail: LilaCopy.localized("设备 ", "Device ") + deviceTimezone
                     + " · IP " + timezoneID,
-                status: timezoneID == deviceTimezone ? .ok : .warning))
+                status: compareOffsets(timezoneID, deviceTimezone).map { $0 ? .ok : .warning } ?? .unknown))
         }
         let languageRegion = Locale.current.region?.identifier
         if let languageRegion, let countryCode {
@@ -576,7 +564,7 @@ enum NetworkEnvironmentCheck {
                 title: LilaCopy.localized("语言地区一致性", "Language region consistency"),
                 detail: LilaCopy.localized("设备地区 ", "Device region ") + languageRegion
                     + " · IP " + countryCode,
-                status: languageRegion.uppercased() == countryCode.uppercased() ? .ok : .warning))
+                status: compareRegions(languageRegion, countryCode).map { $0 ? .ok : .warning } ?? .unknown))
         }
         rows.append(NetEnvLeakRow(
             title: LilaCopy.localized("代理 / VPN 状态", "Proxy / VPN state"),
@@ -652,7 +640,7 @@ enum NetworkEnvironmentCheck {
         case .complete:
             if listed.isEmpty {
                 return (0, NetEnvFactor(
-                    label: LilaCopy.localized("未进公开滥用黑名单", "Not on public abuse blocklists"),
+                    label: LilaCopy.localized("邮件滥用名单未命中（本次查询范围）", "No hits on the queried mail abuse list"),
                     points: 0), false)
             }
             let points = min(40, listed.count * 25)
@@ -737,7 +725,8 @@ enum NetworkEnvironmentCheck {
     }
 
     private static func fetchGeo(ip: String) async -> Geo? {
-        guard let url = URL(string: "https://ipwho.is/" + ip),
+        guard W5IPAddress(ip) != nil, !ip.contains("%"),
+              let url = URL(string: "https://ipwho.is/" + ip),
               let (data, response) = try? await httpSession.data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let payload = try? JSONDecoder().decode(IPWhoPayload.self, from: data),
@@ -783,12 +772,38 @@ enum NetworkEnvironmentCheck {
         }.value
     }
 
-    /// One DNSBL zone query via DNS-over-HTTPS, classified:
-    /// Status 0 with an A answer is "listed", Status 0 without
-    /// one and Status 3 (NXDOMAIN) are definite "not listed",
-    /// and anything else — transport failure, non-200, an
-    /// unparseable body, SERVFAIL — is no answer at all, which
-    /// is not evidence either way.
+    // SCBL documents 127.0.0.2. Arbitrary A records, resolver errors,
+    // anti-abuse sentinel responses, policy-only listings and truncated
+    // answers are not positive evidence. Never use zen.spamhaus.org via
+    // public DoH or count a retired DNS zone's NXDOMAIN as a clean result.
+    static let blocklistZones = ["bl.spamcop.net"]
+
+    static func blocklistResponse(_ data: Data, query: String) -> NetEnvBlocklistSourceState {
+        struct DNSItem: Decodable {
+            let name: String
+            let type: Int
+            let data: String?
+        }
+        struct Reply: Decodable {
+            let Status: Int
+            let TC: Bool
+            let Question: [DNSItem]
+            let Answer: [DNSItem]?
+        }
+        let normalize: (String) -> String = { value in
+            value.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        }
+        guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
+              !reply.TC, reply.Question.count == 1, let question = reply.Question.first,
+              question.type == 1, normalize(question.name) == normalize(query) else { return .noAnswer }
+        let answers = reply.Answer ?? []
+        if reply.Status == 3, answers.isEmpty { return .notListed }
+        guard reply.Status == 0, !answers.isEmpty,
+              answers.allSatisfy({ $0.type == 1 && normalize($0.name) == normalize(query) &&
+                $0.data == "127.0.0.2" }) else { return .noAnswer }
+        return .listed
+    }
+
     private static func dnsblZoneState(reversed: String, zone: String) async -> NetEnvBlocklistSourceState {
         let name = reversed + "." + zone
         guard let url = URL(string: "https://cloudflare-dns.com/dns-query?name="
@@ -799,20 +814,8 @@ enum NetworkEnvironmentCheck {
         request.setValue("application/dns-json", forHTTPHeaderField: "accept")
         guard let (data, response) = try? await httpSession.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200,
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let status = object["Status"] as? Int else {
-            return .noAnswer
-        }
-        switch status {
-        case 0:
-            let answers = object["Answer"] as? [[String: Any]] ?? []
-            return answers.contains(where: { ($0["type"] as? Int) == 1 })
-                ? .listed : .notListed
-        case 3:
-            return .notListed
-        default:
-            return .noAnswer
-        }
+              data.count <= 32_768 else { return .noAnswer }
+        return blocklistResponse(data, query: name)
     }
 
     /// One zone under its deadline, with its own duration and
@@ -835,9 +838,9 @@ enum NetworkEnvironmentCheck {
     /// every source's state, so a partial answer stays visibly
     /// partial instead of collapsing into "not listed"
     /// (LS-AUDIT-0006). An IPv6 egress cannot be probed this way
-    /// and yields three no-answer sources.
+    /// and yields no evidence for a listing.
     private static func dnsblSummary(ip: String) async -> NetEnvBlocklistSummary {
-        let zones = ["zen.spamhaus.org", "bl.spamcop.net", "dnsbl.sorbs.net"]
+        let zones = blocklistZones
         let parts = ip.split(separator: ".")
         guard parts.count == 4 else {
             return NetEnvBlocklistSummary(sources: zones.map {
@@ -870,7 +873,7 @@ enum NetworkEnvironmentCheck {
               (response as? HTTPURLResponse)?.statusCode == 200
         else { return nil }
         if let payload = try? JSONDecoder().decode(IPifyPayload.self, from: data) {
-            return payload.ip
+            return W5IPAddress(payload.ip)?.description
         }
         let text = String(data: data, encoding: .utf8)?
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -928,101 +931,88 @@ enum NetworkEnvironmentCheck {
 
     // MARK: - DNS resolver egress (leak check)
 
-    /// Asks the system resolver (from /etc/resolv.conf) for the
-    /// TXT record o-o.myaddr.l.google.com, which answers with
-    /// the resolver's own egress IP. Raw UDP DNS so the query
-    /// really goes through the system resolver, not DoH.
+    /// A direct query to a hard-coded DNS server measures that server,
+    /// not the resolver selected for this device/network/VPN.
     private static func dnsResolverEgress() async -> String? {
-        // /etc/resolv.conf is not readable from the sandbox on
-        // current iOS, which made this always "could not check".
-        // Try the system server when readable, then well-known
-        // resolvers: the TXT answer still reports the egress
-        // the query left from, which is the leak surface.
-        var servers: [String] = []
-        if let system = systemDNSServer() { servers.append(system) }
-        servers.append(contentsOf: ["223.5.5.5", "119.29.29.29", "8.8.8.8", "1.1.1.1"])
-        let query = dnsTXTQuery(name: "o-o.myaddr.l.google.com")
-        for server in servers {
-            if let response = await udpExchange(host: server, port: 53, payload: query),
-               let text = parseDNSTXT(response),
-               let ip = W5IPAddress(text.trimmingCharacters(in: .whitespaces)) {
-                return ip.description
-            }
-        }
+        #if canImport(dnssd)
+        return await ResolverTXTObservation().lookup()
+        #else
         return nil
+        #endif
     }
 
-    private static func systemDNSServer() -> String? {
-        guard let contents = try? String(contentsOfFile: "/etc/resolv.conf", encoding: .utf8)
-        else { return nil }
-        for line in contents.split(separator: "\n") {
-            let fields = line.split(whereSeparator: { $0 == " " || $0 == "\t" })
-            if fields.count >= 2, fields[0] == "nameserver" {
-                return String(fields[1])
-            }
+    static func resolverAddress(in record: Data) -> String? {
+        var bytes = record[...]
+        var result: String?
+        while let count = bytes.popFirst() {
+            guard bytes.count >= Int(count) else { return nil }
+            let text = String(decoding: bytes.prefix(Int(count)), as: UTF8.self)
+            bytes = bytes.dropFirst(Int(count))
+            guard !text.contains("%"), !text.utf8.contains(0), let address = W5IPAddress(text) else { continue }
+            if let result, result != address.description { return nil }
+            result = address.description
         }
-        return nil
+        return result
     }
 
-    private static func dnsTXTQuery(name: String) -> Data {
-        var packet: [UInt8] = [0x4c, 0x53, 0x01, 0x00, 0x00, 0x01,
-                               0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
-        for label in name.split(separator: ".") {
-            packet.append(UInt8(label.count))
-            packet.append(contentsOf: label.utf8)
-        }
-        packet.append(contentsOf: [0x00, 0x00, 0x10, 0x00, 0x01])
-        return Data(packet)
-    }
+    #if canImport(dnssd)
+    private final class ResolverTXTObservation: @unchecked Sendable {
+        // Dispatch and dispose on the same serial queue. The timeout closure
+        // retains the callback context until the service has been disposed.
+        private let queue = DispatchQueue(label: "com.lilashift.observation.dns")
+        private var service: DNSServiceRef?
+        private var continuation: CheckedContinuation<String?, Never>?
+        private var ended = false
 
-    private static func parseDNSTXT(_ data: Data) -> String? {
-        let bytes = [UInt8](data)
-        guard bytes.count > 12 else { return nil }
-        let answerCount = Int(bytes[6]) << 8 | Int(bytes[7])
-        guard answerCount > 0 else { return nil }
-        var offset = 12
-        func skipName() -> Bool {
-            while offset < bytes.count {
-                let length = Int(bytes[offset])
-                if length == 0 { offset += 1; return true }
-                if length & 0xc0 == 0xc0 { offset += 2; return true }
-                offset += 1 + length
-            }
-            return false
-        }
-        let questionCount = Int(bytes[4]) << 8 | Int(bytes[5])
-        for _ in 0..<questionCount {
-            guard skipName(), offset + 4 <= bytes.count else { return nil }
-            offset += 4
-        }
-        for _ in 0..<answerCount {
-            guard skipName(), offset + 10 <= bytes.count else { return nil }
-            let type = Int(bytes[offset]) << 8 | Int(bytes[offset + 1])
-            let rdLength = Int(bytes[offset + 8]) << 8 | Int(bytes[offset + 9])
-            offset += 10
-            guard offset + rdLength <= bytes.count else { return nil }
-            if type == 16, rdLength > 1 {
-                let textLength = Int(bytes[offset])
-                let start = offset + 1
-                let end = min(start + textLength, offset + rdLength)
-                if start < end {
-                    return String(bytes: bytes[start..<end], encoding: .utf8)
+        func lookup() async -> String? {
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { continuation in
+                    queue.async { [self] in
+                        guard !ended else { continuation.resume(returning: nil); return }
+                        self.continuation = continuation
+                        let context = Unmanaged.passUnretained(self).toOpaque()
+                        var ref: DNSServiceRef?
+                        let result = DNSServiceQueryRecord(&ref, 0, 0, "o-o.myaddr.l.google.com.",
+                                                           16, 1, { _, _, _, status, _, type, _, size, data, _, context in
+                            guard let context else { return }
+                            let observer = Unmanaged<ResolverTXTObservation>.fromOpaque(context).takeUnretainedValue()
+                            let value: String?
+                            if status == 0, type == 16, let data, size > 0 {
+                                value = NetworkEnvironmentCheck.resolverAddress(in: Data(bytes: data, count: Int(size)))
+                            } else { value = nil }
+                            observer.queue.async { observer.finish(value) }
+                        }, context)
+                        guard result == 0, let ref else { finish(nil); return }
+                        service = ref
+                        guard DNSServiceSetDispatchQueue(ref, queue) == 0 else { finish(nil); return }
+                        queue.asyncAfter(deadline: .now() + 5) { [self] in finish(nil) }
+                    }
                 }
+            } onCancel: {
+                self.queue.async { self.finish(nil) }
             }
-            offset += rdLength
         }
-        return nil
+
+        private func finish(_ value: String?) {
+            guard !ended else { return }
+            ended = true
+            if let service { DNSServiceRefDeallocate(service); self.service = nil }
+            continuation?.resume(returning: value)
+            continuation = nil
+        }
     }
+    #endif
 
     // MARK: - STUN reflexive address (WebRTC surface)
 
     private static func stunReflexiveAddress() async -> String? {
         var request: [UInt8] = [0x00, 0x01, 0x00, 0x00, 0x21, 0x12, 0xa4, 0x42]
         request.append(contentsOf: (0..<12).map { _ in UInt8.random(in: 0...255) })
-        for host in ["stun.l.google.com", "stun1.l.google.com",
-                     "stun.cloudflare.com", "stun.nextcloud.com"] {
+        let endpoints: [(String, UInt16)] = [("stun.l.google.com", 19302), ("stun.cloudflare.com", 3478)]
+        for (host, port) in endpoints {
+            guard !Task.isCancelled else { return nil }
             if let response = await udpExchange(
-                host: host, port: 19302, payload: Data(request)),
+                host: host, port: port, payload: Data(request)),
                let ip = parseSTUN(response, transactionID: Array(request[8..<20])) {
                 return ip
             }
@@ -1030,11 +1020,13 @@ enum NetworkEnvironmentCheck {
         return nil
     }
 
-    private static func parseSTUN(_ data: Data, transactionID: [UInt8]) -> String? {
+    static func parseSTUN(_ data: Data, transactionID: [UInt8]) -> String? {
         let bytes = [UInt8](data)
         guard bytes.count >= 20, bytes[0] == 0x01, bytes[1] == 0x01,
+              Array(bytes[4..<8]) == [0x21, 0x12, 0xa4, 0x42],
               Array(bytes[8..<20]) == transactionID else { return nil }
         let length = Int(bytes[2]) << 8 | Int(bytes[3])
+        guard bytes.count == 20 + length, length % 4 == 0 else { return nil }
         var offset = 20
         let end = min(bytes.count, 20 + length)
         while offset + 4 <= end {
@@ -1082,33 +1074,35 @@ enum NetworkEnvironmentCheck {
         guard let nwPort = NWEndpoint.Port(rawValue: port) else { return nil }
         let connection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .udp)
         let once = OnceResume()
-        return await withCheckedContinuation { continuation in
-            once.install(continuation)
-            let queue = DispatchQueue(label: "com.lilashift.netenv-udp")
-            connection.stateUpdateHandler = { state in
-                switch state {
-                case .ready:
-                    connection.send(content: payload, completion: .contentProcessed { error in
-                        if error != nil {
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                once.install(continuation)
+                guard !Task.isCancelled else { once.resume(nil); return }
+                let queue = DispatchQueue(label: "com.lilashift.netenv-udp")
+                connection.stateUpdateHandler = { [weak connection] state in
+                    guard let connection else { once.resume(nil); return }
+                    switch state {
+                    case .ready:
+                        connection.send(content: payload, completion: .contentProcessed { error in
+                            if error != nil { connection.cancel(); once.resume(nil) }
+                        })
+                        connection.receiveMessage { data, _, _, error in
                             connection.cancel()
-                            once.resume(nil)
+                            once.resume(error == nil ? data : nil)
                         }
-                    })
-                    connection.receiveMessage { data, _, _, error in
-                        connection.cancel()
-                        once.resume(error == nil ? data : nil)
+                    case .failed, .cancelled:
+                        once.resume(nil)
+                    default: break
                     }
-                case .failed, .cancelled:
+                }
+                connection.start(queue: queue)
+                queue.asyncAfter(deadline: .now() + 3) {
+                    connection.cancel()
                     once.resume(nil)
-                default:
-                    break
                 }
             }
-            connection.start(queue: queue)
-            queue.asyncAfter(deadline: .now() + 5) {
-                connection.cancel()
-                once.resume(nil)
-            }
+        } onCancel: {
+            connection.cancel()
         }
     }
 }
@@ -1197,7 +1191,14 @@ struct NetworkEnvironmentSection: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.lilaProbePathRevision) private var pathRevision
     @State private var display = NetEnvPresentation.idle
-    private var running: Bool { display.isChecking }
+    @State private var hasEgress = false
+    @State private var expandedLeaks = false
+    private var running: Bool { display.isChecking || leaksTask != nil }
+    private var actionTitle: String {
+        if running { return LilaCopy.localized("取消", "Cancel") }
+        if case .idle = display { return LilaCopy.localized("检测", "Check") }
+        return LilaCopy.localized("重新检测", "Re-check")
+    }
     @State private var runTask: Task<Void, Never>?
     @State private var leaksTask: Task<Void, Never>?
     @State private var runGuard = NetEnvRunGuard()
@@ -1208,14 +1209,13 @@ struct NetworkEnvironmentSection: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                 : AnyLayout(HStackLayout(spacing: 8))
             heading {
-                Text(LilaCopy.localized("网络环境检测", "Network Environment"))
+                Text(LilaCopy.localized("出口环境", "Egress profile"))
                     .font(.headline)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button {
                     if running { invalidate(.interrupted) } else { start() }
                 } label: {
-                    Label(running ? LilaCopy.localized("取消", "Cancel") : LilaCopy.localized("重新检测", "Re-check"),
-                          systemImage: running ? "xmark" : "arrow.clockwise")
+                    Label(actionTitle, systemImage: running ? "xmark" : "arrow.clockwise")
                         .font(.subheadline.weight(.medium))
                         .frame(minHeight: LilaSpacing.minTapTarget)
                         .contentShape(Rectangle())
@@ -1235,17 +1235,44 @@ struct NetworkEnvironmentSection: View {
                         .foregroundStyle(riskColor(50))
                 }
                 chips(report)
-                detailRows(report)
-                factorRows(report)
-                leakRows(report)
-                Text(LilaCopy.localized("紫序本地评分，仅供排查网络特征。泄露检测单独列示，不参与该分数。",
-                                        "Local diagnostic score. Leak checks are shown separately and are not scored."))
+                if let place = report.country, !place.isEmpty {
+                    Label(place, systemImage: "globe.asia.australia").font(.subheadline.weight(.medium))
+                }
+                if let network = report.isp ?? report.asnHolder {
+                    Text(network).font(.footnote).foregroundStyle(.secondary)
+                }
+                Divider()
+                DisclosureGroup(LilaCopy.localized("出口详情 · 含公网 IP", "Details · includes public IP")) {
+                    detailRows(report).padding(.top, 8).privacySensitive()
+                }
+                DisclosureGroup(LilaCopy.localized("查看评分依据", "Score breakdown")) {
+                    factorRows(report).padding(.top, 8)
+                }
+                DisclosureGroup(isExpanded: $expandedLeaks) {
+                    leakRows(report).padding(.top, 8).privacySensitive()
+                } label: {
+                    HStack {
+                        Text(leaksTask == nil ? LilaCopy.localized("DNS 与出口对照", "DNS and egress")
+                                              : LilaCopy.localized("3/3 核对 DNS 和出口…", "3/3 Comparing DNS and egress…"))
+                        if leaksTask != nil { ProgressView().controlSize(.small) }
+                        else {
+                            let differences = report.leaks.filter { $0.status == .warning }.count
+                            let unknown = report.leaks.filter { $0.status == .unknown }.count
+                            Text(LilaCopy.localized("\(differences) 项差异 · \(unknown) 项待核对",
+                                                    "\(differences) different · \(unknown) unknown"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                Text(LilaCopy.localized("出口是本地特征估算，不代表安全等级。DNS、STUN 和双栈差异未计分；分流也可能导致差异，不等于泄露。",
+                                        "This is a local estimate, not a security rating. DNS, STUN and dual-stack differences are unscored. Split routing can cause differences without a leak."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             case .checking:
                 HStack {
                     ProgressView()
-                    Text(LilaCopy.localized("正在检测当前出口环境…", "Checking current egress…"))
+                    Text(hasEgress ? LilaCopy.localized("2/3 核对地区、反查与邮件名单…", "2/3 Comparing region, DNS and mail list…")
+                                     : LilaCopy.localized("1/3 获取出口与运营网络…", "1/3 Looking up egress and network…"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -1260,15 +1287,16 @@ struct NetworkEnvironmentSection: View {
                 Text(LilaCopy.localized("上次检测已结束。点「重新检测」获取当前结果。", "Check again to get a fresh result."))
                     .font(.subheadline).foregroundStyle(.secondary)
             case .idle:
-                EmptyView()
+                Text(LilaCopy.localized("查看出口地区、网络类型、风险信号及 DNS 差异。检测会访问外部服务，对方可看到出口 IP，部分查询会发送 IP 地址。",
+                                        "Check egress region, network type, risk signals and DNS differences. External services will see your public IP and some queries include IP addresses."))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .onAppear { if case .idle = display { start() } }
         .onChange(of: pathRevision) { _, _ in invalidate(.pathChanged) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { invalidate(.interrupted) }
         }
-        .onDisappear { invalidate(.interrupted) }
+        .onDisappear { invalidate(.idle) }
     }
 
     private func invalidate(_ next: NetEnvPresentation) {
@@ -1286,12 +1314,17 @@ struct NetworkEnvironmentSection: View {
         guard let generation = runGuard.begin() else { return }
         runTask?.cancel()
         leaksTask?.cancel()
+        leaksTask = nil
+        hasEgress = false
+        expandedLeaks = false
         display = .checking
         runTask = Task {
             do {
                 // Phase one renders as soon as the core lands; the
                 // leak probes keep running and backfill their rows.
-                let core = try await NetworkEnvironmentCheck.runCore()
+                let core = try await NetworkEnvironmentCheck.runCore {
+                    if runGuard.isLatest(generation) { hasEgress = true }
+                }
                 runGuard.coreFinished(generation)
                 // A stale run (superseded or the view left) must
                 // not publish its report or touch the new state.
@@ -1301,6 +1334,7 @@ struct NetworkEnvironmentSection: View {
                     let leaks = await NetworkEnvironmentCheck.runLeaks(core.pending)
                     guard runGuard.isLatest(generation) else { return }
                     display.publishLeaks(leaks, measuredAt: core.report.checkedAt)
+                    leaksTask = nil
                 }
             } catch {
                 runGuard.coreFinished(generation)
@@ -1368,8 +1402,8 @@ struct NetworkEnvironmentSection: View {
         chip(report.ipType.label, color: LilaColors.selectedInk)
         if let isNative = report.isNative {
             chip(isNative
-                 ? LilaCopy.localized("原生 IP", "Native IP")
-                 : LilaCopy.localized("广播 IP", "Broadcast IP"),
+                 ? LilaCopy.localized("注册地一致", "Region matches")
+                 : LilaCopy.localized("注册地不同", "Regions differ"),
                  color: LilaColors.selectedInk)
         }
         chip(report.ip.contains(":") ? "IPv6" : "IPv4", color: LilaColors.muted)
@@ -1451,8 +1485,8 @@ struct NetworkEnvironmentSection: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: factor.points > 0
                           ? "plus.circle.fill"
-                          : (factor.points < 0 ? "minus.circle.fill" : "checkmark.circle.fill"))
-                        .foregroundStyle(factor.points > 0 ? .orange : .green)
+                          : (factor.points < 0 ? "minus.circle.fill" : "info.circle"))
+                        .foregroundStyle(factor.points > 0 ? Color.orange : Color.secondary)
                         .font(.caption)
                     Text(factor.label)
                         .font(.caption)

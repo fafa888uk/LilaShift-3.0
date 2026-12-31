@@ -13,6 +13,78 @@ final class NetworkEnvironmentCheckTests: XCTestCase {
 
     // MARK: - Reverse DNS outcome (LS-AUDIT-0005)
 
+    func testResolverRecordsNeedACompleteUnambiguousAddress() {
+        let record = Array("192.0.2.3".utf8)
+        let encoded = Data([UInt8(record.count)] + record)
+        XCTAssertEqual(NetworkEnvironmentCheck.resolverAddress(in: encoded), "192.0.2.3")
+        XCTAssertNil(NetworkEnvironmentCheck.resolverAddress(in: encoded.dropLast()))
+        XCTAssertNil(NetworkEnvironmentCheck.resolverAddress(in: encoded + Data([3, 1])))
+        XCTAssertNil(NetworkEnvironmentCheck.resolverAddress(in: Data("192.0.2.3".utf8)))
+        XCTAssertNil(NetworkEnvironmentCheck.resolverAddress(in: encoded + Data([9] + Array("192.0.2.4".utf8))))
+    }
+
+    func testDNSBLRejectsSentinelPolicyAndHijackedAnswers() throws {
+        let query = "3.2.0.192.bl.spamcop.net"
+        func classify(_ value: String?, status: Int = 0, truncated: Bool = false) throws -> NetEnvBlocklistSourceState {
+            var reply: [String: Any] = ["Status": status, "TC": truncated,
+                                        "Question": [["name": query + ".", "type": 1]]]
+            if let value { reply["Answer"] = [["type": 1, "name": query, "data": value]] }
+            let data = try JSONSerialization.data(withJSONObject: reply)
+            return NetworkEnvironmentCheck.blocklistResponse(data, query: query)
+        }
+        XCTAssertEqual(NetworkEnvironmentCheck.blocklistZones, ["bl.spamcop.net"])
+        XCTAssertEqual(try classify("127.0.0.2"), .listed)
+        XCTAssertEqual(try classify(nil, status: 3), .notListed)
+        XCTAssertEqual(try classify(nil), .noAnswer)
+        XCTAssertEqual(try classify("127.0.0.2", truncated: true), .noAnswer)
+        for value in ["127.255.255.254", "127.255.255.255", "127.0.0.10", "127.0.0.11", "192.0.2.3"] {
+            XCTAssertEqual(try classify(value), .noAnswer)
+        }
+    }
+
+    func testMissingRegionOrTimezoneIsNotEvidenceOfMismatch() {
+        XCTAssertNil(NetworkEnvironmentCheck.compareRegions(nil, "CN"))
+        XCTAssertNil(NetworkEnvironmentCheck.compareRegions(" ", "CN"))
+        XCTAssertNil(NetworkEnvironmentCheck.compareRegions("ZZ", "CN"))
+        XCTAssertEqual(NetworkEnvironmentCheck.compareRegions("jp", "JP"), true)
+        XCTAssertEqual(NetworkEnvironmentCheck.compareRegions("jp", "CN"), false)
+        XCTAssertNil(NetworkEnvironmentCheck.compareOffsets("Unknown/Zone", "UTC"))
+        XCTAssertEqual(NetworkEnvironmentCheck.compareOffsets("Asia/Shanghai", "Asia/Singapore",
+                                                              at: Date(timeIntervalSince1970: 1_700_000_000)), true)
+    }
+
+    func testSTUNResponseChecksLengthCookieAndTransaction() {
+        let token = Array(repeating: UInt8(5), count: 12)
+        let header: [UInt8] = [1, 1, 0, 12, 0x21, 0x12, 0xa4, 0x42]
+        let address: [UInt8] = [0, 1, 0, 8, 0, 1, 0, 80, 192, 0, 2, 7]
+        let good = Data(header + token + address)
+        XCTAssertEqual(NetworkEnvironmentCheck.parseSTUN(good, transactionID: token), "192.0.2.7")
+        var wrong = good
+        wrong[4] = 0
+        XCTAssertNil(NetworkEnvironmentCheck.parseSTUN(wrong, transactionID: token))
+        XCTAssertNil(NetworkEnvironmentCheck.parseSTUN(good, transactionID: []))
+        XCTAssertNil(NetworkEnvironmentCheck.parseSTUN(good.dropLast(), transactionID: token))
+    }
+
+    func testDeadlineFailureAndCallerCancellationNeverProduceAValue() async {
+        do {
+            _ = try await AsyncWorkDeadline.run(seconds: 0.02) {
+                try? await Task.sleep(for: .seconds(5))
+                return 5
+            }
+            XCTFail("Late success after timeout")
+        } catch { XCTAssertEqual((error as? URLError)?.code, .timedOut) }
+        let task = Task {
+            try await AsyncWorkDeadline.run(seconds: 10) {
+                try await Task.sleep(for: .seconds(2))
+                return 42
+            }
+        }
+        task.cancel()
+        do { _ = try await task.value; XCTFail("Cancelled operation returned a value") }
+        catch { XCTAssertTrue(error is CancellationError) }
+    }
+
     func testReverseDNSResolvedName() async {
         let outcome = await NetworkEnvironmentCheck.reverseDNSOutcome(timeout: 2) {
             .name("host.example.net")
