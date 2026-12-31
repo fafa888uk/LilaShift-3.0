@@ -474,9 +474,9 @@ Lock screen text updated.	锁屏文字已更新。
 China Unlock	国行一键解锁
 One-Tap Restore	一键还原
 One-Tap Unlock	一键解锁
-China AI	国行 AI
+China AI	Apple 智能（国行强开）
 Enable the seven Apple Intelligence features on a China-model iPhone.	在国行 iPhone 上启用 7 项 Apple 智能功能。
-Enable China AI	启用国行 AI
+Enable China AI	启用 Apple 智能
 Restore AI	还原 AI
 China eSIM Unlock	国行 eSIM 突破
 Enable eSIM and set the region code to US (LL).	启用 eSIM，并将地区代码设为美国 (LL)。
@@ -657,7 +657,7 @@ A precise restore cannot be guaranteed without a trusted backup. Use read-only d
 A simulation passing does not mean the system will take effect. Real-device verification after a restart is still required.	模拟通过并不代表系统一定会生效。仍需在重启后于真机上验证。
 A trusted backup exists for restore.	已有可信备份可用于恢复。
 A trusted original is available for this change.	此更改有可信的原值可用。
-Apple Intelligence	Apple Intelligence
+Apple Intelligence	Apple 智能
 All preset dependencies are satisfied.	所有预设依赖均已满足。
 Backup Verification	备份验证
 Backup and restore prerequisites	备份与恢复的前提条件

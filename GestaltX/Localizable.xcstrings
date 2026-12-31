@@ -20172,7 +20172,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence"
+            "value": "Apple 智能"
           }
         },
         "es": {
@@ -20214,13 +20214,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence"
+            "value": "Apple 智能"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence"
+            "value": "Apple 智能"
           }
         }
       }
@@ -43980,7 +43980,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "国行 AI"
+            "value": "Apple 智能（国行强开）"
           }
         },
         "es": {
@@ -44022,13 +44022,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "國行 AI"
+            "value": "Apple 智能（國行強開）"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "國行 AI"
+            "value": "Apple 智能（國行強開）"
           }
         }
       }
@@ -74572,7 +74572,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "启用国行 AI"
+            "value": "启用 Apple 智能"
           }
         },
         "es": {
@@ -74614,13 +74614,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "啟用國行 AI"
+            "value": "啟用 Apple 智能"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "啟用國行 AI"
+            "value": "啟用 Apple 智能"
           }
         }
       }

@@ -291,7 +291,7 @@ enum LilaFeatureRegistry {
         case "page.funFontInstaller": return ["字体", "字体安装", "font", "zt"]
         case "page.systemOverwrite": return ["自定义覆盖", "文件覆盖", "卡号尾号", "残留清理", "overwrite", "residue"]
         case "page.duoAdaptation": return ["Duo", "全屏适配", "抖音全屏", "内屏", "黑边", "duo", "qpsp"]
-        case "dash.aiOnly": return ["Apple Intelligence", "智能"]
+        case "dash.aiOnly": return ["Apple Intelligence", "Apple 智能", "国行强开", "强开 AI", "智能"]
         case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]
         case "page.personalization":
             return ["整理工具", "工具排序", "排序", "系统个性化", "个性化", "预设排序", "卡片显示",

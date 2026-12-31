@@ -37,7 +37,15 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
 
     // Keep the descriptive directory name; use a shorter navigation heading
     // so a large native title need not truncate on the phone.
-    var pageTitle: String { self == .diagnostics ? L("Diagnostics") : title }
+    var pageTitle: String {
+        switch self {
+        case .diagnostics: return L("Diagnostics")
+        // Naming ruling: the page title carries both names —
+        // Apple 智能 (国行强开).
+        case .aiOnly: return LilaCopy.localized("Apple 智能（国行强开）", "Apple Intelligence (China Unlock)")
+        default: return title
+        }
+    }
 
     var title: String {
         switch self {

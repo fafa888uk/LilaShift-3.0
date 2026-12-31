@@ -528,7 +528,7 @@ struct ESIMWizardView: View {
                                          "Both physical SIMs and the eSIMs you wrote should now appear under Settings → Cellular."),
                       systemImage: "checkmark.circle").foregroundStyle(.green)
                 Text(LilaCopy.localized(
-                    "再提醒一次：地区代码（LL）这次没有动，它只和国行 AI 有关；销售地区也没有改。以后升级系统后，新的 eSIM 能否写入要看当时的访问通道是否可用，先回到向导首页自检确认；已经写好的可能还能用，但不保证，所以别急着升级系统。",
+                    "再提醒一次：地区代码（LL）这次没有动，它只和 Apple 智能（国行强开）有关；销售地区也没有改。以后升级系统后，新的 eSIM 能否写入要看当时的访问通道是否可用，先回到向导首页自检确认；已经写好的可能还能用，但不保证，所以别急着升级系统。",
                     "Reminder: the region code (LL) was not touched — it only concerns Apple Intelligence on China models — and neither was the sales region. After a future iOS upgrade, whether new eSIMs can be added depends on whether an access channel is available then — check the wizard's first page first. Ones already written may keep working but that is not guaranteed, so do not rush to update iOS."))
                     .font(.subheadline)
             }
