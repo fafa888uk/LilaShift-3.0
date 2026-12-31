@@ -311,6 +311,8 @@ final class AuroraNavigationUITests: XCTestCase {
 
     func testHomeAccessButtonsOpenTheirOwnDetailsAfterDismissal() {
         let app = launch()
+        // A previous network session is restored by design.
+        if !app.tabBars.firstMatch.buttons.element(boundBy: 0).isSelected { open(0, in: app, round: 1) }
         let close = app.buttons["home-access-close"].firstMatch
         // Open both ways around the shared sheet. No consent prompts,
         // live device reads, or imported signing credentials are required.
@@ -331,6 +333,8 @@ final class AuroraNavigationUITests: XCTestCase {
 
     func testHomePullShowsLocalTimingSeparateFromTheDeviceAttempt() {
         let app = launch()
+        // A previous network session is restored by design.
+        if !app.tabBars.firstMatch.buttons.element(boundBy: 0).isSelected { open(0, in: app, round: 1) }
         let home = app.scrollViews["aurora-screen-home"].firstMatch
         let detail = app.buttons["home-device-read"].firstMatch
         XCTAssertTrue(home.waitForExistence(timeout: 8))
@@ -346,6 +350,8 @@ final class AuroraNavigationUITests: XCTestCase {
 
     func testCommonShortcutsLeadIntoTheFullDirectory() {
         let app = launch(defaultDirectory: true)
+        // A previous network session is restored by design.
+        if !app.tabBars.firstMatch.buttons.element(boundBy: 0).isSelected { open(0, in: app, round: 1) }
         let elements = app.descendants(matching: .any)
         // Settle on the pinned top card first: the home stack
         // finishes its first layout/read pass asynchronously,
@@ -604,6 +610,8 @@ final class AuroraNavigationUITests: XCTestCase {
 
     func testHomeHeaderAndNetworkConfigurationRoute() {
         let app = launch()
+        // A previous network session is restored by design.
+        if !app.tabBars.firstMatch.buttons.element(boundBy: 0).isSelected { open(0, in: app, round: 1) }
         let any = app.descendants(matching: .any)
         let title = any["aurora-home-wordmark"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5))
@@ -646,6 +654,8 @@ final class AuroraNavigationUITests: XCTestCase {
 
     func testHomeCloudEntryShowsScopeAndRequiresExplicitBinding() {
         let app = launch(grid: true)
+        // A previous network session is restored by design.
+        if !app.tabBars.firstMatch.buttons.element(boundBy: 0).isSelected { open(0, in: app, round: 1) }
         let elements = app.descendants(matching: .any)
         let entry = elements["aurora-home-cloud"].firstMatch
         XCTAssertTrue(entry.wait(for: \.isHittable, toEqual: true, timeout: 6))

@@ -244,6 +244,9 @@ enum DVTIPAPackageInspector {
         guard let entry = archive[path], entry.type == .file else {
             throw DVTInstallError.invalidPackage("missing-entry")
         }
+        guard entry.uncompressedSize <= SigningArchive.maxIPAEntryBytes else {
+            throw DVTInstallError.invalidPackage("executable-too-large")
+        }
         let scratch = FileManager.default.temporaryDirectory
             .appendingPathComponent("IPAInspect-\(UUID().uuidString)", isDirectory: true)
         do {
@@ -259,8 +262,15 @@ enum DVTIPAPackageInspector {
             }
             let handle = try FileHandle(forWritingTo: file)
             do {
-                _ = try archive.extract(entry, bufferSize: 65536) { chunk in
+                var size: UInt64 = 0
+                let crc = try archive.extract(entry, bufferSize: 65536) { chunk in
+                    try Task.checkCancellation()
+                    size += UInt64(chunk.count)
+                    guard size <= entry.uncompressedSize else { throw DVTInstallError.invalidPackage("entry-extract-failed") }
                     try handle.write(contentsOf: chunk)
+                }
+                guard size == entry.uncompressedSize, crc == entry.checksum else {
+                    throw DVTInstallError.invalidPackage("entry-extract-failed")
                 }
                 try handle.close()
             } catch {
@@ -269,6 +279,8 @@ enum DVTIPAPackageInspector {
             }
         } catch let error as DVTInstallError {
             throw error
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             throw DVTInstallError.invalidPackage("entry-extract-failed")
         }
@@ -279,7 +291,9 @@ enum DVTIPAPackageInspector {
             throw DVTInstallError.invalidPackage("entry-extract-failed")
         }
         do {
-            return try IPAAuditMachOParser.parse(data)
+            return try IPAAuditMachOParser.importReports(data)
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             throw DVTInstallError.invalidPackage("executable-not-macho")
         }

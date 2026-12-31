@@ -6,6 +6,51 @@ import ZIPFoundation
 @testable import GestaltX
 
 final class SigningArchiveTests: XCTestCase {
+    func testSelectedAccountTargetKeepsAllComponentsIncludingLegacyShapes() throws {
+        let main = "com.example.author"
+        for parts in [["Share", "Widget", "Tunnel"], ["Share", "Widget"], ["Share", "Tunnel"], ["Share"], []] {
+            let ids = [main] + parts.map { main + "." + $0 }
+            let target = PendingImport(bundleID: main, version: "1", build: "2", importedAt: Date(), componentIDs: ids)
+            XCTAssertEqual(try target.accountTargets(hostID: SigningPolicy.aurora), ids)
+            XCTAssertThrowsError(try target.accountTargets(hostID: main))
+            XCTAssertTrue(SigningWorker.hasEveryProfile(components: ids, eligiblePatterns: ids))
+            XCTAssertFalse(SigningWorker.hasEveryProfile(components: ids, eligiblePatterns: Array(ids.dropLast())))
+            XCTAssertTrue(SigningWorker.hasEveryProfile(components: ids, eligiblePatterns: ["com.example.*"]))
+            var bad = target
+            bad.componentIDs = nil
+            XCTAssertThrowsError(try bad.accountTargets(hostID: nil))
+            bad.componentIDs = ids + ["com.other.example"]
+            XCTAssertThrowsError(try bad.accountTargets(hostID: nil))
+            bad.componentIDs = ids + [main]
+            XCTAssertThrowsError(try bad.accountTargets(hostID: nil))
+            bad.componentIDs = ids
+            bad.updateSHA256 = "restricted"
+            XCTAssertThrowsError(try bad.accountTargets(hostID: nil))
+        }
+    }
+
+    func testHostOnlyExpiryCannotAuthorizeRenewal() {
+        var overview = SigningOverview()
+        let initial = overview.expiryHeadline
+        overview.certificateExpiry = .distantFuture
+        XCTAssertEqual(overview.expiryHeadline, initial)
+        overview.hostOnlyExpiry = Date().addingTimeInterval(86400)
+        XCTAssertNotEqual(overview.expiryHeadline, initial)
+        XCTAssertNil(overview.installed)
+        XCTAssertTrue(overview.renewalIDs.isEmpty)
+    }
+
+    func testImportDoesNotDiagnoseStorageMetadataOrDamagedZipAsProtection() {
+        let issues: [SigningPackageIssue] = [.zip, .unsafePath, .collision, .payload, .checksum, .executable,
+                                           .protectedCode, .bundleID, .version, .build, .componentCount]
+        XCTAssertEqual(Set(issues.map { signingDescription($0) }).count, issues.count)
+        for issue in issues {
+            XCTAssertTrue(SigningImportStepError.isClassified(issue))
+            XCTAssertFalse(issue.next.isEmpty)
+        }
+        XCTAssertNotEqual(signingDescription(SigningLocalError.invalidArchive), SigningPackageIssue.protectedCode.message)
+    }
+
     func testSigningAccountReadFailureIsNeverAnAbsentRollbackRecord() throws {
         XCTAssertNil(try SigningStorage.decodeAccount(status: errSecItemNotFound, bytes: nil))
         XCTAssertThrowsError(try SigningStorage.decodeAccount(status: errSecInteractionNotAllowed, bytes: nil))

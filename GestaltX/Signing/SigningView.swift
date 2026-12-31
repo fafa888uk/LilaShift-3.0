@@ -91,6 +91,13 @@ struct SigningView: View {
     @State private var customServer = ""
     @State private var twoFactorCode = ""
     @State private var confirmingForgetAppleID = false
+    @State private var usePendingAccountTarget = true
+
+    private var eligibleAccountTarget: PendingImport? {
+        guard !center.overviewStale, let pending = center.overview.pendingImport,
+              (try? pending.accountTargets(hostID: Bundle.main.bundleIdentifier)) != nil else { return nil }
+        return pending
+    }
     @State private var lastProfileAdded = 0
     @State private var confirmRemoveApp: SignedAppRecord?
     @State private var copiedDeviceID = false
@@ -373,10 +380,6 @@ struct SigningView: View {
                     .textSelection(.enabled)
                     .accessibilityIdentifier("signing-install-status")
             }
-            if !problem.isEmpty {
-                Text(problem).font(.footnote).foregroundStyle(.red)
-                    .textSelection(.enabled)
-            }
             ForEach(center.overview.signedApps) { app in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.bundleID).font(.footnote.monospaced())
@@ -489,7 +492,7 @@ struct SigningView: View {
         }
     }
 
-    private enum Destination: Hashable { case material, packages, renewal }
+    private enum Destination: Hashable { case material, packages, renewal, account }
 
     // Keep the detailed explanation beside Install. At the top, show the
     // actionable component and a direct route, not the same long error twice.
@@ -546,7 +549,6 @@ struct SigningView: View {
         let overview = center.overview
         let materialIssue = center.signingMaterialBlockers.first
         let paired = overview.installPairingRecordPresent == true
-        let installed = center.overviewStale ? nil : overview.installed?.expiry
         let hint = center.overviewStale
             ? signCopy("资料读取未完成，请重新检测", "Refresh signing material first")
             : materialIssue ?? overview.installChannelStatus
@@ -554,9 +556,9 @@ struct SigningView: View {
             Section {
                 LilaSignatureBanner(
                     title: signCopy("紫序 · 当前安装有效期", "LilaShift · Installed app"),
-                    value: installed.map { signingRemainingText(expiry: $0) } ?? signCopy("待确认", "Not verified"),
-                    detail: installed.map { $0.formatted(date: .abbreviated, time: .shortened) }
-                        ?? signCopy("安装包与导入证书分开检查", "Installed and imported signatures are checked separately"))
+                    value: center.overviewStale ? signCopy("请重新读取", "Refresh required") : overview.expiryHeadline,
+                    detail: center.overviewStale ? hint : overview.expiryExplanation,
+                    symbol: overview.installed == nil || center.overviewStale ? "doc.text.magnifyingglass" : "calendar")
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .accessibilityIdentifier("signing-installed-banner")
@@ -574,6 +576,19 @@ struct SigningView: View {
                         Text(signCopy("已保存描述文件 \(overview.profileCount) 份 · 其他应用记录 \(overview.signedApps.count) 条",
                                       "\(overview.profileCount) saved profiles · \(overview.signedApps.count) other app records"))
                             .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if !center.overviewStale {
+                        Button {
+                            proxy.scrollTo(Destination.account, anchor: .top)
+                        } label: {
+                            Label(overview.appleIDUsername == nil
+                                  ? signCopy("用自己的 Apple ID 签名", "Sign with your Apple ID")
+                                  : signCopy("管理我的 Apple ID", "Manage my Apple ID"),
+                                  systemImage: "person.crop.circle.badge.checkmark")
+                                .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("signing-open-account")
                     }
                     let layout = actionSize >= .xxLarge ? AnyLayout(VStackLayout(spacing: 8))
                         : AnyLayout(HStackLayout(spacing: 8))
@@ -631,10 +646,13 @@ struct SigningView: View {
         Form {
             routedInboxSection
             signingDashboard(proxy)
-            if center.busy || !center.message.isEmpty || !center.deliveryWarning.isEmpty || !problem.isEmpty {
+            // With no pending package the status is already beside the
+            // import button. Keep only one copy of the error in that case.
+            let needsTopStatus = center.overview.pendingImport != nil
+            if (needsTopStatus && (center.busy || !center.message.isEmpty)) || !center.deliveryWarning.isEmpty || !problem.isEmpty {
                 Section {
-                    if center.busy { ProgressView() }
-                    if !center.message.isEmpty {
+                    if needsTopStatus && center.busy { ProgressView() }
+                    if needsTopStatus && !center.message.isEmpty {
                         Label(center.message,
                               systemImage: center.messageFailed
                                   ? "exclamationmark.circle" : "info.circle")
@@ -655,7 +673,7 @@ struct SigningView: View {
             otherAppsSection.id(Destination.packages)
             material.id(Destination.material)
             renewalCentre.id(Destination.renewal)
-            appleIDSection
+            appleIDSection.id(Destination.account)
             if center.overview.materialSaved || center.overview.profileCount > 0 || center.overview.hasTeam || center.overview.appleIDUsername != nil {
                 Button(signCopy("清除本机签名资料", "Remove signing material"), role: .destructive) { confirmingErase = true }
             }
@@ -669,6 +687,7 @@ struct SigningView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await center.readOverview(); refillDeviceIfNeeded() }
         .onChange(of: center.overview.pendingImport) { _, _ in
+            usePendingAccountTarget = true
             installConfirmation = nil
             showsSigningOptions = false
             selectedPluginIDs = []
@@ -1322,6 +1341,22 @@ struct SigningView: View {
                 Button(signCopy("退出并删除本机登录资料", "Sign out and remove saved sign-in"),
                        role: .destructive) { confirmingForgetAppleID = true }
             }
+            if let target = eligibleAccountTarget {
+                Toggle(signCopy("只为所选 IPA 申请描述文件", "Request profiles only for the selected IPA"),
+                       isOn: $usePendingAccountTarget)
+                    .accessibilityIdentifier("signing-account-target")
+                if usePendingAccountTarget {
+                    Text(target.displayText).font(.footnote.monospaced()).textSelection(.enabled)
+                    Text(signCopy("将向 Apple 申请 \(target.componentIDs?.count ?? 0) 个组件的描述文件，占用账号配额。请确认这些包名属于你的团队。不会续签当前紫序。",
+                                  "Requests profiles for \(target.componentIDs?.count ?? 0) components against your account quota. Confirm your team owns these identifiers. This does not renew LilaShift."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            if eligibleAccountTarget == nil || !usePendingAccountTarget {
+                Text(signCopy("当前申请对象：已安装的紫序及其扩展。如需签其他应用，请先导入该 IPA，再选择仅为该 IPA 申请。",
+                              "Target: the installed LilaShift and its extensions. For another app, import its IPA and select it above."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             TextField(signCopy("Apple ID 邮箱", "Apple ID email"), text: $appleUsername)
                 .textContentType(.username).keyboardType(.emailAddress)
             SecureField(signCopy("Apple ID 密码", "Apple ID password"), text: $applePassword)
@@ -1356,11 +1391,12 @@ struct SigningView: View {
                     return
                 }
                 problem = ""
+                let target = usePendingAccountTarget ? eligibleAccountTarget : nil
+                let password = applePassword
+                applePassword = ""
                 Task {
-                    if await center.loginAppleID(username: username, password: applePassword,
-                                                 deviceUDID: udid, server: server) {
-                        applePassword = ""
-                    }
+                    _ = await center.loginAppleID(username: username, password: password,
+                                                  deviceUDID: udid, server: server, signingTarget: target)
                 }
             } label: {
                 Label(signCopy("登录并申请证书与描述文件", "Sign in and request certificate & profiles"),
@@ -1368,11 +1404,18 @@ struct SigningView: View {
             }
             .disabled(trimmed(appleUsername).isEmpty || applePassword.isEmpty || trimmed(device).isEmpty)
             .accessibilityIdentifier("signing-apple-id-login")
+            if center.busy {
+                ProgressView(center.message).font(.footnote)
+            } else if !center.message.isEmpty && appleUsername.isEmpty == false {
+                Text(center.message).font(.footnote)
+                    .foregroundStyle(center.messageFailed ? Color.red : Color.secondary)
+                    .textSelection(.enabled)
+            }
         } header: {
-            Text(signCopy("Apple ID 签名（免费账号）", "Apple ID signing (free account)"))
+            Text(signCopy("使用个人 Apple ID 签名", "Sign with your Apple ID"))
         } footer: {
-            Text(signCopy("密码只在本机用于向苹果证明身份（SRP），不会发给 anisette 服务器，也不会写入日志；登录资料只存本机钥匙串。anisette 服务器是外部依赖，会看到虚拟机器身份、时间和 IP，可改用自建服务器。登录只为当前安装包的组件注册 App ID 并申请描述文件（主程序、分享扩展及包内实际包含的小组件；Full 另含隧道）；多个团队时优先当前安装团队，也可手动选择。免费账号限制：描述文件 7 天、同时最多 3 个应用、7 天内最多 10 个 App ID、1 张开发证书。免费个人团队没有 Network Extension（packet-tunnel）权限：Free 包可正常签名与续签，Full 包的内置 VPN 需要付费团队权限。",
-                          "The password stays on this device and only proves knowledge to Apple via SRP; it is never sent to the anisette server or logged, and sign-in data lives only in the Keychain. The anisette server is an external dependency that sees a virtual machine identity, time and IP; you can use your own. Sign-in registers App IDs and requests profiles only for this package's components (app, share and widgets if present; Full also includes the tunnel); with several teams the installed copy's team is preferred and you can choose. Free-account limits: 7-day profiles, 3 apps at once, 10 App IDs per 7 days, one development certificate. Free personal teams have no Network Extension (packet-tunnel) grant: the Free package signs and renews normally, while the Full package's built-in VPN needs a paid team."))
+            Text(signCopy("请先确认申请对象与团队，按提示完成双重验证。登录资料存入本机钥匙串，外部身份服务可见连接 IP 和时间。个人免费团队有设备、应用和有效期限制，未获网络扩展授权时不支持 Full 自续签。签名与安装是独立步骤，需本机配对并回读确认。",
+                          "Confirm your target and team before two-factor authentication. Credentials are stored in the device Keychain. The external identity service sees the connection IP and time. Personal teams have quotas and expiry limits; Full renewal needs the network extension grant. Installation requires pairing and readback."))
         }
         .textInputAutocapitalization(.never).autocorrectionDisabled()
         .confirmationDialog(signCopy("删除本机保存的 Apple ID 登录资料？证书和描述文件仍保留。",

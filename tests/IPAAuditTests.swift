@@ -637,6 +637,19 @@ final class IPAAuditTests: XCTestCase {
         XCTAssertThrowsError(try IPAAuditMachOParser.parse(data))
     }
 
+    func testImportSeparatesProtectedComponentFromMissingExecutable() throws {
+        let root = try tempDirectory().appendingPathComponent("Sample.app")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try infoPlist(bundleID: "test.app", executable: "Main").write(to: root.appendingPathComponent("Info.plist"))
+        XCTAssertThrowsError(try SigningArchive.verifyExecutables(in: root)) {
+            XCTAssertEqual($0 as? SigningPackageIssue, .executable)
+        }
+        try makeMachO(cryptid: 1).write(to: root.appendingPathComponent("Main"))
+        XCTAssertThrowsError(try SigningArchive.verifyExecutables(in: root)) {
+            XCTAssertEqual($0 as? SigningPackageIssue, .protectedCode)
+        }
+    }
+
     func testImportChecksAllPackageShapesWithoutCollectingAuditEvidence() throws {
         let main = makeMachOWithSymtab(nsyms: 510_000, strtabInsideFile: true)
         let zeroFill = makeMachOWithSection(sectionFlags: 0x1, sectionSize: 33_637_600, sectionOffset: 0)

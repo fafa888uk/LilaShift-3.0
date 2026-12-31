@@ -382,6 +382,7 @@ func signingDescription(_ error: Error) -> String {
             return signCopy("操作已取消。", "Canceled.")
         }
         return signCopy("网络请求未完成，请检查连接。", "The network request did not complete. Check your connection.")
+    case let issue as SigningPackageIssue: return issue.message
     case let issue as IPAAuditError:
         return signCopy("导入时的可执行文件检查未通过：\(issue.message) 请重新取得完整安装包。",
                         "The executable check failed during import: \(issue.message) Obtain a complete package and retry.")
@@ -405,7 +406,7 @@ func signingDescription(_ error: Error) -> String {
         case .expired: return signCopy("证书或描述文件已过期，请换未过期的证书或描述文件。", "The certificate or a profile has expired. Use unexpired material.")
         case .noExtension: return signCopy("新证书和描述文件未延长有效期。", "The new identity and profiles do not extend validity.")
         case .invalidPackage: return signCopy("安装包结构不完整或无法检查。", "The package is incomplete or could not be inspected.")
-        case .duplicateBundle: return signCopy("安装包里有重复的应用标识符。", "The package contains duplicate bundle identifiers.")
+        case .duplicateBundle: return signCopy("组件包名重复或扩展包名不属于主程序。", "Duplicate identifier or extension outside the host bundle namespace.")
         case .signingFailed: return signCopy("签名执行失败，请核对证书与描述文件后重试。", "Signing failed. Check the certificate and profiles, then retry.")
         case .readbackFailed: return signCopy("签名后回读校验未通过，未提交安装。", "Post-signing verification failed; nothing was installed.")
         }
@@ -415,7 +416,7 @@ func signingDescription(_ error: Error) -> String {
         case .importLimit: return signCopy("文件为空或超出导入限制。", "File is empty or exceeds the import limit.")
         case .useRenewal: return signCopy("更新紫序请从「软件更新」校验后进入签名安装；只延长当前版本有效期，请用「立即续签紫序」。",
                                          "For a new version, verify it in Software Update first. To extend the current version, use Renew LilaShift now.")
-        case .invalidArchive: return signCopy("无法检查安装包，或包含受保护的可执行文件。", "Invalid package or protected executable.")
+        case .invalidArchive: return signCopy("安装包结构或待签名记录与当前文件不一致。", "The package or pending record does not match the current file.")
         case .missingAccountOrProfiles: return signCopy("需要有效期更长的当前安装包组件描述文件（主程序、分享及包内的小组件，Full 另含隧道），或登录 Apple ID / 配置开发者团队。", "Provide newer profiles for this package's components (app, share and any widgets; Full: plus the tunnel), or sign in with an Apple ID / configure a developer team.")
         case .installUnverified: return signCopy("未确认实际安装结果。", "Installation could not be verified.")
         case .renewalPending: return signCopy("上次续签仍在等待验证。", "The last renewal still needs verification.")
@@ -1771,7 +1772,7 @@ final class SigningCenter: ObservableObject {
     func importIPA(_ url: URL) async -> Bool {
         await runImport(
             stage: signCopy("导入 IPA", "importing the IPA"),
-            next: signCopy("重新选择未加密的 IPA 后重试", "choose an unencrypted IPA and retry")) {
+            next: signCopy("检查文件来源、下载状态与本机剩余空间后重试", "Check the file source, download status and free space, then retry")) {
             try await worker.importIPA(url)
         }
     }
@@ -1797,12 +1798,19 @@ final class SigningCenter: ObservableObject {
             return false
         }
         busy = true
+        messageFailed = false
+        message = signCopy("正在校验安装包与扩展…", "Validating the app and extensions…")
         defer { busy = false }
         do {
             try await body()
         } catch {
+            let recovery: String
+            if let issue = error as? SigningPackageIssue { recovery = issue.next }
+            else if case .useRenewal? = error as? SigningLocalError {
+                recovery = signCopy("打开「软件更新」或「续签中心」", "Open Software Update or Renewal")
+            } else { recovery = next }
             let failure = signingFailureMessage(
-                stage: stage, error: error, next: next)
+                stage: stage, error: error, next: recovery)
             record(failure, failed: true)
             // Refresh the lists, but keep the import failure
             // as the reported result even if that read also
@@ -2382,7 +2390,8 @@ final class SigningCenter: ObservableObject {
         setCheckOutcome(gaps ? .actionNeeded : .checkSucceeded, detail: summary)
     }
 
-    func loginAppleID(username: String, password: String, deviceUDID: String, server: String) async -> Bool {
+    func loginAppleID(username: String, password: String, deviceUDID: String, server: String,
+                      signingTarget: PendingImport? = nil) async -> Bool {
         guard !busy else {
             record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
             return false
@@ -2393,6 +2402,7 @@ final class SigningCenter: ObservableObject {
         do {
             let outcome = try await worker.configureAppleID(
                 username: username, password: password, deviceUDID: deviceUDID, server: server,
+                signingTarget: signingTarget,
                 twoFactor: { [weak self] kind in
                     guard let self else { throw AppleIDError.twoFactorRejected }
                     return try await self.requestTwoFactor(kind)
@@ -2427,7 +2437,7 @@ final class SigningCenter: ObservableObject {
                 ?? (overview.appleIDUsername == username && overview.appleIDTeam != nil
                     && overview.appleIDTeamIsFree == outcome.teamIsFree
                     ? nil : signingDescription(SigningLocalError.readback))
-            let groupNote = outcome.appGroupGranted ? ""
+            let groupNote = (signingTarget != nil || outcome.appGroupGranted) ? ""
                 : signCopy("注意：描述文件未授予共享 App Group，分享扩展的共享收件箱不可用，可改用文件选择器导入。",
                            " Note: profiles grant no shared App Group, so the share inbox is unavailable; use the file picker instead.")
             // Renewal wording follows the measured
@@ -2437,7 +2447,10 @@ final class SigningCenter: ObservableObject {
                 ? signCopy("免费个人团队", "free personal team")
                 : signCopy("付费团队", "paid team")
             let successText: String
-            if overview.capabilities?.selfRenewal == true {
+            if signingTarget != nil {
+                successText = signCopy("已用你的 Apple ID 为所选 IPA 保存签名资料。请核对组件、连接配对通道，再点「签名并安装」。",
+                                       "Saved signing material for the selected IPA. Review its components and pairing, then tap Sign and install.")
+            } else if overview.capabilities?.selfRenewal == true {
                 successText = signCopy("Apple ID 登录成功（\(teamText)），证书和描述文件已保存。现在可以签名其他应用并续签当前安装包。",
                                        "Apple ID signed in (\(teamText)). Certificate and profiles saved. Other apps can be signed and this package can renew.")
             } else if outcome.teamIsFree && overview.variant == .full {

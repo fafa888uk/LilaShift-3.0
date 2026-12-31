@@ -572,6 +572,20 @@ struct SigningHealthView: View {
     @State private var verdict: HomeTokenStatus = .unchecked
     @State private var parentGrantNote: String?
     @State private var installedExpiry: Date?
+    @State private var hostExpiry: Date?
+    @State private var expiryDetail: String?
+    @State private var mismatch = false
+
+    private var healthTitle: String {
+        let snapshot = installedAccess.snapshot
+        if snapshot.bundleMatches == false { return LilaCopy.localized("包名不一致", "Bundle mismatch") }
+        if let installedExpiry { return signingRemainingText(expiry: installedExpiry) }
+        if let hostExpiry { return LilaCopy.localized("主程序 · ", "Host · ") + signingRemainingText(expiry: hostExpiry) }
+        if let count = snapshot.grants.distinctContainerCount, count > 0 {
+            return LilaCopy.localized("\(count) 个共享容器可达", "\(count) accessible groups")
+        }
+        return expiryChecked ? LilaCopy.localized("未读到有效期", "Expiry unavailable") : AL("Not Checked")
+    }
     @State private var expiryRevision = UUID()
     @State private var expiryText: String?
     @State private var expiryResolved = false
@@ -583,9 +597,9 @@ struct SigningHealthView: View {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
                 LilaSignatureBanner(
                     title: LilaCopy.localized("签名体检 · 当前安装包", "Signing check · Installed copy"),
-                    value: installedExpiry.map { signingRemainingText(expiry: $0) }
-                        ?? (expiryChecked ? LilaCopy.localized("待确认", "Unconfirmed") : AL("Not Checked")),
-                    detail: installedAccess.snapshot.grants.summary(matches: installedAccess.snapshot.bundleMatches))
+                    value: healthTitle,
+                    detail: installedAccess.snapshot.grants.summary(matches: installedAccess.snapshot.bundleMatches),
+                    symbol: "shield.lefthalf.filled")
                     .accessibilityIdentifier("signing-health-banner")
                 // Parent-grant state (60000003): when the D layer's
                 // last attempt recorded canRace == false, the device
@@ -604,6 +618,11 @@ struct SigningHealthView: View {
                         Label(LilaCopy.localized("当前安装 · 共享容器", "Installed App Groups"),
                               systemImage: "square.stack.3d.up")
                             .font(LilaTypography.cardTitle)
+                        if let expiryDetail, installedExpiry == nil {
+                            Label(expiryDetail, systemImage: "calendar.badge.exclamationmark")
+                                .font(.footnote).foregroundStyle(LilaColors.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         InstalledGroupReadings(grants: installedAccess.snapshot.grants)
                         Text(InstalledGroupReadings.note)
                             .font(.footnote)
@@ -611,28 +630,19 @@ struct SigningHealthView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                // Token state + import live here too (2026-12-21
-                // group feedback: import was only reachable from
-                // the liquid-glass page). Same sheet the Facet
-                // pages use; importing updates the version-card
-                // section via the persisted-token defaults change.
                 LilaGlassCard {
-                    VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                        Label(LilaCopy.localized("沙盒令牌", "Sandbox Token"),
-                              systemImage: "key.horizontal")
-                            .font(LilaTypography.cardTitle)
-                        Label(verdictText, systemImage: verdictSymbol)
-                            .font(.subheadline).foregroundStyle(verdictColor)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(tokenStatusText)
-                            .font(.subheadline)
-                            .foregroundStyle(LilaColors.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Button(LilaCopy.localized("导入令牌", "Import Token")) {
-                            showTokenImport = true
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .frame(minHeight: LilaSpacing.minTapTarget)
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Label(verdictText, systemImage: verdictSymbol)
+                                .font(.subheadline).foregroundStyle(verdictColor)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button(LilaCopy.localized("导入令牌", "Import Token")) { showTokenImport = true }
+                                .buttonStyle(.bordered)
+                                .frame(minHeight: LilaSpacing.minTapTarget)
+                        }.padding(.top, 8)
+                    } label: {
+                        Label(LilaCopy.localized("高级文件访问（可选）", "Advanced file access (optional)"),
+                              systemImage: "folder.badge.gearshape").font(.headline)
                     }
                 }
                 LilaGlassCard {
@@ -662,7 +672,7 @@ struct SigningHealthView: View {
                 // something — here, the expiry read (58000062).
                 // Otherwise it is the normal state of a
                 // random-bundle certificate and stays unmentioned.
-                if expiryChecked, !expiryResolved, Hotd0g.bundleMismatch() {
+                if expiryChecked, !expiryResolved, mismatch {
                     Text(LilaCopy.localized(
                         "签名包名与当前紫序包名不一致，尚未确认安装包有效期。请核对签名和描述文件。",
                         "The signing bundle ID differs from the installed app. Package validity is unconfirmed. Check the signature and provisioning profile."))
@@ -684,22 +694,12 @@ struct SigningHealthView: View {
         .refreshable {
             await installedAccess.recheckSignature()
             guard !Task.isCancelled else { return }
-            rows = Self.check()
-            verdict = Self.currentVerdict()
-            parentGrantNote = Self.parentGrantFailureNote()
             await loadExpiry()
         }
         .onDisappear { installedAccess.stop() }
-        .task {
-            rows = Self.check()
-            verdict = Self.currentVerdict()
-            parentGrantNote = Self.parentGrantFailureNote()
-            await loadExpiry()
-        }
+        .task { await loadExpiry() }
         .sheet(isPresented: $showTokenImport, onDismiss: {
-            rows = Self.check()
             verdict = Self.currentVerdict()
-            parentGrantNote = Self.parentGrantFailureNote()
         }) {
             FacetTokenImportView()
                 .environmentObject(facetModule)
@@ -738,9 +738,7 @@ struct SigningHealthView: View {
         return L("Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.")
     }
 
-    /// Same consume-then-judge sequence as `tokenStatusText`:
-    /// saved tokens are consumed before the verdict so a stale
-    /// token reports 已失效 instead of 已导入.
+    /// Refresh optional access only on explicit state changes.
     private static func currentVerdict() -> HomeTokenStatus {
         if !Hotd0g.isUnsandboxed, Hotd0g.activeTokenPaths.isEmpty,
            !Hotd0g.savedTokenStrings.isEmpty {
@@ -766,8 +764,8 @@ struct SigningHealthView: View {
             return LilaCopy.localized("令牌可用。扩展权限需单独核对。",
                                       "Token available. Extension access is checked separately.")
         case .partial(let coveredCount):
-            return LilaCopy.localized("令牌已导入（覆盖 \(coveredCount) 个路径），但缺 /private/var/mobile/Library 路径：需要 Library 的功能暂时用不了，回令牌助手补生成 Library 令牌再导入。",
-                                      "Token imported (\(coveredCount) path(s) covered), but /private/var/mobile/Library is not covered: features that need Library stay unavailable until a Library token is minted in the helper and imported.")
+            return LilaCopy.localized("已识别 \(coveredCount) 项文件访问权限。部分目录尚未授权，不影响签名检查。",
+                                      "\(coveredCount) file permissions detected. Some folders are restricted; signing checks are independent.")
         case .notImported:
             return LilaCopy.localized("令牌还没导入，需要令牌的功能暂时用不了，先导入令牌再用。",
                                       "No token imported yet: features that need one stay unavailable until you import it.")
@@ -803,12 +801,25 @@ struct SigningHealthView: View {
     private func loadExpiry() async {
         let request = UUID()
         expiryRevision = request
-        let refreshed = try? await SigningWorker().overview()
+        async let reading = SigningWorker().overview()
+        let identityRows = await Task.detached(priority: .userInitiated) { Self.check() }.value
+        let refreshed = try? await reading
         guard request == expiryRevision, !Task.isCancelled else { return }
+        rows = identityRows
+        verdict = Self.currentVerdict()
+        parentGrantNote = Self.parentGrantFailureNote()
+        mismatch = Hotd0g.bundleMismatch()
         expiryChecked = true
         installedExpiry = refreshed?.installed?.expiry
+        hostExpiry = refreshed?.hostOnlyExpiry
+        expiryDetail = refreshed?.expiryExplanation ?? LilaCopy.localized("读取失败，请下拉重试。", "Pull to retry the failed check.")
         expiryText = nil
         expiryResolved = false
+        if let hostExpiry, installedExpiry == nil {
+            expiryText = LilaCopy.localized("仅主程序 · ", "Host only · ") + signingRemainingText(expiry: hostExpiry)
+            expiryResolved = hostExpiry > Date()
+            return
+        }
         guard let overview = refreshed,
               let resolved = HomeExpirySource.resolve(
                 installed: overview.installed?.expiry,
@@ -826,56 +837,14 @@ struct SigningHealthView: View {
         case .savedProfile:
             expiryText = LilaCopy.localized("已保存描述文件 ", "Saved profile ") + remaining
         }
-        expiryResolved = true
+        expiryResolved = resolved.date > Date()
     }
 
-    /// Real token state: consume saved tokens before judging, so
-    /// a stale token says 已失效 instead of 已导入.
-    private var tokenStatusText: String {
-        if !Hotd0g.isUnsandboxed, Hotd0g.activeTokenPaths.isEmpty,
-           !Hotd0g.savedTokenStrings.isEmpty {
-            Hotd0g.consumeSavedTokens()
-        }
-        switch HomeTokenStatus.verdict(
-            unsandboxed: Hotd0g.isUnsandboxed,
-            savedCount: Hotd0g.savedTokenStrings.count,
-            activeCount: Hotd0g.activeTokenPaths.count,
-            libraryCovered: Hotd0g.hasTokenCoverage(
-                for: "/private/var/mobile/Library")) {
-        case .notNeeded:
-            return LilaCopy.localized(
-                "当前安装无需令牌，系统通道直接可用。",
-                "This install needs no token; the system channel works directly.")
-        case .notNeededForSigning:
-            return LilaCopy.localized(
-                "当前签名无需令牌，系统通道直接可用。",
-                "The current signing needs no token; the system channel works directly.")
-        case .usable:
-            return LilaCopy.localized(
-                "令牌已导入可用（覆盖 \(Hotd0g.activeTokenPaths.count) 个路径）。复制新令牌回紫序会自动识别导入。",
-                "Token imported and usable (\(Hotd0g.activeTokenPaths.count) path(s) covered). Copying a new token back to LilaShift auto-imports it.")
-        case .partial(let coveredCount):
-            return LilaCopy.localized(
-                "令牌已导入（覆盖 \(coveredCount) 个路径），但缺 /private/var/mobile/Library 路径：回令牌助手补生成 Library 令牌，再复制回来导入。",
-                "Token imported (\(coveredCount) path(s) covered), but /private/var/mobile/Library is not covered: mint a Library token in the helper and copy it back to import.")
-        case .notImported:
-            return LilaCopy.localized(
-                "尚未导入令牌。随机包名证书需在 令牌助手生成令牌，复制后回紫序自动识别，或点下方导入。",
-                "No token imported yet. With a random-bundle certificate, mint a token in the token helper and copy it back (auto-import), or import below.")
-        case .stale:
-            return LilaCopy.localized(
-                "已保存的令牌已被系统拒绝（多为重启后旧令牌失效）。回 令牌助手点 Active 重新生成，再复制新令牌导入。",
-                "The saved token is rejected by the system (usually stale after a reboot). Tap Active in the token helper to mint a fresh one, then copy and import it.")
-        case .unchecked:
-            return LilaCopy.localized("令牌状态未检查。", "Token status not checked.")
-        }
-    }
-
-    private static func check() -> [(String, String, Bool?)] {
+    private nonisolated static func check() -> [(String, String, Bool?)] {
         let bundleID = Bundle.main.bundleIdentifier ?? "—"
         var entitlements: [String: Any]?
         if let executable = Bundle.main.executableURL,
-           let data = try? Data(contentsOf: executable) {
+           let data = try? Data(contentsOf: executable, options: .mappedIfSafe) {
             entitlements = GXEntitlementsReader.entitlements(inMachOData: data)
                 as? [String: Any]
         }
@@ -901,7 +870,7 @@ struct SigningHealthView: View {
             (zh("Siri 权限", "Siri entitlement"),
              siri == nil ? zh("未读取到", "Not read")
                  : (siri! ? zh("已包含 com.apple.developer.siri", "com.apple.developer.siri present")
-                    : zh("缺失：令牌助手无法生成令牌", "Missing: the helper cannot mint a token")),
+                    : zh("未声明 Siri 权限", "Siri not declared")),
              siri),
             (zh("团队标识", "Team identifier"), team ?? zh("未读取到", "Not read"),
              team == nil ? nil : true),

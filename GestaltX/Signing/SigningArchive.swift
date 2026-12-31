@@ -4,6 +4,38 @@ import os
 import SigningEngine
 import ZIPFoundation
 
+/// No file names or device information in persistent error messages.
+/// Only a positively identified encrypted slice gets the protection verdict.
+enum SigningPackageIssue: Error, Equatable, Sendable {
+    case zip, unsafePath, collision, payload, checksum, executable, protectedCode
+    case bundleID, version, build, componentCount
+
+    var message: String {
+        switch self {
+        case .zip: return signCopy("没有读到完整的 ZIP 目录。", "The ZIP directory is missing or incomplete.")
+        case .unsafePath: return signCopy("压缩包包含不安全的路径或符号链接。", "The package contains an unsafe path or symbolic link.")
+        case .collision: return signCopy("包内有重名文件或仅大小写不同的路径。", "The archive contains duplicate or case-conflicting paths.")
+        case .payload: return signCopy("Payload 下应恰好有一个主应用（.app）。", "Expected exactly one .app in Payload.")
+        case .checksum: return signCopy("解压后的数据长度或校验值不符。", "The extracted size or checksum does not match.")
+        case .executable: return signCopy("主程序、扩展或框架的可执行文件缺失，或与 Info.plist 不符。", "An executable is missing or inconsistent with its Info.plist.")
+        case .protectedCode: return signCopy("检测到受保护的可执行文件，已停止导入。", "Protected executable detected. Import stopped.")
+        case .bundleID: return signCopy("主应用的包名格式不正确。", "The main bundle identifier is invalid.")
+        case .version: return signCopy("主应用缺少有效的版本号（CFBundleShortVersionString）。", "Missing or invalid CFBundleShortVersionString.")
+        case .build: return signCopy("主应用缺少有效的构建号（CFBundleVersion）。", "Missing or invalid CFBundleVersion.")
+        case .componentCount: return signCopy("本次账号签名超出单次 12 个组件的申请上限。", "This account request exceeds the 12-component limit.")
+        }
+    }
+
+    var next: String {
+        switch self {
+        case .zip, .checksum: return signCopy("重新下载完整文件，再从「文件」导入", "Download the entire file again, then import from Files")
+        case .protectedCode: return signCopy("请选择你有权签名的开发或测试构建；更换证书不会改变保护状态", "Choose a development or test build you are entitled to sign; a new certificate will not change its protection")
+        case .componentCount: return signCopy("请分别导入覆盖所有组件的描述文件", "Import matching profiles for every component")
+        default: return signCopy("请开发者核对导出设置并重新导出 IPA，再试一次", "Ask the developer to check export settings and export the IPA again")
+        }
+    }
+}
+
 enum SigningArchive {
     /// Import size budget for one IPA. The package file may reach
     /// 2 GiB, a single entry 2 GiB uncompressed, and the whole
@@ -32,7 +64,7 @@ enum SigningArchive {
         let pieces = path.split(separator: "/", omittingEmptySubsequences: false)
         guard !path.utf8.contains(0), !path.contains("\\"), path.utf8.count <= 900, pieces.count <= 48,
               pieces.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
-            throw SigningLocalError.invalidArchive
+            throw SigningPackageIssue.unsafePath
         }
         return path
     }
@@ -45,32 +77,40 @@ enum SigningArchive {
         let fm = FileManager.default
         guard let size = try input.resourceValues(forKeys: [.fileSizeKey]).fileSize,
               size > 0, size <= maxIPAFileBytes else { throw SigningLocalError.importLimit }
-        let archive = try Archive(url: input, accessMode: .read)
+        let archive: Archive
+        do { archive = try Archive(url: input, accessMode: .read) }
+        catch { throw SigningPackageIssue.zip }
         var count = 0, total: UInt64 = 0
         var apps = Set<String>(), seen = Set<String>()
         for item in archive {
             try Task.checkCancellation()
             count += 1
-            guard count <= 40_000, item.type != .symlink, item.uncompressedSize <= maxIPAEntryBytes else {
+            guard item.type != .symlink else { throw SigningPackageIssue.unsafePath }
+            guard count <= 40_000, item.uncompressedSize <= maxIPAEntryBytes else {
                 throw SigningLocalError.importLimit
             }
             total += UInt64(item.uncompressedSize)
             guard total <= maxIPATotalBytes else { throw SigningLocalError.importLimit }
             let name = try validatePath(item.path, directory: item.type == .directory)
             guard seen.insert(name.precomposedStringWithCanonicalMapping.lowercased()).inserted else {
-                throw SigningLocalError.invalidArchive
+                throw SigningPackageIssue.collision
             }
             let parts = name.split(separator: "/")
             if parts.first != "Payload" { continue }
             if parts.count == 1 && item.type == .directory { continue }
-            guard parts.count >= 2, parts[1].hasSuffix(".app") else { throw SigningLocalError.invalidArchive }
+            // Finder metadata is not an app. Ignore precisely this file in
+            // both passes, after all path, duplicate and size checks.
+            if name == "Payload/.DS_Store", item.type == .file { continue }
+            guard parts.count >= 2, parts[1].count > 4, !parts[1].hasPrefix("."),
+                  parts[1].hasSuffix(".app"), parts.count > 2 || item.type == .directory
+            else { throw SigningPackageIssue.payload }
             apps.insert(String(parts[1]))
             if parts.last == "Info.plist" && item.uncompressedSize > 2 << 20 { throw SigningLocalError.importLimit }
         }
-        guard apps.count == 1, let name = apps.first else { throw SigningLocalError.invalidArchive }
+        guard apps.count == 1, let name = apps.first else { throw SigningPackageIssue.payload }
         let payload = staging.appendingPathComponent("Payload", isDirectory: true)
         try fm.createDirectory(at: payload, withIntermediateDirectories: false)
-        for item in archive where item.path.hasPrefix("Payload/") && item.path != "Payload/" {
+        for item in archive where item.path.hasPrefix("Payload/\(name)/") {
             try Task.checkCancellation()
             let destination = staging.appendingPathComponent(item.path)
             if item.type == .directory {
@@ -95,9 +135,9 @@ enum SigningArchive {
                         guard size <= item.uncompressedSize else { throw SigningLocalError.importLimit }
                         try stream.write(contentsOf: bytes)
                     }
-                    guard crc == item.checksum, size == item.uncompressedSize else { throw SigningLocalError.invalidArchive }
+                    guard crc == item.checksum, size == item.uncompressedSize else { throw SigningPackageIssue.checksum }
                 } catch {
-                    if error is CancellationError { throw error }
+                    if error is CancellationError || error is SigningPackageIssue { throw error }
                     if let local = error as? SigningLocalError {
                         switch local {
                         case .importLimit, .invalidArchive: throw error
@@ -105,8 +145,8 @@ enum SigningArchive {
                         }
                     }
                     throw SigningImportStepError(
-                        stepChinese: "解压更新包（条目 \(item.path)）",
-                        stepEnglish: "extract package (entry \(item.path))",
+                        stepChinese: "解压安装包",
+                        stepEnglish: "extract package",
                         underlying: error as NSError)
                 }
             }
@@ -118,26 +158,32 @@ enum SigningArchive {
 
     static func verifyExecutables(in app: URL) throws {
         let fm = FileManager.default
-        guard let files = fm.enumerator(at: app, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else {
-            throw SigningLocalError.invalidArchive
+        var enumerationFailed = false
+        guard let files = fm.enumerator(at: app, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
+                                        errorHandler: { _, _ in enumerationFailed = true; return false }) else {
+            throw SigningPackageIssue.executable
         }
         var executables: [URL] = []
         for case let item as URL in files {
             let properties = try item.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            guard properties.isSymbolicLink != true else { throw SigningLocalError.invalidArchive }
+            guard properties.isSymbolicLink != true else { throw SigningPackageIssue.unsafePath }
             if item.lastPathComponent == "Info.plist", ["app", "appex", "framework"].contains(item.deletingLastPathComponent().pathExtension) {
-                let info = try PropertyListSerialization.propertyList(from: Data(contentsOf: item), format: nil)
-                guard let dict = info as? [String: Any], let name = dict["CFBundleExecutable"] as? String,
+                let data = try Data(contentsOf: item)
+                guard let info = try? PropertyListSerialization.propertyList(from: data, format: nil),
+                      let dict = info as? [String: Any], let name = dict["CFBundleExecutable"] as? String,
                       !name.isEmpty, !name.contains("/"), !name.contains("\\"), !name.utf8.contains(0),
-                      name != ".", name != ".." else { throw SigningLocalError.invalidArchive }
+                      name != ".", name != ".." else { throw SigningPackageIssue.executable }
                 executables.append(item.deletingLastPathComponent().appendingPathComponent(name))
             } else if item.pathExtension == "dylib" { executables.append(item) }
         }
-        guard !executables.isEmpty else { throw SigningLocalError.invalidArchive }
-        for url in executables {
+        guard !enumerationFailed, !executables.isEmpty else { throw SigningPackageIssue.executable }
+        for url in Set(executables).sorted(by: { $0.path < $1.path }) {
             try Task.checkCancellation()
+            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else {
+                throw SigningPackageIssue.executable
+            }
             guard try IPAAuditMachOParser.validateForImport(Data(contentsOf: url, options: .mappedIfSafe)) else {
-                throw SigningLocalError.invalidArchive
+                throw SigningPackageIssue.protectedCode
             }
             // Restoring the executable bit is best-effort polish
             // on a file this same process just wrote: a refused
@@ -171,11 +217,14 @@ enum SigningArchive {
                 throw SigningLocalError.importLimit
             }
             var data = Data()
-            _ = try archive.extract(item, bufferSize: 65536) { chunk in
+            let crc = try archive.extract(item, bufferSize: 65536) { chunk in
                 data.append(chunk)
                 guard data.count <= 2 << 20 else {
                     throw SigningLocalError.importLimit
                 }
+            }
+            guard crc == item.checksum, UInt64(data.count) == item.uncompressedSize else {
+                throw SigningPackageIssue.checksum
             }
             guard let info = try PropertyListSerialization.propertyList(
                 from: data, format: nil) as? [String: Any]

@@ -4,6 +4,22 @@ import SigningEngine
 
 struct SigningOverview: Sendable {
     var installed: SignedReceipt?
+    // Informational only. A matched host profile does not establish the
+    // expiry or renewal eligibility of an entire multi-component package.
+    var hostOnlyExpiry: Date?
+    var expiryHeadline: String {
+        if let installed { return signingRemainingText(expiry: installed.expiry) }
+        if let hostOnlyExpiry { return signCopy("主程序 · ", "Host · ") + signingRemainingText(expiry: hostOnlyExpiry) }
+        return signCopy("未读到有效期", "Expiry unavailable")
+    }
+
+    var expiryExplanation: String {
+        if let installed { return installed.expiry.formatted(date: .abbreviated, time: .shortened) }
+        if hostOnlyExpiry != nil {
+            return signCopy("仅核对到主程序描述文件，扩展有效期未确认。", "Only the host profile was verified. Extension expiry is unknown.")
+        }
+        return signCopy("未取得完整的安装描述文件。仍可为其他应用准备签名资料。", "Installed profiles are incomplete. You can still set up signing for other apps.")
+    }
     var certificateExpiry: Date?
     var profileCount = 0
     var earliestProfileExpiry: Date?
@@ -178,6 +194,19 @@ struct PendingImport: Codable, Sendable, Equatable {
     // Missing in legacy records. Nil means unknown, not "no extensions".
     var componentIDs: [String]? = nil
     var isLilaShiftUpdate: Bool { bundleID == SigningPolicy.aurora }
+
+    /// Only the validated inventory of a user-selected app may be registered.
+    /// Legacy records without the original inventory require a fresh import.
+    func accountTargets(hostID: String?) throws -> [String] {
+        guard !isLilaShiftUpdate, updateSHA256 == nil, let ids = componentIDs,
+              ids.first == bundleID, Set(ids).count == ids.count,
+              ids.allSatisfy({ SigningPolicy.validID($0) && $0 != hostID &&
+                  !SigningPolicy.requiredIDs.contains($0) }),
+              ids.dropFirst().allSatisfy({ $0.hasPrefix(bundleID + ".") })
+        else { throw SigningLocalError.staleTask }
+        guard ids.count <= 12 else { throw SigningPackageIssue.componentCount }
+        return ids
+    }
     var displayText: String { "\(bundleID) · \(version) (\(build))" }
     var identity: SigningTaskIdentity {
         SigningTaskIdentity(bundleID: bundleID, version: version, build: build)
@@ -233,6 +262,7 @@ struct SigningImportStepError: Error, Sendable {
     /// unwrapped. Cancellation also passes through untouched.
     static func isClassified(_ error: Error) -> Bool {
         error is SigningImportStepError || error is SigningLocalError || error is IPAAuditError
+            || error is SigningPackageIssue
             || error is OTAUpdateHandoffError || error is DVTInstallError
             || error is SigningFailure || error is SigningProfileError
             || error is SigningEnhancementError || error is SigningRenameError
@@ -730,7 +760,16 @@ actor SigningWorker {
             result.appleIDDeviceUDID = account.deviceUDID
         }
         do { result.installed = try BundleSigner.receipt(in: Bundle.main.bundleURL) }
-        catch { result.installedError = signingDescription(error) }
+        catch {
+            result.installedError = signingDescription(error)
+            let profileURL = Bundle.main.bundleURL.appendingPathComponent("embedded.mobileprovision")
+            if let id = Bundle.main.bundleIdentifier,
+               let raw = try? Data(contentsOf: profileURL, options: .mappedIfSafe),
+               let host = try? SigningProfile(data: raw),
+               SigningPolicy.matches(pattern: host.identifier, id: id) {
+                result.hostOnlyExpiry = host.expiration
+            }
+        }
         result.installedIDs = (try? BundleSigner.installedComponentIDs(in: Bundle.main.bundleURL))
             ?? result.installed.map { Set($0.identifiers.keys) } ?? []
         result.variant = SigningPolicy.variant(componentIDs: result.installedIDs)
@@ -1036,6 +1075,7 @@ actor SigningWorker {
     /// and profiles as the signing material. The password itself is kept
     /// only in the Keychain account record, for later renewals.
     func configureAppleID(username: String, password: String, deviceUDID: String, server: String,
+                          signingTarget: PendingImport? = nil,
                           twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String,
                           chooseTeam: @escaping @Sendable ([AppleTeam]) async throws -> String,
                           progress: @escaping @Sendable (String) -> Void)
@@ -1066,10 +1106,17 @@ actor SigningWorker {
         // and keep the team that signed this install when the
         // account has several (never silently prefer free).
         let installedTeam = (try? BundleSigner.receipt(in: Bundle.main.bundleURL))?.team
+        let requestedIDs: [String]
+        if let signingTarget {
+            let pending = try verifiedPending(signingTarget)
+            requestedIDs = try pending.accountTargets(hostID: Bundle.main.bundleIdentifier)
+        } else {
+            requestedIDs = installedComponentIDs()
+        }
         let result = try await AppleIDProvisioner.provision(
             username: username, password: password, deviceUDID: deviceUDID,
-            bundleIDs: installedComponentIDs(),
-            appGroup: SigningPolicy.sharedGroup,
+            bundleIDs: requestedIDs,
+            appGroup: signingTarget == nil ? SigningPolicy.sharedGroup : nil,
             state: state, existing: existing,
             installedTeamID: installedTeam,
             onState: { updated in
@@ -1178,7 +1225,7 @@ actor SigningWorker {
                                         report: @escaping @Sendable (String) -> Void) async throws {
         // Reject oversize requests before contacting the provisioner.
         // Do not truncate the inventory used to inspect an update.
-        guard (1...12).contains(bundleIDs.count) else { throw SigningLocalError.importLimit }
+        guard (1...12).contains(bundleIDs.count) else { throw SigningPackageIssue.componentCount }
         guard let account = try SigningStorage.loadAccountIfPresent(), !account.teamID.isEmpty else {
             throw SigningLocalError.missingAccountOrProfiles
         }
@@ -1264,15 +1311,18 @@ actor SigningWorker {
                   bytes > 0, bytes <= SigningArchive.maxIPAFileBytes else { throw SigningLocalError.importLimit }
             try copyForImport(from: url, to: copy)
         }
-        let app = try SigningImportStepError.run(chinese: "解压更新包", english: "extract package") {
+        let app = try SigningImportStepError.run(chinese: handoff == nil ? "解压安装包" : "解压更新包", english: "extract package") {
             try SigningArchive.extract(copy, in: staging)
         }
         let info = try SigningImportStepError.run(chinese: "检查器复核", english: "inspect package") {
             try DVTIPAPackageInspector.inspect(copy)
         }
-        guard SigningPolicy.validID(info.bundleID), !info.isFairPlayEncrypted, let version = info.version, let build = info.build else {
-            throw SigningLocalError.invalidArchive
-        }
+        guard !info.isFairPlayEncrypted else { throw SigningPackageIssue.protectedCode }
+        guard SigningPolicy.validID(info.bundleID) else { throw SigningPackageIssue.bundleID }
+        guard let version = info.version, !version.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw SigningPackageIssue.version }
+        guard let build = info.build, !build.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw SigningPackageIssue.build }
         if handoff != nil && info.bundleID != SigningPolicy.aurora {
             throw OTAUpdateHandoffError.packageMismatch
         }
@@ -1446,6 +1496,12 @@ actor SigningWorker {
 
     /// Bundle identifiers of the main app and its embedded extensions,
     /// so Apple ID provisioning can request a profile for each.
+    nonisolated static func hasEveryProfile(components: [String], eligiblePatterns: [String]) -> Bool {
+        !components.isEmpty && components.allSatisfy { component in
+            eligiblePatterns.contains { SigningPolicy.matches(pattern: $0, id: component) }
+        }
+    }
+
     private static func componentIDs(in app: URL, fallback: String) -> [String] {
         var ids: [String] = [fallback]
         let fm = FileManager.default
@@ -1839,14 +1895,17 @@ actor SigningWorker {
             // that cannot extend validity.
             let extensionFloor = installKind.requiresExtension
                 ? (recordedApp?.expiry ?? .distantPast) : .distantPast
-            let usable = saved.contains {
-                SigningPolicy.matches(pattern: $0.identifier, id: id)
-                    && $0.certificates.contains(identity.certificate)
-                    && $0.expiration > max(Date(), extensionFloor)
-            }
-            if !usable {
+            let components = try BundleSigner.componentIdentifiers(in: app)
+            guard components.first == id else { throw SigningFailure.invalidPackage }
+            let threshold = max(Date(), extensionFloor)
+            let covered = saved.filter {
+                $0.team == account.teamID && $0.certificates.contains(identity.certificate)
+                    && $0.expiration > threshold
+                    && SigningPolicy.coversDevice($0.scope, deviceUDID: account.deviceUDID)
+            }.map(\.identifier)
+            if !Self.hasEveryProfile(components: components, eligiblePatterns: covered) {
                 report("Apple ID")
-                try await refreshAppleIDProfiles(bundleIDs: Self.componentIDs(in: app, fallback: id),
+                try await refreshAppleIDProfiles(bundleIDs: components,
                                                  appGroup: nil,
                                                  twoFactor: twoFactor, report: report)
                 material = try SigningStorage.load()

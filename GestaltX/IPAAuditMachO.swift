@@ -190,8 +190,12 @@ enum IPAAuditMachOParser {
     /// Import needs a structural check of every slice and the encryption
     /// flag, not a second full audit of the symbol and text sections.
     static func validateForImport(_ data: Data) throws -> Bool {
-        let slices = try parse(data, collectEvidence: false)
+        let slices = try importReports(data)
         return !slices.isEmpty && !slices.contains(where: { $0.isFairPlayEncrypted })
+    }
+
+    static func importReports(_ data: Data) throws -> [IPAAuditMachOReport] {
+        try parse(data, collectEvidence: false)
     }
 
     private static func parse(_ data: Data, collectEvidence: Bool) throws -> [IPAAuditMachOReport] {
