@@ -17,6 +17,7 @@
 
 import Foundation
 import Darwin
+import Security
 
 enum Hotd0gError: LocalizedError {
     case xpc(String)
@@ -75,8 +76,63 @@ enum Hotd0g {
         return consumedRoots.sorted()
     }
 
+    // MARK: Token persistence (keychain)
+    //
+    // Sandbox tokens are reusable access credentials, so they live
+    // in the data-protection keychain — device-only, like every
+    // other credential in this codebase — not in UserDefaults
+    // (audit R2-03). Older builds kept them in UserDefaults; the
+    // first read migrates them over, and the plaintext copy is
+    // removed once the keychain copy verifies by read-back.
+
+    private static let tokenKeychainService = "com.fafa.lilashift.aurora.hotd0g"
+    private static let tokenKeychainAccount = "sandbox-tokens-v1"
+
+    private static func tokenKeychainQuery() -> [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: tokenKeychainService,
+         kSecAttrAccount: tokenKeychainAccount, kSecAttrSynchronizable: false,
+         kSecUseDataProtectionKeychain: true]
+    }
+
+    private static func readKeychainTokens() -> [String]? {
+        var query = tokenKeychainQuery()
+        query[kSecReturnData] = true
+        query[kSecMatchLimit] = kSecMatchLimitOne
+        var found: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess,
+              let data = found as? Data,
+              let tokens = try? JSONDecoder().decode([String].self, from: data) else { return nil }
+        return tokens
+    }
+
+    @discardableResult
+    private static func writeKeychainTokens(_ tokens: [String]) -> Bool {
+        guard let data = try? JSONEncoder().encode(tokens) else { return false }
+        SecItemDelete(tokenKeychainQuery() as CFDictionary)
+        var add = tokenKeychainQuery()
+        add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        add[kSecValueData] = data
+        guard SecItemAdd(add as CFDictionary, nil) == errSecSuccess else { return false }
+        return readKeychainTokens() == tokens
+    }
+
+    private static func storeTokenStrings(_ tokens: [String]) {
+        if writeKeychainTokens(tokens) {
+            UserDefaults.standard.removeObject(forKey: tokenDefaultsKey)
+        } else {
+            // Keychain unavailable (for example a locked device):
+            // keep the legacy copy rather than losing working
+            // tokens; the next successful write completes the
+            // migration.
+            UserDefaults.standard.set(tokens, forKey: tokenDefaultsKey)
+        }
+    }
+
     static var savedTokenStrings: [String] {
-        UserDefaults.standard.stringArray(forKey: tokenDefaultsKey) ?? []
+        if let tokens = readKeychainTokens() { return tokens }
+        let legacy = UserDefaults.standard.stringArray(forKey: tokenDefaultsKey) ?? []
+        if !legacy.isEmpty { storeTokenStrings(legacy) }
+        return legacy
     }
 
     private static func extractPath(from token: String) -> String? {
@@ -308,7 +364,7 @@ enum Hotd0g {
             }
         }
         if consumedCount > 0 {
-            UserDefaults.standard.set(validTokens, forKey: tokenDefaultsKey)
+            storeTokenStrings(validTokens)
             // The core access layer caches its failure verdicts
             // briefly; a fresh token changes the inputs, so those
             // verdicts must not be replayed against it (D-08).
@@ -386,6 +442,7 @@ enum Hotd0g {
     }
 
     static func clearImportedTokens() {
+        SecItemDelete(tokenKeychainQuery() as CFDictionary)
         UserDefaults.standard.removeObject(forKey: tokenDefaultsKey)
         tokenLock.lock()
         consumedRoots.removeAll()
