@@ -45,7 +45,7 @@ Back up the device with iCloud or a computer before changing system settings. A 
 
 `LilaShift-3.0` is the repository name, not the release number. The [Xcode project](GestaltX.xcodeproj/project.pbxproj) on `main` may differ from the published IPA. Include the exact build number in reports, or the commit if you built from source.
 
-[SwiftUI app](GestaltX/) · [Network Hub](NetworkHubCore/) · [Build workflow](.github/workflows/build.yml) · [Tests](.github/workflows/run-swift-tests.yml) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[LilaShift Xcode workspace](LilaShift.xcworkspace/) · [UI styles](LilaShift/LilaShiftUnifiedStyles.swift) · [SwiftUI app](GestaltX/) · [Network Hub](NetworkHubCore/) · [Build workflow](.github/workflows/build.yml) · [Tests](.github/workflows/run-swift-tests.yml) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 <details>
 <summary>Source, changes and credits</summary>

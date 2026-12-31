@@ -45,7 +45,7 @@
 
 `LilaShift-3.0` はリポジトリ名です。`main` の [Xcode プロジェクト](GestaltX.xcodeproj/project.pbxproj) と配布中の IPA はバージョンが異なる場合があります。問題を報告するときはビルド番号を、自分でビルドした場合はコミット ID を添えてください。
 
-[アプリ](GestaltX/) · [Network Hub](NetworkHubCore/) · [ビルド](.github/workflows/build.yml) · [テスト](.github/workflows/run-swift-tests.yml) · [変更履歴](CHANGELOG.md) · [コントリビューション](CONTRIBUTING.md) · [セキュリティ](SECURITY.md)
+[紫序 Xcode ワークスペース](LilaShift.xcworkspace/) · [UI スタイル](LilaShift/LilaShiftUnifiedStyles.swift) · [アプリ](GestaltX/) · [Network Hub](NetworkHubCore/) · [ビルド](.github/workflows/build.yml) · [テスト](.github/workflows/run-swift-tests.yml) · [変更履歴](CHANGELOG.md) · [コントリビューション](CONTRIBUTING.md) · [セキュリティ](SECURITY.md)
 
 <details>
 <summary>出典、変更点、謝辞</summary>

@@ -4,7 +4,7 @@
 // One source of truth for Aurora's brand colors, typography,
 // spacing, low-cost glass cards, buttons, badges, empty / error
 // states, search bar, toast and feature cards. Legacy pages keep
-// their existing styles (LiquidGlass.swift, LilaUnifiedStyles.swift,
+// their existing styles (LiquidGlass.swift, LilaShiftUnifiedStyles.swift,
 // LilaMotion.swift); Aurora surfaces must use these components
 // instead of defining per-page colors, fonts, radii or animations.
 //

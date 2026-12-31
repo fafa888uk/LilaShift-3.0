@@ -389,6 +389,11 @@
 			path = GestaltX;
 			sourceTree = "<group>";
 		};
+		B04CC984F7644A73838E1BCA /* LilaShift */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LilaShift;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -452,6 +457,7 @@
 			isa = PBXGroup;
 			children = (
 				3657C2DB303730E800908AE2 /* GestaltX */,
+				B04CC984F7644A73838E1BCA /* LilaShift */,
 				3657C2DA303730E800908AE2 /* Products */,
 				04235207F8C07749339C8AFE /* Frameworks */,
 				114E4B0927714FB5809477BA /* Shared */,
@@ -700,6 +706,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				3657C2DB303730E800908AE2 /* GestaltX */,
+				B04CC984F7644A73838E1BCA /* LilaShift */,
 			);
 			packageProductDependencies = (A11800000000000000000003 /* ZIPFoundation */, A52000000000000000000003 /* NetworkHubCore */, );
 			name = GestaltX;

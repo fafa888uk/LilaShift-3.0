@@ -219,8 +219,12 @@ class ThirdPartyNoticesTests(unittest.TestCase):
         # the other tests, not by this one.
         self.assertFalse((ROOT / "GestaltX" / "NeoSpringView.swift").is_file(),
                          "GestaltX/NeoSpringView.swift must stay deleted")
+        source_files = [
+            *(ROOT / "GestaltX").glob("*.swift"),
+            *(ROOT / "LilaShift").glob("*.swift"),
+        ]
         for marker in ("startNeoSpring", "NeoSpringWebView", "stopNeoSpring"):
-            for path in sorted((ROOT / "GestaltX").glob("*.swift")):
+            for path in sorted(source_files):
                 with self.subTest(marker=marker, file=path.name):
                     self.assertNotIn(marker,
                                      path.read_text(encoding="utf-8"))

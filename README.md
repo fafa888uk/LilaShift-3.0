@@ -56,7 +56,7 @@
 
 `LilaShift-3.0` 是仓库名。上面的徽章对应 `main` 的工程版本，和 [正式发布的 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) 可能不同。复现问题时请附上实际使用的版本和构建号；自行编译时请注明提交号。
 
-- **应用**：[SwiftUI 界面与工具](GestaltX/) · [共享模块](Shared/) · [分享扩展](ShareExtension/)
+- **应用**：[紫序 Xcode 工作区](LilaShift.xcworkspace/) · [界面样式](LilaShift/LilaShiftUnifiedStyles.swift) · [SwiftUI 界面与工具](GestaltX/) · [共享模块](Shared/) · [分享扩展](ShareExtension/)
 - **网络**：[Network Hub](NetworkHubCore/) · [隧道扩展](NetworkHubPacketTunnel/) · [依赖与来源](docs/NETWORK_HUB_DEPENDENCIES.md)
 - **检查**：[构建](.github/workflows/build.yml) · [测试](.github/workflows/run-swift-tests.yml) · [许可检查](scripts/check-licenses.py)
 
