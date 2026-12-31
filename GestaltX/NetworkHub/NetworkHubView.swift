@@ -61,6 +61,7 @@ struct NetworkHubView: View {
                 // the VPN entry, and state the signing requirement.
                 Section {
                     Label(hubText("节点与订阅", "Nodes and subscriptions"), systemImage: "network")
+                        .accessibilityIdentifier("network-no-tunnel")
                     Text(hubText("此包未包含隧道扩展，可导入和管理节点配置。", "Import and manage configurations here. This build has no local VPN tunnel."))
                         .font(.subheadline)
                     Text(hubText("如需连接，请使用完整包及具备 packet-tunnel-provider 权限的证书和描述文件。免费 Apple ID（Personal Team）没有该权限。",

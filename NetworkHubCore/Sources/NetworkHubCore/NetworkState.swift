@@ -74,12 +74,53 @@ public enum HubVPNState: String, Equatable, Sendable {
         }
     }
 
+    /// Only an explicit second tap after resolving setup may start the tunnel.
+    public enum SetupAction: Equatable, Sendable { case refreshStatus, importNodes, chooseNodes }
+
+    public func setupAction(
+        idle: Bool, networkEnabled: Bool, libraryReady: Bool, requiresNode: Bool,
+        automatic: Bool, nodeCount: Int, validSelection: Bool
+    ) -> SetupAction? {
+        guard idle else { return nil }
+        switch self {
+        case .unknown, .unreadable: return .refreshStatus
+        case .failed, .notConfigured, .disconnected:
+            guard networkEnabled, libraryReady, requiresNode, !validSelection else { return nil }
+            return nodeCount < (automatic ? 2 : 1) ? .importNodes : .chooseNodes
+        case .unsupported, .connecting, .connected, .reasserting, .disconnecting: return nil
+        }
+    }
+
     public var isActiveOrTransitioning: Bool {
         switch self {
         case .connecting, .connected, .reasserting, .disconnecting: true
         case .unsupported, .notConfigured, .disconnected, .failed,
              .unreadable, .unknown: false
         }
+    }
+}
+
+/// The system can briefly publish a stopped manager while it replaces a
+/// configuration. Only the start observer uses this window. User stops
+/// and errors thrown synchronously by startTunnel bypass it entirely.
+public struct HubStartWindow: Sendable {
+    private var stoppedSince: TimeInterval?
+    public init() {}
+
+    public mutating func confirmedFailure(rawStatus: Int, elapsed: TimeInterval) -> Bool {
+        guard elapsed.isFinite, elapsed >= 0,
+              let status = HubVPNState.RawStatus(rawValue: rawStatus),
+              status == .disconnected || status == .invalid else {
+            stoppedSince = nil
+            return false
+        }
+        guard let start = stoppedSince, elapsed >= start else {
+            stoppedSince = elapsed
+            return false
+        }
+        // Require both an initial launch allowance and a continuous series
+        // of negative readings. A real connection is accepted immediately.
+        return elapsed >= 3 && elapsed - start >= 1
     }
 }
 

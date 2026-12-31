@@ -35,6 +35,10 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
+    // Keep the descriptive directory name; use a shorter navigation heading
+    // so a large native title need not truncate on the phone.
+    var pageTitle: String { self == .diagnostics ? L("Diagnostics") : title }
+
     var title: String {
         switch self {
         case .unlock: return L("One-Tap Unlock")

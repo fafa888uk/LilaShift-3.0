@@ -419,7 +419,11 @@ final class AuroraNavigationUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(organize.wait(for: \.isHittable, toEqual: true, timeout: 5))
         open(0, in: app, round: 1)
-        let search = revealSearchField(in: app)
+        let searchButton = app.buttons["aurora-home-open-search"].firstMatch
+        XCTAssertTrue(searchButton.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        searchButton.tap()
+        let search = app.textFields["aurora-home-search-field"].firstMatch
+        XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 4))
         search.tap()
         search.typeText("Tool Sorting")
         let result = elements["aurora-home-search.page.personalization"].firstMatch
@@ -571,6 +575,32 @@ final class AuroraNavigationUITests: XCTestCase {
             XCTAssertTrue(any[expected].firstMatch.waitForExistence(timeout: 8), expected)
             attachBrandScreen(app, name: entry)
             app.terminate()
+        }
+    }
+
+    func testHomeHeaderAndNetworkConfigurationRoute() {
+        let app = launch()
+        let any = app.descendants(matching: .any)
+        let title = any["aurora-home-wordmark"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.label.contains("紫序"))
+        XCTAssertTrue(title.label.contains("LilaShift"))
+        let settings = any["aurora-home-settings"].firstMatch
+        XCTAssertTrue(settings.isHittable)
+        XCTAssertTrue(app.buttons["aurora-home-open-search"].firstMatch.isHittable)
+        attachBrandScreen(app, name: "home")
+        open(2, in: app, round: 1)
+        let route = any["network-vpn-controls"].firstMatch
+        if any["network-no-tunnel"].firstMatch.exists {
+            XCTAssertFalse(route.exists)
+            XCTAssertTrue(any["network-route-subscriptions"].firstMatch.exists)
+            attachBrandScreen(app, name: "network-no-tunnel")
+        } else {
+            XCTAssertTrue(route.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            route.tap()
+            XCTAssertTrue(any["vpn-power"].firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(any["vpn-connection-state"].firstMatch.exists)
+            attachBrandScreen(app, name: "network-detail")
         }
     }
 

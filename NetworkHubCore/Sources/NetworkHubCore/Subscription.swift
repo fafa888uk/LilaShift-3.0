@@ -57,6 +57,8 @@ public struct HubNode: Codable, Identifiable, Sendable {
     public var group: String?
     public var favorite = false
     public var samples: [HubProbeSample] = []
+    // A provider ID is scoped to one feed; never use it as the UUID of a local node.
+    var sip008ServerID: UUID?
 
     public var displayName: String { customName ?? name }
     public var export: String {

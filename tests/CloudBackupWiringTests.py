@@ -124,8 +124,30 @@ class CloudBackupAutoTests(unittest.TestCase):
         self.assertIn('as? Bool ?? true', CORE)
         body = function_body(CORE, "static func uploadIfChanged()")
         self.assertIn("contentDigest", body)
-        self.assertIn("CloudBackupKeyStore.loadToken() != nil", body)
+        self.assertIn("guard isEnabled, !Task.isCancelled, let binding = CloudBackupKeyStore.loadToken()", body)
         self.assertIn("CloudBackupKeyStore.loadKey()", body)
+        self.assertIn("uploadGate.begin()", body)
+        self.assertIn("defer { uploadGate.end() }", body)
+        self.assertIn("existing.isEmpty", body)
+        recheck = "CloudBackupKeyStore.loadToken()?.token == binding.token"
+        upload = body.index("await CloudBackupService.upload")
+        self.assertLess(body.index(recheck), upload)
+        self.assertGreater(body.rindex(recheck), upload)
+        self.assertGreater(body.index("set(digest"), body.rindex(recheck))
+
+    def test_changes_of_binding_or_key_abort_manual_transfers(self):
+        for name, step in [("backUpNow()", "await upload("), ("restore(version:", "await CloudBackupPackage.apply(")]:
+            body = function_body(CORE, "static func " + name)
+            self.assertLess(body.index("let binding = CloudBackupKeyStore.loadToken()"), body.index(step))
+            self.assertLess(body.index("CloudBackupKeyStore.loadToken()?.token == binding.token"), body.index(step))
+            self.assertLess(body.index("CloudBackupKeyStore.loadKey() == key"), body.index(step))
+
+    def test_key_export_never_silently_creates_a_new_identity(self):
+        export = function_body(VIEW, "private func exportKey()")
+        self.assertNotIn("ensureKey()", export)
+        self.assertIn("completeFileProtection", export)
+        self.assertIn("UUID().uuidString", export)
+        self.assertIn("onDisappear { discardExports() }", VIEW)
 
     def test_reinstall_restore_offer_requires_empty_library(self):
         body = function_body(CORE, "static func availableRestore()")

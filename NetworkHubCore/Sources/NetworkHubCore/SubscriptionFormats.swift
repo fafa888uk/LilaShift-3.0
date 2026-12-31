@@ -280,6 +280,34 @@ extension HubSubscriptionParser {
         guard depth == 0, !quoted else { throw HubError.invalidFormat }
     }
 
+    // SIP008 v1: import supported standalone nodes only. Never forward feed metadata,
+    // plugin directives or arbitrary custom fields into the tunnel configuration.
+    private static func parseSIP008(_ servers: [[String: Any]]) throws -> HubParsedSubscription {
+        var seen = Set<UUID>()
+        return try collect(servers) { entry in
+            guard entry["type"] == nil, let rawID = entry["id"] as? String,
+                  let id = UUID(uuidString: rawID), !seen.contains(id),
+                  let host = entry["server"] as? String, !host.contains("["), !host.contains("]"),
+                  entry["server_port"] is NSNumber, let number = port(entry["server_port"]),
+                  let method = entry["method"] as? String, let password = entry["password"] as? String,
+                  let remarks = entry["remarks"] as? String,
+                  entry["plugin"] == nil || entry["plugin"] as? String == "",
+                  entry["plugin_opts"] == nil || entry["plugin_opts"] as? String == ""
+            else { throw HubError.invalidNode }
+            try HubManualNode.validateSSCredentials(cipher: method, password: password)
+            let label = String(remarks.trimmingCharacters(in: .whitespacesAndNewlines).prefix(180))
+            let record: [String: Any] = [
+                "type": "shadowsocks", "server": host, "server_port": number, "method": method,
+                "password": password, "tag": label.isEmpty ? host : label
+            ]
+            let data = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys, .withoutEscapingSlashes])
+            var node = try makeNode(label, "shadowsocks", host, number, .singBox, String(decoding: data, as: UTF8.self))
+            node.sip008ServerID = id
+            seen.insert(id)
+            return node
+        }
+    }
+
     static func parseJSON(_ text: String) throws -> HubParsedSubscription {
         let data = Data(text.utf8)
         try validateJSONDepth(data)
@@ -295,6 +323,12 @@ extension HubSubscriptionParser {
         }
         if let object = root as? [String: Any], object["protocol"] != nil {
             return try collect([object]) { try parseXrayOutbound($0) }
+        }
+        if let object = root as? [String: Any], object["proxies"] == nil, object["outbounds"] == nil,
+           let servers = tolerantRecords(object["servers"]),
+           servers.contains(where: { $0["type"] == nil && $0["method"] != nil }) {
+            guard object["version"] is NSNumber, port(object["version"]) == 1 else { throw HubError.unsupportedFormat }
+            return try parseSIP008(servers)
         }
         let records: [[String: Any]]
         if let object = root as? [String: Any], let outbounds = tolerantRecords(object["outbounds"]) {

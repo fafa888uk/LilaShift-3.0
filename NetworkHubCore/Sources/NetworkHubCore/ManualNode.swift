@@ -32,6 +32,19 @@ public struct HubManualNode: Sendable {
 
     public init() {}
 
+    static func validateSSCredentials(cipher: String, password: String) throws {
+        let allowed = ["aes-128-gcm", "aes-256-gcm", "chacha20-ietf-poly1305",
+                       "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305"]
+        guard allowed.contains(cipher), !password.isEmpty else { throw HubError.invalidNode }
+        if cipher.hasPrefix("2022-") {
+            let keys = password.split(separator: ":", omittingEmptySubsequences: false)
+            let length = cipher.contains("128-gcm") ? 16 : 32
+            guard !keys.isEmpty, keys.allSatisfy({ Data(base64Encoded: String($0))?.count == length }) else {
+                throw HubError.invalidNode
+            }
+        }
+    }
+
     public func encoded() throws -> Data {
         let server = server.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !server.contains("["), HubSubscriptionParser.validHost(server),
@@ -47,16 +60,7 @@ public struct HubManualNode: Sendable {
         case .vless: break
         case .vmess: record["security"] = "auto"
         case .shadowsocks:
-            let allowed = ["aes-128-gcm", "aes-256-gcm", "chacha20-ietf-poly1305",
-                           "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305"]
-            guard allowed.contains(cipher), !password.isEmpty else { throw HubError.invalidNode }
-            if cipher.hasPrefix("2022-") {
-                let keys = password.split(separator: ":", omittingEmptySubsequences: false)
-                let length = cipher.contains("128-gcm") ? 16 : 32
-                guard !keys.isEmpty, keys.allSatisfy({ Data(base64Encoded: String($0))?.count == length }) else {
-                    throw HubError.invalidNode
-                }
-            }
+            try Self.validateSSCredentials(cipher: cipher, password: password)
             record["method"] = cipher
             record["password"] = password
         case .trojan, .hysteria2, .tuic:

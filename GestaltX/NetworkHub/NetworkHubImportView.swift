@@ -128,8 +128,8 @@ struct NetworkHubImportView: View {
                 }
                 if !remote {
                     Label(LilaCopy.localized(
-                        "WireGuard 仅部分支持：可导入节点链接，暂不解析原生 .conf 或 SIP008 文件。分流规则请在 VPN 页面导入。",
-                        "Partial WireGuard support: use node links. Native .conf and SIP008 files are not parsed. Import routing rules on the VPN page."),
+                        "支持 SIP008 v1 JSON 中无插件的兼容节点。WireGuard 仅部分支持节点链接，暂不解析原生 .conf。分流规则请在 VPN 页面导入。",
+                        "SIP008 v1 JSON supports compatible nodes without plugins. Partial WireGuard support: use links, not native .conf files. Import routing rules on the VPN page."),
                           systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
                     Text(hubText("本地文本只在本机解析，不会向任何服务器发送请求。节点凭据仅保存在本机。",
                                  "Local text is parsed only on this device and sends no request to any server. Node credentials stay on this device."))

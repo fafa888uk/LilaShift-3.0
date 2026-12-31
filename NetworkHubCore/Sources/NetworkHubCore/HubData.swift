@@ -58,7 +58,28 @@ public struct HubSubscription: Codable, Identifiable, Sendable {
 
     public mutating func apply(_ parsed: HubParsedSubscription, quota: HubQuota, at now: Date) {
         let previous = Dictionary(nodes.map { ($0.identity, $0) }, uniquingKeysWith: { first, _ in first })
-        nodes = parsed.nodes.map { previous[$0.identity] ?? $0 }
+        // Keep a provider's stable identity local to this subscription. Refresh
+        // the configuration, not just its label, when a credential rotates.
+        var byProvider: [UUID: HubNode] = [:]
+        for node in nodes {
+            if let uuid = node.sip008ServerID { byProvider[uuid] = node }
+        }
+        nodes = parsed.nodes.map { incoming in
+            guard let uuid = incoming.sip008ServerID else {
+                if let old = previous[incoming.identity], old.sip008ServerID == nil { return old }
+                return incoming
+            }
+            guard let old = byProvider[uuid], old.scheme == incoming.scheme,
+                  old.host.caseInsensitiveCompare(incoming.host) == .orderedSame,
+                  old.port == incoming.port else { return incoming }
+            var refreshed = incoming
+            refreshed.id = old.id
+            refreshed.customName = old.customName
+            refreshed.group = old.group
+            refreshed.favorite = old.favorite
+            if incoming.configuration == old.configuration { refreshed.samples = old.samples }
+            return refreshed
+        }
         self.quota = quota
         updated = now
         lastAttempt = now

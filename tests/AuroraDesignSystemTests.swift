@@ -478,6 +478,33 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     // MARK: Destinations and document session
 
+    /// Evidence for release review: inventory, not a claim that the hardware path ran.
+    /// Only compile-time catalog labels and IDs are emitted. No device or user state.
+    func testCanonicalEntryInventoryIncludesEveryCurrentPageAndPreset() throws {
+        let visible = LilaFeatureRegistry.visible
+        let pages = FeatureCatalog.pageItems
+        let presets = FeatureCatalog.presetItems
+        let pageIDs = Set(pages.map(\.id))
+        XCTAssertFalse(pageIDs.isEmpty)
+        XCTAssertEqual(pageIDs.count, pages.count)
+        XCTAssertEqual(Set(presets.map(\.id)).count, presets.count)
+        XCTAssertTrue(pageIDs.isSubset(of: Set(LilaFeatureRegistry.all.map(\.id))))
+        for f in visible {
+            let destination = try XCTUnwrap(f.auroraDestination, f.id)
+            XCTAssertFalse(f.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, f.id)
+            XCTAssertEqual(LilaFeatureRegistry.canonicalID(f.id), f.id)
+            let group = LilaToolGroup.group(for: f).rawValue
+            let kind = pageIDs.contains(f.id) ? "page" : "route"
+            let entry = [kind, f.id, f.displayName, group, destination.identifier, f.status.rawValue]
+            print("LILA_DIRECTORY_V1 " + (try JSONEncoder().encode(entry)).base64EncodedString())
+        }
+        for item in presets {
+            let entry = ["preset", item.id, item.chineseName, item.category.rawValue, item.destination.rawValue, "preset"]
+            print("LILA_DIRECTORY_V1 " + (try JSONEncoder().encode(entry)).base64EncodedString())
+        }
+        print("LILA_DIRECTORY_TOTAL \(visible.count) \(presets.count) \(LilaFeatureRegistry.aliases.count)")
+    }
+
     func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
         let ids = LilaFeatureRegistry.all.map(\.id)
         let aliases = LilaFeatureRegistry.aliases

@@ -13,6 +13,7 @@ import UniformTypeIdentifiers
 
 struct CloudBackupView: View {
     @State private var deviceTail: String?
+    @State private var bindingID: String?
     @State private var versions: [CloudBackupService.RemoteVersion] = []
     @State private var keyMissing = false
     @State private var listError: String?
@@ -102,11 +103,13 @@ struct CloudBackupView: View {
                             // the code grouped with a hyphen, so a
                             // pasted code becomes the bare 8
                             // characters that actually bind.
-                            let normalized = String(
-                                CloudBackupService.normalizedBindCode(newValue).prefix(8))
+                            let normalized = CloudBackupService.normalizedBindCode(newValue)
                             if normalized != newValue { bindCode = normalized }
                         }
-                    if normalizedBindCode.count < 8 {
+                    if normalizedBindCode.count > 8 {
+                        Text(LilaCopy.localized("绑定码只有 8 位，请检查粘贴的内容。", "Binding codes have exactly 8 characters. Check the pasted text."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    } else if normalizedBindCode.count < 8 {
                         Text(String(format: LilaCopy.localized(
                             "绑定码是 8 位，还差 %d 位",
                             "Binding codes are 8 characters — %d more to go"),
@@ -176,6 +179,7 @@ struct CloudBackupView: View {
         }
         .navigationTitle(L("Cloud Backup"))
         .task { await refresh() }
+        .onDisappear { discardExports() }
         .refreshable { if !isWorking { await refresh() } }
         .confirmationDialog(LilaCopy.localized("替换本机备份密钥？", "Replace this device’s backup key?"),
                             isPresented: Binding(get: { pendingKey != nil }, set: { if !$0 { pendingKey = nil } }),
@@ -250,9 +254,18 @@ struct CloudBackupView: View {
         }
     }
 
+    private func discardExports() {
+        for url in [exportKeyURL, exportBackupURL].compactMap({ $0 }) {
+            try? FileManager.default.removeItem(at: url)
+        }
+        exportKeyURL = nil
+        exportBackupURL = nil
+    }
+
     private func saveKey(_ data: Data) {
         pendingKey = nil
         if CloudBackupKeyStore.importKey(data: data) {
+            discardExports()
             UserDefaults.standard.removeObject(forKey: CloudBackupAuto.digestDefaultsKey)
             UserDefaults.standard.removeObject(forKey: CloudBackupAuto.confirmedUploadKey)
             message = LilaCopy.localized("密钥已保存，恢复时还会验证备份。", "Key saved. Each backup is verified at restore time.")
@@ -288,8 +301,13 @@ struct CloudBackupView: View {
     private func refresh() async {
         let id = UUID()
         refreshID = id
-        let tail = CloudBackupKeyStore.loadToken()?.deviceTail
-        if tail != deviceTail { versions = []; keyMissing = false }
+        let binding = CloudBackupKeyStore.loadToken()
+        let tail = binding?.deviceTail
+        let identity = binding.map { BackupEngine.sha256Hex(of: Data($0.token.utf8)) }
+        if identity != bindingID {
+            versions = []; pendingRestore = nil; keyMissing = false
+            bindingID = identity
+        }
         deviceTail = tail
         listError = nil
         loadingVersions = tail != nil
@@ -324,14 +342,19 @@ struct CloudBackupView: View {
         isWorking = true
         Task {
             do {
+                if CloudBackupKeyStore.loadKey() == nil, CloudBackupKeyStore.loadToken() != nil {
+                    let existing = try await CloudBackupService.list()
+                    guard existing.isEmpty else { throw CloudBackupError.keyUnavailable }
+                }
                 guard let key = CloudBackupKeyStore.ensureKey() else {
                     throw CloudBackupError.keyUnavailable
                 }
                 let payload = try await CloudBackupPackage.buildPayload()
                 let envelope = try CloudBackupCrypto.seal(payload, key: key)
                 let url = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("LilaShift-CloudBackup.lilacloud")
-                try envelope.write(to: url, options: [.atomic])
+                    .appendingPathComponent("LilaShift-CloudBackup-" + UUID().uuidString + ".lilacloud")
+                try envelope.write(to: url, options: [.atomic, .completeFileProtection])
+                if let oldURL = exportBackupURL { try? FileManager.default.removeItem(at: oldURL) }
                 exportBackupURL = url
                 message = L("Encrypted backup file is ready to share.")
             } catch {
@@ -342,15 +365,16 @@ struct CloudBackupView: View {
     }
 
     private func exportKey() {
-        guard CloudBackupKeyStore.ensureKey() != nil,
-              let data = CloudBackupKeyStore.keyData() else {
+        // Export only the existing key; never manufacture a replacement.
+        guard let data = CloudBackupKeyStore.keyData(), data.count == 32 else {
             message = CloudBackupError.keyUnavailable.localizedDescription
             return
         }
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("LilaShift-CloudBackup-Key.txt")
+            .appendingPathComponent("LilaShift-CloudBackup-Key-" + UUID().uuidString + ".txt")
         do {
-            try Data(data.base64EncodedString().utf8).write(to: url, options: [.atomic])
+            try Data(data.base64EncodedString().utf8).write(to: url, options: [.atomic, .completeFileProtection])
+            if let oldURL = exportKeyURL { try? FileManager.default.removeItem(at: oldURL) }
             exportKeyURL = url
             message = L("Key file is ready to share. Store it like a password.")
         } catch {

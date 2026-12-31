@@ -4,6 +4,50 @@ import XCTest
 @testable import NetworkHubCore
 
 final class NetworkStateTests: XCTestCase {
+    func testPowerSetupSeparatesImportSelectionAndSystemRefreshWithoutStarting() {
+        func action(_ state: HubVPNState, nodes: Int = 0, auto: Bool = false,
+                    ready: Bool = true, direct: Bool = false, enabled: Bool = true,
+                    valid: Bool = false, idle: Bool = true) -> HubVPNState.SetupAction? {
+            state.setupAction(idle: idle, networkEnabled: enabled, libraryReady: ready,
+                              requiresNode: !direct, automatic: auto, nodeCount: nodes, validSelection: valid)
+        }
+        XCTAssertEqual(action(.unreadable), .refreshStatus)
+        XCTAssertEqual(action(.unknown, ready: false), .refreshStatus)
+        XCTAssertNil(action(.unreadable, idle: false))
+        XCTAssertEqual(action(.notConfigured), .importNodes)
+        XCTAssertEqual(action(.disconnected, nodes: 1, auto: true), .importNodes)
+        XCTAssertEqual(action(.failed, nodes: 2, auto: true), .chooseNodes)
+        XCTAssertEqual(action(.disconnected, nodes: 1), .chooseNodes)
+        XCTAssertNil(action(.disconnected, nodes: 1, valid: true))
+        XCTAssertNil(action(.disconnected, enabled: false))
+        XCTAssertNil(action(.disconnected, direct: true))
+        XCTAssertNil(action(.notConfigured, ready: false))
+        for state: HubVPNState in [.unsupported, .connecting, .reasserting, .connected, .disconnecting] {
+            XCTAssertNil(action(state))
+        }
+    }
+
+    func testStartupWaitsThroughTransientSystemDisconnects() {
+        var window = HubStartWindow()
+        func failed(_ state: HubVPNState.RawStatus, _ t: TimeInterval) -> Bool {
+            window.confirmedFailure(rawStatus: state.rawValue, elapsed: t)
+        }
+        XCTAssertFalse(failed(.invalid, 0))
+        XCTAssertFalse(failed(.disconnected, 1.2))
+        XCTAssertFalse(failed(.connecting, 2.8))
+        XCTAssertFalse(failed(.disconnected, 3.2))
+        XCTAssertFalse(failed(.invalid, 3.8))
+        XCTAssertFalse(failed(.connected, 4))
+        XCTAssertFalse(failed(.disconnected, 5))
+        XCTAssertFalse(failed(.reasserting, 6.1))
+        XCTAssertFalse(failed(.disconnected, 7.2))
+        XCTAssertFalse(window.confirmedFailure(rawStatus: 230, elapsed: 8.4))
+        XCTAssertFalse(failed(.disconnected, 9))
+        XCTAssertTrue(failed(.invalid, 10))
+        XCTAssertFalse(failed(.connected, 10.1))
+        XCTAssertFalse(failed(.disconnected, 10.3))
+    }
+
     func testVPNStateResolution() {
         // Free/degraded package: unsupported, never "not configured".
         XCTAssertEqual(

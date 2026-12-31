@@ -575,7 +575,7 @@ struct AuroraDashboardPage: View {
             AuroraDocumentSessionPage(usesDiagnostics: true, showsIntakeBanner: destination != .esimRegion) { actions in
                 page(actions)
             }
-            .navigationTitle(destination.title)
+            .navigationTitle(destination.pageTitle)
         }
     }
 

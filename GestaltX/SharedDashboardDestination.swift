@@ -78,7 +78,7 @@ struct SharedDashboardDestination<Advanced: View>: View {
                 .lilaContentWidth()
         }
         .background(GlassBackground())
-        .navigationTitle(destination.title)
+        .navigationTitle(destination.pageTitle)
     }
 
     /// Load details only after navigation, and use the same detail host

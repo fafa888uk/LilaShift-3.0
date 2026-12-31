@@ -927,18 +927,20 @@ final class NetworkHubTunnelController {
     /// reported as failed, never left looking connected. A slow tunnel
     /// still connecting after the wait keeps its truthful status.
     private func waitForOutcome(token: Int) async {
-        var sawConnecting = false
-        for tick in 0..<75 {
-            guard gate.isCurrent(token) else { return }
+        var window = HubStartWindow()
+        let began = ProcessInfo.processInfo.systemUptime
+        for _ in 0..<75 {
+            guard gate.isCurrent(token), !Task.isCancelled else { return }
             let current = manager?.connection.status ?? .invalid
-            if current == .connecting || current == .reasserting { sawConnecting = true }
             if current == .connected || current == .reasserting {
                 enableAutoReconnectIfNeeded()
-                HubTunnelDiagnostics.record(session: activeDiagnosticsSession, event: "connected")
+                HubTunnelDiagnostics.record(session: activeDiagnosticsSession,
+                                            event: current == .connected ? "connected" : "reasserting")
                 updateStatus()
                 return
             }
-            if (current == .disconnected || current == .invalid), sawConnecting || tick >= 5 {
+            if window.confirmedFailure(rawStatus: Int(current.rawValue),
+                                       elapsed: ProcessInfo.processInfo.systemUptime - began) {
                 HubTunnelDiagnostics.record(
                     session: activeDiagnosticsSession, event: "startFailed",
                     fields: ["stage": "outcome"])
@@ -967,9 +969,15 @@ final class NetworkHubTunnelController {
                     + (rolledBack ? "" : rollbackUnconfirmedNote)
                 return
             }
-            try? await Task.sleep(for: .milliseconds(200))
+            do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
         }
+        guard gate.isCurrent(token), !Task.isCancelled else { return }
         updateStatus()
+        // The final sleep can straddle the connected notification while
+        // start() is still busy, when updateStatus alone won't arm the profile.
+        if status == .connected || status == .reasserting {
+            enableAutoReconnectIfNeeded()
+        }
     }
 
     func stop() {
@@ -1228,6 +1236,7 @@ struct NetworkHubTunnelView: View {
     /// mode, node, DNS and automatic selection, not form defaults.
     @State private var form: HubTunnelSessionSettings
     @State private var choosingNodes = false
+    @State private var addingNodes = false
     @AppStorage(NetworkHubLocalSettings.allowLockedRestart) private var allowLockedRestart = false
     @State private var importingRuleFile = false
     @State private var ruleImportMessage: String?
@@ -1288,6 +1297,7 @@ struct NetworkHubTunnelView: View {
         .tint(LilaColors.brand)
         .navigationTitle(hubText("VPN 连接", "VPN connection"))
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $addingNodes) { NetworkHubImportView(model: model) }
         .sheet(isPresented: $choosingNodes) {
             HubTunnelNodePicker(nodes: model.nodes, multiple: pickerMultiple, selected: $form.nodeID,
                                 candidates: candidateBinding)
@@ -1404,28 +1414,57 @@ struct NetworkHubTunnelView: View {
         tunnel.state.isActiveOrTransitioning && !tunnel.stopping && tunnel.state != .disconnecting
     }
 
+    private var setupAction: HubVPNState.SetupAction? {
+        tunnel.state.setupAction(
+            idle: !tunnel.busy && !tunnel.stopping && !tunnel.enablingAutoReconnect && ruleJob == nil,
+            networkEnabled: otaCenter.remoteFeatureEnabled(OTAFeatureFlagKey.networkHub),
+            libraryReady: model.loaded && !model.busy, requiresNode: form.mode != .direct,
+            automatic: form.automatic, nodeCount: model.nodes.count,
+            validSelection: form.hasValidSelection && selectionExists)
+    }
+
+    private func setupTitle(_ action: HubVPNState.SetupAction) -> String {
+        switch action {
+        case .refreshStatus: return LilaCopy.localized("重新读取系统 VPN 状态", "Refresh system VPN status")
+        case .importNodes:
+            return form.automatic
+                ? LilaCopy.localized("导入节点 · 自动优选至少需要两个", "Import nodes · automatic mode needs two")
+                : LilaCopy.localized("导入节点或订阅", "Import nodes or a subscription")
+        case .chooseNodes: return LilaCopy.localized("选择可用节点", "Choose available nodes")
+        }
+    }
+
     private var connectionHeader: some View {
         let connected = tunnel.state == .connected
         let recovering = tunnel.state == .reasserting
         let pending = recovering || tunnel.state == .connecting || tunnel.stopping || tunnel.state == .disconnecting
         let stoppingIntent = stopAllowed
-        let action = stoppingIntent ? hubText("断开", "Disconnect") : hubText("连接", "Connect")
+        let setup = setupAction
+        let action = setup.map { setupTitle($0) } ??
+            (stoppingIntent ? hubText("断开", "Disconnect") : hubText("连接", "Connect"))
         let auto = tunnel.enablingAutoReconnect ? hubText("正在保存", "Saving")
             : (tunnel.autoReconnectEnabled ? hubText("已开启", "On") : hubText("未开启", "Off"))
         return VStack(spacing: 10) {
             Button {
                 if stoppingIntent {
                     if stopAllowed { tunnel.stop() }
+                } else if let setup {
+                    guard setupAction == setup else { return }
+                    switch setup {
+                    case .refreshStatus: Task { await tunnel.refreshFromSystem() }
+                    case .importNodes: addingNodes = true
+                    case .chooseNodes: choosingNodes = true
+                    }
                 } else if launchAllowed {
                     startConnection(with: form)
                 }
             } label: {
                 LilaVPNOrbit(connected: connected, pending: pending,
-                             symbol: stoppingIntent ? "stop.fill" : "power")
+                             symbol: stoppingIntent ? "stop.fill" : (setup == nil ? "power" : "chevron.right"))
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .disabled(stoppingIntent ? !stopAllowed : !launchAllowed)
+            .disabled(stoppingIntent ? !stopAllowed : (!launchAllowed && setup == nil))
             .accessibilityIdentifier("vpn-power")
             .accessibilityLabel(action)
             .accessibilityValue(tunnel.statusText)
@@ -1436,8 +1475,8 @@ struct NetworkHubTunnelView: View {
             if recovering {
                 Text(hubText("正在等待网络或验证出口，请稍候。", "Waiting for a network or verifying the route."))
                     .font(.footnote).foregroundStyle(.secondary)
-            } else if canConnect && !launchAllowed && form.mode != .direct && !selectionExists {
-                Text(hubText("先在下方选择可用节点", "Select an available node below"))
+            } else if let setup {
+                Text(setupTitle(setup))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Label(hubText("按需重连", "On Demand") + " · " + auto, systemImage: "arrow.clockwise")

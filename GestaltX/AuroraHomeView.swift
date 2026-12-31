@@ -280,6 +280,8 @@ struct AuroraHomeView: View {
     @State private var vpnStatusText: String?
     @Environment(\.scenePhase) private var scenePhase
     @State private var searchText = ""
+    @State private var showingHomeSearch = false
+    @FocusState private var homeSearchFocused: Bool
     @AppStorage("LilaShift.home.essentials.order") private var essentialsOrder = ""
     @State private var editingEssentials = false
     @AppStorage(CloudBackupAuto.confirmedUploadKey) private var lastCloudUpload = 0.0
@@ -372,21 +374,13 @@ struct AuroraHomeView: View {
         .background(LilaBrandCanvas())
         .navigationTitle(AL("Home"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) { brandHeader }
-                .sharedBackgroundVisibility(.hidden)
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: AuroraCatalogRoute(featureID: "page.appearance")) {
-                    Image(systemName: "gearshape")
-                        .frame(minWidth: LilaSpacing.minTapTarget, minHeight: LilaSpacing.minTapTarget)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(LilaCardPressStyle(scale: 0.9))
-                .accessibilityLabel(AL("Settings"))
-            }
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            homeHeader
+                .padding(.horizontal, NativeDesign.pageMarginHero)
+                .padding(.vertical, 3)
+                .lilaContentWidth()
         }
-        .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic),
-                    prompt: AL("Search Features"))
         .onChange(of: searchText) { _, value in
             searchDebouncer.submit(LilaFeatureRegistry.searchKey(value))
         }
@@ -434,6 +428,65 @@ struct AuroraHomeView: View {
     }
 
     // MARK: Brand header
+
+    // The system's leading toolbar slot can be as narrow as one glyph.
+    // Keep the wordmark and the two actions in the content's own width.
+    @ViewBuilder private var homeHeader: some View {
+        if showingHomeSearch {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").accessibilityHidden(true)
+                TextField(AL("Search Features"), text: $searchText)
+                    .accessibilityIdentifier("aurora-home-search-field")
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($homeSearchFocused)
+                    .submitLabel(.search)
+                    .onAppear { homeSearchFocused = true }
+                    .onSubmit { homeSearchFocused = false }
+                Button {
+                    homeSearchFocused = false
+                    searchText = ""
+                    showingHomeSearch = false
+                } label: {
+                    Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(L("Close"))
+                .accessibilityIdentifier("aurora-home-search-close")
+            }
+            .padding(.leading, 15)
+            .foregroundStyle(LilaColors.ink)
+            .background(.regularMaterial, in: Capsule())
+        } else {
+            HStack(spacing: 8) {
+                brandHeader
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityIdentifier("aurora-home-wordmark")
+                Spacer(minLength: 0)
+                Button { showingHomeSearch = true } label: { headerIcon("magnifyingglass") }
+                    .accessibilityIdentifier("aurora-home-open-search")
+                    .accessibilityLabel(AL("Search Features"))
+                NavigationLink(value: AuroraCatalogRoute(featureID: "page.appearance")) {
+                    headerIcon("gearshape")
+                }
+                .accessibilityIdentifier("aurora-home-settings")
+                .accessibilityLabel(AL("Settings"))
+            }
+            .buttonStyle(LilaCardPressStyle(scale: 0.94))
+        }
+    }
+
+    private func headerIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(LilaColors.ink)
+            .frame(width: 40, height: 40)
+            .background(.regularMaterial, in: Circle())
+            .overlay(Circle().stroke(.white.opacity(0.32), lineWidth: 0.7))
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+    }
 
     private var brandHeader: some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -573,7 +626,11 @@ struct AuroraHomeView: View {
             VStack(alignment: .leading, spacing: 2) {
                 ViewThatFits(in: .horizontal) {
                     Text(title).font(.subheadline.bold()).fixedSize()
-                    Text(title).font(.footnote.bold()).fixedSize(horizontal: false, vertical: true)
+                    if textSize < .xLarge {
+                        Text(title).font(.footnote.bold()).lineLimit(1).minimumScaleFactor(0.78)
+                    } else {
+                        Text(title).font(.footnote.bold()).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 detail().font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1117,6 +1174,7 @@ struct AuroraHomeView: View {
                         .accessibilityIdentifier("aurora-home-all-tools")
                     }
                 }
+                .tint(LilaColors.brand)
                 if let note = section.note {
                     Text(note)
                         .font(.footnote)
@@ -1128,7 +1186,7 @@ struct AuroraHomeView: View {
                           enabled: entranceEnabled && isCardGrid)
             if section.id == "common" && textSize < .xxxLarge {
                 let columns = textSize >= .xLarge ? 2 : 3
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6),
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6, alignment: .top),
                                          count: columns), spacing: 13) {
                     ForEach(entries) { entry in coreCard(entry, style: .compact) }
                 }

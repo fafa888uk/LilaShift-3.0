@@ -14,6 +14,82 @@ final class SubscriptionTests: XCTestCase {
         try HubSubscriptionParser.parse(Data(value.utf8))
     }
 
+    func testSIP008V1UsesManualValidationAndExportsOnlyTheNode() throws {
+        let input = """
+        {"version":1,"servers":[{"id":"\(id)","remarks":"交通 · 一","server":"one.test","server_port":8443,
+        "method":"aes-128-gcm","password":"sample#1","plugin":"","plugin_opts":"","untrusted":"discard-me",
+        "detour":"arbitrary"}],"bytes_remaining":8000}
+        """
+        let result = try parse(input)
+        XCTAssertEqual(result.rejected, 0)
+        let node = try XCTUnwrap(result.nodes.first)
+        XCTAssertEqual(node.sip008ServerID, UUID(uuidString: id))
+        XCTAssertEqual(node.displayName, "交通 · 一")
+        XCTAssertEqual(node.port, 8443)
+        XCTAssertNil(HubTunnelConfiguration.conversionIssue(for: node))
+        XCTAssertFalse(node.export.contains("discard-me"))
+        XCTAssertFalse(node.export.contains("detour"))
+        XCTAssertFalse(node.export.contains(id))
+        let imported = try parse(node.export)
+        XCTAssertEqual(imported.nodes.first?.configuration, node.configuration)
+        let wrapped = try parse(Data(input.utf8).base64EncodedString())
+        XCTAssertEqual(wrapped.nodes.first?.host, node.host)
+        for wrong in ["true", "0", "2", "\"1\""] {
+            XCTAssertThrowsError(try parse(input.replacingOccurrences(of: "\"version\":1", with: "\"version\":" + wrong)))
+        }
+        let typed = #"{"version":1,"servers":[{"type":"socks","tag":"old","server":"old.test","server_port":1080}]}"#
+        XCTAssertEqual(try parse(typed).nodes.first?.scheme, "socks")
+    }
+
+    func testSIP008RejectsPartialOrAmbiguousRecordsWithoutDowngrade() throws {
+        let row = """
+        {"id":"\(id)","remarks":"","server":"one.test","server_port":8388,"method":"aes-256-gcm","password":"test"}
+        """
+        let rows = [
+            row, row, "null",
+            row.replacingOccurrences(of: id, with: "bad"),
+            row.replacingOccurrences(of: "8388", with: "true"),
+            row.replacingOccurrences(of: "8388", with: "65536"),
+            row.replacingOccurrences(of: "aes-256-gcm", with: "unsupported"),
+            row.replacingOccurrences(of: "aes-256-gcm", with: "2022-blake3-aes-256-gcm"),
+            row.replacingOccurrences(of: "\"test\"", with: "\"\""),
+            row.replacingOccurrences(of: "}", with: ",\"plugin\":\"unknown\"}"),
+            row.replacingOccurrences(of: "}", with: ",\"plugin_opts\":\"present\"}")
+        ]
+        let document: ([String]) -> String = { "{\"version\":1,\"servers\":[" + $0.joined(separator: ",") + "]}" }
+        let result = try parse(document(rows))
+        XCTAssertEqual(result.nodes.count, 1)
+        XCTAssertEqual(result.rejected, rows.count - 1)
+        for bad in rows.dropFirst(2) { XCTAssertThrowsError(try parse(document([bad]))) }
+        XCTAssertThrowsError(try parse(document([row.replacingOccurrences(of: "}", with: ",\"password\":\"twice\"}")])))
+    }
+
+    func testSIP008RefreshKeepsLocalEditsButNotStaleCredentialsOrAnotherEndpoint() throws {
+        let input = """
+        {"version":1,"servers":[{"id":"\(id)","remarks":"Test","server":"one.test","server_port":8388,
+        "method":"aes-128-gcm","password":"old-value"}]}
+        """
+        var first = try XCTUnwrap(parse(input).nodes.first)
+        first.favorite = true
+        first.customName = "My name"
+        first.group = "Group"
+        first.samples = [HubProbeSample(milliseconds: 14, failure: nil)]
+        var saved = HubSubscription(name: "A", source: URL(string: "https://feed.test"), nodes: [first])
+        let updated = input.replacingOccurrences(of: "old-value", with: "new-value")
+        saved.apply(try parse(updated), quota: HubQuota(header: nil), at: Date())
+        let next = try XCTUnwrap(saved.nodes.first)
+        XCTAssertEqual(next.id, first.id)
+        XCTAssertTrue(next.favorite)
+        XCTAssertEqual(next.customName, "My name")
+        XCTAssertEqual(next.group, "Group")
+        XCTAssertTrue(next.configuration.contains("new-value"))
+        XCTAssertFalse(next.configuration.contains("old-value"))
+        XCTAssertTrue(next.samples.isEmpty)
+        saved.apply(try parse(updated.replacingOccurrences(of: "one.test", with: "other.test")), quota: HubQuota(header: nil), at: Date())
+        XCTAssertNotEqual(saved.nodes.first?.id, first.id)
+        XCTAssertNil(saved.nodes.first?.customName)
+    }
+
     func testRealityURIRoundTrip() throws {
         let result = try parse(reality)
         let node = try XCTUnwrap(result.nodes.first)
