@@ -10,7 +10,7 @@ import Foundation
 enum AppSourceIssue: LocalizedError {
     case invalidURL, duplicate, unsafe, large, mismatch, encrypted
     case noDownload, busy, network, invalidSource, renameNeeded
-    case parseTimeout
+    case parseTimeout, badDigest, selfUpdate
     /// The server answered with a non-200 status; the code is
     /// part of the message (a 403 from a source-side WAF must be
     /// distinguishable from a 404 or a 500).
@@ -43,8 +43,12 @@ enum AppSourceIssue: LocalizedError {
             return LilaCopy.localized("网络请求失败，请检查连接后重试。",
                                       "The network request failed; check the connection and retry.")
         case .invalidSource:
-            return LilaCopy.localized("源内容无法解析，不是有效的 AltStore/ESign 格式源。",
-                                      "The source could not be parsed; it is not a valid AltStore/ESign-format source.")
+            return LilaCopy.localized("未读到应用目录。请确认链接指向包含 apps 列表的 JSON 文件，而不是网页。",
+                                      "Expected a JSON catalog with an apps list, not a webpage.")
+        case .badDigest:
+            return LilaCopy.localized("文件的 SHA-256 与源声明不一致，已停止导入。", "File SHA-256 differs from the catalog. Import stopped.")
+        case .selfUpdate:
+            return LilaCopy.localized("紫序自身请通过软件更新或续签中心处理。", "Use Software Update or Renewal for LilaShift itself.")
         case .parseTimeout:
             return LilaCopy.localized("源文件解析超时：源内容过大或格式异常，已停止读取，请稍后重试或联系源作者。",
                                       "Timed out parsing the source: it is too large or malformed. Reading stopped; retry later or contact the source author.")
@@ -81,14 +85,26 @@ enum AppSourceIssue: LocalizedError {
     /// datacenter, device on healthy 5G) was undebuggable because
     /// the code was thrown away here.
     static func describe(_ error: URLError) -> String {
+        transportMessage(error, isPackage: false)
+    }
+
+    static func packageMessage(for error: Error) -> String {
+        if let error = error as? URLError { return transportMessage(error, isPackage: true) }
+        if let issue = error as? AppSourceIssue, case .httpStatus(let code) = issue {
+            return LilaCopy.localized("IPA 下载失败：HTTP \(code)。请检查该版本的下载链接。", "IPA download failed (HTTP \(code)). Check the link for this version.")
+        }
+        return message(for: error)
+    }
+
+    private static func transportMessage(_ error: URLError, isPackage: Bool) -> String {
         if error.code == .cancelled {
             return LilaCopy.localized("已取消。", "Cancelled.")
         }
         let stage: String
         switch error.code {
         case .timedOut:
-            stage = LilaCopy.localized("请求超时（服务器响应过慢或中途停顿）",
-                                       "request timed out (server too slow or stalled mid-transfer)")
+            stage = LilaCopy.localized("请求未在时限内完成（不代表地址已失效）",
+                                       "request timed out; the address may still be valid")
         case .cannotFindHost, .dnsLookupFailed:
             stage = LilaCopy.localized("域名解析失败", "DNS lookup failed")
         case .cannotConnectToHost:
@@ -105,9 +121,14 @@ enum AppSourceIssue: LocalizedError {
         default:
             stage = LilaCopy.localized("网络请求失败", "network request failed")
         }
+        if isPackage {
+            return LilaCopy.localized(
+                "IPA 下载失败：\(stage)（URLError \(error.code.rawValue)）。可重试或选择其他版本。",
+                "IPA download failed: \(stage) (URLError \(error.code.rawValue)). Retry or choose another version.")
+        }
         return LilaCopy.localized(
-            "读取源失败：\(stage)，错误码 URLError \(error.code.rawValue)。请检查连接后重试；若持续失败，把错误码发给源作者定位。",
-            "Loading the source failed: \(stage), URLError \(error.code.rawValue). Check the connection and retry; if it persists, send the error code to the source author.")
+            "读取源失败：\(stage)（URLError \(error.code.rawValue)）。请检查网络后重试。",
+            "Source failed: \(stage) (URLError \(error.code.rawValue)). Check the connection and retry.")
     }
 }
 
@@ -121,58 +142,55 @@ private final class DeadlineGate<T>: @unchecked Sendable {
     private var continuation: CheckedContinuation<T, Error>?
     private var workTask: Task<Void, Never>?
     private var pending: Result<T, Error>?
-    private var expiredError: Error?
+    private var timer: Task<Void, Never>?
     private var settled = false
 
     func install(_ continuation: CheckedContinuation<T, Error>, workTask: Task<Void, Never>) {
         lock.lock()
-        self.workTask = workTask
         if let pending {
             self.pending = nil
             lock.unlock()
+            workTask.cancel()
             continuation.resume(with: pending)
             return
         }
-        if let expiredError {
-            self.expiredError = nil
-            lock.unlock()
-            continuation.resume(throwing: expiredError)
-            return
-        }
+        self.workTask = workTask
         self.continuation = continuation
         lock.unlock()
     }
 
-    func complete(with result: Result<T, Error>) {
+    func installTimer(_ timer: Task<Void, Never>) {
         lock.lock()
-        if settled { lock.unlock(); return }
-        if let continuation {
-            self.continuation = nil
-            settled = true
-            lock.unlock()
-            continuation.resume(with: result)
-            return
-        }
-        pending = result
+        if settled { lock.unlock(); timer.cancel(); return }
+        self.timer = timer
         lock.unlock()
     }
 
+    func complete(with result: Result<T, Error>) {
+        settle(result, cancelWorker: false)
+    }
+
     func expire(with error: Error) {
+        settle(.failure(error), cancelWorker: true)
+    }
+
+    // The worker may finish before install(). Cancellation must not consume
+    // that pending result or leave the continuation suspended indefinitely.
+    private func settle(_ result: Result<T, Error>, cancelWorker: Bool) {
         lock.lock()
-        if settled { lock.unlock(); return }
+        guard !settled else { lock.unlock(); return }
         settled = true
         let continuation = self.continuation
         self.continuation = nil
         let task = workTask
-        let ready = pending
-        pending = nil
-        if continuation == nil, ready == nil { expiredError = error }
+        workTask = nil
+        let timer = self.timer
+        self.timer = nil
+        if continuation == nil { pending = result }
         lock.unlock()
-        task?.cancel()
-        if let continuation {
-            if let ready { continuation.resume(with: ready) }
-            else { continuation.resume(throwing: error) }
-        }
+        timer?.cancel()
+        if cancelWorker { task?.cancel() }
+        continuation?.resume(with: result)
     }
 }
 
@@ -189,11 +207,13 @@ actor AppSourceReader {
     /// map onto the existing AppSourceIssue codes unchanged.
     private func download(_ url: URL, maximum: Int64,
                           requestTimeout: TimeInterval = 25,
-                          resourceTimeout: TimeInterval? = nil) async throws -> URL {
+                          resourceTimeout: TimeInterval? = nil,
+                          elapsed: TimeInterval = 0) async throws -> URL {
         guard AppSourceFormat.isSafeHTTPS(url) else { throw AppSourceIssue.unsafe }
-        let budget = BoundedDownloadBudget(
-            requestTimeout: requestTimeout,
-            resourceTimeout: resourceTimeout ?? (maximum > 10_000_000 ? 600 : 45))
+        let remaining = (resourceTimeout ?? (maximum > 10_000_000 ? 600 : 45)) - elapsed
+        guard remaining >= 1 else { throw URLError(.timedOut) }
+        let budget = BoundedDownloadBudget(requestTimeout: min(requestTimeout, remaining),
+                                           resourceTimeout: remaining)
         do {
             return try await BoundedDownloader.shared.download(
                 url, maximum: maximum, budget: budget,
@@ -227,13 +247,51 @@ actor AppSourceReader {
     static let catalogRequestTimeout: TimeInterval = 30
     static let catalogResourceTimeout: TimeInterval = 60
 
-    func fetchCatalog(_ url: URL) async throws -> AppSourceCatalog {
-        let file = try await download(url, maximum: 32 << 20,
-                                      requestTimeout: Self.catalogRequestTimeout,
-                                      resourceTimeout: Self.catalogResourceTimeout)
-        defer { try? FileManager.default.removeItem(at: file) }
-        let data = try Data(contentsOf: file)
-        return try await Self.parseWithDeadline(data: data)
+    nonisolated static func retryURL(_ url: URL, after error: Error) -> URL? {
+        let legacy = AppSourceFormat.sourceKey(url) == AppSourceFormat.officialCatalog
+            && url.host?.lowercased() == "apps.altstore.io"
+        let retry = legacy ? URL(string: AppSourceFormat.officialCatalog) : url
+        if let error = error as? URLError {
+            switch error.code {
+            case .timedOut, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
+                return retry
+            default: return nil
+            }
+        }
+        if let issue = error as? AppSourceIssue, case .httpStatus(let status) = issue {
+            if [408, 502, 503, 504].contains(status) || (legacy && [404, 410].contains(status)) { return retry }
+        }
+        if legacy && error is DecodingError { return retry }
+        return nil
+    }
+
+    func fetchCatalog(_ url: URL, retrying: @MainActor @Sendable () -> Void = {}) async throws -> AppSourceCatalog {
+        let start = ProcessInfo.processInfo.systemUptime
+        var target = url
+        for attempt in 0..<2 {
+            try Task.checkCancellation()
+            do {
+                let file = try await download(target, maximum: 32 << 20,
+                    requestTimeout: Self.catalogRequestTimeout, resourceTimeout: Self.catalogResourceTimeout,
+                    elapsed: ProcessInfo.processInfo.systemUptime - start)
+                defer { try? FileManager.default.removeItem(at: file) }
+                try Task.checkCancellation()
+                let data = try Data(contentsOf: file)
+                let parsed = try await Self.parseWithDeadline(data: data)
+                guard AppSourceFormat.sourceKey(target) != AppSourceFormat.officialCatalog ||
+                        parsed.identifier == "com.rileytestut.AltStore" else { throw AppSourceIssue.invalidSource }
+                return parsed
+            } catch {
+                try Task.checkCancellation()
+                guard attempt == 0,
+                      ProcessInfo.processInfo.systemUptime - start < Self.catalogResourceTimeout - 2,
+                      let next = Self.retryURL(target, after: error) else { throw error }
+                await retrying()
+                try await Task.sleep(for: .milliseconds(500))
+                target = next
+            }
+        }
+        throw AppSourceIssue.network
     }
 
     /// Races the synchronous parser against the deadline. The old
@@ -263,13 +321,14 @@ actor AppSourceReader {
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, Error>) in
                 let workTask = Task.detached(priority: .userInitiated) {
-                    gate.complete(with: Result { try work() })
+                    gate.complete(with: Result { try Task.checkCancellation(); return try work() })
                 }
                 gate.install(continuation, workTask: workTask)
-                Task.detached {
-                    try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+                let timer = Task.detached {
+                    do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
                     gate.expire(with: timeoutIssue)
                 }
+                gate.installTimer(timer)
             }
         } onCancel: {
             gate.expire(with: CancellationError())
@@ -278,13 +337,32 @@ actor AppSourceReader {
 
     /// Download one IPA and verify it really is the app and
     /// version the source advertised before it reaches signing.
+    nonisolated static func verifyDigest(_ file: URL, expected: String?) throws {
+        guard let expected else { return }
+        let handle = try FileHandle(forReadingFrom: file)
+        defer { try? handle.close() }
+        let actual = try BackupEngine.sha256Hex {
+            try Task.checkCancellation()
+            return try handle.read(upToCount: 1 << 20) ?? Data()
+        }
+        guard actual == expected.lowercased() else { throw AppSourceIssue.badDigest }
+    }
+
     func fetchIPA(app: AppSourceApp, version: AppSourceVersion) async throws -> URL {
         guard let url = version.downloadURL, version.isInstallable else {
             throw AppSourceIssue.noDownload
         }
         let file = try await download(url, maximum: 1 << 30)
         do {
-            let info = try DVTIPAPackageInspector.inspect(file)
+            let worker = Task.detached(priority: .userInitiated) {
+                try Self.verifyDigest(file, expected: version.sha256)
+                try Task.checkCancellation()
+                return try DVTIPAPackageInspector.inspect(file)
+            }
+            let info = try await withTaskCancellationHandler(operation: { try await worker.value },
+                                                             onCancel: { worker.cancel() })
+            try Task.checkCancellation()
+            guard info.bundleID != OTAConfig.releaseBundleIdentifier else { throw AppSourceIssue.selfUpdate }
             // ESign entries have no source-side bundle ID; the
             // IPA's own ID is authoritative there.
             guard app.hasSyntheticBundleID
@@ -336,6 +414,7 @@ final class AppSourceCenter: ObservableObject {
     /// the version keys the page's filter-result cache.
     @Published private(set) var catalogFetchedAt: [String: Date] = [:]
     private var catalogVersions: [String: Int] = [:]
+    private var catalogGeneration = 0
     /// A catalog older than this is stale: entering the page
     /// refetches it, a fresher one is shown as-is.
     static let catalogStaleInterval: TimeInterval = 900
@@ -352,6 +431,8 @@ final class AppSourceCenter: ObservableObject {
     }
     @Published private(set) var sourceErrors: [String: String] = [:]
     @Published private(set) var loadingSources: Set<String> = []
+    @Published private(set) var retryingSources: Set<String> = []
+    private var refreshIDs: [String: UUID] = [:]
     /// In-flight catalog fetch per source, so the row can offer
     /// a cancel action while it is loading.
     private var refreshTasks: [String: Task<AppSourceCatalog, Error>] = [:]
@@ -393,7 +474,7 @@ final class AppSourceCenter: ObservableObject {
     /// and parsed successfully when this list was last revised
     /// (2026-12-28).
     static let defaultSourceURLs: [String] = [
-        "https://apps.altstore.io",
+        AppSourceFormat.officialCatalog,
         "https://apps.sidestore.io",
         "https://community-apps.sidestore.io/sidecommunity.json",
         "https://alt.getutm.app",
@@ -479,22 +560,35 @@ final class AppSourceCenter: ObservableObject {
 
     // MARK: Subscriptions
 
+    func addReviewedSources(_ candidates: [URL]) async {
+        guard candidates.count <= 20 else { return }
+        var known = Set(subscriptions.map { AppSourceFormat.sourceKey($0.url) })
+        let additions = candidates.compactMap { candidate -> AppSourceSubscription? in
+            guard AppSourceFormat.isSafeHTTPS(candidate),
+                  known.insert(AppSourceFormat.sourceKey(candidate)).inserted else { return nil }
+            return AppSourceSubscription(url: candidate)
+        }
+        guard !additions.isEmpty else { record(AppSourceIssue.duplicate.errorDescription ?? "", failed: true); return }
+        subscriptions.insert(contentsOf: additions, at: 0)
+        persist()
+        record(LilaCopy.localized("已添加 \(additions.count) 个源，正在核对目录。", "Added \(additions.count) sources. Checking catalogs."))
+        await refreshList(additions)
+    }
+
     func addSource(_ text: String) async {
         guard let url = AppSourceFormat.validatedSourceURL(text) else {
             record(AppSourceIssue.invalidURL.errorDescription ?? "", failed: true)
             return
         }
-        guard !subscriptions.contains(where: { $0.url == url }) else {
-            record(AppSourceIssue.duplicate.errorDescription ?? "", failed: true)
-            return
-        }
-        let subscription = AppSourceSubscription(url: url)
-        subscriptions.append(subscription)
-        persist()
-        await refreshSource(subscription)
+        await addReviewedSources([url])
     }
 
     func removeSource(_ subscription: AppSourceSubscription) {
+        cancelRefresh(subscription)
+        refreshIDs[subscription.id] = nil
+        refreshTasks[subscription.id] = nil
+        retryingSources.remove(subscription.id)
+        loadingSources.remove(subscription.id)
         subscriptions.removeAll { $0.id == subscription.id }
         catalogs[subscription.id] = nil
         catalogFetchedAt[subscription.id] = nil
@@ -510,25 +604,37 @@ final class AppSourceCenter: ObservableObject {
     }
 
     func refreshSource(_ subscription: AppSourceSubscription) async {
-        guard !loadingSources.contains(subscription.id) else { return }
+        guard !Task.isCancelled, !loadingSources.contains(subscription.id),
+              subscriptions.contains(where: { $0.id == subscription.id && $0.addedAt == subscription.addedAt }) else { return }
         loadingSources.insert(subscription.id)
-        // The fetch runs in a registered task so the loading row
-        // can cancel it; the loading flag is cleared on EVERY exit
-        // path (success, failure, timeout, cancel) by the defer.
+        let id = UUID()
+        refreshIDs[subscription.id] = id
         let reader = self.reader
         let url = subscription.url
-        let task = Task { try await reader.fetchCatalog(url) }
+        let task = Task { [weak self] in
+            try await reader.fetchCatalog(url) { [weak self] in
+                guard let self, self.refreshIDs[subscription.id] == id else { return }
+                self.retryingSources.insert(subscription.id)
+            }
+        }
         refreshTasks[subscription.id] = task
         defer {
-            loadingSources.remove(subscription.id)
-            refreshTasks[subscription.id] = nil
+            if refreshIDs[subscription.id] == id {
+                loadingSources.remove(subscription.id)
+                retryingSources.remove(subscription.id)
+                refreshTasks[subscription.id] = nil
+                refreshIDs[subscription.id] = nil
+            }
         }
         do {
-            let catalog = try await task.value
-            guard subscriptions.contains(where: { $0.id == subscription.id }) else { return }
+            let catalog = try await withTaskCancellationHandler(operation: { try await task.value },
+                                                                onCancel: { task.cancel() })
+            try Task.checkCancellation()
+            guard !task.isCancelled, refreshIDs[subscription.id] == id else { return }
             catalogs[subscription.id] = catalog
             catalogFetchedAt[subscription.id] = Date()
-            catalogVersions[subscription.id, default: 0] += 1
+            catalogGeneration &+= 1
+            catalogVersions[subscription.id] = catalogGeneration
             sourceErrors[subscription.id] = nil
             if let name = catalog.name, !name.isEmpty,
                let index = subscriptions.firstIndex(where: { $0.id == subscription.id }),
@@ -537,7 +643,7 @@ final class AppSourceCenter: ObservableObject {
                 persist()
             }
         } catch {
-            guard subscriptions.contains(where: { $0.id == subscription.id }) else { return }
+            guard refreshIDs[subscription.id] == id else { return }
             sourceErrors[subscription.id] = AppSourceIssue.message(for: error)
         }
     }
@@ -561,15 +667,27 @@ final class AppSourceCenter: ObservableObject {
         let targets = subscriptions.filter {
             !onlyStale || catalogs[$0.id] == nil || catalogIsStale($0)
         }
-        var running: [Task<Void, Never>] = []
-        for subscription in targets {
-            if running.count >= Self.maxConcurrentSourceRefreshes {
-                _ = await running.first?.value
-                running.removeFirst()
+        await refreshList(targets)
+    }
+
+    func retryFailed() async {
+        await refreshList(subscriptions.filter { sourceErrors[$0.id] != nil })
+    }
+
+    private func refreshList(_ targets: [AppSourceSubscription]) async {
+        // Refill whichever slot completes, not necessarily the first (slowest) URL.
+        await withTaskGroup(of: Void.self) { group in
+            var running = 0
+            for subscription in targets {
+                if running >= Self.maxConcurrentSourceRefreshes {
+                    _ = await group.next()
+                    running -= 1
+                }
+                guard !Task.isCancelled else { group.cancelAll(); break }
+                group.addTask { [weak self] in await self?.refreshSource(subscription) }
+                running += 1
             }
-            running.append(Task { await self.refreshSource(subscription) })
         }
-        for task in running { _ = await task.value }
     }
 
     // MARK: One-tap install (download -> verify -> sign -> install)
@@ -596,19 +714,10 @@ final class AppSourceCenter: ObservableObject {
             "Downloading \(app.name) \(version.version)…"))
         do {
             let file = try await reader.fetchIPA(app: app, version: version)
-            // A source entry that IS LilaShift itself can never
-            // be signed here (the signing centre routes
-            // self-packages to renewal / the OTA handoff). Say
-            // so in this scene's terms instead of forwarding
-            // the signing page's renewal wording (audit S2).
-            if let info = try? DVTIPAPackageInspector.inspect(file),
-               info.bundleID == OTAConfig.releaseBundleIdentifier {
+            guard !Task.isCancelled, !SigningCenter.shared.busy else {
                 await reader.discard(file)
-                record(LilaCopy.localized(
-                    "源里的这个应用是紫序自身，不能从应用源签名安装；紫序更新请走「软件更新」，或用签名页的续签功能。",
-                    "This source entry is LilaShift itself and cannot be signed from the source store; update LilaShift from Software Update, or use the Signing page's renewal."),
-                    failed: true)
-                return false
+                try Task.checkCancellation()
+                throw AppSourceIssue.busy
             }
             let imported = await SigningCenter.shared.importIPA(file)
             await reader.discard(file)
@@ -636,7 +745,7 @@ final class AppSourceCenter: ObservableObject {
                 app: app, version: version, sourceURL: sourceURL,
                 pending: pending, renameTarget: nil)
         } catch {
-            record(AppSourceIssue.message(for: error), failed: true)
+            record(AppSourceIssue.packageMessage(for: error), failed: true)
             return false
         }
     }
@@ -795,7 +904,10 @@ final class AppSourceCenter: ObservableObject {
             var app: AppSourceApp?
             do {
                 let catalog = try await reader.fetchCatalog(link.sourceURL)
-                catalogs[link.sourceURL.absoluteString] = catalog
+                // The visible catalog has its own refresh generation. Do not replace it
+                // (or revive a removed source) from an older background check.
+                guard !Task.isCancelled, autoUpdateEnabled,
+                      links[link.installedBundleID] == link else { return }
                 app = catalog.apps.first { $0.bundleIdentifier == link.sourceBundleID }
                 available = app?.installableVersion
             } catch {

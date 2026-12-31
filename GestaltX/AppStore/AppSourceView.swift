@@ -5,45 +5,85 @@
 import Combine
 import SwiftUI
 
-/// Cached app-list filtering for the source page (P0-4).
-/// Filtering a large catalog used to run inline in the view
-/// body on every evaluation; here the result is computed once
-/// per (source id, catalog version, query) and reused until one
-/// of those inputs changes. The cap matches the page's old
-/// behaviour: first 200 matches, in catalog order.
-@MainActor
-final class AppSourceFilterCache: ObservableObject {
-    /// Explicit publisher: with no @Published properties the
-    /// compiler does not synthesize `objectWillChange` for this
-    /// cache, and the @StateObject holding it requires the
-    /// ObservableObject conformance to be complete. The cache
-    /// never sends on it; view refreshes are driven by the
-    /// page's search state, exactly as designed.
-    nonisolated let objectWillChange = ObservableObjectPublisher()
-
-    struct Key: Hashable {
+/// Search retains only row offsets, never a second copy of the catalog.
+/// A change in source, generation or query discards the page and its worker.
+enum AppSourceFilterCache {
+    struct Key: Hashable, Sendable {
         let sourceID: String
         let catalogVersion: Int
         let query: String
     }
+    static let pageSize = 12
 
-    private var cache: [Key: [AppSourceApp]] = [:]
+    static func search(_ apps: [AppSourceApp], query: String) throws -> [Int] {
+        var offsets: [Int] = []
+        for (index, app) in apps.enumerated() {
+            if index.isMultiple(of: 64) { try Task.checkCancellation() }
+            if app.name.localizedCaseInsensitiveContains(query)
+                || app.bundleIdentifier.localizedCaseInsensitiveContains(query)
+                || (app.subtitle?.localizedCaseInsensitiveContains(query) ?? false) {
+                offsets.append(index)
+            }
+        }
+        return offsets
+    }
 
-    func filteredApps(sourceID: String, catalogVersion: Int,
-                      catalog: AppSourceCatalog, query: String) -> [AppSourceApp] {
-        let key = Key(sourceID: sourceID, catalogVersion: catalogVersion, query: query)
-        if let cached = cache[key] { return cached }
-        let result = Array(catalog.apps.filter { app in
-            query.isEmpty
-                || app.name.localizedCaseInsensitiveContains(query)
-                || (app.subtitle?.localizedCaseInsensitiveContains(query) ?? false)
-        }.prefix(200))
-        // One source's previous-query results are the only ones
-        // worth keeping; a new catalog version or a new source
-        // drops the rest instead of growing without bound.
-        cache = cache.filter { $0.key.sourceID == sourceID && $0.key.catalogVersion == catalogVersion }
-        cache[key] = result
-        return result
+    static func page(_ requested: Int, count: Int) -> Range<Int> {
+        guard count > 0 else { return 0..<0 }
+        let start = min(max(0, requested), (count - 1) / pageSize) * pageSize
+        return start..<(start + min(pageSize, count - start))
+    }
+}
+
+private struct AppSourceRows<Row: View>: View {
+    let key: AppSourceFilterCache.Key
+    let apps: [AppSourceApp]
+    let row: (AppSourceApp) -> Row
+    @State private var matches: [Int]?
+    @State private var page = 0
+
+    var body: some View {
+        if key.query.isEmpty {
+            results(offsets: nil)
+        } else if let matches {
+            if matches.isEmpty {
+                Text(LilaCopy.localized("没有匹配项", "No matches")).font(.footnote).foregroundStyle(.secondary)
+            } else {
+                results(offsets: matches)
+            }
+        } else {
+            ProgressView(LilaCopy.localized("正在查找…", "Searching…"))
+                .task(id: key) {
+                    let apps = self.apps
+                    let query = key.query
+                    let task = Task.detached(priority: .userInitiated) {
+                        try AppSourceFilterCache.search(apps, query: query)
+                    }
+                    let values = await withTaskCancellationHandler(operation: { try? await task.value },
+                                                                   onCancel: { task.cancel() })
+                    if !Task.isCancelled, let values { matches = values }
+                }
+        }
+    }
+
+    @ViewBuilder private func results(offsets: [Int]?) -> some View {
+        let count = offsets?.count ?? apps.count
+        let range = AppSourceFilterCache.page(page, count: count)
+        let visible = range.map { apps[offsets?[$0] ?? $0] }
+        ForEach(visible) { app in row(app) }
+        if count > AppSourceFilterCache.pageSize {
+            HStack {
+                Button { page -= 1 } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }
+                    .disabled(range.lowerBound == 0)
+                    .accessibilityLabel(LilaCopy.localized("上一页", "Previous page"))
+                Spacer()
+                Text("\(range.lowerBound + 1)–\(range.upperBound) / \(count)").font(.footnote.monospacedDigit())
+                Spacer()
+                Button { page += 1 } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }
+                    .disabled(range.upperBound == count)
+                    .accessibilityLabel(LilaCopy.localized("下一页", "Next page"))
+            }.buttonStyle(.borderless)
+        }
     }
 }
 
@@ -56,10 +96,10 @@ struct AppSourceView: View {
     /// pattern): the filter runs on the settled query, not on
     /// every keystroke.
     @StateObject private var searchDebouncer = SearchDebouncer()
-    @StateObject private var filterCache = AppSourceFilterCache()
 
     var body: some View {
         Form {
+            sourceOverview
             autoUpdateSection
             if center.subscriptionsLoadFailed {
                 Section {
@@ -93,7 +133,7 @@ struct AppSourceView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(LilaColors.lightBackground)
+        .background(LilaAuroraBackground())
         .navigationTitle(LilaCopy.localized("应用源商店", "App Source Store"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -112,8 +152,9 @@ struct AppSourceView: View {
             // holds render immediately from `center.catalogs`;
             // only missing or stale sources go to the network.
             // The toolbar button remains the manual full refresh.
-            _ = await signing.readOverview()
+            async let signingStatus = signing.readOverview()
             await center.refreshAllSources(onlyStale: true)
+            _ = await signingStatus
         }
         .onChange(of: appSearch) { _, newValue in searchDebouncer.submit(newValue) }
         .confirmationDialog(
@@ -231,27 +272,67 @@ struct AppSourceView: View {
     // MARK: Sources
 
     @ViewBuilder
-    private var addSourceSection: some View {
+    private var sourceOverview: some View {
         Section {
-            TextField("https://example.com/apps.json", text: $newSourceURL)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
+            VStack(alignment: .leading, spacing: 10) {
+                Label(LilaCopy.localized("源状态", "Source status"), systemImage: "square.stack.3d.up")
+                    .font(.headline).foregroundStyle(Color.gestaltAccent)
+                Text(LilaCopy.localized("已读取 \(center.catalogs.count) / \(center.subscriptions.count) 个源", "Loaded \(center.catalogs.count) of \(center.subscriptions.count) sources"))
+                    .font(.title3.bold()).monospacedDigit()
+                if !center.loadingSources.isEmpty {
+                    Label(LilaCopy.localized("正在读取 \(center.loadingSources.count) 个源", "Reading \(center.loadingSources.count) sources"), systemImage: "arrow.triangle.2.circlepath")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if !center.sourceErrors.isEmpty {
+                    Button(LilaCopy.localized("仅重试未完成的 \(center.sourceErrors.count) 个源", "Retry \(center.sourceErrors.count) unfinished sources")) {
+                        Task { await center.retryFailed() }
+                    }.disabled(!center.loadingSources.isEmpty)
+                }
+            }.padding(.vertical, 4)
+            TextField(LilaCopy.localized("搜索所有源的应用或包名", "Find app or bundle ID"), text: $appSearch)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .accessibilityIdentifier("appSource.search")
+        }
+    }
+
+    private var addSourceSection: some View {
+        let preview = AppSourceFormat.preview(newSourceURL, existing: center.subscriptions.map(\.url))
+        return Section {
+            TextField("https://example.com/apps.json", text: $newSourceURL, axis: .vertical)
+                .lineLimit(1...4).textInputAutocapitalization(.never)
+                .autocorrectionDisabled().privacySensitive()
                 .accessibilityIdentifier("appSource.addField")
-            Button(LilaCopy.localized("添加源", "Add Source")) {
-                let text = newSourceURL
-                newSourceURL = ""
-                Task { await center.addSource(text) }
+            if !newSourceURL.isEmpty {
+                if preview.tooMany {
+                    Text(LilaCopy.localized("一次最多 20 行、64 KB。", "Up to 20 lines or 64 KB at a time.")).foregroundStyle(.orange)
+                } else {
+                    Text(LilaCopy.localized("可添加 \(preview.accepted.count) · 重复 \(preview.duplicates) · 无效 \(preview.invalid)",
+                                            "Ready \(preview.accepted.count) · Duplicates \(preview.duplicates) · Invalid \(preview.invalid)"))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    ForEach(preview.accepted, id: \.self) { url in
+                        Label(url.host ?? "HTTPS", systemImage: "checkmark.circle").font(.footnote)
+                    }
+                }
             }
-            .accessibilityIdentifier("appSource.addButton")
-            .disabled(newSourceURL.trimmingCharacters(in: .whitespaces).isEmpty)
+            HStack {
+                PasteButton(payloadType: String.self) { values in
+                    newSourceURL = values.joined(separator: "\n")
+                }
+                Spacer()
+                Button(LilaCopy.localized("添加源", "Add Source")) {
+                    let candidates = preview.accepted
+                    newSourceURL = ""
+                    Task { await center.addReviewedSources(candidates) }
+                }
+                .buttonStyle(.borderedProminent).tint(NativeDesign.prominentFill)
+                .accessibilityIdentifier("appSource.addButton")
+                .disabled(preview.accepted.isEmpty || preview.tooMany || preview.invalid > 0)
+            }
         } header: {
             Text(LilaCopy.localized("添加源", "Add Source"))
         } footer: {
-            // Limitation notice only.
-            Text(LilaCopy.localized(
-                "源里的应用由源作者提供，紫序只负责下载、校验、签名和安装，不保证应用本身安全；ESign 源锁定条目需先在源方解锁才有下载链接。",
-                "Apps come from the source author; LilaShift downloads, verifies, signs and installs, and does not vouch for the apps themselves. Locked ESign entries need unlocking with the source first."))
+            Text(LilaCopy.localized("每行一个 HTTPS 目录或源分享链接。先核对域名，添加后再请求目录。只安装可信来源的应用。",
+                                    "One HTTPS catalog or source share link per line. Check hosts before adding. Install only from trusted sources."))
         }
     }
 
@@ -262,12 +343,14 @@ struct AppSourceView: View {
             if center.loadingSources.contains(subscription.id), catalog == nil {
                 HStack {
                     ProgressView()
-                    Text(LilaCopy.localized("正在读取源…", "Loading source…"))
+                    Text(center.retryingSources.contains(subscription.id)
+                         ? LilaCopy.localized("连接中断，正在重试…", "Retrying connection…")
+                         : LilaCopy.localized("正在读取源…", "Loading source…"))
                     Spacer()
                     Button(LilaCopy.localized("取消", "Cancel")) {
                         center.cancelRefresh(subscription)
                     }
-                    .accessibilityIdentifier("appSource.cancelRefresh.\(subscription.id)")
+                    .accessibilityIdentifier("appSource.cancelRefresh.\(subscription.rowID)")
                 }
             } else if let error = center.sourceErrors[subscription.id], catalog == nil {
                 Text(error).font(.footnote).foregroundStyle(.red)
@@ -299,22 +382,14 @@ struct AppSourceView: View {
                                             "No browsable apps in this source."))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                if catalog.apps.count > 50 {
-                    TextField(LilaCopy.localized("搜索应用", "Search apps"),
-                              text: $appSearch)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .accessibilityIdentifier("appSource.search")
-                    Text(LilaCopy.localized(
-                        "共 \(catalog.apps.count) 个应用，显示前 200 个匹配项，搜索可缩小范围。",
-                        "\(catalog.apps.count) apps; showing first 200 matches, search to narrow."))
+                if catalog.skippedApps > 0 {
+                    Text(LilaCopy.localized("已忽略 \(catalog.skippedApps) 个重复或格式异常的条目", "Skipped \(catalog.skippedApps) duplicate or malformed entries"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                ForEach(filterCache.filteredApps(
-                    sourceID: subscription.id,
+                let key = AppSourceFilterCache.Key(sourceID: subscription.id,
                     catalogVersion: center.catalogVersion(for: subscription.id),
-                    catalog: catalog,
-                    query: searchDebouncer.debounced)) { app in
+                    query: searchDebouncer.debounced.trimmingCharacters(in: .whitespacesAndNewlines))
+                AppSourceRows(key: key, apps: catalog.apps) { app in
                     NavigationLink {
                         AppSourceAppDetailView(app: app, sourceURL: subscription.url)
                     } label: {
@@ -322,11 +397,12 @@ struct AppSourceView: View {
                     }
                     .accessibilityIdentifier("appSource.app.\(app.bundleIdentifier)")
                 }
+                .id(key)
             }
             Button(LilaCopy.localized("删除这个源", "Delete this source"), role: .destructive) {
                 center.removeSource(subscription)
             }
-            .accessibilityIdentifier("appSource.deleteSource.\(subscription.id)")
+            .accessibilityIdentifier("appSource.deleteSource.\(subscription.rowID)")
         } header: {
             HStack {
                 Text(subscription.displayName)
@@ -338,18 +414,18 @@ struct AppSourceView: View {
                             center.cancelRefresh(subscription)
                         }
                         .font(.caption)
-                        .accessibilityIdentifier("appSource.cancelRefreshHeader.\(subscription.id)")
+                        .accessibilityIdentifier("appSource.cancelRefreshHeader.\(subscription.rowID)")
                     }
                 } else {
                     Button(LilaCopy.localized("刷新", "Refresh")) {
                         Task { await center.refreshSource(subscription) }
                     }
                     .font(.caption)
-                    .accessibilityIdentifier("appSource.refreshSource.\(subscription.id)")
+                    .accessibilityIdentifier("appSource.refreshSource.\(subscription.rowID)")
                 }
             }
         } footer: {
-            Text(subscription.url.absoluteString)
+            Text(subscription.shortReference)
                 .font(.caption2)
         }
     }
@@ -439,6 +515,10 @@ struct AppSourceAppDetailView: View {
                     }
                 }
                 if let latest = app.installableVersion {
+                    if latest.sha256 != nil {
+                        Label(LilaCopy.localized("下载完成后核对源声明的 SHA-256", "Catalog SHA-256 will be checked after download"),
+                              systemImage: "checkmark.shield").font(.footnote)
+                    }
                     Button {
                         Task {
                             await center.install(

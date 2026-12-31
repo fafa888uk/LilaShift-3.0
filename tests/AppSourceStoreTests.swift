@@ -181,6 +181,77 @@ final class AppSourceStoreTests: XCTestCase {
         XCTAssertEqual(app.installableVersion?.version, "1.0")
     }
 
+    func testReviewedSourcesPreservePrivateQueryAndRejectUnsafeWrappers() throws {
+        let existing = try XCTUnwrap(URL(string: AppSourceFormat.officialCatalog))
+        let result = AppSourceFormat.preview("""
+        https://apps.altstore.io/
+        altstore://source?url=https%3A%2F%2Fexample.org%2Fapps.json%3Fa%3D2%26b%3D3
+        https://EXAMPLE.ORG:443/apps.json?a=2&b=3
+        sidestore://source?url=http%3A%2F%2Fexample.org
+        https://user:pass@example.org
+        sidestore://other?url=https://example.org
+        """, existing: [existing])
+        XCTAssertEqual(result.accepted.map(\.absoluteString), ["https://example.org/apps.json?a=2&b=3"])
+        XCTAssertEqual(result.duplicates, 2)
+        XCTAssertEqual(result.invalid, 3)
+        XCTAssertTrue(AppSourceFormat.preview(String(repeating: "https://example.org\n", count: 21), existing: []).tooMany)
+        let sub = AppSourceSubscription(url: try XCTUnwrap(result.accepted.first))
+        XCTAssertEqual(sub.displayName, "example.org")
+        XCTAssertFalse(sub.rowID.contains("a=2"))
+    }
+
+    func testCatalogRetryOnlyForTransientTransportAndOriginalLandingPage() throws {
+        let legacy = try XCTUnwrap(URL(string: "https://apps.altstore.io/"))
+        let custom = try XCTUnwrap(URL(string: "https://apps.altstore.io/?a=2"))
+        XCTAssertEqual(AppSourceReader.retryURL(legacy, after: URLError(.timedOut))?.absoluteString, AppSourceFormat.officialCatalog)
+        XCTAssertEqual(AppSourceReader.retryURL(custom, after: URLError(.timedOut)), custom)
+        XCTAssertEqual(AppSourceReader.retryURL(custom, after: AppSourceIssue.httpStatus(503)), custom)
+        for error: Error in [URLError(.cancelled), URLError(.notConnectedToInternet),
+                             URLError(.serverCertificateUntrusted), AppSourceIssue.httpStatus(403),
+                             AppSourceIssue.httpStatus(429), CancellationError()] {
+            XCTAssertNil(AppSourceReader.retryURL(legacy, after: error))
+        }
+        XCTAssertNil(AppSourceReader.retryURL(custom, after: AppSourceIssue.httpStatus(404)))
+        XCTAssertNotEqual(AppSourceIssue.packageMessage(for: URLError(.timedOut)),
+                          AppSourceIssue.message(for: URLError(.timedOut)))
+    }
+
+    func testCatalogIsolatesBadEntriesAndDoesNotTrustAnIdentifierPrefix() throws {
+        let catalog = try parse("""
+        {"apps":[12,{"name":"OK","bundleIdentifier":"esign.real","versions":[true,
+        {"version":"1.0","size":1e33,"buildVersion":42,"downloadURL":"https://example.org/a.ipa"}]},
+        {"name":"Locked","lock":"unknown","version":"1.2","downloadURL":"https://example.org/b.ipa"}]}
+        """)
+        XCTAssertEqual(catalog.skippedApps, 1)
+        XCTAssertEqual(catalog.apps.count, 2)
+        let first = try XCTUnwrap(catalog.apps.first)
+        XCTAssertFalse(first.hasSyntheticBundleID)
+        XCTAssertEqual(first.installableVersion?.buildVersion, "42")
+        XCTAssertEqual(first.installableVersion?.size, 0)
+        XCTAssertNil(catalog.apps.last?.installableVersion)
+        XCTAssertThrowsError(try parse(#"{"apps":[{"name":false}]}"#))
+    }
+
+    func testCatalogPagingFindsTheTailWithoutA200ItemCutoff() throws {
+        let apps = (0..<301).map { AppSourceApp(name: "Tool \($0)", bundleIdentifier: "example.app\($0)") }
+        XCTAssertEqual(try AppSourceFilterCache.search(apps, query: "tool 300"), [300])
+        XCTAssertEqual(AppSourceFilterCache.page(25, count: apps.count), 300..<301)
+        XCTAssertEqual(AppSourceFilterCache.page(3, count: 0), 0..<0)
+        XCTAssertEqual(AppSourceFilterCache.page(Int.max, count: 12), 0..<12)
+    }
+
+    func testCatalogDigestIsCheckedBeforeImport() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let bytes = Data("abc".utf8)
+        try bytes.write(to: url)
+        let hash = BackupEngine.sha256Hex(of: bytes)
+        XCTAssertNoThrow(try AppSourceReader.verifyDigest(url, expected: hash.uppercased()))
+        XCTAssertThrowsError(try AppSourceReader.verifyDigest(url, expected: String(repeating: "0", count: 64)))
+        XCTAssertFalse(AppSourceVersion(version: "1", downloadURL: URL(string: "https://example.org/a.ipa"),
+                                        sha256: "not-a-digest").isInstallable)
+    }
+
     func testValidatedSourceURL() {
         XCTAssertNotNil(AppSourceFormat.validatedSourceURL(
             " https://example.com/apps.json "))
