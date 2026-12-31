@@ -677,18 +677,11 @@ struct AuroraHomeView: View {
             grantRow(LilaCopy.localized("隧道扩展 VPN", "Tunnel VPN"), grants.tunnel)
             grantRow(LilaCopy.localized("应用共享组", "App Groups"), grants.sharedGroup)
             grantRow(LilaCopy.localized("健康数据", "HealthKit"), grants.health)
-            LabeledContent(LilaCopy.localized("分享扩展共享组", "Share extension group"), value: grants.routeLabel(grants.shareLink, count: grants.shareContainerCount))
-            if grants.tunnelLink != .notBundled {
-                LabeledContent(LilaCopy.localized("隧道共享组", "Tunnel group"), value: grants.routeLabel(grants.tunnelLink, count: grants.tunnelContainerCount))
-            }
-            if grants.widgetLink != .notBundled {
-                LabeledContent(LilaCopy.localized("小组件共享组", "Widget group"), value: grants.routeLabel(grants.widgetLink, count: grants.widgetContainerCount))
-            }
+            InstalledGroupReadings(grants: grants)
         } header: {
             Text(LilaCopy.localized("当前安装包", "Installed package"))
         } footer: {
-            Text(LilaCopy.localized("数字是主应用与对应扩展共同声明、且主应用当前可访问的共享组数量。扩展还需在运行时确认访问。签名声明不代表数据已同步或 VPN 已连接。健康数据授权单独核对。",
-                                    "Counts show groups declared by both components and reachable by the app. Extensions check their own access at runtime. This does not prove sync or VPN connectivity. Health consent is separate."))
+            Text(InstalledGroupReadings.note)
         }
     }
 
@@ -1419,6 +1412,37 @@ struct AuroraHomeView: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// Same evidence on the installed-signature sheet and in Signing Health.
+/// This view never performs file I/O or inspects imported certificates.
+struct InstalledGroupReadings: View {
+    let grants: HomeInstalledGrants
+
+    static var note: String {
+        LilaCopy.localized(
+            "仅计入主程序和对应扩展共同声明、主程序本次可访问的容器。同一共享组只计一次。扩展仍需自行确认访问，数量不代表已同步或 VPN 已连接。健康数据授权单独核对。",
+            "Counts include only groups shared with an extension and reachable by the app. Each group counts once in the total. Extensions must check access separately. This does not prove sync, VPN connectivity or health consent.")
+    }
+
+    var body: some View {
+        LabeledContent(LilaCopy.localized("已确认可达（去重）", "Distinct confirmed groups"),
+                       value: grants.distinctContainerCount.map { String($0) } ?? AL("Not Checked"))
+            .accessibilityIdentifier("installed-groups-total")
+        LabeledContent(LilaCopy.localized("分享扩展共享组", "Share extension group"),
+                       value: grants.routeLabel(grants.shareLink, count: grants.shareContainerCount))
+            .accessibilityIdentifier("installed-groups-share")
+        if grants.tunnelLink != .notBundled {
+            LabeledContent(LilaCopy.localized("隧道共享组", "Tunnel group"),
+                           value: grants.routeLabel(grants.tunnelLink, count: grants.tunnelContainerCount))
+                .accessibilityIdentifier("installed-groups-tunnel")
+        }
+        if grants.widgetLink != .notBundled {
+            LabeledContent(LilaCopy.localized("小组件共享组", "Widget group"),
+                           value: grants.routeLabel(grants.widgetLink, count: grants.widgetContainerCount))
+                .accessibilityIdentifier("installed-groups-widget")
         }
     }
 }

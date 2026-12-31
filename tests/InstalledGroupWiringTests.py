@@ -67,6 +67,19 @@ class InstalledGroupWiringTests(unittest.TestCase):
         self.assertNotIn("forSecurityApplicationGroupIdentifier: SigningPolicy.sharedGroup",
                          read("GestaltX/Signing/SigningWorker.swift"))
 
+    def test_signing_health_and_home_show_the_same_installed_group_measurements(self):
+        home = read("GestaltX/AuroraHomeView.swift")
+        health = read("GestaltX/SystemTweaksView.swift").split("struct SigningHealthView:", 1)[1]
+        health = health.split("struct PairingChannelHealth:", 1)[0]
+        self.assertIn("InstalledGroupReadings(grants: grants)", home)
+        self.assertIn("InstalledGroupReadings(grants: installedAccess.snapshot.grants)", health)
+        self.assertIn("installedAccess.recheckSignature()", health)
+        self.assertIn("installedAccess.refreshOnForeground()", health)
+        self.assertNotIn("every feature", health)
+        self.assertNotIn("InstalledAppGroups.routes", health)
+        for role in ("total", "share", "widget", "tunnel"):
+            self.assertEqual(home.count(f'accessibilityIdentifier("installed-groups-{role}")'), 1)
+
     def test_dashboard_displays_counts_not_private_group_identifiers(self):
         home = read("GestaltX/AuroraHomeView.swift")
         for role in ("share", "widget", "tunnel"):

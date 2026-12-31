@@ -341,6 +341,43 @@ final class HomeTokenCertStatusTests: XCTestCase {
             signature: [key: ["group.unknown"]], eligible: ["group.host"]), .mismatch)
     }
 
+    func testFullCountsEachAccessibleGroupOnceEvenWhenAllExtensionsShareIt() {
+        var grants = HomeInstalledGrants(shareLink: .matched, tunnelLink: .matched, widgetLink: .matched)
+        grants.recordReachableGroups(share: ["group.a", "group.b"],
+                                     tunnel: ["group.b", "group.c"], widget: ["group.b"])
+        XCTAssertEqual(grants.distinctContainerCount, 3)
+        XCTAssertEqual(grants.shareContainerCount, 2)
+        XCTAssertEqual(grants.tunnelContainerCount, 2)
+        XCTAssertEqual(grants.widgetContainerCount, 1)
+        XCTAssertTrue(grants.routeLabel(grants.shareLink, count: grants.shareContainerCount).hasSuffix(" · 2"))
+        // A later check may no longer be able to confirm access.
+        grants.shareLink = .unread
+        grants.tunnelLink = .unsupported
+        grants.widgetLink = .unread
+        grants.recordReachableGroups(share: [], tunnel: [], widget: [])
+        XCTAssertNil(grants.distinctContainerCount)
+        XCTAssertEqual(grants.shareContainerCount, 0)
+        XCTAssertEqual(grants.routeLabel(.unsupported, count: 0), HomeGroupLink.unsupported.label)
+    }
+
+    func testFreeAndLegacyGroupCountsIgnoreMissingRolesAndDistinguishZeroFromUnknown() {
+        for widget in [HomeGroupLink.notBundled, .mismatch] {
+            var grants = HomeInstalledGrants(shareLink: .matched, tunnelLink: .notBundled, widgetLink: widget)
+            grants.recordReachableGroups(share: ["group.a"], tunnel: ["group.stale"], widget: ["group.other"])
+            XCTAssertEqual(grants.distinctContainerCount, 1)
+            XCTAssertEqual(grants.tunnelContainerCount, 0)
+            XCTAssertEqual(grants.widgetContainerCount, 0)
+            grants.shareLink = .mismatch
+            grants.recordReachableGroups(share: [], tunnel: [], widget: [])
+            XCTAssertEqual(grants.distinctContainerCount, 0)
+            XCTAssertEqual(grants.routeLabel(.mismatch, count: 0), HomeGroupLink.mismatch.label + " · 0")
+            grants.shareLink = .unread
+            grants.recordReachableGroups(share: [], tunnel: [], widget: [])
+            XCTAssertNil(grants.distinctContainerCount)
+            XCTAssertEqual(grants.routeLabel(.unread, count: 0), HomeGroupLink.unread.label)
+        }
+    }
+
     func testUncertainSignatureEvidenceOnlyRetriesUnreadChecks() {
         var grants = HomeInstalledGrants(siri: .notDeclared, health: .declared,
             mainVPN: .effective, tunnel: .declared, sharedGroup: .effective,

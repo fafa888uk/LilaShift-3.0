@@ -244,10 +244,29 @@ struct HomeInstalledGrants: Equatable, Sendable {
     var shareContainerCount = 0
     var tunnelContainerCount = 0
     var widgetContainerCount = 0
+    private(set) var distinctContainerCount: Int? = nil
+
+    // One physical group can serve multiple extensions. Only keep counts
+    // in the UI snapshot, never the group identifiers or container paths.
+    mutating func recordReachableGroups(share: Set<String>, tunnel: Set<String>, widget: Set<String>) {
+        let sharing: Set<String> = shareLink == .matched ? share : []
+        let vpn: Set<String> = tunnelLink == .matched ? tunnel : []
+        let widgets: Set<String> = widgetLink == .matched ? widget : []
+        shareContainerCount = sharing.count
+        tunnelContainerCount = vpn.count
+        widgetContainerCount = widgets.count
+        let confirmed = sharing.union(vpn).union(widgets).count
+        let noPair = [shareLink, tunnelLink, widgetLink].allSatisfy {
+            $0 == .mismatch || $0 == .notBundled
+        }
+        // A failed probe is not evidence that the installed set is empty.
+        distinctContainerCount = confirmed > 0 || noPair ? confirmed : nil
+    }
 
     static let groupsKey = "com.apple.security.application-groups"
 
     func routeLabel(_ link: HomeGroupLink, count: Int) -> String {
+        if link == .mismatch { return link.label + " · 0" }
         guard link == .matched, count > 0 else { return link.label }
         return LilaCopy.localized("本机可达", "Reachable here") + " · \(count)"
     }
@@ -330,7 +349,7 @@ struct HomeInstalledGrants: Equatable, Sendable {
         let shareRoutes = InstalledAppGroups.ids(for: .share)
         let tunnelRoutes = InstalledAppGroups.ids(for: .tunnel)
         let widgetRoutes = InstalledAppGroups.ids(for: .widget)
-        return Self(
+        var result = Self(
             siri: boolGrant("com.apple.developer.siri"),
             health: boolGrant("com.apple.developer.healthkit"),
             mainVPN: .assess(effective: effectiveVPN?.contains("packet-tunnel-provider"),
@@ -344,10 +363,9 @@ struct HomeInstalledGrants: Equatable, Sendable {
             tunnelLink: groupLink(host: host, embedded: provider.present, signature: provider.signature,
                                   eligible: tunnelRoutes),
             widgetLink: groupLink(host: host, embedded: widget.present, signature: widget.signature,
-                                  eligible: widgetRoutes),
-            shareContainerCount: shareRoutes.count,
-            tunnelContainerCount: tunnelRoutes.count,
-            widgetContainerCount: widgetRoutes.count)
+                                  eligible: widgetRoutes))
+        result.recordReachableGroups(share: shareRoutes, tunnel: tunnelRoutes, widget: widgetRoutes)
+        return result
     }
 
     func summary(matches: Bool?) -> String {

@@ -618,6 +618,8 @@ struct SystemTweaksView: View {
 /// certificate plus token they reported the normal state as
 /// failures.)
 struct SigningHealthView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var installedAccess = HomeTokenCertStatusModel()
     @State private var rows: [(String, String, Bool?)] = []
     @State private var showTokenImport = false
     @State private var verdict: HomeTokenStatus = .unchecked
@@ -650,6 +652,18 @@ struct SigningHealthView: View {
                         .font(.subheadline)
                         .foregroundStyle(LilaColors.warning)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                LilaGlassCard {
+                    VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                        Label(LilaCopy.localized("当前安装 · 共享容器", "Installed App Groups"),
+                              systemImage: "square.stack.3d.up")
+                            .font(LilaTypography.cardTitle)
+                        InstalledGroupReadings(grants: installedAccess.snapshot.grants)
+                        Text(InstalledGroupReadings.note)
+                            .font(.footnote)
+                            .foregroundStyle(LilaColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 // Token state + import live here too (2026-12-21
                 // group feedback: import was only reachable from
@@ -701,8 +715,8 @@ struct SigningHealthView: View {
                 // random-bundle certificate and stays unmentioned.
                 if expiryChecked, !expiryResolved, Hotd0g.bundleMismatch() {
                     Text(LilaCopy.localized(
-                        "证书包名与紫序包名不一致，这个包的到期时间读不到；不影响令牌和其他功能使用。",
-                        "The certificate's bundle ID differs from LilaShift's, so this package's expiry cannot be read. Tokens and other features are unaffected."))
+                        "签名包名与当前紫序包名不一致，尚未确认安装包有效期。请核对签名和描述文件。",
+                        "The signing bundle ID differs from the installed app. Package validity is unconfirmed. Check the signature and provisioning profile."))
                         .font(.subheadline)
                         .foregroundStyle(LilaColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -714,6 +728,11 @@ struct SigningHealthView: View {
         .background(LilaAuroraBackground())
         .navigationTitle(LilaCopy.localized("签名体检", "Signing Health Check"))
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: scenePhase) {
+            if scenePhase == .active { installedAccess.refreshOnForeground() }
+        }
+        .refreshable { await installedAccess.recheckSignature() }
+        .onDisappear { installedAccess.stop() }
         .task {
             rows = Self.check()
             verdict = Self.currentVerdict()
@@ -781,14 +800,14 @@ struct SigningHealthView: View {
     private var verdictText: String {
         switch verdict {
         case .notNeeded:
-            return LilaCopy.localized("签名状态正常，无需令牌，全部功能可直接使用。",
-                                      "Signing is healthy: no token needed, every feature works directly.")
+            return LilaCopy.localized("当前安装无需令牌。扩展权限见下方共享容器。",
+                                      "This install needs no token. Check extension access below.")
         case .notNeededForSigning:
-            return LilaCopy.localized("当前签名可直达，无需令牌，全部功能可直接使用。",
-                                      "This signing reaches the channel directly: no token needed, every feature works directly.")
+            return LilaCopy.localized("当前签名无需令牌。扩展权限需单独核对。",
+                                      "This signing needs no token. Extension access is checked separately.")
         case .usable:
-            return LilaCopy.localized("签名状态正常，令牌可用，全部功能可正常使用。",
-                                      "Signing is healthy: the token works and every feature is available.")
+            return LilaCopy.localized("令牌可用。扩展权限需单独核对。",
+                                      "Token available. Extension access is checked separately.")
         case .partial(let coveredCount):
             return LilaCopy.localized("令牌已导入（覆盖 \(coveredCount) 个路径），但缺 /private/var/mobile/Library 路径：需要 Library 的功能暂时用不了，回令牌助手补生成 Library 令牌再导入。",
                                       "Token imported (\(coveredCount) path(s) covered), but /private/var/mobile/Library is not covered: features that need Library stay unavailable until a Library token is minted in the helper and imported.")
