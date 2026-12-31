@@ -427,11 +427,8 @@ final class HomeDiagnosticsCache: ObservableObject {
             : (previous?.backupVerifications ?? [])
 
         // 5. External modifications (Modified Values report, pure).
-        let externalModificationCount: Int = {
-            let recordedKeys = Set(records.map(\.key))
-            return ModifiedValues.report(for: snapshot).rows
-                .filter { !recordedKeys.contains($0.key) }.count
-        }()
+        let targets = PostModificationAcceptance.latest(records, installation: deviceID ?? "")
+        let externalModificationCount = PostModificationAcceptance.unjournaled(snapshot, records: targets).count
 
         // 6. Health score (pure computation, uses the values above).
         // Mirrors the health card: no snapshot means no score.
@@ -459,7 +456,7 @@ final class HomeDiagnosticsCache: ObservableObject {
         // previous probe instead of querying the device again.
         let liveValues = !loadHistory && previous != nil
             ? previous!.liveValues
-            : PostModificationAcceptance.liveValues(for: records)
+            : PostModificationAcceptance.liveValues(for: targets)
 
         // 9. Compatibility-status inputs (Phase F): the staged set
         // (snapshot vs working diff) and the restart-pending set

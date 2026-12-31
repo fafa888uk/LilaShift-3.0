@@ -600,11 +600,9 @@ private struct RestoreEntryDetailView: View {
         case .fullBackup(let record):
             staged = await model.restore(record)
         case .capability(let capability):
-            await model.restoreCapability(capability)
-            staged = true
+            staged = await model.restoreCapability(capability)
         case .cacheOption:
-            await model.restoreCacheOption()
-            staged = true
+            staged = await model.restoreCacheOption()
         case .chinaUnlock:
             staged = model.restoreChinaUnlock()
         case .aiOnly:
@@ -617,21 +615,23 @@ private struct RestoreEntryDetailView: View {
         let deviceID = RestoreIntelligence.installationDeviceID ?? ""
         let osBuild = SystemDeviceIdentitySource().osBuild ?? ""
         if staged {
-            let recorded = RecordedChange(
-                id: UUID(), date: Date(), deviceID: deviceID, osBuild: osBuild,
-                featureID: entry.featureID, key: entry.key, layer: entry.layer,
-                original: entry.current ?? entry.target, new: entry.original,
-                backupProvenance: entry.provenance, verified: false,
-                restartVerified: false)
-            _ = RestoreIntelligence.recordChange(recorded)
+            // Only the verified device commit owns the operation journal.
+            let wroteNow: Bool
+            switch item.action {
+            case .fullBackup, .capability, .cacheOption: wroteNow = model.sourceIsDevice
+            default: wroteNow = false
+            }
+            let reason = wroteNow
+                ? LilaCopy.localized("恢复流程已完成。重启后重新读取设备核对结果。", "Restore completed. Restart and re-read the device to check the result.")
+                : L("Restore staged through the existing path. Apply and restart to verify.")
             let logEntry = RestoreLogEntry(
                 id: UUID(), date: Date(), changeID: entry.id,
                 featureID: entry.featureID, key: entry.key, layer: entry.layer,
-                targetValue: entry.original, outcome: .restored,
-                reason: L("Restore staged through the existing path. Apply and restart to verify."),
+                targetValue: entry.original, outcome: wroteNow ? .restored : .notAttempted,
+                reason: reason,
                 restorePointID: nil, deviceID: deviceID, osBuild: osBuild)
             _ = RestoreIntelligence.logRestore(logEntry)
-            if case .fullBackup = item.action { restoreMessage = model.message }
+            if wroteNow { restoreMessage = model.message ?? reason }
             else { restoreMessage = L("Restore staged. Apply it, then restart and re-read to verify.") }
             onRestored()
         } else {

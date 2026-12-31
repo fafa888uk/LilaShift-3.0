@@ -27,7 +27,6 @@ struct SmartFaultDiagnosisCard: View {
     @State private var historyError: String?
     @State private var storedFingerprint: DeviceFingerprint?
     @State private var fingerprintError: String?
-    @State private var restartConfirmed = false
     @State private var showingDetails = false
     /// Structured operation events recorded this session (reads and
     /// backups). Write, restore and guard events are not connected
@@ -98,9 +97,8 @@ struct SmartFaultDiagnosisCard: View {
     /// Prefers the cached count.
     private var externalModificationCount: Int {
         if let cached = diagnostics?.externalModificationCount { return cached }
-        let recordedKeys = Set(effectiveRecords.map(\.key))
-        return ModifiedValues.report(for: model.snapshot).rows
-            .filter { row in !recordedKeys.contains(row.key) }.count
+        return PostModificationAcceptance.unjournaled(model.snapshot, records: PostModificationAcceptance.latest(
+            effectiveRecords, installation: model.changeJournal?.deviceID ?? "")).count
     }
 
     /// The current fingerprint from the latest read, or `nil` when
@@ -116,19 +114,16 @@ struct SmartFaultDiagnosisCard: View {
         return DeviceFingerprintCapture.compare(stored: stored, current: current)
     }
 
-    /// The acceptance report for the recorded changes against the
-    /// re-read document, with live-probe values where the probe
-    /// answers. The region-reverted diagnosis only fires when the
-    /// restart is confirmed here. The live-probe values come from
-    /// the shared cache when present (read on a background task —
-    /// the live Gestalt query can be slow); the acceptance comparison
-    /// itself is cheap and stays in the card because it depends on
-    /// the restart-confirmed toggle.
+    /// Only verified device commits and subsequent reads participate. The
+    /// shared diagnostics job already handles the optional live query off-main.
     private var acceptanceReport: AcceptanceReport {
-        PostModificationAcceptance.accept(
-            records: effectiveRecords, current: model.working,
-            liveValues: diagnostics?.liveValues ?? PostModificationAcceptance.liveValues(for: effectiveRecords),
-            restartConfirmed: restartConfirmed)
+        let records = PostModificationAcceptance.latest(effectiveRecords, installation: model.changeJournal?.deviceID ?? "")
+        let read = PostModificationAcceptance.readback(snapshot: model.snapshot, successfulRead: model.lastLiveReadAt,
+                                                        lastReadFailed: model.lastLiveReadError != nil, records: records)
+        let restarted = PostModificationAcceptance.confirmedBoot(AutoRestoreEngine.currentBootTime,
+                                                                  before: read?.openedAt, records: records)
+        return PostModificationAcceptance.accept(records: records, current: read?.document,
+            liveValues: read == nil ? [:] : (diagnostics?.liveValues ?? [:]), restartConfirmed: restarted)
     }
 
     /// The diagnosis report, or `nil` when the device has not been
@@ -179,8 +174,6 @@ struct SmartFaultDiagnosisCard: View {
                     .disabled(model.isBusy)
                     .opacity(model.isBusy ? 0.5 : 1)
                 } else if let diagnosisReport {
-                    Toggle(L("I restarted the device after applying"), isOn: $restartConfirmed)
-                        .font(.subheadline)
 
                     Text(diagnosisReport.summary)
                         .font(.subheadline)
@@ -250,7 +243,7 @@ struct SmartFaultDiagnosisCard: View {
             }
         }
         .onAppear { reloadHistory(); reloadFingerprint(); reloadRecordedEvents() }
-        .onChange(of: model.working != nil) { _, _ in reloadHistory(); reloadFingerprint(); reloadRecordedEvents() }
+        .onChange(of: model.snapshot?.openedAt) { _, _ in reloadHistory(); reloadFingerprint(); reloadRecordedEvents() }
     }
 
     private func severityColor(_ severity: FaultSeverity) -> Color {

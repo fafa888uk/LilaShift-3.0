@@ -261,7 +261,9 @@ final class AutoRestoreEngine: ObservableObject {
         }
     }
 
-    var bootTime: Int {
+    var bootTime: Int { Self.currentBootTime }
+
+    nonisolated static var currentBootTime: Int {
         var tv = timeval()
         var size = MemoryLayout<timeval>.size
         return sysctlbyname("kern.boottime", &tv, &size, nil, 0) == 0 ? Int(tv.tv_sec) : 0

@@ -141,7 +141,7 @@ enum PostModificationAcceptance {
             } else {
                 outcome = .unreadable
             }
-            let liveValue = liveValues[record.key]
+            let liveValue = record.layer == .cacheExtra ? liveValues[record.key] : nil
             let liveAgrees = liveValue.map { $0 == record.new }
             items.append(AcceptanceItem(
                 recordID: record.id,
@@ -158,9 +158,13 @@ enum PostModificationAcceptance {
         let unreadable = items.filter { $0.outcome == .unreadable }.count
         let notReRead = items.filter { $0.outcome == .notReRead }.count
         let revertedKeys = items.filter { $0.outcome == .reverted }.map(\.key)
-        let candidateIDs = records.filter { record in
-            items.contains { $0.recordID == record.id && $0.outcome == .accepted }
-        }.map(\.id)
+        // Never persist an editor draft or a contradicted live answer as verified.
+        let matches = Set(items.lazy.filter {
+            $0.outcome == .accepted && $0.liveAgrees != false
+        }.map(\.recordID))
+        let candidateIDs = restartConfirmed ? records.filter {
+            $0.verified && !$0.restartVerified && matches.contains($0.id)
+        }.map(\.id) : []
         let summary: String
         if current == nil {
             summary = L("No post-restart document has been read. Nothing is claimed accepted.")
@@ -231,21 +235,106 @@ enum PostModificationAcceptance {
         case .artwork:
             return ChangeValue.fromPlistValue(document.artwork[change.key])
         case .cacheData:
-            guard let layout else { return nil }
-            switch change.key {
-            case DeviceCacheOptions.greenTeaKey:
-                return (try? DeviceCacheOptions.flags(in: document, using: layout)).map { .bool($0.greenTea) }
-            case DeviceCacheOptions.notGreenTeaKey:
-                return (try? DeviceCacheOptions.flags(in: document, using: layout)).map { .bool($0.notGreenTea) }
-            case DeviceCacheOptions.wapiKey:
-                return (try? DeviceCacheOptions.wapi(in: document, using: layout)).map(ChangeValue.bool)
-            case DeviceCacheOptions.audioIntelligenceKey, DeviceCacheOptions.personalTranslatorKey:
-                return DeviceCacheOptions.advAISlotValue(change.key, in: document, using: layout)
-                    .map(ChangeValue.bool)
-            default:
-                return nil
+            return slot(change.key, in: document, layout: layout)
+        }
+    }
+
+    private static func slot(_ key: String, in document: GestaltDocument,
+                             layout: MobileGestaltCacheLayout?) -> ChangeValue? {
+        if key == MedusaIPadOS.changeName {
+            return document.medusaMarkerValue().map(ChangeValue.bool)
+        }
+        guard let layout else { return nil }
+        switch key {
+        case DeviceCacheOptions.greenTeaKey:
+            return (try? DeviceCacheOptions.flags(in: document, using: layout)).map { .bool($0.greenTea) }
+        case DeviceCacheOptions.notGreenTeaKey:
+            return (try? DeviceCacheOptions.flags(in: document, using: layout)).map { .bool($0.notGreenTea) }
+        case DeviceCacheOptions.wapiKey:
+            return (try? DeviceCacheOptions.wapi(in: document, using: layout)).map(ChangeValue.bool)
+        default:
+            return DeviceCacheOptions.featureSlotValue(key, in: document, using: layout).map(ChangeValue.bool)
+        }
+    }
+
+    /// Called only with a successful device commit and its verified readback.
+    /// Persist the supported feature deltas, not arbitrary plist keys, blobs or the document.
+    static func committed(from before: DocumentSnapshot, to after: DocumentSnapshot,
+                          installation: String, osBuild: String) -> [RecordedChange] {
+        guard before.source == .device, after.source == .device, !installation.isEmpty,
+              before.document.cacheUUID == after.document.cacheUUID else { return [] }
+        let from = before.document, to = after.document
+        var changes: [RecordedChange] = []
+        func append(_ key: String, _ layer: ChangeLayer, _ original: ChangeValue?, _ target: ChangeValue?) {
+            guard let original, let target, original != target else { return }
+            for value in [original, target] {
+                if case .data = value { return }
+                if case let .string(text) = value, text.utf8.count > 1024 { return }
+            }
+            let feature = Capability.all.first { $0.keys.contains(key) }?.id ?? key
+            changes.append(RecordedChange(id: UUID(), date: after.openedAt, deviceID: installation,
+                osBuild: osBuild, featureID: feature, key: key, layer: layer, original: original,
+                new: target, backupProvenance: .preModification, verified: true))
+        }
+
+        let extraKeys = Set(Capability.all.flatMap(\.keys)).union(GestaltKeys.hardwareIdentity)
+            .union([GestaltKeys.regionCode, GestaltKeys.regionInfo, GestaltKeys.legacyRegionInfo, GestaltKeys.siriMode])
+        let old = from.extra, new = to.extra
+        for key in extraKeys.sorted() where old[key] != nil || new[key] != nil {
+            append(key, .cacheExtra, ChangeValue.fromPlistValue(old[key]), ChangeValue.fromPlistValue(new[key]))
+        }
+        for key in ["ArtworkDeviceProductDescription", "ArtworkDeviceSubType"] {
+            append(key, .artwork, ChangeValue.fromPlistValue(from.artwork[key]), ChangeValue.fromPlistValue(to.artwork[key]))
+        }
+        if from.cacheData != to.cacheData {
+            let layout = try? LayoutResolver.resolve(cacheUUID: from.cacheUUID, cacheData: from.cacheData)
+            let keys = [DeviceCacheOptions.greenTeaKey, DeviceCacheOptions.notGreenTeaKey,
+                        DeviceCacheOptions.wapiKey, MedusaIPadOS.changeName] + DeviceCacheOptions.allFeatureSlotKeys
+            for key in keys {
+                append(key, .cacheData, slot(key, in: from, layout: layout), slot(key, in: to, layout: layout))
             }
         }
+        return changes
+    }
+
+    /// History is append-only. A newer value supersedes an older target on that layer.
+    static func latest(_ records: [RecordedChange], installation: String) -> [RecordedChange] {
+        var seen = Set<String>()
+        return records.reversed().filter {
+            $0.deviceID == installation && $0.verified && $0.new != $0.original &&
+                seen.insert($0.layer.rawValue + "|" + $0.key).inserted
+        }
+    }
+
+    static func readback(snapshot: DocumentSnapshot?, successfulRead: Date?,
+                         lastReadFailed: Bool, records: [RecordedChange]) -> DocumentSnapshot? {
+        guard !lastReadFailed, let snapshot, snapshot.source == .device,
+              !snapshot.writeRequiresReview, snapshot.openedAt == successfulRead,
+              records.allSatisfy({ $0.date < snapshot.openedAt }) else { return nil }
+        return snapshot
+    }
+
+    static func confirmedBoot(_ seconds: Int, before read: Date?, records: [RecordedChange]) -> Bool {
+        guard seconds > 0, let read, !records.isEmpty else { return false }
+        let boot = Date(timeIntervalSince1970: TimeInterval(seconds))
+        return boot < read && records.allSatisfy { $0.date < boot }
+    }
+
+    /// Prior versions retained original values without an operation journal. They
+    /// are useful *differences*, but no target or reboot can be reconstructed.
+    static func unjournaled(_ snapshot: DocumentSnapshot?, records: [RecordedChange]) -> [ModifiedValueRow] {
+        guard let snapshot, snapshot.source == .device else { return [] }
+        var covered = Set<String>()
+        for record in records {
+            switch (record.layer, record.key) {
+            case (.cacheData, DeviceCacheOptions.greenTeaKey): covered.insert("esim-green-tea")
+            case (.cacheData, DeviceCacheOptions.notGreenTeaKey): covered.insert("esim-not-green-tea")
+            case (.cacheData, DeviceCacheOptions.wapiKey): covered.insert("wapi")
+            case (.artwork, _): covered.insert(GestaltKeys.artwork)
+            default: covered.insert(record.key)
+            }
+        }
+        return ModifiedValues.report(for: snapshot).rows.filter { !covered.contains($0.key) }
     }
 
     /// The user-facing title for a recorded change: the
@@ -268,6 +357,11 @@ enum PostModificationAcceptance {
         if let capability = Capability.all.first(where: { $0.keys.contains(record.key) }) {
             return capability.title
         }
-        return record.key
+        switch record.key {
+        case MedusaIPadOS.changeName: return LilaCopy.localized("系统设备标记", "Device marker")
+        case "ArtworkDeviceProductDescription": return LilaCopy.localized("设备显示名称", "Device display name")
+        case "ArtworkDeviceSubType": return LilaCopy.localized("屏幕布局", "Display layout")
+        default: return ModifiedValues.title(forKey: record.key)
+        }
     }
 }

@@ -188,6 +188,71 @@ final class PostModificationAcceptanceTests: XCTestCase {
     // MARK: - Helpers
 
     /// Region staged CH → LL.
+    func testCommitJournalRecordsDeviceDeltasNotUnknownValuesOrDocuments() throws {
+        let original = CoreModuleFixtures.snapshot(document: try CoreModuleFixtures.document())
+        let current = try CoreModuleFixtures.document(extra: [
+            GestaltKeys.regionCode: "LL", "unrelated": "not a setting",
+            GestaltKeys.artwork: ["ArtworkDeviceSubType": 42]
+        ], greenTea: false, notGreenTea: true)
+        let applied = CoreModuleFixtures.snapshot(document: current)
+        let records = PostModificationAcceptance.committed(from: original, to: applied, installation: "test", osBuild: "test")
+        XCTAssertEqual(Set(records.map(\.key)), [GestaltKeys.regionCode, "ArtworkDeviceSubType",
+                                               DeviceCacheOptions.greenTeaKey, DeviceCacheOptions.notGreenTeaKey])
+        XCTAssertTrue(records.allSatisfy { $0.verified && !$0.restartVerified && $0.backupProvenance == .preModification })
+        XCTAssertEqual(PostModificationAcceptance.accept(records: records, current: current).acceptedCount, 4)
+        let local = DocumentSnapshot(data: Data(), document: current, source: .local, name: "Imported")
+        XCTAssertTrue(PostModificationAcceptance.committed(from: original, to: local, installation: "test", osBuild: "").isEmpty)
+        XCTAssertTrue(PostModificationAcceptance.committed(from: applied, to: applied, installation: "test", osBuild: "").isEmpty)
+        XCTAssertNil(PostModificationAcceptance.readback(snapshot: applied, successfulRead: applied.openedAt,
+                                                         lastReadFailed: false, records: records))
+        XCTAssertNil(PostModificationAcceptance.readback(snapshot: local, successfulRead: local.openedAt,
+                                                         lastReadFailed: false, records: []))
+    }
+
+    func testPreviousVersionsShowRecordedOriginalsWithoutFabricatingATarget() throws {
+        let current = try CoreModuleFixtures.document(extra: [GestaltKeys.regionCode: "LL"])
+        let device = CoreModuleFixtures.snapshot(document: current, originals: [GestaltKeys.regionCode: OriginalField(value: "CH")])
+        XCTAssertEqual(PostModificationAcceptance.unjournaled(device, records: []).map(\.key), [GestaltKeys.regionCode])
+        XCTAssertTrue(PostModificationAcceptance.unjournaled(device, records: [regionRecord()]).isEmpty)
+        XCTAssertNil(PostModificationAcceptance.readback(snapshot: device, successfulRead: device.openedAt,
+                                                         lastReadFailed: true, records: []))
+        XCTAssertNotNil(PostModificationAcceptance.readback(snapshot: device, successfulRead: device.openedAt,
+                                                            lastReadFailed: false, records: [regionRecord()]))
+    }
+
+    func testRebootAndLiveConflictGatePersistenceEvenWhenFileMatches() throws {
+        let record = regionRecord()
+        let read = Date(timeIntervalSince1970: 10)
+        XCTAssertTrue(PostModificationAcceptance.confirmedBoot(5, before: read, records: [record]))
+        XCTAssertFalse(PostModificationAcceptance.confirmedBoot(0, before: read, records: [record]))
+        XCTAssertFalse(PostModificationAcceptance.confirmedBoot(15, before: read, records: [record]))
+        let current = try CoreModuleFixtures.document(extra: [GestaltKeys.regionCode: "LL"])
+        XCTAssertTrue(PostModificationAcceptance.accept(records: [record], current: current).restartVerifiedCandidateIDs.isEmpty)
+        let conflict = PostModificationAcceptance.accept(records: [record], current: current,
+            liveValues: [GestaltKeys.regionCode: .string("CH")], restartConfirmed: true)
+        XCTAssertTrue(conflict.restartVerifiedCandidateIDs.isEmpty)
+    }
+
+    func testRestartSaveMergesNewRecordsAndRejectsStaleSelections() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ChangeRecordStore(directory: directory, deviceID: "test")
+        let first = regionRecord(), independent = esimGreenTeaRecord()
+        try store.append(first)
+        try store.append(independent)
+        try store.markRestartVerified([first.id])
+        let merged = try store.load()
+        XCTAssertEqual(merged.count, 2)
+        XCTAssertEqual(merged.first?.restartVerified, true)
+        XCTAssertEqual(merged.last, independent)
+        let newer = regionRecord()
+        try store.append(newer)
+        XCTAssertThrowsError(try store.markRestartVerified([first.id]))
+        XCTAssertEqual(PostModificationAcceptance.latest(try store.load(), installation: "test").map(\.id),
+                       [newer.id, independent.id])
+        XCTAssertTrue(PostModificationAcceptance.latest(merged, installation: "other").isEmpty)
+    }
+
     private func regionRecord() -> RecordedChange {
         RecordedChange(
             id: UUID(), date: Date(timeIntervalSince1970: 0), deviceID: "test",

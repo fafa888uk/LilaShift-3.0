@@ -124,6 +124,9 @@ enum HistoryJournal {
 /// never changes a record's meaning: persistence only, no restore
 /// decisions here.
 struct ChangeRecordStore: Sendable {
+    // A single transaction covers the journal and its sidecar. The writer and
+    // the diagnostics screen may run on different background tasks.
+    private static let transaction = NSRecursiveLock()
     /// Format version of the envelope written by `save`. Readers refuse
     /// envelopes newer than this version, never guess at them.
     static let currentVersion = 1
@@ -150,6 +153,7 @@ struct ChangeRecordStore: Sendable {
     /// with a digest. A file that decodes neither as an envelope nor
     /// as a bare array is refused, never trusted.
     func load() throws -> [RecordedChange] {
+        Self.transaction.lock(); defer { Self.transaction.unlock() }
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
         do {
             let envelope = try HistoryJournal.readVerifiedJSON(
@@ -157,7 +161,9 @@ struct ChangeRecordStore: Sendable {
             guard envelope.version <= Self.currentVersion else {
                 throw GestaltFailure("This history uses a newer format this version cannot read.")
             }
-            guard envelope.deviceID == deviceID else {
+            guard envelope.deviceID == deviceID,
+                  envelope.records.allSatisfy({ $0.deviceID == deviceID }),
+                  Set(envelope.records.map(\.id)).count == envelope.records.count else {
                 throw GestaltFailure("This history belongs to a different device.")
             }
             return envelope.records
@@ -171,9 +177,18 @@ struct ChangeRecordStore: Sendable {
                 // decodes here — including a valid empty array, which
                 // migrates to an empty store. A file that decodes neither
                 // as an envelope nor as a bare array is refused, never trusted.
-                if let data = try? Data(contentsOf: fileURL),
-                   let migrated = try? JSONDecoder().decode([RecordedChange].self, from: data) {
-                    return migrated
+                if !FileManager.default.fileExists(atPath: HistoryJournal.digestURL(for: fileURL).path),
+                   let data = try? Data(contentsOf: fileURL),
+                   let migrated = try? JSONDecoder().decode([RecordedChange].self, from: data),
+                   migrated.allSatisfy({ $0.deviceID == deviceID }),
+                   Set(migrated.map(\.id)).count == migrated.count {
+                    // Unsigned legacy history is informational, never proof of a successful write.
+                    return migrated.map { record in
+                        RecordedChange(id: record.id, date: record.date, deviceID: record.deviceID,
+                            osBuild: record.osBuild, featureID: record.featureID, key: record.key,
+                            layer: record.layer, original: record.original, new: record.new,
+                            backupProvenance: record.backupProvenance, verified: false)
+                    }
                 }
                 throw GestaltFailure("The change history could not be read. No system changes were made.")
             case .writeFailed:
@@ -191,6 +206,7 @@ struct ChangeRecordStore: Sendable {
     /// previous verified file untouched (the journal writes
     /// atomically).
     func save(_ records: [RecordedChange]) throws {
+        Self.transaction.lock(); defer { Self.transaction.unlock() }
         do {
             try HistoryJournal.writeVerifiedJSON(
                 HistoryEnvelope(version: Self.currentVersion, deviceID: deviceID, records: records),
@@ -203,9 +219,33 @@ struct ChangeRecordStore: Sendable {
     /// Loads the stored records, appends one change, and saves the
     /// result.
     func append(_ change: RecordedChange) throws {
+        try append(contentsOf: [change])
+    }
+
+    func append(contentsOf changes: [RecordedChange]) throws {
+        guard !changes.isEmpty else { return }
+        Self.transaction.lock(); defer { Self.transaction.unlock() }
         var records = try load()
-        records.append(change)
+        records.append(contentsOf: changes)
         try save(records)
+    }
+
+    func markRestartVerified(_ ids: Set<UUID>) throws {
+        guard !ids.isEmpty else { return }
+        Self.transaction.lock(); defer { Self.transaction.unlock() }
+        let records = try load()
+        let latest = PostModificationAcceptance.latest(records, installation: deviceID)
+        guard ids.isSubset(of: Set(latest.map(\.id))) else {
+            throw GestaltFailure("The change history could not be read. No system changes were made.")
+        }
+        let updated = records.map { record -> RecordedChange in
+            guard ids.contains(record.id) else { return record }
+            return RecordedChange(id: record.id, date: record.date, deviceID: record.deviceID,
+                osBuild: record.osBuild, featureID: record.featureID, key: record.key,
+                layer: record.layer, original: record.original, new: record.new,
+                backupProvenance: record.backupProvenance, verified: record.verified, restartVerified: true)
+        }
+        try save(updated)
     }
 
 }

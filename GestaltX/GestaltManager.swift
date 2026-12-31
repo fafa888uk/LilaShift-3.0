@@ -916,6 +916,8 @@ final class GestaltManager: ObservableObject {
     /// card in the same format the store itself writes.
     private let backupDirectoryURL: URL
     private let installationID: String
+    let changeJournal: ChangeRecordStore?
+    @Published private(set) var changeJournalNotice: String?
     /// Bumped by every new import attempt. A slow earlier task
     /// that finishes after a newer pick must not overwrite the
     /// newer result, message, or receipt.
@@ -1141,6 +1143,14 @@ final class GestaltManager: ObservableObject {
             .appendingPathComponent("GestaltX/Backups", isDirectory: true)
         backupDirectoryURL = directory
         installationID = deviceID
+        if let library {
+            changeJournal = ChangeRecordStore(directory: library.appendingPathComponent("History", isDirectory: true), deviceID: deviceID)
+        } else if deviceStore == nil && installation == nil {
+            changeJournal = ChangeRecordStore(directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
+        } else {
+            // An injected fixture must not write a live installation's journal.
+            changeJournal = nil
+        }
         files = deviceStore ?? GestaltFileStore(
             deviceURL: URL(fileURLWithPath: GestaltKeys.devicePath),
             backupDirectory: directory,
@@ -2526,8 +2536,9 @@ final class GestaltManager: ObservableObject {
         return cacheOptionChoice != .keep || current != original
     }
 
-    func restoreCacheOption() async {
-        guard !isBusy, let before = snapshot, let pending = working else { return }
+    @discardableResult
+    func restoreCacheOption() async -> Bool {
+        guard !isBusy, let before = snapshot, let pending = working else { return false }
         isBusy = true
         defer { isBusy = false }
         do {
@@ -2539,6 +2550,7 @@ final class GestaltManager: ObservableObject {
             } else {
                 logChanges(from: before.document, to: restored, prefix: "[restore-option] ")
                 result = try await files.commit(restored, expected: before)
+                await journalCommit(before, result)
                 needsRestart = result.source == .device
                 message = L(result.source == .device
                             ? "Write verified. Some features require a device restart."
@@ -2551,7 +2563,8 @@ final class GestaltManager: ObservableObject {
             cacheOptionChoice = .keep
             log("[restore-option] " + L("Original values restored."))
             await reloadBackups()
-        } catch { failed(error); await reloadBackups() }
+            return true
+        } catch { failed(error); await reloadBackups(); return false }
     }
 
     func canRestore(_ capability: Capability) -> Bool {
@@ -2596,8 +2609,9 @@ final class GestaltManager: ObservableObject {
         }
     }
 
-    func restoreCapability(_ capability: Capability) async {
-        guard !isBusy, let before = snapshot, let pending = working else { return }
+    @discardableResult
+    func restoreCapability(_ capability: Capability) async -> Bool {
+        guard !isBusy, let before = snapshot, let pending = working else { return false }
         isBusy = true
         defer { isBusy = false }
         do {
@@ -2630,6 +2644,7 @@ final class GestaltManager: ObservableObject {
             } else {
                 for line in diffLines(before.document.extra, restored.extra) { log("[restore-field] " + line) }
                 result = try await files.commit(restored, expected: before, originallyAbsentKeys: absentKeys)
+                await journalCommit(before, result)
                 needsRestart = result.source == .device
                 message = L(result.source == .device ? restoreResultText : "Local changes saved. Export the plist to keep a copy.")
             }
@@ -2650,7 +2665,8 @@ final class GestaltManager: ObservableObject {
             if capability.id == ModelPreset.restoration.id { modelID = "keep" }
             log("[restore-field] " + L(capability.title) + ": " + L(restoreResultText))
             await reloadBackups()
-        } catch { failed(error); await reloadBackups() }
+            return true
+        } catch { failed(error); await reloadBackups(); return false }
     }
     func clearLog() { logs = [] }
 
@@ -3152,6 +3168,28 @@ final class GestaltManager: ObservableObject {
         }
     }
 
+    /// Record after verified file readback, before any restart. History failure
+    /// is separate from device write failure; never repeat a successful write.
+    private func journalCommit(_ before: DocumentSnapshot, _ after: DocumentSnapshot) async {
+        guard before.source == .device, after.source == .device, let store = changeJournal else { return }
+        let build = restoreBuild() ?? ""
+        let saved = await Task.detached(priority: .utility) {
+            let changes = PostModificationAcceptance.committed(from: before, to: after,
+                                                               installation: store.deviceID, osBuild: build)
+            do {
+                try store.append(contentsOf: changes)
+                return true
+            } catch {
+                return false
+            }
+        }.value
+        if !saved {
+            changeJournalNotice = LilaCopy.localized("设备写入已回读，但本次验收记录保存失败。请查看“已修改记录”，无需重复写入。",
+                                                      "Write read back, but history was not saved. Review Modified Values; do not apply again.")
+            if let changeJournalNotice { log(changeJournalNotice) }
+        }
+    }
+
     func apply() async {
         guard !isBusy, let snapshot, let edited = preview else { return }
         if !canWriteCurrentDocument { failed(GestaltFailure("Device access unavailable")); return }
@@ -3182,6 +3220,7 @@ final class GestaltManager: ObservableObject {
                     return try await files.commit(edited, expected: snapshot, originallyAbsentKeys: absentKeys, preWriteBackup: preWriteBackup)
                 }
             }
+            await journalCommit(snapshot, result)
             accept(result); needsRestart = result.source == .device
             status = result.source == .device ? "Changes verified on device" : "Local changes saved"
             let changedCacheOption = !DeviceCacheOptions.changes(from: snapshot.document, to: edited).isEmpty
@@ -3799,6 +3838,7 @@ final class GestaltManager: ObservableObject {
         lastRestoreReport = report
         let changed = committed.map { !$0.document.matches(snapshot.document) } ?? false
         if report.succeeded, let committed {
+            await journalCommit(snapshot, committed)
             accept(committed)
             needsRestart = needsRestart || changed
             message = changed
@@ -3865,7 +3905,7 @@ final class GestaltManager: ObservableObject {
                 throw GestaltFailure("This device's hardware identity could not be verified.")
             }
             let result: DocumentSnapshot
-            let base: GestaltDocument
+            let base: DocumentSnapshot
             if let record, record.source == .local {
                 guard record.canVerifyOrigin(installation: installationID), try await files.backups().contains(record) else {
                     throw GestaltFailure("This plist's device proof could not be verified on this device.")
@@ -3876,7 +3916,7 @@ final class GestaltManager: ObservableObject {
                                                          provenance: .importedHistory)
                 imported.ownershipVerified = record.canVerifyOrigin(installation: installationID)
                 let live = try await files.loadDevice()
-                base = live.document
+                base = live
                 result = try await files.restoreHardwareIdentity(from: imported, expected: live,
                                                                  physicalProduct: product, physicalBoard: board)
             } else if let record {
@@ -3884,7 +3924,7 @@ final class GestaltManager: ObservableObject {
                     throw GestaltFailure("This backup does not belong to this device.")
                 }
                 let before = try await files.loadDevice()
-                base = before.document
+                base = before
                 result = try await files.restoreHardwareIdentity(from: record, expected: before,
                                                                  physicalProduct: product, physicalBoard: board)
             } else if let before = snapshot {
@@ -3897,14 +3937,15 @@ final class GestaltManager: ObservableObject {
                     throw GestaltFailure("A verified original hardware backup matching this device and cache is required.")
                 }
                 let live = try await files.loadDevice()
-                base = live.document
+                base = live
                 result = try await files.restoreHardwareIdentity(from: before, expected: live,
                                                                  physicalProduct: product, physicalBoard: board)
             } else {
                 throw GestaltFailure("A verified original hardware backup matching this device and cache is required.")
             }
-            logChanges(from: base, to: result.document, prefix: "[restore-hardware] ")
-            let changed = !result.document.matches(base)
+            logChanges(from: base.document, to: result.document, prefix: "[restore-hardware] ")
+            let changed = !result.document.matches(base.document)
+            if changed { await journalCommit(base, result) }
             accept(result); needsRestart = result.source == .device && (needsRestart || changed)
             message = changed
                 ? LilaCopy.localized("硬件标识已恢复并回读核对。请重启设备，并测试面容 ID 与听写。", "Hardware identity restored and verified. Restart and test Face ID and dictation.")
@@ -4097,6 +4138,7 @@ final class GestaltManager: ObservableObject {
                 return committed
             }
             legacyAIExperimentRecord = record
+            await journalCommit(snapshot, result)
             legacyAIExperimentRecordState = .valid(record)
             accept(result); needsRestart = true
             message = LilaCopy.localized("实验开启已写入并回读核对。请重启设备，再到系统设置查看 Apple Intelligence 入口与模型下载；入口出现不等于功能可用，请逐项实际使用验证。", "The experiment write is in and read back. Restart, then check Settings for the Apple Intelligence entry and the model download; an entry appearing does not mean the features work — verify each one by using it.")
@@ -4175,6 +4217,7 @@ final class GestaltManager: ObservableObject {
             let result = try await files.restoreHardwareIdentity(from: verified.backup, expected: live,
                                                                  physicalProduct: verified.physical.product,
                                                                  physicalBoard: verified.physical.board)
+            await journalCommit(live, result)
             accept(result); needsRestart = true
             var updated = record
             updated.phase = .identityRestored
@@ -4214,6 +4257,7 @@ final class GestaltManager: ObservableObject {
                 let restored = try await files.restoreHardwareIdentity(from: verified.backup, expected: live,
                                                                         physicalProduct: verified.physical.product,
                                                                         physicalBoard: verified.physical.board)
+                await journalCommit(live, restored)
                 accept(restored); needsRestart = true
             }
             if let current = snapshot {
@@ -4226,6 +4270,7 @@ final class GestaltManager: ObservableObject {
                         let preWriteBackup = try await BackupEngine.createPreWriteBackup(store: files, snapshot: current, reason: "Before applying")
                         return try await files.commit(edited, expected: current, preWriteBackup: preWriteBackup)
                     }
+                    await journalCommit(current, result)
                     accept(result); needsRestart = true
                 }
             }
