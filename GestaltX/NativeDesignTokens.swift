@@ -33,6 +33,7 @@ enum NativeDesign {
     static let ink3 = adaptive(light: 0xB4B4B9, dark: 0x4A4A50)
     /// The one tint: selected tab, the current row, small marks.
     static let tint = adaptive(light: 0x6544CA, dark: 0xBCA7FF)
+    static let onTint = adaptive(light: 0xFFFFFF, dark: 0x1A1232)
     /// Tint as light only: glows, area fills, the primary button.
     static let glow = adaptive(light: 0xCFB8FF, dark: 0xBBA0FF)
     static let mist = adaptive(light: 0xDDDFFF, dark: 0x202247)

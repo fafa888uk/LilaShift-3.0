@@ -596,7 +596,7 @@ struct DVTLocationPage: View {
             }
         }
         .padding(GlassTokens.cardPadding)
-        .background(.white, in: RoundedRectangle(cornerRadius: GlassTokens.cardRadius))
+        .background(Color.lilaOpaqueSurface, in: RoundedRectangle(cornerRadius: GlassTokens.cardRadius))
         .overlay(RoundedRectangle(cornerRadius: GlassTokens.cardRadius).stroke(LilaColors.lavender, lineWidth: 0.6))
     }
 

@@ -18,6 +18,14 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         self.assertIn("@AppStorage(LilaThemeMode.storageKey)", source)
         self.assertNotIn('Text(L("Native"))', source)
 
+    def test_motion_and_pairing_controls_use_appearance_aware_surfaces(self):
+        card = read("DVTPort/UI/DVTLocationPage.swift").split("private var motionControls:", 1)[1].split("private var canStart:", 1)[0]
+        self.assertIn(".background(Color.lilaOpaqueSurface", card)
+        self.assertNotIn(".background(.white", card)
+        pairing = read("DVTPort/UI/DVTPairingView.swift")
+        self.assertIn(".foregroundStyle(NativeDesign.onTint)", pairing)
+        self.assertIn(".background(Color.gestaltAccent, in: Circle())", pairing)
+
     def test_install_checks_record_and_inventory_before_starting_work(self):
         worker = read("Signing/SigningWorker.swift")
         install = worker.split("func signAndInstall(task:", 1)[1]

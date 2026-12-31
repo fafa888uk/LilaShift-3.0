@@ -512,7 +512,7 @@ struct SigningView: View {
                         proxy.scrollTo(Destination.packages, anchor: .top)
                     }
                     .accessibilityIdentifier("signing-review-package")
-                } else if profiles.isEmpty && [.missing, .wrongIdentifier, .expired].contains(issue.status) {
+                } else if profiles.isEmpty && [SigningComponentCheck.Status.missing, .wrongIdentifier, .expired].contains(issue.status) {
                     Button(signCopy("选择匹配的描述文件", "Choose matching profiles")) { pick(.profiles) }
                         .accessibilityIdentifier("signing-review-profiles")
                 } else {

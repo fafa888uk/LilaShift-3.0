@@ -102,6 +102,16 @@ final class DVTDarkContrastTests: XCTestCase {
         assertBodyTextAA(.lavenderBlue, name: "lavenderBlue", style: .dark)
     }
 
+    func testMotionCardAndPairingBadgeMeetAAInBothModes() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            XCTAssertGreaterThanOrEqual(
+                contrastRatio(components(of: NativeDesign.onTint, style: style),
+                              components(of: .gestaltAccent, style: style)), 4.5)
+            XCTAssertGreaterThanOrEqual(
+                contrastRatio(components(of: NativeDesign.ink, style: style), cardBackground(style: style)), 4.5)
+        }
+    }
+
     func testInkLabelOnGlowMeetsAA() {
         // Primary button: glow fill, ink label in both appearances.
         for style in [UIUserInterfaceStyle.light, .dark] {

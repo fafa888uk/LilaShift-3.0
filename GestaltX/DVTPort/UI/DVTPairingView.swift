@@ -265,7 +265,7 @@ struct DVTPairingView: View {
         HStack(alignment: .top, spacing: 10) {
             Text("\(number)")
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(NativeDesign.onTint)
                 .frame(width: 24, height: 24)
                 .background(Color.gestaltAccent, in: Circle())
             Text(text)
