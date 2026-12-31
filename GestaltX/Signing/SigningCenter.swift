@@ -754,6 +754,7 @@ final class SigningCenter: ObservableObject {
     private static let leadKey = "aurora.signing.reminderLeadDays"
     private static let retryKey = "aurora.signing.retry"
     private static let lastKey = "aurora.signing.lastResult"
+    private static let lastAtKey = "aurora.signing.lastResultAt"
     private static let backgroundAtKey = "aurora.signing.backgroundAt"
     private static let backgroundOKKey = "aurora.signing.backgroundOK"
     private static let backgroundErrorKey = "aurora.signing.backgroundError"
@@ -788,6 +789,28 @@ final class SigningCenter: ObservableObject {
     /// updates and successes clear it.
     @Published private(set) var messageFailed =
         UserDefaults.standard.bool(forKey: SigningCenter.lastFailedKey)
+    /// When `message` was recorded. The persisted record used to
+    /// carry no time, so a failure left over from an earlier
+    /// import (or an earlier version) read as the result of the
+    /// operation just attempted; displays now show the time with
+    /// the text. Records saved before this key existed have no
+    /// stamp and display unchanged.
+    @Published private(set) var messageAt: Date? =
+        UserDefaults.standard.object(forKey: SigningCenter.lastAtKey) as? Date
+
+    private static let lastResultDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .short
+        formatter.timeStyle = .short
+        return formatter
+    }()
+
+    /// `message` with its recording time appended, for the
+    /// places that present the persisted record while idle.
+    var lastResultDisplayText: String {
+        guard !message.isEmpty, let messageAt else { return message }
+        return message + "（" + Self.lastResultDateFormatter.string(from: messageAt) + "）"
+    }
     /// Last renewal-check outcome and when it was reached,
     /// kept across launches so a reopened page does not
     /// present an old success as the current state.
@@ -905,8 +928,11 @@ final class SigningCenter: ObservableObject {
             : value
         message = text
         messageFailed = failed
+        let now = Date()
+        messageAt = now
         defaults.set(text, forKey: Self.lastKey)
         defaults.set(failed, forKey: Self.lastFailedKey)
+        defaults.set(now, forKey: Self.lastAtKey)
     }
 
     private func recordFailure(stage: String, reason: String, next: String) {

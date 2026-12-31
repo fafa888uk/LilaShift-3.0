@@ -507,7 +507,7 @@ struct SigningView: View {
                 }
                 .accessibilityIdentifier("signing-install-progress")
             } else if !center.message.isEmpty {
-                Text(signCopy("上次操作：", "Last operation: ") + center.message)
+                Text(signCopy("上次操作：", "Last operation: ") + center.lastResultDisplayText)
                     .font(.footnote)
                     .foregroundStyle(center.messageFailed ? Color.red : Color.secondary)
                     .textSelection(.enabled)
@@ -809,7 +809,7 @@ struct SigningView: View {
                 Section {
                     if needsTopStatus && center.busy { ProgressView() }
                     if needsTopStatus && !center.message.isEmpty {
-                        Label(center.message,
+                        Label(center.busy ? center.message : center.lastResultDisplayText,
                               systemImage: center.messageFailed
                                   ? "exclamationmark.circle" : "info.circle")
                             .foregroundStyle(center.messageFailed ? Color.red : Color.primary)
