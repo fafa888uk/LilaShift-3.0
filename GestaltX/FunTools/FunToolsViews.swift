@@ -173,8 +173,8 @@ struct FunRingtoneView: View {
                 return (tone, exported)
             }) { pair in
                 exportURL = pair.1
-                runner.status = ft("已写入并校验：\(pair.0.name)（\(FunToolsPaths.bytes(pair.0.size))）。点下方「设为系统铃声」可直接设上；若未出现，重启后到设置 > 声音与触感查看，仍没有说明系统媒体库未收录，可用导出文件另行导入。",
-                                   "Written and verified: \(pair.0.name) (\(FunToolsPaths.bytes(pair.0.size))). Use \"Set as system ringtone\" below to set it directly; if it does not appear, reboot and check Settings > Sounds — if still absent, the media library did not register it; use the exported file instead.")
+                runner.status = ft("已写入并校验：\(pair.0.name)（\(FunToolsPaths.bytes(pair.0.size))）。点下方「设为系统铃声」可直接设上；若未出现，重启后到设置 > 声音与触感查看——能否出现在设置列表不保证，仍没有说明系统媒体库未收录，可用导出文件另行导入。",
+                                   "Written and verified: \(pair.0.name) (\(FunToolsPaths.bytes(pair.0.size))). Use \"Set as system ringtone\" below to set it directly. If it does not appear, reboot and check Settings > Sounds — appearance there is not guaranteed: if still absent, the media library did not register it; use the exported file instead.")
                 refresh()
             }
         }

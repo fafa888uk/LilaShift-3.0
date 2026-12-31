@@ -140,8 +140,9 @@ class ReliabilityTests(unittest.TestCase):
     def test_partial_results_are_not_success(self):
         env = read("GestaltX/NetworkEnvironmentCheck.swift")
         self.assertIn('report.isComplete ? "\\(report.riskScore)" : "—"', env)
-        siri = read("GestaltX/SiriLLMView.swift")
-        self.assertNotIn("stepModuleImported", siri)
-        self.assertIn("SiriRelayCheck.listsModel", siri)
-        self.assertIn("completionHandler(nil)", siri)
-        self.assertIn("id == requestID", siri)
+        # The in-app Siri model endpoint check was removed by
+        # product decision (2027-01-01): its view and catalog entry
+        # stay gone, so a stale surface cannot report a partial
+        # relay check as a success ever again.
+        self.assertFalse((ROOT / "GestaltX/SiriLLMView.swift").exists())
+        self.assertNotIn("page.siriLLM", read("GestaltX/FeatureCatalog.swift"))

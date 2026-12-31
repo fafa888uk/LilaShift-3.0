@@ -255,7 +255,7 @@ class HomeToolsWiringTests(unittest.TestCase):
                       "page.funDataMigration", "page.funWiFiShare"],
             "system": ["page.systemAdjust", "page.duoAdaptation", "page.funSpringBoard",
                        "page.facetRespring", "page.systemTweaks"],
-            "automation": ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"],
+            "automation": ["page.autoRestore", "page.shortcutsActions"],
             "enhance": ["page.wechatLab", "page.funCallTone", "page.funRingtone"],
             "experimental": ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         }
