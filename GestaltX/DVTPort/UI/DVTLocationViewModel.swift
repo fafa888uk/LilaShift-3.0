@@ -148,6 +148,7 @@ final class DVTLocationViewModel: ObservableObject {
             tunnelMessage = LilaCopy.localized("切换前请先断开内置回环。", "Disconnect the built-in loopback before switching.")
             return
         }
+        DVTTunnelApp.noteUserSelection()
         tunnelAppRaw = app.rawValue
         updateLoopbackStatus(nil)
         vpnState = .unknown
@@ -327,7 +328,10 @@ final class DVTLocationViewModel: ObservableObject {
     private var confirmationTask: Task<Void, Never>?
     private var pairingDisplayCountdown: DVTCountdown?
 
-    init() {}
+    init() {
+        DVTTunnelApp.migrateLegacyDefaultIfNeeded(
+            hasTunnelExtension: Self.packageHasTunnelExtension)
+    }
 
     // MARK: - Refresh (called from the page's onAppear)
 

@@ -189,6 +189,37 @@ extension DVTTunnelApp {
         return DVTTunnelApp(rawValue: storedRawValue) ?? .localDevVPN
     }
 
+    /// Set once the user picks a provider in the picker, so a
+    /// deliberate choice is never mistaken for a legacy default.
+    static let userSelectedKey = "LilaShift.dvt.tunnelApp.userSelected"
+    /// One-time migration gate; see migrateLegacyDefaultIfNeeded.
+    static let defaultMigrationKey = "LilaShift.dvt.tunnelApp.defaultMigratedV2"
+
+    static func noteUserSelection() {
+        UserDefaults.standard.set(true, forKey: userSelectedKey)
+    }
+
+    /// One-time migration for upgraders (audit R1 P1-3): builds
+    /// before the package default existed resolved a stored
+    /// LocalDevVPN value forever, so an upgrader who never chose
+    /// anything stayed locked to a delisted app while fresh
+    /// installs got the package default. A stored LocalDevVPN
+    /// value with no recorded deliberate selection is therefore
+    /// rewritten once to the package default. Stored values
+    /// cannot be told apart beyond this marker, so a user who
+    /// really did pick LocalDevVPN by hand is migrated once as
+    /// well — picking it again records the selection and sticks
+    /// for good. Any other stored value is left untouched.
+    static func migrateLegacyDefaultIfNeeded(hasTunnelExtension: Bool) {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: defaultMigrationKey) else { return }
+        defaults.set(true, forKey: defaultMigrationKey)
+        guard defaults.string(forKey: defaultsKey) == DVTTunnelApp.localDevVPN.rawValue,
+              !defaults.bool(forKey: userSelectedKey) else { return }
+        defaults.set(defaultForPackage(hasTunnelExtension: hasTunnelExtension).rawValue,
+                     forKey: defaultsKey)
+    }
+
     /// Only the status of our own, positively identified loopback profile
     /// counts; a normal proxy, utun interface or saved pairing file does not.
     /// Observing a system-initiated connection does not rewrite the picker.
