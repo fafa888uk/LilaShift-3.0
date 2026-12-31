@@ -38,7 +38,7 @@ def read(rel: str) -> str:
 
 class SixFixWiringTests(unittest.TestCase):
     def test_fix1_banner_follows_measured_access(self):
-        src = read("GestaltX/BeautifyCenter.swift")
+        src = read("LilaShift/BeautifyCenter.swift")
         self.assertIn("static func coreWriteBanner(in environment: BeautifyEnvironment)",
                       src)
         self.assertIn("case .some(true): return .liveRouteWorks", src)
@@ -52,11 +52,11 @@ class SixFixWiringTests(unittest.TestCase):
         self.assertIn("核心写入通道未验证", src)
 
     def test_fix2_shim_grant_prefers_gx_route(self):
-        shim = read("GestaltX/Facet/Access/Hotd0gShim.m")
+        shim = read("LilaShift/Facet/Access/Hotd0gShim.m")
         # Import path corrected after build #34: quoted imports resolve
         # relative to the importing file, and Hotd0gShim.m sits in
-        # GestaltX/Facet/Access/, so the root-relative "Splork/..." form
-        # used by GestaltX/-level files cannot resolve from here.
+        # LilaShift/Facet/Access/, so the root-relative "Splork/..." form
+        # used by LilaShift/-level files cannot resolve from here.
         self.assertIn('#import "../../Splork/GXHotd0gAccess.h"', shim)
         self.assertIn("GrantViaGXRoute", shim)
         self.assertIn("[GXHotd0gAccess acquirePath:path", shim)
@@ -76,7 +76,7 @@ class SixFixWiringTests(unittest.TestCase):
         self.assertIn("GrantViaGXRoute(root)", grant)
 
     def test_fix3_evaluator_facet_exemption(self):
-        src = read("GestaltX/BeautifyCenter.swift")
+        src = read("LilaShift/BeautifyCenter.swift")
         self.assertIn("var facetAccessAvailable: Bool? = nil", src)
         # Each channel is released by its OWN route's measured
         # verdict (60000011): hotd0g by the Facet grant probe,
@@ -101,7 +101,7 @@ class SixFixWiringTests(unittest.TestCase):
         self.assertNotIn('"/private/var/mobile/Containers")', src)
 
     def test_fix4_container_mark_is_measured(self):
-        src = read("GestaltX/BeautifyCenter.swift")
+        src = read("LilaShift/BeautifyCenter.swift")
         self.assertNotIn("mobile-container", src)
         self.assertNotIn("MobileContainer", src)
         self.assertNotIn("containerEntitlement", src)
@@ -111,7 +111,7 @@ class SixFixWiringTests(unittest.TestCase):
         self.assertIn("var containerAccessAvailable: Bool?", src)
 
     def test_fix5_token_liveness_merges_ledgers(self):
-        tier = read("GestaltX/Facet/Core/FacetAccessTier.swift")
+        tier = read("LilaShift/Facet/Core/FacetAccessTier.swift")
         self.assertIn("static func tokenLiveness(savedCount: Int,", tier)
         self.assertIn("hotd0gPaths.isEmpty && gxPaths.isEmpty", tier)
         self.assertIn("gxPaths: GXSandboxToken.activeTokenPaths", tier)
@@ -122,7 +122,7 @@ class SixFixWiringTests(unittest.TestCase):
                          "                    \"已保存的令牌已被系统拒绝", tier)
 
     def test_fix6_scan_counts_and_names_inventory_shortfalls(self):
-        core = read("GestaltX/FunTools/FunToolsCore.swift")
+        core = read("LilaShift/FunTools/FunToolsCore.swift")
         self.assertIn("launchApplicationInventory(true)", core)
         self.assertIn("static func tallyInventory", core)
         self.assertIn("var skippedNoContainer: Int = 0", core)

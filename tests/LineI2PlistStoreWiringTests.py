@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def read(p): return (ROOT/p).read_text(encoding="utf-8")
 class T(unittest.TestCase):
     def test_rollback_failure_explicit(self):
-        s = read("GestaltX/Facet/Core/PlistStore.swift")
+        s = read("LilaShift/Facet/Core/PlistStore.swift")
         self.assertIn("rollbackFailed", s); self.assertIn("Restore failed:", s)
         # byte-equality deviation comment retained
         self.assertIn("cfprefsd may normalize the file", s)

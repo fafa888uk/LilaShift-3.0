@@ -31,7 +31,7 @@ def check(table, out):
 
 
 if __name__ == "__main__":
-    catalogs = sorted((Path(__file__).resolve().parents[2] / "GestaltX").glob("*.xcstrings"))
+    catalogs = sorted((Path(__file__).resolve().parents[2] / "LilaShift").glob("*.xcstrings"))
     if not catalogs:
         raise SystemExit("No string catalogs found")
     with TemporaryDirectory() as directory:

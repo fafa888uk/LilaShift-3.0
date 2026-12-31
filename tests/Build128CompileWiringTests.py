@@ -4,9 +4,9 @@ r"""Wiring guards for the single compile error of build #128.
 Build #128 (commit 57b4c68e, ci-evidence/xcodebuild-test.log)
 failed in the iOS XCTest step with exactly one unique error:
 
-    GestaltX/W6SQLiteBrowser.swift:413:13: error:
+    LilaShift/W6SQLiteBrowser.swift:413:13: error:
         'W6ShareSheet' is inaccessible due to 'private' protection level
-    GestaltX/W6FileBrowserViews.swift:898:16: note:
+    LilaShift/W6FileBrowserViews.swift:898:16: note:
         'W6ShareSheet' declared here
         private struct W6ShareSheet: UIViewControllerRepresentable {
 
@@ -20,7 +20,7 @@ modifier so the declaration is internal like the rest of the
 shared W6 components; the implementation is untouched.
 
 A sweep of every file-scope `private` type declaration in the
-GestaltX/W6*.swift files found exactly one cross-file use —
+LilaShift/W6*.swift files found exactly one cross-file use —
 this one. The other eight private types in
 W6FileBrowserViews.swift (W6HomeRow, W6EntryRow, W6BatchBar,
 W6BatchBarText, W6ImportReportText, W6CrossAppFolderView,
@@ -34,8 +34,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DECLARING = "GestaltX/W6FileBrowserViews.swift"
-SQLITE = "GestaltX/W6SQLiteBrowser.swift"
+DECLARING = "LilaShift/W6FileBrowserViews.swift"
+SQLITE = "LilaShift/W6SQLiteBrowser.swift"
 
 PRIVATE_TYPE_DECL = re.compile(
     r"^private (?:struct|class|enum|actor|protocol) ([A-Za-z0-9_]+)",
@@ -71,12 +71,11 @@ class ShareSheetVisibilityTests(unittest.TestCase):
 
 class W6PrivateTypeSweepTests(unittest.TestCase):
     def test_no_file_private_w6_type_is_used_from_another_file(self):
-        app_dir = ROOT / "GestaltX"
+        app_dir = ROOT / "LilaShift"
         w6_files = sorted(app_dir.glob("W6*.swift"))
         self.assertTrue(w6_files, "W6 file sweep must not be vacuous")
         all_swift = {p: p.read_text(encoding="utf-8")
-                     for source_dir in (app_dir, ROOT / "LilaShift")
-                     for p in source_dir.rglob("*.swift")}
+                     for p in app_dir.rglob("*.swift")}
         offenders = []
         for path in w6_files:
             for name in PRIVATE_TYPE_DECL.findall(all_swift[path]):

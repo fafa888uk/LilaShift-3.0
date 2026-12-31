@@ -8,7 +8,7 @@
 //  Sources/Widgets/FacetWidgets.swift; see THIRD_PARTY_NOTICES.md.
 //
 //  The buttons run the shared App Intents from
-//  GestaltX/Facet/App/BadgeIntents.swift, compiled into this
+//  LilaShift/Facet/App/BadgeIntents.swift, compiled into this
 //  extension together with the same BadgeStore / Hotd0g sources
 //  the main app uses — the write path is the app's own, not a
 //  second implementation. The respring half is handed to the

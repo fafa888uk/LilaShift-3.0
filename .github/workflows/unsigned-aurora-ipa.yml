@@ -6,9 +6,9 @@ on:
     branches: [codex/5.7.0-aurora]
     paths:
       - 'Configuration/**'
-      - 'GestaltX/**'
+      - 'LilaShift/**'
       - 'SigningEngine/**'
-      - 'GestaltX.xcodeproj/**'
+      - 'LilaShift.xcodeproj/**'
       - 'Shared/**'
       - 'ShareExtension/**'
       - 'NetworkHub*/**'
@@ -112,7 +112,7 @@ jobs:
       - name: Restore pinned IDevice framework
         uses: actions/cache/restore@v4
         with:
-          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          path: LilaShift/DVTPort/FFI/IDevice.xcframework
           key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
       - name: Restore the Packet Flow framework built with Xcode 27.2
         id: packet
@@ -135,9 +135,9 @@ jobs:
           build_root="$RUNNER_TEMP/aurora-release"
           staging="$RUNNER_TEMP/aurora-staging"
           output="$RUNNER_TEMP/unsigned-output"
-          git show -s --format=%cs HEAD | tr -d '\n' > GestaltX/BuildDate.txt
+          git show -s --format=%cs HEAD | tr -d '\n' > LilaShift/BuildDate.txt
           python3 scripts/generate_localization.py
-          xcodebuild -quiet -project GestaltX.xcodeproj -target GestaltX -configuration Release \
+          xcodebuild -quiet -project LilaShift.xcodeproj -target GestaltX -configuration Release \
             -sdk iphoneos -disableAutomaticPackageResolution SYMROOT="$build_root" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
           mkdir -p "$staging/Payload" "$output"

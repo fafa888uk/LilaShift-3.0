@@ -127,7 +127,7 @@ final class CrashDiagnosticsAccessTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/CrashDiagnostics.swift"),
+        let text = try String(contentsOf: root.appendingPathComponent("LilaShift/CrashDiagnostics.swift"),
                               encoding: .utf8)
         let code = text.components(separatedBy: .newlines)
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }

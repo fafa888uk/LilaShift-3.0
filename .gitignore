@@ -24,7 +24,7 @@ docs/plans/
 .env.*
 
 # Swift package compiler index output
-GestaltX.xcodeproj/-Xcc/
+LilaShift.xcodeproj/-Xcc/
 
 # Python validation cache
 __pycache__/

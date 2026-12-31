@@ -17,11 +17,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VIEW = ROOT / "GestaltX" / "AccessProbeView.swift"
-CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
-DEST = ROOT / "GestaltX" / "LilaShiftDestination.swift"
-HOST = ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"
-DIRECTORY = ROOT / "GestaltX" / "LilaShiftToolDirectory.swift"
+VIEW = ROOT / "LilaShift" / "AccessProbeView.swift"
+CATALOG = ROOT / "LilaShift" / "FeatureCatalog.swift"
+DEST = ROOT / "LilaShift" / "LilaShiftDestination.swift"
+HOST = ROOT / "LilaShift" / "LilaShiftClassicPageHost.swift"
+DIRECTORY = ROOT / "LilaShift" / "LilaShiftToolDirectory.swift"
 
 
 def read(path):

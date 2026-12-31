@@ -54,7 +54,7 @@ class ImportConversionWiringTests(unittest.TestCase):
         self.assertIn("chainedProxy", source)
 
     def test_import_time_check_is_wired_into_announce(self):
-        model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
+        model = read("LilaShift/NetworkHub/NetworkHubModel.swift")
         self.assertIn("HubTunnelConfiguration.conversionIssue(for:", model)
         self.assertIn("conversionIssue(for: $0, origin: origin)", model)
         core = read("NetworkHubCore/Sources/NetworkHubCore/TunnelConfiguration.swift")

@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-POLICY = ROOT / "GestaltX" / "Hotd0gPathPolicy.swift"
+POLICY = ROOT / "LilaShift" / "Hotd0gPathPolicy.swift"
 
 
 def read(path):

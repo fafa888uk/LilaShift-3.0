@@ -6,8 +6,8 @@ Verifies, with specific diagnostics:
 
   1. LICENSE exists and is the real GPL v3 text (not a placeholder).
   2. THIRD_PARTY_NOTICES.md exists and is byte-identical to the in-app
-     GestaltX/Licenses/ThirdPartyNotices.txt.
-  3. Every license text named in the notices exists in GestaltX/Licenses/
+     LilaShift/Licenses/ThirdPartyNotices.txt.
+  3. Every license text named in the notices exists in LilaShift/Licenses/
      and is non-empty; bundled GPL texts are byte-identical to the root
      LICENSE; bundled MIT texts carry the permission grant.
   4. Every third-party project in the notices carries a source URL.
@@ -25,8 +25,8 @@ Verifies, with specific diagnostics:
      build commit, so the packaged source version matches the IPA.
  10. The NeoSpring/Ketamine WebKit respring implementation stays
      removed (license suspension, user decision 2026-11-14):
-     GestaltX/NeoSpringView.swift is absent and no Swift file in
-     GestaltX/ carries the respring symbols or the isRespringing /
+     LilaShift/NeoSpringView.swift is absent and no Swift file in
+     LilaShift/ carries the respring symbols or the isRespringing /
      needsRespring state; the About page and docs may still name the
      projects as suspended.
  11. The sing-box version and commit declared in the notices and the
@@ -55,12 +55,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
-IN_APP_NOTICES = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
-LICENSES_DIR = ROOT / "GestaltX" / "Licenses"
-ABOUT_VIEW = ROOT / "GestaltX" / "AboutView.swift"
+IN_APP_NOTICES = ROOT / "LilaShift" / "Licenses" / "ThirdPartyNotices.txt"
+LICENSES_DIR = ROOT / "LilaShift" / "Licenses"
+ABOUT_VIEW = ROOT / "LilaShift" / "AboutView.swift"
 REFERENCES = ROOT / "docs" / "OPEN_SOURCE_REFERENCES.md"
 MATRIX = ROOT / "docs" / "FEATURE_ORIGIN_MATRIX.md"
-PBXPROJ = ROOT / "GestaltX.xcodeproj" / "project.pbxproj"
+PBXPROJ = ROOT / "LilaShift.xcodeproj" / "project.pbxproj"
 CHANGELOG = ROOT / "CHANGELOG.md"
 README = ROOT / "README.md"
 
@@ -167,11 +167,11 @@ def check_notices_in_sync():
         fail("THIRD_PARTY_NOTICES.md is missing")
         return
     if not IN_APP_NOTICES.is_file():
-        fail("GestaltX/Licenses/ThirdPartyNotices.txt is missing")
+        fail("LilaShift/Licenses/ThirdPartyNotices.txt is missing")
         return
     if NOTICES.read_bytes() != IN_APP_NOTICES.read_bytes():
         fail("THIRD_PARTY_NOTICES.md and "
-             "GestaltX/Licenses/ThirdPartyNotices.txt differ; "
+             "LilaShift/Licenses/ThirdPartyNotices.txt differ; "
              "keep the in-app notices in sync with the repo notices")
         return
     ok("THIRD_PARTY_NOTICES.md is in sync with the in-app notices")
@@ -187,14 +187,14 @@ def check_bundled_license_texts():
         path = LICENSES_DIR / filename
         if not path.is_file():
             fail(f"{filename} is named in THIRD_PARTY_NOTICES.md but "
-                 f"missing from GestaltX/Licenses/")
+                 f"missing from LilaShift/Licenses/")
         elif path.stat().st_size == 0:
-            fail(f"GestaltX/Licenses/{filename} is empty")
+            fail(f"LilaShift/Licenses/{filename} is empty")
     root_license = (ROOT / "LICENSE").read_bytes() if (ROOT / "LICENSE").is_file() else b""
     for filename in ("GestaltX-GPL-3.0.txt", "Erosion-GPL-3.0.txt"):
         path = LICENSES_DIR / filename
         if path.is_file() and root_license and path.read_bytes() != root_license:
-            fail(f"GestaltX/Licenses/{filename} is not byte-identical "
+            fail(f"LilaShift/Licenses/{filename} is not byte-identical "
                  f"to the root LICENSE")
     for filename in ("Gester-MIT.txt", "ZIPFoundation-MIT.txt",
                      "Primer-Octicons-MIT.txt"):
@@ -203,7 +203,7 @@ def check_bundled_license_texts():
             mit = path.read_text(encoding="utf-8")
             if ("MIT License" not in mit
                     or "Permission is hereby granted, free of charge" not in mit):
-                fail(f"GestaltX/Licenses/{filename} does not carry the "
+                fail(f"LilaShift/Licenses/{filename} does not carry the "
                      f"MIT permission grant")
     ok(f"{len(named)} license texts named in notices all exist and are non-empty")
 
@@ -286,7 +286,7 @@ def with_license_rows(text):
 def check_reviewed_attribution():
     try:
         notices = NOTICES.read_text(encoding="utf-8")
-        tweaks = (ROOT / "GestaltX/SystemTweaksView.swift").read_text(encoding="utf-8")
+        tweaks = (ROOT / "LilaShift/SystemTweaksView.swift").read_text(encoding="utf-8")
         issues = list(attribution_issues(notices, tweaks))
         for issue in issues:
             fail(issue)
@@ -301,7 +301,7 @@ def check_reviewed_attribution():
 
 def check_about_view():
     if not ABOUT_VIEW.is_file():
-        fail("GestaltX/AboutView.swift is missing")
+        fail("LilaShift/AboutView.swift is missing")
         return
     text = ABOUT_VIEW.read_text(encoding="utf-8")
     # D-20 product decision: the About page no longer embeds the
@@ -378,7 +378,7 @@ def check_no_stale_statement():
 
 def check_version_consistency():
     if not PBXPROJ.is_file():
-        fail("GestaltX.xcodeproj/project.pbxproj is missing")
+        fail("LilaShift.xcodeproj/project.pbxproj is missing")
         return
     versions = sorted(set(re.findall(r"MARKETING_VERSION = ([0-9.]+);",
                                       PBXPROJ.read_text(encoding="utf-8"))))
@@ -433,19 +433,18 @@ def check_respring_removed():
     # page and the docs may still name Ketamine/NeoSpring as suspended;
     # they are not checked here.
     before = len(FAILURES)
-    if (ROOT / "GestaltX" / "NeoSpringView.swift").is_file():
-        fail("GestaltX/NeoSpringView.swift is present again; the "
+    if (ROOT / "LilaShift" / "NeoSpringView.swift").is_file():
+        fail("LilaShift/NeoSpringView.swift is present again; the "
              "unlicensed respring implementation must stay removed "
              "(see docs/OPEN_SOURCE_REFERENCES.md §4)")
     for marker in ("startNeoSpring", "NeoSpringWebView", "stopNeoSpring"):
-        for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift"):
-            for path in sorted(source_dir.glob("*.swift")):
-                if marker in path.read_text(encoding="utf-8"):
-                    fail(f"{path.relative_to(ROOT)} still contains "
-                         f"{marker!r}; the respring implementation must stay "
-                         f"removed")
-    for path in (ROOT / "GestaltX" / "ContentView.swift",
-                 ROOT / "GestaltX" / "GestaltManager.swift"):
+        for path in sorted((ROOT / "LilaShift").glob("*.swift")):
+            if marker in path.read_text(encoding="utf-8"):
+                fail(f"{path.relative_to(ROOT)} still contains "
+                     f"{marker!r}; the respring implementation must stay "
+                     f"removed")
+    for path in (ROOT / "LilaShift" / "ContentView.swift",
+                 ROOT / "LilaShift" / "GestaltManager.swift"):
         if not path.is_file():
             continue
         text = path.read_text(encoding="utf-8")
@@ -461,7 +460,7 @@ def check_known_issues():
     # Package.resolved must pin every SwiftPM dependency the project
     # requires; a mismatch is a warning (fixable only in Xcode), not a
     # license failure.
-    resolved = ROOT / "GestaltX.xcodeproj" / "project.xcworkspace" / "xcshareddata" / "swiftpm" / "Package.resolved"
+    resolved = ROOT / "LilaShift.xcodeproj" / "project.xcworkspace" / "xcshareddata" / "swiftpm" / "Package.resolved"
     if not resolved.is_file():
         warn("Package.resolved is missing; cannot verify pinned dependencies")
         return

@@ -220,11 +220,11 @@ final class MobileGestaltAccessTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        let gx = try String(contentsOf: root.appendingPathComponent("GestaltX/GXCustomizationAccess.m"),
+        let gx = try String(contentsOf: root.appendingPathComponent("LilaShift/GXCustomizationAccess.m"),
                             encoding: .utf8)
         XCTAssertTrue(gx.contains("GXEntitlementsReader.leaseCandidateGroups"),
                       "acquirePath: must iterate the shared lease candidates")
-        let manager = try String(contentsOf: root.appendingPathComponent("GestaltX/GestaltManager.swift"),
+        let manager = try String(contentsOf: root.appendingPathComponent("LilaShift/GestaltManager.swift"),
                                  encoding: .utf8)
         XCTAssertTrue(manager.contains("GXEntitlementsReader.leaseCandidateGroups()"),
                       "The Tier C acquisition must use the shared lease candidates")

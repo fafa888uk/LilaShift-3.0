@@ -128,7 +128,7 @@ class GestaltFileStoreCallWiringTests(unittest.TestCase):
         self.assertEqual(offenders, [])
 
     def test_live_factory_mirrors_manager_wiring(self):
-        text = (ROOT / "GestaltX" / "GestaltDocument.swift").read_text(
+        text = (ROOT / "LilaShift" / "GestaltDocument.swift").read_text(
             encoding="utf-8", errors="replace")
         self.assertIn("static func live() -> GestaltFileStore", text)
         for needle in (
@@ -142,9 +142,9 @@ class GestaltFileStoreCallWiringTests(unittest.TestCase):
         ):
             self.assertIn(needle, text)
         for rel in (
-            "GestaltX/DualVaultBackup.swift",
-            "GestaltX/MGThreeSourceProbe.swift",
-            "GestaltX/FullBackupPackage.swift",
+            "LilaShift/DualVaultBackup.swift",
+            "LilaShift/MGThreeSourceProbe.swift",
+            "LilaShift/FullBackupPackage.swift",
         ):
             site = (ROOT / rel).read_text(encoding="utf-8", errors="replace")
             self.assertIn("GestaltFileStore.live()", site, rel)
@@ -158,7 +158,7 @@ PAGE_LABEL_ORDER = [
 
 class FeatureCatalogPageOrderWiringTests(unittest.TestCase):
     def test_page_call_labels_follow_declared_order(self):
-        text = (ROOT / "GestaltX" / "FeatureCatalog.swift").read_text(
+        text = (ROOT / "LilaShift" / "FeatureCatalog.swift").read_text(
             encoding="utf-8", errors="replace")
         offenders = []
         for labels in extract_calls(text, "page"):
@@ -171,7 +171,7 @@ class FeatureCatalogPageOrderWiringTests(unittest.TestCase):
 
 class KeyCatalogViewFilterWiringTests(unittest.TestCase):
     def test_group_rows_match_entries_by_id_not_equatable(self):
-        text = (ROOT / "GestaltX" / "KeyCatalogView.swift").read_text(
+        text = (ROOT / "LilaShift" / "KeyCatalogView.swift").read_text(
             encoding="utf-8", errors="replace")
         self.assertNotIn("shownEntries.contains($0)", text)
         self.assertIn("shownEntries.contains { $0.id == entry.id }", text)

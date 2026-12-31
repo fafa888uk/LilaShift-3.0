@@ -21,16 +21,16 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = ROOT / "GestaltX" / "Facet" / "Core" / "KeyCatalog.swift"
-VIEW = ROOT / "GestaltX" / "KeyCatalogView.swift"
-SU = ROOT / "GestaltX" / "Facet" / "Core" / "KeyCatalogSU.swift"
-SYS = ROOT / "GestaltX" / "Facet" / "Core" / "KeyCatalogSystem.swift"
-CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
-DEST = ROOT / "GestaltX" / "LilaShiftDestination.swift"
-HOST = ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"
-DIRECTORY = ROOT / "GestaltX" / "LilaShiftToolDirectory.swift"
-PLIST = ROOT / "GestaltX" / "Facet" / "Core" / "PlistStore.swift"
-SPRINGBOARD = ROOT / "GestaltX" / "Facet" / "Core" / "SpringBoard.swift"
+CORE = ROOT / "LilaShift" / "Facet" / "Core" / "KeyCatalog.swift"
+VIEW = ROOT / "LilaShift" / "KeyCatalogView.swift"
+SU = ROOT / "LilaShift" / "Facet" / "Core" / "KeyCatalogSU.swift"
+SYS = ROOT / "LilaShift" / "Facet" / "Core" / "KeyCatalogSystem.swift"
+CATALOG = ROOT / "LilaShift" / "FeatureCatalog.swift"
+DEST = ROOT / "LilaShift" / "LilaShiftDestination.swift"
+HOST = ROOT / "LilaShift" / "LilaShiftClassicPageHost.swift"
+DIRECTORY = ROOT / "LilaShift" / "LilaShiftToolDirectory.swift"
+PLIST = ROOT / "LilaShift" / "Facet" / "Core" / "PlistStore.swift"
+SPRINGBOARD = ROOT / "LilaShift" / "Facet" / "Core" / "SpringBoard.swift"
 
 
 def read(path):
@@ -63,7 +63,7 @@ class KeyCatalogMechanismTests(unittest.TestCase):
         self.assertIn("store.write(domain, changes: changes, owner: .keyCatalog", core)
         self.assertIn("store.restore(domain, keys: keys, owner: .keyCatalog", core)
         self.assertIn("store.verifiedDictionary(for: domain)", core)
-        backup = read(ROOT / "GestaltX" / "Facet" / "Core" / "PreferenceBackup.swift")
+        backup = read(ROOT / "LilaShift" / "Facet" / "Core" / "PreferenceBackup.swift")
         self.assertIn("keyCatalog", backup)
 
     def test_readback_is_recorded_per_entry(self):
@@ -183,7 +183,7 @@ class KeyCatalogTargetMembershipTests(unittest.TestCase):
     into the GestaltX app target: they must be tracked by git and must
     fall inside the target's effective Sources set. The GestaltX
     target takes most of its sources from a
-    PBXFileSystemSynchronizedRootGroup over the GestaltX/ folder, so
+    PBXFileSystemSynchronizedRootGroup over the LilaShift/ folder, so
     membership is computed by expanding that folder on disk plus the
     explicit Sources build phase entries (the same regex-based
     project parsing style as TestTargetMembershipTests). A cloud
@@ -193,20 +193,20 @@ class KeyCatalogTargetMembershipTests(unittest.TestCase):
     """
 
     DEFINITION_FILES = (
-        "GestaltX/Facet/Core/KeyCatalog.swift",
-        "GestaltX/Facet/Core/KeyCatalogSU.swift",
-        "GestaltX/Facet/Core/KeyCatalogSystem.swift",
+        "LilaShift/Facet/Core/KeyCatalog.swift",
+        "LilaShift/Facet/Core/KeyCatalogSU.swift",
+        "LilaShift/Facet/Core/KeyCatalogSystem.swift",
     )
     REFERENCING_FILES = (
-        "GestaltX/KeyCatalogView.swift",
-        "GestaltX/LilaShiftClassicPageHost.swift",
+        "LilaShift/KeyCatalogView.swift",
+        "LilaShift/LilaShiftClassicPageHost.swift",
     )
 
     @classmethod
     def setUpClass(cls):
         import subprocess
 
-        project = read(ROOT / "GestaltX.xcodeproj" / "project.pbxproj")
+        project = read(ROOT / "LilaShift.xcodeproj" / "project.pbxproj")
         # Synchronized root groups: object id -> folder path.
         sync_paths = dict(re.findall(
             r"(\w+) /\* [^*]* \*/ = \{\s*isa = "

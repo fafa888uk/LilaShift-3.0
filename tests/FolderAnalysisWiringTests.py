@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ANALYSIS = ROOT / "GestaltX" / "FolderAnalysis.swift"
-W6VIEWS = ROOT / "GestaltX" / "W6FileBrowserViews.swift"
+ANALYSIS = ROOT / "LilaShift" / "FolderAnalysis.swift"
+W6VIEWS = ROOT / "LilaShift" / "W6FileBrowserViews.swift"
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
 
 

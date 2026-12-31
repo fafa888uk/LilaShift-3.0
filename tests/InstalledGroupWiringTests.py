@@ -13,7 +13,7 @@ def read(name):
 
 class InstalledGroupWiringTests(unittest.TestCase):
     def test_all_four_products_compile_the_same_resolver_and_reader(self):
-        pbx = read("GestaltX.xcodeproj/project.pbxproj")
+        pbx = read("LilaShift.xcodeproj/project.pbxproj")
         phases = re.findall(r"isa = PBXSourcesBuildPhase;[^{}]*?files = \((.*?)\);", pbx, re.S)
         products = [phase for phase in phases if "InstalledAppGroups.swift in Sources" in phase]
         self.assertEqual(len(products), 4)
@@ -21,7 +21,7 @@ class InstalledGroupWiringTests(unittest.TestCase):
                               for row in products}), 4)
         self.assertEqual(sum("GXEntitlementsReader.m in Sources" in row for row in products), 3)
         self.assertIn("PBXFileSystemSynchronizedRootGroup", pbx)  # app reader via synchronized root
-        self.assertEqual(pbx.count("SWIFT_OBJC_BRIDGING_HEADER = GestaltX/GXEntitlementsReader.h;"), 2)
+        self.assertEqual(pbx.count("SWIFT_OBJC_BRIDGING_HEADER = LilaShift/GXEntitlementsReader.h;"), 2)
         self.assertIn("GXEntitlementsReader.h", read("LilaShiftWidgets/LilaShiftWidgets-Bridging-Header.h"))
         self.assertIn("InstalledGroupPlanTests.swift in Sources", pbx)
         self.assertIn("InstalledGroupPlanTests.swift", read("tests/Presentation/stage_portable.py"))
@@ -47,10 +47,10 @@ class InstalledGroupWiringTests(unittest.TestCase):
             "Shared/SharedAppGroups.swift": ["InstalledAppGroups.shareContainers", "defaults(for: .share)"],
             "Shared/SharedNetworkInbox.swift": ["InstalledAppGroups.shareContainers"],
             "Shared/SharedFileRouting.swift": ["InstalledAppGroups.shareContainers"],
-            "GestaltX/Facet/App/BadgeIntents.swift": ["defaults(for: .widget)"],
-            "GestaltX/NetworkHub/NetworkHubTunnelView.swift": ["InstalledAppGroups.tunnelContainers"],
+            "LilaShift/Facet/App/BadgeIntents.swift": ["defaults(for: .widget)"],
+            "LilaShift/NetworkHub/NetworkHubTunnelView.swift": ["InstalledAppGroups.tunnelContainers"],
             "NetworkHubPacketTunnel/PacketTunnelProvider.swift": ["InstalledAppGroups.tunnelContainers"],
-            "GestaltX/HomeTokenCertStatus.swift": ["ids(for: .share)", "ids(for: .tunnel)", "ids(for: .widget)"]
+            "LilaShift/HomeTokenCertStatus.swift": ["ids(for: .share)", "ids(for: .tunnel)", "ids(for: .widget)"]
         }
         for path, references in files.items():
             with self.subTest(path=path):
@@ -60,7 +60,7 @@ class InstalledGroupWiringTests(unittest.TestCase):
                 for obsolete in ('"group.com.', "usableAppGroups().", "signedAppGroups().first",
                                  "forSecurityApplicationGroupIdentifier:"):
                     self.assertNotIn(obsolete, src)
-        self.assertEqual(read("GestaltX/NetworkHub/NetworkHubTunnelView.swift").count(
+        self.assertEqual(read("LilaShift/NetworkHub/NetworkHubTunnelView.swift").count(
             "InstalledAppGroups.tunnelContainers"), 3)
         self.assertEqual(read("NetworkHubPacketTunnel/PacketTunnelProvider.swift").count(
             "InstalledAppGroups.tunnelContainers"), 2)
@@ -79,13 +79,13 @@ class InstalledGroupWiringTests(unittest.TestCase):
                           "URLSession", "print(", "NSLog("):
             self.assertNotIn(forbidden, src)
         self.assertNotRegex(src, r'"group\.[A-Za-z0-9]')  # no embedded signer/team names
-        self.assertIn("InstalledAppGroups.invalidate()", read("GestaltX/HomeTokenCertStatus.swift"))
+        self.assertIn("InstalledAppGroups.invalidate()", read("LilaShift/HomeTokenCertStatus.swift"))
         self.assertNotIn("forSecurityApplicationGroupIdentifier: SigningPolicy.sharedGroup",
-                         read("GestaltX/Signing/SigningWorker.swift"))
+                         read("LilaShift/Signing/SigningWorker.swift"))
 
     def test_signing_health_and_home_show_the_same_installed_group_measurements(self):
-        home = read("GestaltX/LilaShiftHomeView.swift")
-        health = read("GestaltX/SystemTweaksView.swift").split("struct SigningHealthView:", 1)[1]
+        home = read("LilaShift/LilaShiftHomeView.swift")
+        health = read("LilaShift/SystemTweaksView.swift").split("struct SigningHealthView:", 1)[1]
         health = health.split("struct PairingChannelHealth:", 1)[0]
         self.assertIn("InstalledGroupReadings(grants: grants)", home)
         self.assertIn("InstalledGroupReadings(grants: installedAccess.snapshot.grants)", health)
@@ -97,7 +97,7 @@ class InstalledGroupWiringTests(unittest.TestCase):
             self.assertEqual(home.count(f'accessibilityIdentifier("installed-groups-{role}")'), 1)
 
     def test_dashboard_displays_counts_not_private_group_identifiers(self):
-        home = read("GestaltX/LilaShiftHomeView.swift")
+        home = read("LilaShift/LilaShiftHomeView.swift")
         for role in ("share", "widget", "tunnel"):
             self.assertIn(f"count: grants.{role}ContainerCount", home)
         self.assertNotIn("InstalledAppGroups.routes", home)

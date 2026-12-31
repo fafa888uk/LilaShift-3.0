@@ -16,7 +16,7 @@ import shutil
 
 BASE = Path(__file__).resolve().parent
 ROOT = BASE.parents[1]
-APP = ROOT / "GestaltX"
+APP = ROOT / "LilaShift"
 TEST = ROOT / "tests"
 
 
@@ -209,7 +209,7 @@ def stage(dest):
 
     # Standard .strings resources use the same translations as the product.
     import plistlib
-    project = (ROOT / "GestaltX.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
+    project = (ROOT / "LilaShift.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
     def setting(name):
         values = set(re.findall(r"^\s*" + name + r"\s*=\s*([^;]+);", project, re.MULTILINE))
         if len(values) != 1:

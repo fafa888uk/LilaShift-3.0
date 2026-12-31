@@ -450,7 +450,7 @@ final class W6FileBrowserTests: XCTestCase {
     /// `ContainerAccess` at all) may reappear in the browser —
     /// cross-app reads go through the held-lease GX entries.
     func testW6HasNoLexicalGrantGate() throws {
-        let code = try repoText("GestaltX/W6FileBrowser.swift")
+        let code = try repoText("LilaShift/W6FileBrowser.swift")
         XCTAssertFalse(code.contains("grantAccess"),
                        "W6FileBrowser must not gate on the lexical ContainerAccess grant (P1-6)")
         XCTAssertFalse(code.contains("ContainerAccess"),
@@ -467,10 +467,10 @@ final class W6FileBrowserTests: XCTestCase {
     /// lease is held: acquire first, enumerate/measure, release
     /// last — never return a path for lease-free use.
     func testGXLeasedEntriesWorkInsideTheLease() throws {
-        let header = try repoText("GestaltX/GXCustomizationAccess.h")
+        let header = try repoText("LilaShift/GXCustomizationAccess.h")
         XCTAssertTrue(header.contains("leasedEntryInfosAtPath"))
         XCTAssertTrue(header.contains("leasedDirectoryMeasurementAtPath"))
-        let impl = try repoText("GestaltX/GXCustomizationAccess.m")
+        let impl = try repoText("LilaShift/GXCustomizationAccess.m")
         for entry in ["leasedEntryInfosAtPath", "leasedDirectoryMeasurementAtPath"] {
             guard let start = impl.range(of: entry) else {
                 XCTFail("\(entry) implementation not found")

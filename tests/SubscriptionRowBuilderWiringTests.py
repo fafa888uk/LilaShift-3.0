@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VIEW = ROOT / "GestaltX" / "NetworkHub" / "NetworkHubSubscriptionsView.swift"
+VIEW = ROOT / "LilaShift" / "NetworkHub" / "NetworkHubSubscriptionsView.swift"
 
 
 def row_body():

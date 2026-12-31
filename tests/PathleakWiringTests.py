@@ -8,10 +8,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCAN = ROOT / "GestaltX" / "PathleakContainerScan.swift"
-ACCESS_H = ROOT / "GestaltX" / "GXCustomizationAccess.h"
-ACCESS_M = ROOT / "GestaltX" / "GXCustomizationAccess.m"
-W6VIEWS = ROOT / "GestaltX" / "W6FileBrowserViews.swift"
+SCAN = ROOT / "LilaShift" / "PathleakContainerScan.swift"
+ACCESS_H = ROOT / "LilaShift" / "GXCustomizationAccess.h"
+ACCESS_M = ROOT / "LilaShift" / "GXCustomizationAccess.m"
+W6VIEWS = ROOT / "LilaShift" / "W6FileBrowserViews.swift"
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
 
 

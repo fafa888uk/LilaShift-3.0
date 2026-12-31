@@ -62,7 +62,7 @@ def main(temp):
             if "group.com.fafa.lilashift.aurora" not in claims.get(GROUPS, []):
                 fail("The profile lacks the Aurora App Group for " + bundle)
         if bundle == MAIN_BUNDLE and MOBILEGESTALT_GROUP not in claims.get(GROUPS, []):
-            entitlements = plistlib.loads(Path("GestaltX/GestaltX.entitlements").read_bytes())
+            entitlements = plistlib.loads(Path("LilaShift/GestaltX.entitlements").read_bytes())
             entitlements[GROUPS] = [group for group in entitlements[GROUPS] if group != MOBILEGESTALT_GROUP]
             main_entitlements = temp / "Aurora.entitlements"
             secure_write(main_entitlements, plistlib.dumps(entitlements))
@@ -83,7 +83,7 @@ def main(temp):
     if len(prefixes) != 1:
         fail("Profiles do not have a common App ID prefix")
 
-    project = Path("GestaltX.xcodeproj/project.pbxproj")
+    project = Path("LilaShift.xcodeproj/project.pbxproj")
     changed = dict.fromkeys(PROFILES, 0)
     properties = {"CODE_SIGN_STYLE", "CODE_SIGN_IDENTITY", "DEVELOPMENT_TEAM", "PROVISIONING_PROFILE_SPECIFIER"}
 

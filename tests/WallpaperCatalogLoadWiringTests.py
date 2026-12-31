@@ -22,8 +22,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGINE = ROOT / "GestaltX" / "WallpaperCatalogIncrement.swift"
-VIEW = ROOT / "GestaltX" / "WallpaperCatalogView.swift"
+ENGINE = ROOT / "LilaShift" / "WallpaperCatalogIncrement.swift"
+VIEW = ROOT / "LilaShift" / "WallpaperCatalogView.swift"
 
 
 def read(path):

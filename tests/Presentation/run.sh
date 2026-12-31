@@ -16,7 +16,7 @@ swift package resolve
 python3 - "$root" <<'PY'
 import json, pathlib, sys
 actual = json.loads(pathlib.Path("Package.resolved").read_text())["pins"]
-pinned = json.loads((pathlib.Path(sys.argv[1]) / "GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved").read_text())["pins"]
+pinned = json.loads((pathlib.Path(sys.argv[1]) / "LilaShift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved").read_text())["pins"]
 expected = {p["identity"]: p["state"]["revision"] for p in pinned if p["identity"] in ("yams", "zipfoundation")}
 resolved = {p["identity"]: p["state"]["revision"] for p in actual}
 if len(expected) != 2 or expected != resolved:

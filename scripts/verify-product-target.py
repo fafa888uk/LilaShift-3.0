@@ -29,7 +29,7 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECT = ROOT / "GestaltX.xcodeproj" / "project.pbxproj"
+PROJECT = ROOT / "LilaShift.xcodeproj" / "project.pbxproj"
 LEGACY = {"worse_query.h", "worse_query.m", "GXCustomizationAccess.m", "GXLaunchServicesDatabase.m"}
 
 

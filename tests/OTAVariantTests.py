@@ -149,23 +149,23 @@ class SwiftVariantContractTests(unittest.TestCase):
         return (ROOT / path).read_text(encoding="utf-8")
 
     def test_installed_variant_from_components_fail_closed(self):
-        models = self.read("GestaltX/OTA/OTAModels.swift")
+        models = self.read("LilaShift/OTA/OTAModels.swift")
         self.assertIn("static func installed(componentIDs:", models)
         self.assertIn('aurora + ".ShareExtension"', models)
         self.assertIn('aurora + ".PacketTunnel"', models)
-        center = self.read("GestaltX/OTA/OTAUpdateCenter.swift")
+        center = self.read("LilaShift/OTA/OTAUpdateCenter.swift")
         self.assertIn("com.apple.networkextension.packet-tunnel", center)
         self.assertNotIn("releaseBundleIdentifier else { return nil }", center)
         self.assertIn("guard let installed = installedVariant else", center)
 
     def test_client_fetches_per_variant_with_legacy_fallback(self):
-        client = self.read("GestaltX/OTA/OTAClient.swift")
+        client = self.read("LilaShift/OTA/OTAClient.swift")
         self.assertIn("installedVariant: OTAPackageVariant", client)
         self.assertIn("catch OTAError.httpStatus(404)", client)
         self.assertIn("resolvedForInstalled(installedVariant)", client)
         self.assertIn("OTAError.variantMismatch", client)
         self.assertIn(".channelVariant(channel, installedVariant)", client)
-        models = self.read("GestaltX/OTA/OTAModels.swift")
+        models = self.read("LilaShift/OTA/OTAModels.swift")
         self.assertIn('aurora/channels/\\(channel.rawValue)-\\(variant.rawValue).json',
                       models)
         # Legacy Aurora migrates to Full only, never to Free.
@@ -173,18 +173,18 @@ class SwiftVariantContractTests(unittest.TestCase):
                       models)
 
     def test_canonical_excludes_variant_binds_download_url(self):
-        models = self.read("GestaltX/OTA/OTAModels.swift")
+        models = self.read("LilaShift/OTA/OTAModels.swift")
         self.assertIn("copy.variant = nil", models)
         self.assertIn("isConsistent(explicit: variant, named: named.variant)",
                       models)
 
     def test_state_isolation_per_variant(self):
-        store = self.read("GestaltX/OTA/OTAStore.swift")
+        store = self.read("LilaShift/OTA/OTAStore.swift")
         self.assertIn('"ota.ignoredBuilds.v3."', store)
         self.assertIn("case channelVariant(OTAChannel, OTAPackageVariant)", store)
-        prompt = self.read("GestaltX/OTA/OTAUpdatePrompt.swift")
+        prompt = self.read("LilaShift/OTA/OTAUpdatePrompt.swift")
         self.assertIn('return base + ".free"', prompt)
-        downloader = self.read("GestaltX/OTA/OTADownloader.swift")
+        downloader = self.read("LilaShift/OTA/OTADownloader.swift")
         self.assertIn('(variant == .free ? ".free" : "")', downloader)
         self.assertIn('(variant == .free ? "-free" : "")', downloader)
         # Full keeps the historical background session identifier.
@@ -193,7 +193,7 @@ class SwiftVariantContractTests(unittest.TestCase):
             downloader)
 
     def test_package_bytes_variant_final_check(self):
-        downloader = self.read("GestaltX/OTA/OTADownloader.swift")
+        downloader = self.read("LilaShift/OTA/OTADownloader.swift")
         self.assertIn("OTAPackageVariant.installed(componentIDs: componentIDs)",
                       downloader)
         self.assertIn("manifest.effectiveVariant.accepts(installed: packageVariant)",
@@ -206,14 +206,14 @@ class SwiftVariantContractTests(unittest.TestCase):
         # legacy combinations stay fail-closed). Legacy shapes
         # are only recognised by SigningPolicy.variant for
         # renewing/inspecting already-signed installed copies.
-        models = self.read("GestaltX/OTA/OTAModels.swift")
+        models = self.read("LilaShift/OTA/OTAModels.swift")
         self.assertNotIn('case [aurora, aurora + ".ShareExtension"]:', models)
         self.assertNotIn(
             'case [aurora, aurora + ".ShareExtension", aurora + ".PacketTunnel"]:',
             models)
 
     def test_history_and_revoked_isolation(self):
-        models = self.read("GestaltX/OTA/OTAModels.swift")
+        models = self.read("LilaShift/OTA/OTAModels.swift")
         self.assertIn("func entries(for channel: OTAChannel,", models)
         self.assertIn("func applies(to manifest: OTAReleaseManifest) -> Bool",
                       models)

@@ -23,7 +23,7 @@ def read(rel: str) -> str:
 
 class ContainerLeaseWiringTests(unittest.TestCase):
     def test_scan_enumerates_from_launchservices_inventory(self):
-        core = read("GestaltX/FunTools/FunToolsCore.swift")
+        core = read("LilaShift/FunTools/FunToolsCore.swift")
         body = core.split("static func scan() -> FunContainerScan")[1]
         body = body.split("private static func identify")[0]
         # 60000010 (fix 6): the scan may build the inventory
@@ -38,7 +38,7 @@ class ContainerLeaseWiringTests(unittest.TestCase):
         self.assertIn('app["identifier"] as? String', tally)
 
     def test_residual_identification_is_lease_first(self):
-        core = read("GestaltX/FunTools/FunToolsCore.swift")
+        core = read("LilaShift/FunTools/FunToolsCore.swift")
         body = core.split("private static func identify(")[1]
         body = body.split("private static func metadataProblemText")[0]
         self.assertIn("GXCustomizationAccess.withLease", body)
@@ -48,7 +48,7 @@ class ContainerLeaseWiringTests(unittest.TestCase):
         self.assertLess(body.index("withLease"), body.index("metadataIdentifier(of: path)"))
 
     def test_files_and_toplevel_are_lease_first(self):
-        core = read("GestaltX/FunTools/FunToolsCore.swift")
+        core = read("LilaShift/FunTools/FunToolsCore.swift")
         files = core.split("static func files(in container: FunContainer")[1]
         files = files.split("private static func filesDirect")[0]
         self.assertIn("GXCustomizationAccess.withLease", files)
@@ -59,7 +59,7 @@ class ContainerLeaseWiringTests(unittest.TestCase):
         self.assertIn("Hotd0g.listDirectory", top)
 
     def test_delete_is_lease_first_with_same_allowlist(self):
-        core = read("GestaltX/FunTools/FunToolsCore.swift")
+        core = read("LilaShift/FunTools/FunToolsCore.swift")
         delete = core.split("static func delete(_ entries: [FunFileEntry]")[1]
         delete = delete.split("private static func isDeletable")[0]
         self.assertIn("GXCustomizationAccess.withLease", delete)
@@ -67,14 +67,14 @@ class ContainerLeaseWiringTests(unittest.TestCase):
         self.assertIn("deleteViaHotd0g", delete)
 
     def test_misleading_token_text_is_gone(self):
-        core = read("GestaltX/FunTools/FunToolsCore.swift")
+        core = read("LilaShift/FunTools/FunToolsCore.swift")
         self.assertNotIn("当前令牌只覆盖了容器根目录", core)
         self.assertNotIn("regenerate the token in the token helper, import it again", core)
         # The corrected text states the token's real scope.
         self.assertIn("令牌只负责列出根目录", core)
 
     def test_fun_pages_have_no_explanatory_notes(self):
-        views = read("GestaltX/FunTools/FunToolsViews.swift")
+        views = read("LilaShift/FunTools/FunToolsViews.swift")
         self.assertNotIn("note: ft(", views)
         self.assertIn("var note: String? = nil", views)
 

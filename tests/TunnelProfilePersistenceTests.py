@@ -33,13 +33,13 @@ def read(rel):
 
 class TunnelProfilePersistenceTests(unittest.TestCase):
     def test_app_persists_inline_configuration_in_profile(self):
-        src = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        src = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         self.assertIn(
             'proto.providerConfiguration = ["LilaShift.configuration": configuration as NSData]',
             src)
 
     def test_app_persists_manifest_for_oversized_configuration(self):
-        src = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        src = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         self.assertIn(
             'proto.providerConfiguration = ["LilaShift.configurationManifest": manifest as NSData]',
             src)
@@ -62,7 +62,7 @@ class TunnelProfilePersistenceTests(unittest.TestCase):
         self.assertIn("resolve(options: options, profile: profile)", src)
 
     def test_auto_reconnect_gated_on_any_persistence(self):
-        src = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        src = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         gate = src.index("private func enableAutoReconnectIfNeeded()")
         region = src[gate:gate + 1200]
         self.assertIn("persistenceGeneration", region)
@@ -70,13 +70,13 @@ class TunnelProfilePersistenceTests(unittest.TestCase):
                          "the gate must not require a container publication")
 
     def test_inline_publish_failure_no_longer_warns(self):
-        src = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        src = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         self.assertNotIn("配置未能写入共享容器：本次可连接", src,
                          "the permanent container warning must be gone: "
                          "profile persistence covers revival for inline configs")
 
     def test_duplicate_profiles_removed_on_load(self):
-        src = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        src = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         region_at = src.index("private func reloadManager()")
         region = src[region_at:region_at + 2600]
         self.assertIn("matches.dropFirst()", region)

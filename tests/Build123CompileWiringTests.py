@@ -43,7 +43,7 @@ def swift_files():
         yield path
 
 
-TUNNEL_VIEW = ROOT / "GestaltX/NetworkHub/NetworkHubTunnelView.swift"
+TUNNEL_VIEW = ROOT / "LilaShift/NetworkHub/NetworkHubTunnelView.swift"
 
 INTENT_DECLARATIONS = [
     "private static var intentContainerURLs",
@@ -86,7 +86,7 @@ class FontDesignCaseWiringTests(unittest.TestCase):
         self.assertEqual(offenders, [])
 
 
-CACHE_CUSTOM = ROOT / "GestaltX/CacheCleanCustom.swift"
+CACHE_CUSTOM = ROOT / "LilaShift/CacheCleanCustom.swift"
 QUALIFIED_CALL = "Self.rules(forBundleID: bundleID, in: rules)"
 SHADOWED_CALL = re.compile(
     r"^\s+rules\(forBundleID: bundleID, in: rules\)", re.MULTILINE)

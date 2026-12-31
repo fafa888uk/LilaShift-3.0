@@ -10,9 +10,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-POLICY = ROOT / "GestaltX" / "CleanerSafetyPolicy.swift"
-ENGINE = ROOT / "GestaltX" / "CacheCleanEngine.swift"
-VIEW = ROOT / "GestaltX" / "CacheCleanView.swift"
+POLICY = ROOT / "LilaShift" / "CleanerSafetyPolicy.swift"
+ENGINE = ROOT / "LilaShift" / "CacheCleanEngine.swift"
+VIEW = ROOT / "LilaShift" / "CacheCleanView.swift"
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
 # Vendored verbatim copy of the upstream policy (provenance in the
 # fixture's header): the entry-by-entry reconciliation must run on

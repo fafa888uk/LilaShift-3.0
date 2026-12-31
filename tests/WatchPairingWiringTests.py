@@ -20,14 +20,14 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOL = ROOT / "GestaltX" / "R2WatchPairing.swift"
-STORE = ROOT / "GestaltX" / "Facet" / "Core" / "PlistStore.swift"
-CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
-DEST = ROOT / "GestaltX" / "LilaShiftDestination.swift"
-HOST = ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"
-DIRECTORY = ROOT / "GestaltX" / "LilaShiftToolDirectory.swift"
+TOOL = ROOT / "LilaShift" / "R2WatchPairing.swift"
+STORE = ROOT / "LilaShift" / "Facet" / "Core" / "PlistStore.swift"
+CATALOG = ROOT / "LilaShift" / "FeatureCatalog.swift"
+DEST = ROOT / "LilaShift" / "LilaShiftDestination.swift"
+HOST = ROOT / "LilaShift" / "LilaShiftClassicPageHost.swift"
+DIRECTORY = ROOT / "LilaShift" / "LilaShiftToolDirectory.swift"
 NOTICES_MD = ROOT / "THIRD_PARTY_NOTICES.md"
-NOTICES_TXT = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
+NOTICES_TXT = ROOT / "LilaShift" / "Licenses" / "ThirdPartyNotices.txt"
 
 KEYS = [
     "maxPairingCompatibilityVersion",

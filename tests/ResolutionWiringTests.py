@@ -23,15 +23,15 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGINE = ROOT / "GestaltX" / "ResolutionEngine.swift"
-VIEW = ROOT / "GestaltX" / "ResolutionView.swift"
-CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
-DESTINATION = ROOT / "GestaltX" / "LilaShiftDestination.swift"
-HOST = ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"
-DIRECTORY = ROOT / "GestaltX" / "LilaShiftToolDirectory.swift"
-ROOTVIEW = ROOT / "GestaltX" / "LilaShiftRootView.swift"
-APPDIRS = ROOT / "GestaltX" / "AppDirectories.swift"
-NOTICES = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
+ENGINE = ROOT / "LilaShift" / "ResolutionEngine.swift"
+VIEW = ROOT / "LilaShift" / "ResolutionView.swift"
+CATALOG = ROOT / "LilaShift" / "FeatureCatalog.swift"
+DESTINATION = ROOT / "LilaShift" / "LilaShiftDestination.swift"
+HOST = ROOT / "LilaShift" / "LilaShiftClassicPageHost.swift"
+DIRECTORY = ROOT / "LilaShift" / "LilaShiftToolDirectory.swift"
+ROOTVIEW = ROOT / "LilaShift" / "LilaShiftRootView.swift"
+APPDIRS = ROOT / "LilaShift" / "AppDirectories.swift"
+NOTICES = ROOT / "LilaShift" / "Licenses" / "ThirdPartyNotices.txt"
 
 
 def read(path):

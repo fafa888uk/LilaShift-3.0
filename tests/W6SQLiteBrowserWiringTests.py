@@ -18,9 +18,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BROWSER = ROOT / "GestaltX" / "W6SQLiteBrowser.swift"
-HELPER = ROOT / "GestaltX" / "SQLiteSnapshotHelper.swift"
-HUB = ROOT / "GestaltX" / "W6FileViewerHub.swift"
+BROWSER = ROOT / "LilaShift" / "W6SQLiteBrowser.swift"
+HELPER = ROOT / "LilaShift" / "SQLiteSnapshotHelper.swift"
+HUB = ROOT / "LilaShift" / "W6FileViewerHub.swift"
 
 
 def read(path):

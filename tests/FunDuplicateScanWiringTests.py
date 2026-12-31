@@ -26,8 +26,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = ROOT / "GestaltX" / "FunTools" / "FunToolsCore.swift"
-VIEWS = ROOT / "GestaltX" / "FunTools" / "FunToolsViews.swift"
+CORE = ROOT / "LilaShift" / "FunTools" / "FunToolsCore.swift"
+VIEWS = ROOT / "LilaShift" / "FunTools" / "FunToolsViews.swift"
 
 
 def read(path):

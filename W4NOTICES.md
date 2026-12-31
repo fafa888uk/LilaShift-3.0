@@ -18,7 +18,7 @@
   `Sources/WorseGestalt/GestaltKeyMap.swift` 的数据内容——且 W4 没有
   直接复制该文件，而是用自写的生成器
   `scripts/generate_apple_wiki_key_table.py` 从 The Apple Wiki 原页面
-  重新生成了 `GestaltX/AppleWikiKeyTable.swift`，并与上游文件逐项
+  重新生成了 `LilaShift/AppleWikiKeyTable.swift`，并与上游文件逐项
   核对：943 个键全部一致，无新增、无缺失（见实施记录）。
   生成器本身是 LilaShift 原创代码（GPL-3.0-or-later）。
 - 未移植：预设池（README 自述含 Nugget 的 AGPL 来源，逐条来源
@@ -33,7 +33,7 @@
 - 许可证：键值表数据为 **CC BY-SA 4.0**（署名：The Apple Wiki 贡献者）。
   生成脚本 `tools/gen_keymap.py`（上游）头注自标
   `SPDX-License-Identifier: CC-BY-SA-4.0 for the map data`；
-  W4 生成的 `GestaltX/AppleWikiKeyTable.swift` 文件头同样载明该声明。
+  W4 生成的 `LilaShift/AppleWikiKeyTable.swift` 文件头同样载明该声明。
 - 移植范围：943 个键的人类可读名（全部）与英文描述（671 个键有描述，
   其余 272 个键在原页面即无描述，W4 未编造）。
 - 再分发义务：**相同方式共享**——再分发本键值表时，须保留
@@ -42,6 +42,6 @@
 
 ## 3. 中文翻译映射
 
-- `GestaltX/MGKeyChineseNames.swift` 为 LilaShift 原创内容
+- `LilaShift/MGKeyChineseNames.swift` 为 LilaShift 原创内容
   （GPL-3.0-only），122 个常用键的中文名与中文描述由人工逐条审校，
   不含机翻直入；未翻译的键标注“暂无中文名”，不编造翻译。

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const test = require('node:test');
-const swift = file => readFileSync(resolve(__dirname, '../GestaltX', file), 'utf8');
+const swift = file => readFileSync(resolve(__dirname, '../LilaShift', file), 'utf8');
 
 // Portable source-contract checks; exercising the iOS UI still requires XCTest and a device.
 test('Aurora exclusively routes catalog leaves and does not redefine shared dashboard content', () => {

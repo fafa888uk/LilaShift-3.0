@@ -4,7 +4,7 @@ r"""Wiring guards for the single compile error of build #126.
 Build #126 (commit 4a8a6795, ci-evidence/xcodebuild-test.log)
 failed in the iOS XCTest step with exactly one unique error:
 
-    GestaltX/W6FileOrganization.swift:223:20: error:
+    LilaShift/W6FileOrganization.swift:223:20: error:
     value of type 'FileManager.DirectoryEnumerator' has no
     member 'maxDepth'
 
@@ -49,7 +49,7 @@ def swift_files():
         yield path
 
 
-ORG = ROOT / "GestaltX/W6FileOrganization.swift"
+ORG = ROOT / "LilaShift/W6FileOrganization.swift"
 
 ENUMERATOR_MEMBER = re.compile(r"\b(?:enumerator|iterator|walker)\.(\w+)")
 # The real `FileManager.DirectoryEnumerator` surface.

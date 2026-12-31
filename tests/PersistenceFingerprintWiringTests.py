@@ -25,7 +25,7 @@ def read(rel):
 
 class PersistenceFingerprintWiringTests(unittest.TestCase):
     def test_store_shape(self):
-        src = read("GestaltX/PersistenceFingerprint.swift")
+        src = read("LilaShift/PersistenceFingerprint.swift")
         for token in ("enum PersistenceFingerprint",
                       "recordMGCacheWrite",
                       "mismatchesAgainstCurrentCache",
@@ -36,7 +36,7 @@ class PersistenceFingerprintWiringTests(unittest.TestCase):
             self.assertIn(token, src, token)
 
     def test_recording_hook_at_unified_entry(self):
-        doc = read("GestaltX/GestaltDocument.swift")
+        doc = read("LilaShift/GestaltDocument.swift")
         hook = "PersistenceFingerprint.recordMGCacheWrite(edited: edited, original: expected.document)"
         self.assertEqual(doc.count(hook), 1)
         # The hook sits after the verified-readback marker inside
@@ -49,17 +49,16 @@ class PersistenceFingerprintWiringTests(unittest.TestCase):
         # Feature pages must not record fingerprints themselves;
         # the unified entry is the only caller.
         offenders = []
-        for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift"):
-            for path in source_dir.rglob("*.swift"):
-                if path.name in ("PersistenceFingerprint.swift", "GestaltDocument.swift"):
-                    continue
-                text = path.read_text(encoding="utf-8")
-                if "PersistenceFingerprint.recordMGCacheWrite" in text or "PersistenceFingerprint.record(path" in text:
-                    offenders.append(path.name)
+        for path in (ROOT / "LilaShift").rglob("*.swift"):
+            if path.name in ("PersistenceFingerprint.swift", "GestaltDocument.swift"):
+                continue
+            text = path.read_text(encoding="utf-8")
+            if "PersistenceFingerprint.recordMGCacheWrite" in text or "PersistenceFingerprint.record(path" in text:
+                offenders.append(path.name)
         self.assertEqual(offenders, [])
 
     def test_probe_page_compare_and_log(self):
-        view = read("GestaltX/AccessProbeView.swift")
+        view = read("LilaShift/AccessProbeView.swift")
         for token in ("PersistenceFingerprint.mismatchesAgainstCurrentCache()",
                       "PersistenceFingerprint.records()",
                       ".onAppear { refreshPersistence() }",

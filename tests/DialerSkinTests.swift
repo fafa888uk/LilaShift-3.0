@@ -282,7 +282,7 @@ final class DialerSkinAccessContractTests: XCTestCase {
     }
 
     func testDialerSkinDoesNotGateOnLexicalPath() {
-        let code = codeText("GestaltX/DialerSkin.swift")
+        let code = codeText("LilaShift/DialerSkin.swift")
         XCTAssertFalse(code.contains("ContainerAccess.grantAccess"),
                        "DialerSkin must not gate the Phone container on the lexical path check")
         XCTAssertTrue(code.contains("GXCustomizationAccess.withLease(for:"),

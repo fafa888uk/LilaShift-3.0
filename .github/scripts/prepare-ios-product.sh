@@ -25,6 +25,6 @@ else
 fi
 echo "Prepared variant: $variant"
 cp .github/locks/xcode-27.2-Package.resolved \
-  GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+  LilaShift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 bash .github/scripts/resolve-packages.sh
-xcodebuild -list -project GestaltX.xcodeproj
+xcodebuild -list -project LilaShift.xcodeproj

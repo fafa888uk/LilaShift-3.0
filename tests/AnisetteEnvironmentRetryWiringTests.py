@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SIGNING = ROOT / "SigningEngine/Sources/SigningEngine/AppleIDSigning.swift"
-CENTER = ROOT / "GestaltX/Signing/SigningCenter.swift"
+CENTER = ROOT / "LilaShift/Signing/SigningCenter.swift"
 
 
 def read(path):

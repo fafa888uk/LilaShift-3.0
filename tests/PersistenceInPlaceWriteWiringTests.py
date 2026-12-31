@@ -35,13 +35,13 @@ def code_only(text):
 
 class PersistenceInPlaceWriteWiringTests(unittest.TestCase):
     def test_device_plist_writer_protocol(self):
-        src = code_only(read("GestaltX/DevicePlistWriter.swift"))
+        src = code_only(read("LilaShift/DevicePlistWriter.swift"))
         for token in ("pwrite", "ftruncate", "F_FULLFSYNC"):
             self.assertIn(token, src, token)
         self.assertNotIn("replaceItemAt", src)
 
     def test_cache_token_access_in_place(self):
-        src = code_only(read("GestaltX/Splork/CacheTokenAccess.m"))
+        src = code_only(read("LilaShift/Splork/CacheTokenAccess.m"))
         self.assertIn("MGInPlaceWrite", src)
         self.assertIn("pwrite", src)
         self.assertIn("ftruncate", src)
@@ -52,7 +52,7 @@ class PersistenceInPlaceWriteWiringTests(unittest.TestCase):
         self.assertGreaterEqual(src.count("MGInPlaceWrite("), 3)
 
     def test_hotd0g_shim_write_file_in_place(self):
-        src = code_only(read("GestaltX/Facet/Access/Hotd0gShim.m"))
+        src = code_only(read("LilaShift/Facet/Access/Hotd0gShim.m"))
         start = src.index("hd_write_file")
         body = src[start:start + 4000]
         self.assertNotIn("O_TRUNC", body)
@@ -60,7 +60,7 @@ class PersistenceInPlaceWriteWiringTests(unittest.TestCase):
         self.assertIn("F_FULLFSYNC", body)
 
     def test_hotd0g_swift_descriptor_pwrite_fullfsync(self):
-        src = code_only(read("GestaltX/Facet/Core/Hotd0g.swift"))
+        src = code_only(read("LilaShift/Facet/Core/Hotd0g.swift"))
         start = src.index("writeDescriptor")
         body = src[start:start + 3000]
         self.assertIn("Darwin.pwrite", body)

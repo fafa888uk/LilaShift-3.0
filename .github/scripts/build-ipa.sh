@@ -6,7 +6,7 @@
 #
 # Usage: .github/scripts/build-ipa.sh [output-dir]   (default: build/ipa)
 #
-# Set BUILD_DATE (YYYY-MM-DD) to write it to GestaltX/BuildDate.txt, which the
+# Set BUILD_DATE (YYYY-MM-DD) to write it to LilaShift/BuildDate.txt, which the
 # About page shows. Every package includes a SHA-256 checksum and a manifest
 # recording its actual source commit, dependencies, toolchain and bundle versions.
 set -euo pipefail
@@ -23,25 +23,25 @@ cd "$root"
 # ad-hoc-signed tunnel would produce an extension that can never run.
 
 # Every target must share one marketing version and build number.
-version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u)"
 if [[ -z "$version" || "$(wc -l <<< "$version")" -ne 1 ]]; then
   echo "Error: expected one MARKETING_VERSION, found: ${version:-none}" >&2
   exit 1
 fi
-build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u)"
 if [[ -z "$build" || "$(wc -l <<< "$build")" -ne 1 ]]; then
   echo "Error: expected one CURRENT_PROJECT_VERSION, found: ${build:-none}" >&2
   exit 1
 fi
 source_commit="$(git rev-parse HEAD)"
-main_id="$(sed -n 's/^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER = \([^;]*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u | grep -E '^(com\.huami\.gestultx|com\.fafa\.lilashift\.aurora)$')"
+main_id="$(sed -n 's/^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER = \([^;]*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u | grep -E '^(com\.huami\.gestultx|com\.fafa\.lilashift\.aurora)$')"
 if [[ "$main_id" == "com.fafa.lilashift.aurora" ]]; then
   python3 scripts/verify-product-target.py
 fi
 echo "==> Building $main_id $version ($build) from $source_commit"
 
 if [[ -n "${BUILD_DATE:-}" ]]; then
-  printf '%s' "$BUILD_DATE" > GestaltX/BuildDate.txt
+  printf '%s' "$BUILD_DATE" > LilaShift/BuildDate.txt
 fi
 
 # Locale JSON files must be compiled into the catalog used by both targets.
@@ -53,7 +53,7 @@ bash .github/scripts/resolve-packages.sh
 
 # Building the app target also builds the embedded share extension
 xcodebuild -quiet \
-  -project GestaltX.xcodeproj \
+  -project LilaShift.xcodeproj \
   -target GestaltX \
   -configuration Release \
   -sdk iphoneos \
@@ -100,12 +100,12 @@ if [[ -d "$widgets" ]]; then
   codesign -f -s - --entitlements LilaShiftWidgets/LilaShiftWidgets.entitlements "$widgets"
   bundles+=("$widgets")
 fi
-app_entitlements=GestaltX/GestaltX.entitlements
+app_entitlements=LilaShift/GestaltX.entitlements
 if [[ "$main_id" == "com.fafa.lilashift.aurora" ]]; then
   # Free variant entitlements: App Groups only, no Network
   # Extension request. Kept as a source file so the unsigned
   # verifier and this script agree byte for byte.
-  app_entitlements=GestaltX/GestaltXFree.entitlements
+  app_entitlements=LilaShift/GestaltXFree.entitlements
 fi
 codesign -f -s - --entitlements "$app_entitlements" "$app"
 bundles+=("$app")
@@ -225,7 +225,7 @@ with ipa.open("rb") as handle:
     for chunk in iter(lambda: handle.read(1024 * 1024), b""):
         digest.update(chunk)
 sha256 = digest.hexdigest()
-lockfile = Path("GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
+lockfile = Path("LilaShift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
 lock = json.loads(lockfile.read_text(encoding="utf-8")) if lockfile.is_file() else {}
 repository = os.environ.get("GITHUB_REPOSITORY")
 run_id = os.environ.get("GITHUB_RUN_ID")

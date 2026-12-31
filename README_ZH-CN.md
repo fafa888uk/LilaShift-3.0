@@ -1,4 +1,4 @@
-<p align="center"><img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift" width="96"></p>
+<p align="center"><img src="LilaShift/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift" width="96"></p>
 
 # LilaShift · 紫序
 
@@ -46,7 +46,7 @@ SHA-256 · `12775fecfa7446ace63b2f34d88b402d862d8360dccd995a5eebd976952de085`
 
 ## 软件截图
 
-<p align="center"><img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift App 图标" width="96"></p>
+<p align="center"><img src="LilaShift/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift App 图标" width="96"></p>
 
 目前仓库内**暂无可公开的已审核运行截图**：现行版本暂不放未经隐私检查的真机截图，也不使用伪造或设计效果图冒充真实运行画面。仓库内图片素材的完整审计（真实存在的图片路径、来源、隐私检查结论与可用性）见 [截图素材审计](docs/SCREENSHOTS_ZH-CN.md)。后续补入的截图将注明来源（真机 / 模拟器 / 测试快照）并经过隐私检查（不含序列号、UDID、IMEI、Apple ID、配对文件与网络密钥）。
 

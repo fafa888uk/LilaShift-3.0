@@ -3,7 +3,7 @@ from pathlib import Path
 import plistlib
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1] / "GestaltX"
+ROOT = Path(__file__).resolve().parents[1] / "LilaShift"
 def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
 

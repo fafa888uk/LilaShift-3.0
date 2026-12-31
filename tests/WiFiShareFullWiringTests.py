@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SERVER = ROOT / "GestaltX" / "FunTools" / "FunWiFiServer.swift"
-VIEWS = ROOT / "GestaltX" / "FunTools" / "FunToolsViews.swift"
+SERVER = ROOT / "LilaShift" / "FunTools" / "FunWiFiServer.swift"
+VIEWS = ROOT / "LilaShift" / "FunTools" / "FunToolsViews.swift"
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
 
 

@@ -15,7 +15,7 @@ class T(unittest.TestCase):
             # staged, not in the shipped localization/*.json set
             self.assertFalse((ROOT/"localization"/name).exists())
     def test_picker_split(self):
-        loc = read("GestaltX/Localization.swift")
+        loc = read("LilaShift/Localization.swift")
         self.assertIn('"zh-Hant-TW"', loc); self.assertIn('"zh-Hant-HK"', loc)
         shared = read("Shared/SharedAppGroups.swift")
         self.assertIn('"zh-Hant-TW": return', shared); self.assertIn('"zh-Hant-HK": return', shared)

@@ -50,8 +50,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
-GXMG = ROOT / "GestaltX" / "Splork" / "GXMGTokenAccess.m"
+MANAGER = ROOT / "LilaShift" / "GestaltManager.swift"
+GXMG = ROOT / "LilaShift" / "Splork" / "GXMGTokenAccess.m"
 
 
 def read(path):

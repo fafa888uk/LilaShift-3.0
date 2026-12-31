@@ -20,14 +20,14 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ORG = ROOT / "GestaltX" / "W6FileOrganization.swift"
-OPS = ROOT / "GestaltX" / "W6FileOperations.swift"
-STORES = ROOT / "GestaltX" / "W6FileStores.swift"
-VIEWS = ROOT / "GestaltX" / "W6FileOrganizationViews.swift"
-BROWSER_VIEWS = ROOT / "GestaltX" / "W6FileBrowserViews.swift"
-REGISTRATION = ROOT / "GestaltX" / "W6Registration.swift"
+ORG = ROOT / "LilaShift" / "W6FileOrganization.swift"
+OPS = ROOT / "LilaShift" / "W6FileOperations.swift"
+STORES = ROOT / "LilaShift" / "W6FileStores.swift"
+VIEWS = ROOT / "LilaShift" / "W6FileOrganizationViews.swift"
+BROWSER_VIEWS = ROOT / "LilaShift" / "W6FileBrowserViews.swift"
+REGISTRATION = ROOT / "LilaShift" / "W6Registration.swift"
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
-IN_APP_NOTICES = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
+IN_APP_NOTICES = ROOT / "LilaShift" / "Licenses" / "ThirdPartyNotices.txt"
 
 
 def read(path):

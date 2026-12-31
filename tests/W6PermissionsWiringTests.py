@@ -17,8 +17,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PERMS = ROOT / "GestaltX" / "W6Permissions.swift"
-HUB = ROOT / "GestaltX" / "W6FileViewerHub.swift"
+PERMS = ROOT / "LilaShift" / "W6Permissions.swift"
+HUB = ROOT / "LilaShift" / "W6FileViewerHub.swift"
 
 
 def read(path):

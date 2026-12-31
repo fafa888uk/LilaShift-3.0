@@ -15,8 +15,7 @@ import subprocess
 import tempfile
 
 
-CORE = ["GestaltX/Capabilities.swift", "GestaltX/MobileGestaltCacheLayout.swift",
-        "GestaltX/DeviceCacheOptions.swift", "GestaltX/GestaltDocument.swift"]
+CORE = ["Capabilities.swift", "MobileGestaltCacheLayout.swift", "DeviceCacheOptions.swift", "GestaltDocument.swift"]
 
 
 def extract_member(source, signature, optional=False):
@@ -61,10 +60,14 @@ def harness(source):
 
 def compile_regression(source_root, test, output):
     output.mkdir(parents=True, exist_ok=True)
-    manager = source_root / "GestaltX/GestaltManager.swift"
+    # Older baselines can have a partial LilaShift group alongside the old main folder.
+    app = source_root / "LilaShift"
+    if not (app / "GestaltManager.swift").is_file():
+        app = source_root / "GestaltX"
+    manager = app / "GestaltManager.swift"
     generated = output / "FieldEditManagerHarness.swift"
     generated.write_text(harness(manager.read_text()))
-    sources = [source_root / path for path in CORE]
+    sources = [app / path for path in CORE]
     provenance = [{"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
                   for path in [manager, *sources, test, generated]]
     (output / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")

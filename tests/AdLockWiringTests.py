@@ -18,13 +18,13 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGINE = ROOT / "GestaltX" / "AdLockEngine.swift"
-VIEW = ROOT / "GestaltX" / "AdLockView.swift"
-TABLE = ROOT / "GestaltX" / "W6FileBrowser.swift"
-CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
-HOST = ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"
-NOTICES = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
-MONITOR = ROOT / "GestaltX" / "MGMonitor.swift"
+ENGINE = ROOT / "LilaShift" / "AdLockEngine.swift"
+VIEW = ROOT / "LilaShift" / "AdLockView.swift"
+TABLE = ROOT / "LilaShift" / "W6FileBrowser.swift"
+CATALOG = ROOT / "LilaShift" / "FeatureCatalog.swift"
+HOST = ROOT / "LilaShift" / "LilaShiftClassicPageHost.swift"
+NOTICES = ROOT / "LilaShift" / "Licenses" / "ThirdPartyNotices.txt"
+MONITOR = ROOT / "LilaShift" / "MGMonitor.swift"
 
 
 def read(path):

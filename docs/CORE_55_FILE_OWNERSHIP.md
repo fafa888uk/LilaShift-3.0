@@ -4,11 +4,11 @@
 
 | 本批由 Codex 修改 | 用途 |
 | --- | --- |
-| `GestaltX/HomeDiagnosticsCache.swift`、`GestaltX/SafePatch.swift` | 诊断快照、共享预检计算 |
-| `GestaltX/SearchDebouncer.swift`、`GestaltX/W8LiveChartsStore.swift` | 页面任务生命周期、监测数据投影 |
-| `GestaltX/NetworkHub/NetworkHubModel.swift`、`GestaltX/NetworkHub/NetworkHubRequests.swift`、`GestaltX/W5NetworkProbe.swift` | 网络调度、数据状态及传输接线 |
+| `LilaShift/HomeDiagnosticsCache.swift`、`LilaShift/SafePatch.swift` | 诊断快照、共享预检计算 |
+| `LilaShift/SearchDebouncer.swift`、`LilaShift/W8LiveChartsStore.swift` | 页面任务生命周期、监测数据投影 |
+| `LilaShift/NetworkHub/NetworkHubModel.swift`、`LilaShift/NetworkHub/NetworkHubRequests.swift`、`LilaShift/W5NetworkProbe.swift` | 网络调度、数据状态及传输接线 |
 | `NetworkHubCore/Sources/NetworkHubCore/{HubSubscriptionRefresh,HubWorkWindow,Subscription}.swift` | 请求窗口、订阅事务、可取消解析 |
-| `GestaltX/CorePerformanceTrace.swift`、`scripts/compare-core-performance.cjs` | 只记录固定名称的测量点、真机样本对比 |
+| `LilaShift/CorePerformanceTrace.swift`、`scripts/compare-core-performance.cjs` | 只记录固定名称的测量点、真机样本对比 |
 | `tests/{HomeDiagnosticsCacheConcurrencyTests,SearchDebouncerTests,W5NetworkProbeTests,W8LiveChartsTests}.swift`、`tests/core-performance-report.test.cjs`、`NetworkHubCore/Tests/NetworkHubCoreTests/Hub{WorkWindow,SubscriptionRefresh}Tests.swift` | 所属模块回归测试 |
 | `docs/CORE_55_FILE_OWNERSHIP.md`、`docs/AURORA_55_CORE_PERFORMANCE.md` | 归属、交接及验收 |
 

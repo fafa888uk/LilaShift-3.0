@@ -47,7 +47,7 @@ def read(rel):
 
 class FalseBlockAuditTests(unittest.TestCase):
     def test_beautify_probes_measure_each_route_itself(self):
-        src = read("GestaltX/BeautifyCenter.swift")
+        src = read("LilaShift/BeautifyCenter.swift")
         # Facet verdict = FacetToolHost's own grant probe.
         # The same target is captured before leaving the UI actor.
         captured = src.index("let probePath = FacetModuleModel.defaultProbePath")
@@ -64,7 +64,7 @@ class FalseBlockAuditTests(unittest.TestCase):
             'listDirectoryDetailed("/private/var/mobile/Containers")', src)
 
     def test_evaluator_routes_verdicts_per_channel(self):
-        src = read("GestaltX/BeautifyCenter.swift")
+        src = read("LilaShift/BeautifyCenter.swift")
         self.assertIn(
             "case .hotd0g: routeMeasured = environment.facetAccessAvailable", src)
         self.assertIn(
@@ -73,12 +73,12 @@ class FalseBlockAuditTests(unittest.TestCase):
         self.assertIn("var containerAccessAvailable: Bool? = nil", src)
 
     def test_container_card_mark_uses_container_verdict(self):
-        src = read("GestaltX/BeautifyCenter.swift")
+        src = read("LilaShift/BeautifyCenter.swift")
         self.assertIn("mark(probe.containerAccessAvailable)", src)
 
     def test_app_sound_tile_has_no_sentinel_gate(self):
-        views = read("GestaltX/AppSoundViews.swift")
-        content = read("GestaltX/ContentView.swift")
+        views = read("LilaShift/AppSoundViews.swift")
+        content = read("LilaShift/ContentView.swift")
         security = read("tests/AppSoundSecurityTests.swift")
         self.assertNotIn("AppSoundAvailability", views)
         self.assertNotIn("AppSoundAvailability", content)
@@ -88,7 +88,7 @@ class FalseBlockAuditTests(unittest.TestCase):
         self.assertNotIn("AppSoundAvailability", security)
 
     def test_system_settings_model_uses_real_lease(self):
-        src = read("GestaltX/SystemSettingsView.swift")
+        src = read("LilaShift/SystemSettingsView.swift")
         # The always-throwing placeholder acquire is gone.
         self.assertNotIn(
             "These system settings are not accessible on this device.", src)

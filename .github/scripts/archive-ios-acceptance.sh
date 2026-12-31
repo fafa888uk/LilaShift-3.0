@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
-expected="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+expected="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u)"
 test "$CONFIRMED_BUILD" = "$expected" || { echo "Confirmed build differs from the project"; exit 1; }
 test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
 python3 scripts/verify-product-target.py
@@ -18,7 +18,7 @@ cleanup() {
   rm -f "$signing/identity.p12" "$signing/"*.mobileprovision \
     "$signing/ExportOptions.plist" "$signing/installed-profiles.txt" \
     "$signing/Aurora.entitlements"
-  git restore -- GestaltX.xcodeproj/project.pbxproj
+  git restore -- LilaShift.xcodeproj/project.pbxproj
 }
 trap cleanup EXIT
 python3 .github/scripts/configure-ios-acceptance-signing.py "$signing"
@@ -31,7 +31,7 @@ security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$
 security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
 
 archive="$RUNNER_TEMP/LilaShift.xcarchive"
-xcodebuild archive -project GestaltX.xcodeproj -scheme GestaltX -configuration Release \
+xcodebuild archive -project LilaShift.xcodeproj -scheme GestaltX -configuration Release \
   -destination 'generic/platform=iOS' -disableAutomaticPackageResolution \
   -archivePath "$archive" 2>&1 | tee "$out/archive.log"
 python3 scripts/verify-product-target.py --app "$archive/Products/Applications/GestaltX.app"

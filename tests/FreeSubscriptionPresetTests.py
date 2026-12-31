@@ -71,7 +71,7 @@ class FreeSubscriptionPresetTests(unittest.TestCase):
         self.assertIn("if isPresetFreeSubscription { applyPresetDisplayNames() }", body)
 
     def test_model_seeds_on_open_before_due_refresh(self):
-        model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
+        model = read("LilaShift/NetworkHub/NetworkHubModel.swift")
         start = model.index("func open()")
         body = model[start:model.index("func findSharedConfiguration", start)]
         load = body.index("loadLocalLibrary()")
@@ -83,7 +83,7 @@ class FreeSubscriptionPresetTests(unittest.TestCase):
         self.assertIn("vault.update", model[model.index("private func ensurePresetFreeSubscription"):])
 
     def test_model_refuses_to_delete_preset(self):
-        model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
+        model = read("LilaShift/NetworkHub/NetworkHubModel.swift")
         start = model.index("func removeSubscription(_ id: UUID)")
         body = model[start:model.index("func removeNodes", start)]
         self.assertIn("isPresetFreeSubscription", body)
@@ -91,7 +91,7 @@ class FreeSubscriptionPresetTests(unittest.TestCase):
                         body.index("vault.update"))
 
     def test_view_hides_delete_and_link_copy_for_preset(self):
-        view = read("GestaltX/NetworkHub/NetworkHubSubscriptionsView.swift")
+        view = read("LilaShift/NetworkHub/NetworkHubSubscriptionsView.swift")
         self.assertIn("if !subscription.isPresetFreeSubscription", view)
         delete_guard = view.index("if !subscription.isPresetFreeSubscription")
         delete_button = view.index('hubText("删除", "Delete")', delete_guard)
@@ -99,7 +99,7 @@ class FreeSubscriptionPresetTests(unittest.TestCase):
         self.assertIn('hubText("内置", "Built-in")', view)
 
     def test_localization_keys_exist(self):
-        catalog = read("GestaltX/NetworkHub.xcstrings")
+        catalog = read("LilaShift/NetworkHub.xcstrings")
         self.assertIn('"Built-in"', catalog)
         self.assertIn('"The built-in LilaShift free subscription cannot be deleted."', catalog)
 

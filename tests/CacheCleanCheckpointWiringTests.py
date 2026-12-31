@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CHECKPOINT = ROOT / "GestaltX" / "CacheCleanCheckpoint.swift"
-VIEW = ROOT / "GestaltX" / "CacheCleanView.swift"
+CHECKPOINT = ROOT / "LilaShift" / "CacheCleanCheckpoint.swift"
+VIEW = ROOT / "LilaShift" / "CacheCleanView.swift"
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
 
 

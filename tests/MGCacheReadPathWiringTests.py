@@ -31,10 +31,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
-BRIDGING = ROOT / "GestaltX" / "GestaltX-Bridging-Header.h"
+MANAGER = ROOT / "LilaShift" / "GestaltManager.swift"
+BRIDGING = ROOT / "LilaShift" / "GestaltX-Bridging-Header.h"
 GENERATOR = ROOT / "scripts" / "generate_localization.py"
-CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
+CATALOG = ROOT / "LilaShift" / "Localizable.xcstrings"
 
 NO_GROUP_KEY = ("The signed app has no usable App Group. Enable its "
                 "App Group capability and sign it again.")

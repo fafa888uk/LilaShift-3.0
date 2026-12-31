@@ -15,8 +15,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MEDIA = ROOT / "GestaltX" / "W6MediaPreview.swift"
-HUB = ROOT / "GestaltX" / "W6FileViewerHub.swift"
+MEDIA = ROOT / "LilaShift" / "W6MediaPreview.swift"
+HUB = ROOT / "LilaShift" / "W6FileViewerHub.swift"
 
 
 def read(path):

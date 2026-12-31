@@ -70,7 +70,7 @@ final class AssetTagAccessContractTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/AssetTag.swift"),
+        let text = try String(contentsOf: root.appendingPathComponent("LilaShift/AssetTag.swift"),
                               encoding: .utf8)
         guard let start = text.range(of: "static func apply") else {
             XCTFail("AssetTag.apply not found")

@@ -24,11 +24,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CAPABILITIES = ROOT / "GestaltX" / "Capabilities.swift"
-MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
-CONTENT_VIEW = ROOT / "GestaltX" / "ContentView.swift"
+CAPABILITIES = ROOT / "LilaShift" / "Capabilities.swift"
+MANAGER = ROOT / "LilaShift" / "GestaltManager.swift"
+CONTENT_VIEW = ROOT / "LilaShift" / "ContentView.swift"
 GENERATOR = ROOT / "scripts" / "generate_localization.py"
-CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
+CATALOG = ROOT / "LilaShift" / "Localizable.xcstrings"
 
 MODE_LABEL_KEY = "Region Mode"
 TIER_ONE_TITLE_KEY = "Region Code Only (LL)"

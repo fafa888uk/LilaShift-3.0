@@ -16,8 +16,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TIER = ROOT / "GestaltX" / "Facet" / "Core" / "FacetAccessTier.swift"
-HEADER = ROOT / "GestaltX" / "Splork" / "GXSandboxToken.h"
+TIER = ROOT / "LilaShift" / "Facet" / "Core" / "FacetAccessTier.swift"
+HEADER = ROOT / "LilaShift" / "Splork" / "GXSandboxToken.h"
 
 
 class GXSandboxTokenCallFormTests(unittest.TestCase):

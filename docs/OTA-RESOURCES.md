@@ -10,18 +10,18 @@
 
 | 资源 id | 内容 | 仓库内来源 |
 | --- | --- | --- |
-| network-rules | 网络分流规则摘要 | GestaltX/ProxyRuleGenerator.swift |
-| device-database | 设备数据库 | GestaltX/WallpaperLibrary.swift 设备分辨率表 |
+| network-rules | 网络分流规则摘要 | LilaShift/ProxyRuleGenerator.swift |
+| device-database | 设备数据库 | LilaShift/WallpaperLibrary.swift 设备分辨率表 |
 | wallpapers | 壁纸索引结构（不分发壁纸二进制） | 结构定义 |
-| compatibility | iOS 兼容矩阵摘要 | GestaltX/CompatibilityMatrix.swift |
+| compatibility | iOS 兼容矩阵摘要 | LilaShift/CompatibilityMatrix.swift |
 | dns-templates | DNS 模板（fake-ip-filter 名单） | ProxyRuleGenerator 的 Stash 覆盖 |
 | ad-rules | 广告过滤规则结构（仅占位示例，无真实广告域名） | ProxyRuleGenerator 规则语法 |
-| mg-keys | MG 键名数据库摘要 | GestaltX/MGDatabaseSeed.swift、MGKeyChineseNames.swift |
+| mg-keys | MG 键名数据库摘要 | LilaShift/MGDatabaseSeed.swift、MGKeyChineseNames.swift |
 | tutorials | 功能使用教程索引 | docs/ 现有教程文档 |
 | faq | 常见问题与故障排查摘要 | docs/FAQ_ZH-CN.md、TROUBLESHOOTING_ZH-CN.md |
-| themes | 预定义主题/预设索引 | GestaltX/PresetCatalog.swift |
-| diagnostics-rules | 诊断规则分类 | GestaltX/DiagnosticsEngine.swift |
-| recommendations | 官方推荐资源列表 | GestaltX/OfficialToolsPage.swift |
+| themes | 预定义主题/预设索引 | LilaShift/PresetCatalog.swift |
+| diagnostics-rules | 诊断规则分类 | LilaShift/DiagnosticsEngine.swift |
+| recommendations | 官方推荐资源列表 | LilaShift/OfficialToolsPage.swift |
 
 每个资源文件包含 `schemaVersion`、`resourceID`（旧文件为 `resource`）、`version`、`updatedAt`、`minClientVersion`、`items` 数组与 `source` 来源说明。条目必须真实可溯源，禁止编造数据凑数；`ad-rules` 目前只有规则结构与 `example.invalid` 占位示例，添加真实规则时必须逐条审核。
 

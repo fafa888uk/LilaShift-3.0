@@ -19,7 +19,7 @@ framework used by the Packet Tunnel extension) is built from:
 
 sing-box is licensed under GPL-3.0-or-later with the upstream naming
 condition; its license text as distributed by upstream is preserved in
-`GestaltX/Licenses/sing-box-GPL-3.0-or-later.txt`.
+`LilaShift/Licenses/sing-box-GPL-3.0-or-later.txt`.
 
 ## Upstream source
 

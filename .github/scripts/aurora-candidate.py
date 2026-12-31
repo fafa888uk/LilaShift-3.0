@@ -16,7 +16,7 @@ def read_candidate(root):
             or int(build) <= 60000000):
         raise ValueError("Expected a 6.x development candidate")
 
-    project = (root / "GestaltX.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
+    project = (root / "LilaShift.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
     for setting, value in (("MARKETING_VERSION", version), ("CURRENT_PROJECT_VERSION", build)):
         entries = re.findall(rf"^\s*{setting}\s*=\s*([^;]+);", project, re.M)
         if entries != [value, value]:

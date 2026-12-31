@@ -30,7 +30,7 @@ jobs:
           set -euo pipefail
           target="$RUNNER_TEMP/feature-tests"
           mkdir -p "$target/Sources/GestaltX" "$target/Tests/FeatureTests"
-          cp GestaltX/DVTPort/UI/RoutePlaybackEngine.swift GestaltX/LocationShared/RouteGeometry.swift GestaltX/LocationShared/JoystickPreview.swift GestaltX/NetworkDoctor.swift GestaltX/OTA/SideloadUpdateTracker.swift GestaltX/OTA/SideloadHTTPS.swift "$target/Sources/GestaltX/"
+          cp LilaShift/DVTPort/UI/RoutePlaybackEngine.swift LilaShift/LocationShared/RouteGeometry.swift LilaShift/LocationShared/JoystickPreview.swift LilaShift/NetworkDoctor.swift LilaShift/OTA/SideloadUpdateTracker.swift LilaShift/OTA/SideloadHTTPS.swift "$target/Sources/GestaltX/"
           cp tests/NextFeaturesTests.swift tests/RoutePreviewTests.swift "$target/Tests/FeatureTests/"
           cat > "$target/Package.swift" <<'SWIFT'
           // swift-tools-version: 6.0

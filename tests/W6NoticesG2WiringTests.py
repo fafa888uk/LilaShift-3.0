@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
-IN_APP = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
+IN_APP = ROOT / "LilaShift" / "Licenses" / "ThirdPartyNotices.txt"
 
 
 class W6NoticesG2WiringTests(unittest.TestCase):

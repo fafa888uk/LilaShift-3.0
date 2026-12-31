@@ -193,9 +193,9 @@ final class LeaseHeldAccessTests: XCTestCase {
         // a home/group prefix check, so the gate must be gone from the
         // code (not merely bypassed) and the lease entry must be the
         // route in.
-        for file in ["GestaltX/LaunchArtworkStore.swift",
-                     "GestaltX/AppSoundStore.swift",
-                     "GestaltX/CustomizationStore.swift"] {
+        for file in ["LilaShift/LaunchArtworkStore.swift",
+                     "LilaShift/AppSoundStore.swift",
+                     "LilaShift/CustomizationStore.swift"] {
             let code = codeText(readSource(file))
             XCTAssertFalse(code.contains("ContainerAccess.grantAccess"),
                            "\(file) must not gate a third-party container on the lexical path check")
@@ -218,7 +218,7 @@ final class LeaseHeldAccessTests: XCTestCase {
         // hoisting its construction above `withLease` — into a `let`
         // binding evaluated before the lease is taken — makes every
         // third-party operation fail before the lease ever runs.
-        let code = codeText(readSource("GestaltX/LaunchArtworkStore.swift"))
+        let code = codeText(readSource("LilaShift/LaunchArtworkStore.swift"))
         XCTAssertFalse(code.contains("let directory = try LaunchArtworkDirectory("),
                        "The directory must not be bound before the lease is taken")
         guard let preLease = segment(code,
@@ -240,10 +240,10 @@ final class LeaseHeldAccessTests: XCTestCase {
     }
 
     func testLeaseEntryAcquiresRunsAndReleases() {
-        let header = readSource("GestaltX/GXCustomizationAccess.h")
+        let header = readSource("LilaShift/GXCustomizationAccess.h")
         XCTAssertTrue(header.contains("performWithLeaseForPath"),
                       "GXCustomizationAccess must declare the lease-holding entry")
-        let code = codeText(readSource("GestaltX/GXCustomizationAccess.m"))
+        let code = codeText(readSource("LilaShift/GXCustomizationAccess.m"))
         guard let start = code.range(of: "performWithLeaseForPath") else {
             XCTFail("GXCustomizationAccess must implement the lease-holding entry")
             return

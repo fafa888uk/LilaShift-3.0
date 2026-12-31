@@ -85,7 +85,7 @@ final class SupervisionAuditAccessContractTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/SupervisionAudit.swift"),
+        let text = try String(contentsOf: root.appendingPathComponent("LilaShift/SupervisionAudit.swift"),
                               encoding: .utf8)
         guard let start = text.range(of: "static func cleanFakeResidue") else {
             XCTFail("SupervisionAudit.cleanFakeResidue not found")

@@ -42,7 +42,7 @@ def function_body(source, signature):
 
 class RegionAutomationStagingTests(unittest.TestCase):
     def setUp(self):
-        self.src = read("GestaltX/R2RegionAutomation.swift")
+        self.src = read("LilaShift/R2RegionAutomation.swift")
 
     def test_no_original_value_anywhere(self):
         self.assertNotIn(
@@ -77,7 +77,7 @@ class RegionAutomationStagingTests(unittest.TestCase):
 
 class OTABlockStagingTests(unittest.TestCase):
     def setUp(self):
-        self.src = read("GestaltX/R2OTABlock.swift")
+        self.src = read("LilaShift/R2OTABlock.swift")
 
     def test_no_original_value_anywhere(self):
         self.assertNotIn(

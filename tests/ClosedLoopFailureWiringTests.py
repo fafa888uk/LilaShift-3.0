@@ -33,10 +33,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
-SIGNING_HEALTH = ROOT / "GestaltX" / "SystemTweaksView.swift"
+MANAGER = ROOT / "LilaShift" / "GestaltManager.swift"
+SIGNING_HEALTH = ROOT / "LilaShift" / "SystemTweaksView.swift"
 GENERATOR = ROOT / "scripts" / "generate_localization.py"
-CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
+CATALOG = ROOT / "LilaShift" / "Localizable.xcstrings"
 
 PARENT_GRANT_KEY = (
     "Parent authorization is not in effect: the signing profile "

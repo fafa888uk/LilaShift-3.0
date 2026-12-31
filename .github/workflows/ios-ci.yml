@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [codex/5.5.0-final-development]
     types: [opened, reopened, synchronize, ready_for_review]
-    paths: ['GestaltX/**', 'GestaltX.xcodeproj/**', 'Shared/**', 'ShareExtension/**', 'NetworkHub*/**', 'Configuration/**', 'tests/**', 'UITests/**', 'scripts/**', '.github/**']
+    paths: ['LilaShift/**', 'LilaShift.xcodeproj/**', 'Shared/**', 'ShareExtension/**', 'NetworkHub*/**', 'Configuration/**', 'tests/**', 'UITests/**', 'scripts/**', '.github/**']
   workflow_dispatch:
     inputs:
       source_sha:
@@ -124,7 +124,7 @@ jobs:
       - name: Restore the pinned IDevice framework
         uses: actions/cache/restore@v4
         with:
-          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          path: LilaShift/DVTPort/FFI/IDevice.xcframework
           key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
       - name: Restore the architecture-checked Packet Flow framework
         id: packet-cache
@@ -161,7 +161,7 @@ jobs:
               bash .github/scripts/build-network-hub-tunnel.sh
             fi
             bash .github/scripts/resolve-packages.sh
-            xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
+            xcodebuild test -project LilaShift.xcodeproj -scheme GestaltX \
               -destination "platform=iOS Simulator,id=$IOS26_SIMULATOR_ID" \
               -derivedDataPath "$RUNNER_TEMP/iOS26" -parallel-testing-enabled NO \
               -disableAutomaticPackageResolution \
@@ -228,7 +228,7 @@ jobs:
       - name: Restore the pinned IDevice framework
         uses: actions/cache/restore@v4
         with:
-          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          path: LilaShift/DVTPort/FFI/IDevice.xcframework
           key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
       - name: Restore the Packet Flow framework built with Xcode 27.2
         id: packet27
@@ -260,7 +260,7 @@ jobs:
         id: unit
         run: |
           set -euo pipefail
-          xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
+          xcodebuild test -project LilaShift.xcodeproj -scheme GestaltX \
             -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_ID" \
             -derivedDataPath "$RUNNER_TEMP/ProductCI" -parallel-testing-enabled NO \
             -disableAutomaticPackageResolution -only-testing:GestaltXTests \
@@ -305,7 +305,7 @@ jobs:
         run: |
           set -euo pipefail
           xcrun simctl ui "$IOS_SIMULATOR_ID" appearance light
-          xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
+          xcodebuild test -project LilaShift.xcodeproj -scheme GestaltX \
             -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_ID" \
             -derivedDataPath "$RUNNER_TEMP/ProductCI" -parallel-testing-enabled NO \
             -disableAutomaticPackageResolution -only-testing:GestaltXUITests \
@@ -315,7 +315,7 @@ jobs:
         run: |
           set -euo pipefail
           xcrun simctl ui "$IOS_SIMULATOR_ID" appearance dark
-          xcodebuild test-without-building -project GestaltX.xcodeproj -scheme GestaltX \
+          xcodebuild test-without-building -project LilaShift.xcodeproj -scheme GestaltX \
             -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_ID" \
             -derivedDataPath "$RUNNER_TEMP/ProductCI" -parallel-testing-enabled NO \
             -only-testing:GestaltXUITests/AuroraNavigationUITests/testCaptureFiveTabs \
@@ -330,7 +330,7 @@ jobs:
           xcrun simctl bootstatus "$large" -b
           for mode in light dark; do
             xcrun simctl ui "$large" appearance "$mode"
-            xcodebuild test-without-building -project GestaltX.xcodeproj -scheme GestaltX \
+            xcodebuild test-without-building -project LilaShift.xcodeproj -scheme GestaltX \
               -destination "platform=iOS Simulator,id=$large" \
               -derivedDataPath "$RUNNER_TEMP/ProductCI" -parallel-testing-enabled NO \
               -only-testing:GestaltXUITests/AuroraNavigationUITests/testCaptureFiveTabs \

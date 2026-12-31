@@ -1,4 +1,4 @@
-<p align="center"><img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift" width="96"></p>
+<p align="center"><img src="LilaShift/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift" width="96"></p>
 
 # LilaShift · 紫序
 
@@ -42,7 +42,7 @@ GestaltX をベースにしています。リポジトリ名 `LilaShift-3.0` は
 
 ## スクリーンショット
 
-<p align="center"><img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift アプリアイコン" width="96"></p>
+<p align="center"><img src="LilaShift/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift アプリアイコン" width="96"></p>
 
 現在、このリポジトリには**公開可能な審査済み実行画面スクリーンショットはありません**。プライバシー確認をしていない実機画像は掲載せず、デザインイメージを実際の動作画面として見せることもありません。リポジトリ内に実在する画像素材の完全な監査（パス、出典、プライバシー確認結果、ホームページ利用可否）は[スクリーンショット素材監査（中国語）](docs/SCREENSHOTS_ZH-CN.md)を参照してください。今後追加する画像は出典（実機 / シミュレータ / テストスナップショット）を明記し、シリアル番号、UDID、IMEI、Apple ID、ペアリングファイル、ネットワークキーを含まないことを確認します。
 

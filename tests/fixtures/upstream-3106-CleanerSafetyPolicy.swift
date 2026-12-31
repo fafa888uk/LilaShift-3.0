@@ -5,7 +5,7 @@
 //   ThreeOneOSSix/helpers/CleanerSafetyPolicy.swift
 // Vendored 2026-12-29 from the maintainer-local research snapshot of
 // the upstream repository. Attribution for the port that lives in
-// GestaltX/CleanerSafetyPolicy.swift is in THIRD_PARTY_NOTICES.md
+// LilaShift/CleanerSafetyPolicy.swift is in THIRD_PARTY_NOTICES.md
 // (section "Cleaner safety depth"); the full GPL-3.0 text is in the
 // repository LICENSE.
 //

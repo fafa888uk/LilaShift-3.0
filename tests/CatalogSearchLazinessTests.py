@@ -23,7 +23,7 @@ class CatalogSearchLazinessTests(unittest.TestCase):
     """
 
     def test_search_groups_are_not_wrapped_in_a_plain_vstack(self):
-        source = read("GestaltX/FeatureCatalogViews.swift")
+        source = read("LilaShift/FeatureCatalogViews.swift")
         start = source.find("ForEach(result?.groups ?? []")
         self.assertNotEqual(start, -1, "grouped search branch not found")
         branch = source[start:start + 700]

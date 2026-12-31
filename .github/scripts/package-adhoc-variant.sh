@@ -42,7 +42,7 @@ read -r version build <<EOF
 $(python3 - <<'PY'
 import json, pathlib, re
 cfg = json.loads(pathlib.Path("Configuration/AuroraCandidate.json").read_text())
-project = pathlib.Path("GestaltX.xcodeproj/project.pbxproj").read_text()
+project = pathlib.Path("LilaShift.xcodeproj/project.pbxproj").read_text()
 for key, setting in (("version", "MARKETING_VERSION"), ("build", "CURRENT_PROJECT_VERSION")):
     entries = re.findall(r"^\s*" + setting + r"\s*=\s*([^;]+);", project, re.M)
     if not entries or set(entries) != {cfg[key]}:
@@ -73,7 +73,7 @@ done < <(find "$app" -depth \( -name '*.framework' -o -name '*.dylib' \) -print0
 codesign -f -s - --entitlements ShareExtension/GestaltXShare.entitlements "$share"
 codesign -f -s - --entitlements LilaShiftWidgets/LilaShiftWidgets.entitlements "$widgets"
 codesign -f -s - --entitlements NetworkHubPacketTunnel/PacketTunnel.entitlements "$tunnel"
-codesign -f -s - --entitlements GestaltX/GestaltX.entitlements "$app"
+codesign -f -s - --entitlements LilaShift/GestaltX.entitlements "$app"
 
 ipa="$out/LilaShift_Full_${version}_${build}_resign.ipa"
 rm -f "$ipa"

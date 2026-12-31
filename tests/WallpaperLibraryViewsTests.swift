@@ -29,10 +29,10 @@ final class WallpaperLibraryViewsTests: XCTestCase {
     }
 
     func testAuroraToolboxLinksToWallpaperLibraryView() {
-        let content = readSource("GestaltX/ContentView.swift")
+        let content = readSource("LilaShift/ContentView.swift")
         XCTAssertTrue(content.contains("WallpaperLibraryView(model: wallpaperLibrary)"),
                       "The retained personalization tool group must navigate to WallpaperLibraryView")
-        let aurora = readSource("GestaltX/LilaShiftClassicPageHost.swift")
+        let aurora = readSource("LilaShift/LilaShiftClassicPageHost.swift")
         XCTAssertTrue(aurora.contains("ToolGroup.categories"))
         XCTAssertTrue(aurora.contains("ToolGroupView(group: group"))
         XCTAssertTrue(content.contains("Wallpaper Library"),
@@ -40,7 +40,7 @@ final class WallpaperLibraryViewsTests: XCTestCase {
     }
 
     func testLibraryViewStatesHonestBoundary() {
-        let view = readSource("GestaltX/WallpaperLibraryViews.swift")
+        let view = readSource("LilaShift/WallpaperLibraryViews.swift")
         XCTAssertTrue(view.contains("cannot set the system wallpaper directly"),
                       "The view must state on screen that the system wallpaper cannot be set directly")
         XCTAssertTrue(view.contains("Save to Photos"),
@@ -52,7 +52,7 @@ final class WallpaperLibraryViewsTests: XCTestCase {
     }
 
     func testLibraryViewNeverTouchesTheSandboxEscape() {
-        let view = readSource("GestaltX/WallpaperLibraryViews.swift")
+        let view = readSource("LilaShift/WallpaperLibraryViews.swift")
         XCTAssertFalse(view.contains("worse_query"),
                        "The library view must not reference worse_query")
         XCTAssertFalse(view.contains("ContainerAccess"),
@@ -61,7 +61,7 @@ final class WallpaperLibraryViewsTests: XCTestCase {
                        "The library view must not reference SecurityEngine")
         XCTAssertFalse(view.contains("GXCustomizationAccess"),
                        "The library view must not reference the PosterBoard escape")
-        let engine = readSource("GestaltX/WallpaperLibrary.swift")
+        let engine = readSource("LilaShift/WallpaperLibrary.swift")
         XCTAssertFalse(engine.contains("worse_query("),
                        "The library engine must not call the sandbox escape")
         XCTAssertFalse(engine.contains("ContainerAccess"),
@@ -69,7 +69,7 @@ final class WallpaperLibraryViewsTests: XCTestCase {
     }
 
     func testLibraryViewUsesGlassTokens() {
-        let view = readSource("GestaltX/WallpaperLibraryViews.swift")
+        let view = readSource("LilaShift/WallpaperLibraryViews.swift")
         XCTAssertFalse(view.contains("Color(red:"),
                        "The library view must not define its own colors: use GlassTokens / Color.gestaltAccent")
         XCTAssertNil(view.range(of: "cornerRadius: [0-9]", options: .regularExpression),
@@ -77,8 +77,8 @@ final class WallpaperLibraryViewsTests: XCTestCase {
     }
 
     func testCreationTabUsesSharedGalleryAndExistingToolDestinations() {
-        let root = readSource("GestaltX/LilaShiftRootView.swift")
-        let view = readSource("GestaltX/WallpaperLibraryViews.swift")
+        let root = readSource("LilaShift/LilaShiftRootView.swift")
+        let view = readSource("LilaShift/WallpaperLibraryViews.swift")
         XCTAssertTrue(root.contains("LilaCreationStudioView()"))
         XCTAssertTrue(view.contains("WallpaperLibraryView(model: library, showsStudioTools: true)"))
         XCTAssertTrue(view.contains("LilaFeatureRegistry.features(in: .studio)"))
@@ -94,10 +94,10 @@ final class WallpaperLibraryViewsTests: XCTestCase {
     }
 
     func testHomeUsesStandardBackgroundAndPreservesLegacySelection() {
-        let dashboard = readSource("GestaltX/LilaShiftHomeView.swift")
+        let dashboard = readSource("LilaShift/LilaShiftHomeView.swift")
         XCTAssertFalse(dashboard.contains("HomeBackgroundView("))
         XCTAssertFalse(dashboard.contains("homeBackground.reload()"))
-        let center = readSource("GestaltX/PersonalizationCenter.swift")
+        let center = readSource("LilaShift/PersonalizationCenter.swift")
         XCTAssertTrue(center.contains("homeWallpaperID"),
                       "PersonalizationSettings must carry the home background choice")
         XCTAssertTrue(center.contains("setHomeWallpaperID"),

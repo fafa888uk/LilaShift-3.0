@@ -39,14 +39,14 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
-DOCUMENT = ROOT / "GestaltX" / "GestaltDocument.swift"
-ESIM = ROOT / "GestaltX" / "ESIMWizard.swift"
-RESTORE = ROOT / "GestaltX" / "RestoreEngine.swift"
-BEAUTIFY = ROOT / "GestaltX" / "BeautifyCenter.swift"
-BRIDGING = ROOT / "GestaltX" / "GestaltX-Bridging-Header.h"
-GXMG_M = ROOT / "GestaltX" / "Splork" / "GXMGTokenAccess.m"
-CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
+MANAGER = ROOT / "LilaShift" / "GestaltManager.swift"
+DOCUMENT = ROOT / "LilaShift" / "GestaltDocument.swift"
+ESIM = ROOT / "LilaShift" / "ESIMWizard.swift"
+RESTORE = ROOT / "LilaShift" / "RestoreEngine.swift"
+BEAUTIFY = ROOT / "LilaShift" / "BeautifyCenter.swift"
+BRIDGING = ROOT / "LilaShift" / "GestaltX-Bridging-Header.h"
+GXMG_M = ROOT / "LilaShift" / "Splork" / "GXMGTokenAccess.m"
+CATALOG = ROOT / "LilaShift" / "Localizable.xcstrings"
 
 
 def read(path):
@@ -186,7 +186,7 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         # Its sentinel banner stays informational and the check
         # probes AdLock's own channels (lease + hotd0g) at
         # runtime instead of refusing on the build number.
-        adlock = read(ROOT / "GestaltX" / "AdLockView.swift")
+        adlock = read(ROOT / "LilaShift" / "AdLockView.swift")
         self.assertIn("VersionSentinel.gatesFunction(sentinel)", adlock)
         self.assertIn("Hotd0g.consumeSavedTokens()", adlock)
         self.assertNotIn("liveAccessAvailable", adlock)
@@ -199,14 +199,14 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         # the defect class under repair. The model now takes
         # the real GX lease and load() never pre-blocks; the
         # detailed pins live in FalseBlockAuditTests.
-        settings = read(ROOT / "GestaltX" / "SystemSettingsView.swift")
+        settings = read(ROOT / "LilaShift" / "SystemSettingsView.swift")
         self.assertIn("GXCustomizationAccess.acquirePath(path)", settings)
         self.assertNotIn("if VersionSentinel.gatesFunction(sentinel) {", settings)
         # Display-only diagnostics keep the plain sentinel read.
-        monitor = read(ROOT / "GestaltX" / "MGMonitorView.swift")
+        monitor = read(ROOT / "LilaShift" / "MGMonitorView.swift")
         self.assertIn("model.monitorSentinel", monitor)
         self.assertNotIn("liveAccessAvailable", monitor)
-        diagnostics = read(ROOT / "GestaltX" / "DiagnosticsEngine.swift")
+        diagnostics = read(ROOT / "LilaShift" / "DiagnosticsEngine.swift")
         self.assertIn("VersionSentinel.state(forBuild: input.device?.osBuild)",
                       diagnostics)
 

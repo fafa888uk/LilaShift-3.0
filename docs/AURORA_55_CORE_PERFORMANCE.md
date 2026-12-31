@@ -44,7 +44,7 @@
 python3 -m unittest discover -s tests -p '*Tests.py' -v
 node --test tests/core-performance-report.test.cjs tests/core-route-contract.test.cjs
 swift test --package-path NetworkHubCore
-xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
+xcodebuild test -project LilaShift.xcodeproj -scheme GestaltX \
   -destination 'platform=iOS Simulator,id=<simulator-UDID>' \
   -only-testing:GestaltXTests/AuroraDesignSystemTests \
   -only-testing:GestaltXTests/DashboardV3NavigationTests \

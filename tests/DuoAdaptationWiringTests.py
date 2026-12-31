@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DUO = ROOT / "GestaltX" / "Facet" / "Duo"
+DUO = ROOT / "LilaShift" / "Facet" / "Duo"
 
 
 def read(path):
@@ -43,14 +43,14 @@ class DuoAdaptationWiringTests(unittest.TestCase):
         self.assertIn("targetOption.currentVersion(for: app.bundleID)", view)
 
     def test_home_and_route_wiring(self):
-        self.assertIn('"page.duoAdaptation"', read("GestaltX/LilaShiftHomeView.swift"))
-        self.assertIn("case duoAdaptation", read("GestaltX/LilaShiftDestination.swift"))
-        self.assertIn("DuoAdaptationView()", read("GestaltX/LilaShiftClassicPageHost.swift"))
-        self.assertIn('page(id: "page.duoAdaptation"', read("GestaltX/FeatureCatalog.swift"))
-        self.assertIn('"page.duoAdaptation"', read("GestaltX/LilaShiftFeatureRegistry.swift"))
-        self.assertIn('"page.duoAdaptation"', read("GestaltX/FeatureCardDetail.swift"))
+        self.assertIn('"page.duoAdaptation"', read("LilaShift/LilaShiftHomeView.swift"))
+        self.assertIn("case duoAdaptation", read("LilaShift/LilaShiftDestination.swift"))
+        self.assertIn("DuoAdaptationView()", read("LilaShift/LilaShiftClassicPageHost.swift"))
+        self.assertIn('page(id: "page.duoAdaptation"', read("LilaShift/FeatureCatalog.swift"))
+        self.assertIn('"page.duoAdaptation"', read("LilaShift/LilaShiftFeatureRegistry.swift"))
+        self.assertIn('"page.duoAdaptation"', read("LilaShift/FeatureCardDetail.swift"))
         self.assertIn('#import "GXDuoStoreChecksum.h"',
-                      read("GestaltX/GestaltX-Bridging-Header.h"))
+                      read("LilaShift/GestaltX-Bridging-Header.h"))
 
     def test_apply_really_writes_and_never_claims_rendered_results(self):
         # Regression: the page used to only re-read configuration and
@@ -80,17 +80,17 @@ class DuoAdaptationWiringTests(unittest.TestCase):
         self.assertIn("storePathDiscoveringIfNeeded(true)", engine)
         self.assertIn("GXCustomizationAccess.withLease", engine)
         self.assertIn("withStoreLease(path: path)", engine)
-        header = read("GestaltX/GXLaunchServicesDatabase.h")
+        header = read("LilaShift/GXLaunchServicesDatabase.h")
         self.assertIn("storePathDiscoveringIfNeeded", header)
         self.assertIn("storeContainerForPath", header)
         self.assertIn('#import "GXLaunchServicesDatabase.h"',
-                      read("GestaltX/GestaltX-Bridging-Header.h"))
+                      read("LilaShift/GestaltX-Bridging-Header.h"))
 
     def test_rule_file_picker_not_swiftui_file_importer(self):
         # Regression: .conf was greyed out in the SwiftUI
         # fileImporter even with public.item; rule import must
         # use UIDocumentPicker copy mode like SigningView.
-        view = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        view = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         self.assertIn("HubRuleFilePicker", view)
         self.assertIn("forOpeningContentTypes: [.item], asCopy: true", view)
         self.assertNotIn("fileImporter(isPresented: $importingRuleFile", view)

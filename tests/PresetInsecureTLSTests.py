@@ -65,17 +65,17 @@ class PresetInsecureTLSTests(unittest.TestCase):
         self.assertIn("自签证书", warnings)
 
     def test_app_call_sites_thread_origin_from_library(self):
-        tunnel = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        tunnel = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         # The current implementation captures the library and selected IDs
         # before dispatch; the same snapshot must reach the connection call.
         preset = tunnel.index("let preset = model.library.presetFreeSubscriptionNodeIDs")
         task = tunnel.index("Task {", preset)
         self.assertIn("presetFreeSubscriptionNodeIDs: preset,", tunnel[task:task + 900])
         self.assertIn("origin: model.library.origin(of: node)", tunnel)
-        nodes = read("GestaltX/NetworkHub/NetworkHubNodesView.swift")
+        nodes = read("LilaShift/NetworkHub/NetworkHubNodesView.swift")
         self.assertIn("origin: model.library.origin(of: node)", nodes)
         self.assertIn("conversionNotices(for: node, origin:", nodes)
-        model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
+        model = read("LilaShift/NetworkHub/NetworkHubModel.swift")
         self.assertIn("announce(parsed, origin:", model)
         self.assertIn("HubPresetSubscription.isPresetSource(url)", model)
 

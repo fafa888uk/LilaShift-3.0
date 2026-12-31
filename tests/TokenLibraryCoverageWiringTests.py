@@ -26,10 +26,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HOTD0G = ROOT / "GestaltX" / "Facet" / "Core" / "Hotd0g.swift"
-FACET_MODULE = ROOT / "GestaltX" / "Facet" / "App" / "FacetModule.swift"
-TOKEN_STATUS = ROOT / "GestaltX" / "HomeTokenCertStatus.swift"
-SIGNING_HEALTH = ROOT / "GestaltX" / "SystemTweaksView.swift"
+HOTD0G = ROOT / "LilaShift" / "Facet" / "Core" / "Hotd0g.swift"
+FACET_MODULE = ROOT / "LilaShift" / "Facet" / "App" / "FacetModule.swift"
+TOKEN_STATUS = ROOT / "LilaShift" / "HomeTokenCertStatus.swift"
+SIGNING_HEALTH = ROOT / "LilaShift" / "SystemTweaksView.swift"
 LIBRARY = "/private/var/mobile/Library"
 
 

@@ -23,9 +23,9 @@ jobs:
           set -euo pipefail
           # RIPEstat and traceroute are iOS UI dependencies. Use the entire section
           # that implements resolution and W5Pinger, without any replacement responses.
-          sed '/^\/\/ MARK: - Traceroute/,$d' GestaltX/W5NetworkProbe.swift > "$RUNNER_TEMP/Probe.swift"
-          swiftc -parse-as-library "$RUNNER_TEMP/Probe.swift" GestaltX/Localization.swift \
-            GestaltX/NetworkDoctor.swift GestaltX/NetworkDoctorService.swift GestaltX/OTA/SideloadUpdateTracker.swift \
+          sed '/^\/\/ MARK: - Traceroute/,$d' LilaShift/W5NetworkProbe.swift > "$RUNNER_TEMP/Probe.swift"
+          swiftc -parse-as-library "$RUNNER_TEMP/Probe.swift" LilaShift/Localization.swift \
+            LilaShift/NetworkDoctor.swift LilaShift/NetworkDoctorService.swift LilaShift/OTA/SideloadUpdateTracker.swift \
             .github/scripts/CheckPublicServices.swift -o "$RUNNER_TEMP/check-public"
       - name: Compare live GitHub and AltStore results using actual release binaries
         run: |

@@ -110,7 +110,7 @@ final class AppGroupScanLeaseContractTests: XCTestCase {
     }
 
     func testScanSharedGroupsEnumeratesUnderGXLease() throws {
-        let text = try repoText("GestaltX/AppGroupBrowser.swift")
+        let text = try repoText("LilaShift/AppGroupBrowser.swift")
         guard let start = text.range(of: "static func scanSharedGroups"),
               let end = text.range(of: "static func scanProxyGroups") else {
             XCTFail("scanSharedGroups not found")
@@ -125,10 +125,10 @@ final class AppGroupScanLeaseContractTests: XCTestCase {
     }
 
     func testGXEntryEnumeratesWhileHoldingTheLease() throws {
-        let header = try repoText("GestaltX/GXCustomizationAccess.h")
+        let header = try repoText("LilaShift/GXCustomizationAccess.h")
         XCTAssertTrue(header.contains("sharedAppGroupEntryNames"),
                       "GXCustomizationAccess must declare the lease-held enumeration")
-        let impl = try repoText("GestaltX/GXCustomizationAccess.m")
+        let impl = try repoText("LilaShift/GXCustomizationAccess.m")
         guard let start = impl.range(of: "+ (NSArray<NSString *> *)sharedAppGroupEntryNames") else {
             XCTFail("sharedAppGroupEntryNames implementation not found")
             return

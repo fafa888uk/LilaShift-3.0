@@ -6,9 +6,9 @@ _第一批（任务 20261210-1542）：`AL(...)` → `L(...)` 等价收敛 + 全
 
 | 出口 | 定义位置 | 目标表 | 定位 |
 | --- | --- | --- | --- |
-| `L()` | `GestaltX/Localization.swift` | Localizable（主目录） | 全 App 用户文案的唯一目标出口，新增文案一律走它 |
-| `AL()` | `GestaltX/LilaShiftDesignSystem.swift` | Aurora | 存量出口：其键只存在于 Aurora 表的不得直接改调用点（会丢译文），须先走键迁移批次 |
-| `DVTStrings` | `GestaltX/DVTPort/Core/DVTStrings.swift` | 经 `L()` 解析的 `dvt.*` 键 | 引擎键契约，不是文案出口：引擎内零用户文案，键名由该文件固定，只盘点不收敛 |
+| `L()` | `LilaShift/Localization.swift` | Localizable（主目录） | 全 App 用户文案的唯一目标出口，新增文案一律走它 |
+| `AL()` | `LilaShift/LilaShiftDesignSystem.swift` | Aurora | 存量出口：其键只存在于 Aurora 表的不得直接改调用点（会丢译文），须先走键迁移批次 |
+| `DVTStrings` | `LilaShift/DVTPort/Core/DVTStrings.swift` | 经 `L()` 解析的 `dvt.*` 键 | 引擎键契约，不是文案出口：引擎内零用户文案，键名由该文件固定，只盘点不收敛 |
 
 ## 治理规则
 

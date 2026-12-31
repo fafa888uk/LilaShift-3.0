@@ -17,7 +17,7 @@ def read(relative):
 
 class FacetHostUITestBypassTests(unittest.TestCase):
     def test_gate_and_bypass_both_present(self):
-        source = read("GestaltX/Facet/App/FacetModule.swift")
+        source = read("LilaShift/Facet/App/FacetModule.swift")
         # The gate itself is untouched.
         self.assertIn("switch module.availability(for: probePath)", source)
         self.assertIn("case .available:", source)

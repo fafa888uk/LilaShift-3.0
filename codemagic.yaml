@@ -24,7 +24,7 @@ workflows:
           # xctest-dynamic-overlay 两个钉版漂移出已提交锁定；项目为该
           # 工具链保留了经审核的冻结锁（GitHub network-hub 模拟器作业
           # 用同样的先覆盖再校验顺序）。
-          lock='GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+          lock='LilaShift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
           cp .github/locks/xcode-27.2-Package.resolved "$lock"
 
       - name: Build IDevice xcframework
@@ -74,7 +74,7 @@ workflows:
           result="$evidence/GestaltXTests.xcresult"
           test_exit=0
           xcodebuild test \
-            -project GestaltX.xcodeproj \
+            -project LilaShift.xcodeproj \
             -scheme GestaltX \
             -destination "platform=iOS Simulator,id=$simulator" \
             -derivedDataPath "$CM_BUILD_DIR/ci-derived" \
@@ -154,7 +154,7 @@ workflows:
           evidence="$CM_BUILD_DIR/ci-evidence"
           simulator="$(cat "$evidence/simulator-id.txt")"
           xcrun simctl ui "$simulator" appearance dark
-          xcodebuild test-without-building -project GestaltX.xcodeproj -scheme GestaltX \
+          xcodebuild test-without-building -project LilaShift.xcodeproj -scheme GestaltX \
             -destination "platform=iOS Simulator,id=$simulator" -parallel-testing-enabled NO \
             -derivedDataPath "$CM_BUILD_DIR/ci-derived" \
             -only-testing:GestaltXUITests/AuroraNavigationUITests/testCaptureFiveTabs \
@@ -177,7 +177,7 @@ workflows:
           set -euo pipefail
           export RUNNER_TEMP="$(mktemp -d)"
           export SOURCE_SHA="$(git rev-parse HEAD)"
-          export CONFIRMED_BUILD="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          export CONFIRMED_BUILD="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u)"
           mkdir -p "$CM_BUILD_DIR/ci-evidence/signing"
           trap 'for report in "$RUNNER_TEMP"/ios-acceptance/*.log; do [[ ! -f "$report" ]] || cp "$report" "$CM_BUILD_DIR/ci-evidence/signing/"; done; rm -rf -- "$RUNNER_TEMP"' EXIT
           bash .github/scripts/archive-ios-acceptance.sh
@@ -220,7 +220,7 @@ workflows:
           # xctest-dynamic-overlay 两个钉版漂移出已提交锁定；项目为该
           # 工具链保留了经审核的冻结锁（GitHub network-hub 模拟器作业
           # 用同样的先覆盖再校验顺序）。
-          lock='GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+          lock='LilaShift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
           cp .github/locks/xcode-27.2-Package.resolved "$lock"
 
       - name: Build IDevice xcframework
@@ -266,8 +266,8 @@ workflows:
           # source commit from git rev-parse HEAD.
           export BUILD_DATE="$(date -u +%F)"
           export REF="codex/58000065-release-full"
-          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
-          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u)"
+          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u)"
           test -n "$version" && test -n "$build"
           mkdir -p "$CM_BUILD_DIR/ipa"
           bash .github/scripts/build-ipa.sh "$CM_BUILD_DIR/ipa"
@@ -275,8 +275,8 @@ workflows:
       - name: Verify the ad-hoc pre-signed candidate
         script: |
           set -euo pipefail
-          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
-          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u)"
+          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u)"
           python3 scripts/verify-adhoc-ipa.py \
             "$CM_BUILD_DIR/ipa/full/LilaShift_Full_${version}_${build}_resign.ipa" \
             --version "$version" --build "$build" \
@@ -307,7 +307,7 @@ workflows:
           git rev-parse HEAD | tee "$CM_BUILD_DIR/ci-evidence/source-commit.txt"
           xcodebuild -version | tee "$CM_BUILD_DIR/ci-evidence/xcode-version.txt"
           grep -Fx 'Xcode 27.2' "$CM_BUILD_DIR/ci-evidence/xcode-version.txt"
-          lock='GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+          lock='LilaShift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
           cp .github/locks/xcode-27.2-Package.resolved "$lock"
       - name: Build IDevice xcframework
         script: |
@@ -339,7 +339,7 @@ workflows:
           result="$evidence/GestaltXTests.xcresult"
           test_exit=0
           xcodebuild test \
-            -project GestaltX.xcodeproj \
+            -project LilaShift.xcodeproj \
             -scheme GestaltX \
             -destination "platform=iOS Simulator,id=$simulator" \
             -derivedDataPath "$CM_BUILD_DIR/ci-derived" \
@@ -417,7 +417,7 @@ workflows:
       - name: Prepare and package Free and Full unsigned IPAs
         script: |
           set -euo pipefail
-          cp .github/locks/xcode-27.2-Package.resolved GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          cp .github/locks/xcode-27.2-Package.resolved LilaShift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           bash .github/scripts/build-idevice-xcframework.sh
           # build-network-hub-tunnel.sh pins GOTOOLCHAIN=local and asserts
           # go1.26.11 exactly; the Codemagic image ships go 1.25.1, so
@@ -440,9 +440,9 @@ workflows:
           # this workflow carries no hard-coded build number to drift.
           IOS_PACKET_FLOW_CACHE_HIT=true bash .github/scripts/prepare-ios-product.sh full
           build_root="$CM_BUILD_DIR/build-root"; output="$CM_BUILD_DIR/unsigned-output"
-          git show -s --format=%cs HEAD | tr -d '\n' > GestaltX/BuildDate.txt
+          git show -s --format=%cs HEAD | tr -d '\n' > LilaShift/BuildDate.txt
           python3 scripts/generate_localization.py
-          xcodebuild -quiet -project GestaltX.xcodeproj -target GestaltX -configuration Release -sdk iphoneos -disableAutomaticPackageResolution SYMROOT="$build_root" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
+          xcodebuild -quiet -project LilaShift.xcodeproj -target GestaltX -configuration Release -sdk iphoneos -disableAutomaticPackageResolution SYMROOT="$build_root" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
           app="$build_root/Release-iphoneos/GestaltX.app"
           # Full must contain the tunnel; Free is packaged from the
           # same product with the tunnel stripped, and each variant

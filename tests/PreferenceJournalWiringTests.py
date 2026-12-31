@@ -29,8 +29,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "GestaltX" / "LilaShiftPreferencesBackup.swift"
-VIEW = ROOT / "GestaltX" / "LilaShiftPreferencesBackupView.swift"
+SOURCE = ROOT / "LilaShift" / "LilaShiftPreferencesBackup.swift"
+VIEW = ROOT / "LilaShift" / "LilaShiftPreferencesBackupView.swift"
 
 
 def read(path):

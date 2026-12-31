@@ -70,7 +70,7 @@ final class ProxyRuleInjectorAccessContractTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        let url = root.appendingPathComponent("GestaltX/ProxyRuleInjector.swift")
+        let url = root.appendingPathComponent("LilaShift/ProxyRuleInjector.swift")
         let text = try String(contentsOf: url, encoding: .utf8)
         let code = text.components(separatedBy: .newlines)
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }

@@ -16,10 +16,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDIT = ROOT / "GestaltX" / "SupervisionAudit.swift"
-PROFILES = ROOT / "GestaltX" / "R2ProfilesTool.swift"
-POLICY = ROOT / "GestaltX" / "GestaltBootSafetyPolicy.swift"
-DOCUMENT = ROOT / "GestaltX" / "GestaltDocument.swift"
+AUDIT = ROOT / "LilaShift" / "SupervisionAudit.swift"
+PROFILES = ROOT / "LilaShift" / "R2ProfilesTool.swift"
+POLICY = ROOT / "LilaShift" / "GestaltBootSafetyPolicy.swift"
+DOCUMENT = ROOT / "LilaShift" / "GestaltDocument.swift"
 
 
 def read(path):

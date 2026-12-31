@@ -6,8 +6,8 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 python3 SigningEngine/prepare.py
-project="GestaltX.xcodeproj/project.pbxproj"
-lockfile="GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+project="LilaShift.xcodeproj/project.pbxproj"
+lockfile="LilaShift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 if [[ ! -f "$lockfile" ]]; then
   if grep -q 'isa = XCRemoteSwiftPackageReference' "$project"; then
     echo "Error: a project with remote packages must commit Package.resolved." >&2
@@ -19,7 +19,7 @@ fi
 expected="$(mktemp)"
 trap 'rm -f "$expected"' EXIT
 cp "$lockfile" "$expected"
-xcodebuild -resolvePackageDependencies -project GestaltX.xcodeproj -scheme GestaltX
+xcodebuild -resolvePackageDependencies -project LilaShift.xcodeproj -scheme GestaltX
 
 python3 - "$expected" "$lockfile" <<'VERIFY_PACKAGE_PINS'
 import json

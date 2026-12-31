@@ -25,9 +25,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGINE = ROOT / "GestaltX" / "SystemOverwrite" / "SystemOverwriteEngine.swift"
-VIEW = ROOT / "GestaltX" / "SystemOverwrite" / "SystemOverwriteView.swift"
-SPRINGBOARD = ROOT / "GestaltX" / "Facet" / "Core" / "SpringBoard.swift"
+ENGINE = ROOT / "LilaShift" / "SystemOverwrite" / "SystemOverwriteEngine.swift"
+VIEW = ROOT / "LilaShift" / "SystemOverwrite" / "SystemOverwriteView.swift"
+SPRINGBOARD = ROOT / "LilaShift" / "Facet" / "Core" / "SpringBoard.swift"
 
 
 def read(path):
@@ -79,12 +79,12 @@ class ResidueTests(unittest.TestCase):
 
 class WiringTests(unittest.TestCase):
     def test_page_wired_everywhere(self):
-        self.assertIn("case systemOverwrite", read(ROOT / "GestaltX" / "LilaShiftDestination.swift"))
+        self.assertIn("case systemOverwrite", read(ROOT / "LilaShift" / "LilaShiftDestination.swift"))
         self.assertIn("case .systemOverwrite: SystemOverwriteView()",
-                      read(ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"))
-        self.assertIn('"page.systemOverwrite"', read(ROOT / "GestaltX" / "FeatureCatalog.swift"))
-        self.assertIn('"page.systemOverwrite"', read(ROOT / "GestaltX" / "LilaShiftToolDirectory.swift"))
-        self.assertIn('"page.systemOverwrite"', read(ROOT / "GestaltX" / "LilaShiftFeatureRegistry.swift"))
+                      read(ROOT / "LilaShift" / "LilaShiftClassicPageHost.swift"))
+        self.assertIn('"page.systemOverwrite"', read(ROOT / "LilaShift" / "FeatureCatalog.swift"))
+        self.assertIn('"page.systemOverwrite"', read(ROOT / "LilaShift" / "LilaShiftToolDirectory.swift"))
+        self.assertIn('"page.systemOverwrite"', read(ROOT / "LilaShift" / "LilaShiftFeatureRegistry.swift"))
 
     def test_hidden_icons_tweak_on_global_preferences(self):
         body = read(SPRINGBOARD)

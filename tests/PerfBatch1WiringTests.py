@@ -19,13 +19,13 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FACET_MODULE = ROOT / "GestaltX" / "Facet" / "App" / "FacetModule.swift"
-WALLET_TOOL = ROOT / "GestaltX" / "Facet" / "App" / "WalletCardTool.swift"
-WALLET_CARD = ROOT / "GestaltX" / "Facet" / "Core" / "WalletCard.swift"
-COORDINATOR = ROOT / "GestaltX" / "ForegroundChecksCoordinator.swift"
-ROOT_VIEW = ROOT / "GestaltX" / "LilaShiftRootView.swift"
-HOME_VIEW = ROOT / "GestaltX" / "LilaShiftHomeView.swift"
-SIGNING_CENTER = ROOT / "GestaltX" / "Signing" / "SigningCenter.swift"
+FACET_MODULE = ROOT / "LilaShift" / "Facet" / "App" / "FacetModule.swift"
+WALLET_TOOL = ROOT / "LilaShift" / "Facet" / "App" / "WalletCardTool.swift"
+WALLET_CARD = ROOT / "LilaShift" / "Facet" / "Core" / "WalletCard.swift"
+COORDINATOR = ROOT / "LilaShift" / "ForegroundChecksCoordinator.swift"
+ROOT_VIEW = ROOT / "LilaShift" / "LilaShiftRootView.swift"
+HOME_VIEW = ROOT / "LilaShift" / "LilaShiftHomeView.swift"
+SIGNING_CENTER = ROOT / "LilaShift" / "Signing" / "SigningCenter.swift"
 
 
 def read(path):

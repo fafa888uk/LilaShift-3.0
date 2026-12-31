@@ -5,20 +5,20 @@ Codemagic build #34 failed compiling the GestaltX app target with
 "Hotd0gShim.m:28:9: error: 'Splork/GXHotd0gAccess.h' file not found".
 Quoted imports resolve relative to the importing file's directory
 first: every other `"Splork/..."` import in the tree sits in a file at
-GestaltX/ root, where the path resolves to GestaltX/Splork/. The
+LilaShift/ root, where the path resolves to LilaShift/Splork/. The
 six-fix batch (463bd16) added the same import form to Hotd0gShim.m,
-which lives two levels deeper at GestaltX/Facet/Access/, where
-"Splork/..." resolves to a nonexistent GestaltX/Facet/Access/Splork/.
+which lives two levels deeper at LilaShift/Facet/Access/, where
+"Splork/..." resolves to a nonexistent LilaShift/Facet/Access/Splork/.
 These checks pin the ../../ form for Hotd0gShim and forbid bare
-"Splork/" imports anywhere under GestaltX/Facet/.
+"Splork/" imports anywhere under LilaShift/Facet/.
 """
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SHIM = ROOT / "GestaltX" / "Facet" / "Access" / "Hotd0gShim.m"
-FACET = ROOT / "GestaltX" / "Facet"
-HEADER = ROOT / "GestaltX" / "Splork" / "GXHotd0gAccess.h"
+SHIM = ROOT / "LilaShift" / "Facet" / "Access" / "Hotd0gShim.m"
+FACET = ROOT / "LilaShift" / "Facet"
+HEADER = ROOT / "LilaShift" / "Splork" / "GXHotd0gAccess.h"
 
 
 class Hotd0gShimImportPathTests(unittest.TestCase):

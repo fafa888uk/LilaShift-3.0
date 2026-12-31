@@ -136,7 +136,7 @@ final class PowerTelemetryAccessTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/PowerTelemetry.swift"),
+        let text = try String(contentsOf: root.appendingPathComponent("LilaShift/PowerTelemetry.swift"),
                               encoding: .utf8)
         let code = text.components(separatedBy: .newlines)
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }

@@ -21,7 +21,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VIEW = ROOT / "GestaltX" / "NetworkHub" / "NetworkHubImportView.swift"
+VIEW = ROOT / "LilaShift" / "NetworkHub" / "NetworkHubImportView.swift"
 
 
 def read(path):

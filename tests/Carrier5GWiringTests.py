@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CARRIER5G = ROOT / "GestaltX" / "Facet" / "Carrier5G"
+CARRIER5G = ROOT / "LilaShift" / "Facet" / "Carrier5G"
 
 
 def read(path):
@@ -220,19 +220,19 @@ class Carrier5GWiringTests(unittest.TestCase):
             "local profile can be built", view)
 
     def test_home_and_route_wiring(self):
-        self.assertIn("case carrier5G", read("GestaltX/LilaShiftDestination.swift"))
+        self.assertIn("case carrier5G", read("LilaShift/LilaShiftDestination.swift"))
         self.assertIn("Carrier5GView()",
-                      read("GestaltX/LilaShiftClassicPageHost.swift"))
+                      read("LilaShift/LilaShiftClassicPageHost.swift"))
         self.assertIn('page(id: "page.carrier5G"',
-                      read("GestaltX/FeatureCatalog.swift"))
+                      read("LilaShift/FeatureCatalog.swift"))
         self.assertIn('"page.carrier5G"',
-                      read("GestaltX/LilaShiftToolDirectory.swift"))
-        registry = read("GestaltX/LilaShiftFeatureRegistry.swift")
+                      read("LilaShift/LilaShiftToolDirectory.swift"))
+        registry = read("LilaShift/LilaShiftFeatureRegistry.swift")
         self.assertIn('"page.carrier5G"', registry)
         self.assertIn("独立5G", registry)
 
     def test_swift_engine_tests_registered(self):
-        pbxproj = read("GestaltX.xcodeproj/project.pbxproj")
+        pbxproj = read("LilaShift.xcodeproj/project.pbxproj")
         self.assertIn("Carrier5GEngineTests.swift", pbxproj)
         tests = read("tests/Carrier5GEngineTests.swift")
         for needle in ("testOriginalBackupSurvivesSecondSwitch",
@@ -247,7 +247,7 @@ class Carrier5GWiringTests(unittest.TestCase):
             self.assertIn(needle, tests)
 
     def test_localization_covers_new_strings(self):
-        strings = json.loads(read("GestaltX/Localizable.xcstrings"))["strings"]
+        strings = json.loads(read("LilaShift/Localizable.xcstrings"))["strings"]
         keys = set()
         for text in module_sources().values():
             keys.update(re.findall(r'\bL\("((?:[^"\\]|\\.)*)"\)', text))
@@ -338,7 +338,7 @@ class Carrier5GWiringTests(unittest.TestCase):
     def test_third_party_notices_credit_carrierswitch(self):
         texts = []
         for path in ("THIRD_PARTY_NOTICES.md",
-                     "GestaltX/Licenses/ThirdPartyNotices.txt"):
+                     "LilaShift/Licenses/ThirdPartyNotices.txt"):
             text = read(path)
             texts.append(text)
             self.assertIn("https://github.com/campsv/CarrierSwitch", text, path)

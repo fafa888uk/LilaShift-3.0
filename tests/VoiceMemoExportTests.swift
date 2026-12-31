@@ -110,7 +110,7 @@ final class VoiceMemoExportTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/VoiceMemoExport.swift"),
+        let text = try String(contentsOf: root.appendingPathComponent("LilaShift/VoiceMemoExport.swift"),
                               encoding: .utf8)
         let code = text.components(separatedBy: .newlines)
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
@@ -558,7 +558,7 @@ final class VoiceMemoExportTaskTests: XCTestCase {
     // showing the old failure. Source contract, like the lease pin
     // above: the view is SwiftUI state, exercised here by its code.
     func testVM020RescanClearsPreviousError() throws {
-        let text = try sourceText("GestaltX/LowPortViews.swift")
+        let text = try sourceText("LilaShift/LowPortViews.swift")
         guard let scanStart = text.range(of: "private func scan()"),
               let scanEnd = text.range(of: "private func exportRecordings", range: scanStart.lowerBound..<text.endIndex) else {
             XCTFail("VoiceMemoExportView.scan() not found")
@@ -573,7 +573,7 @@ final class VoiceMemoExportTaskTests: XCTestCase {
     // state of a newer one — completions are applied only while
     // their task is still the active one. Source contract.
     func testVM021StaleCompletionsAreIgnored() throws {
-        let text = try sourceText("GestaltX/LowPortViews.swift")
+        let text = try sourceText("LilaShift/LowPortViews.swift")
         XCTAssertTrue(text.contains("activeExportID == taskID"),
                       "Export completion must be dropped when the export is no longer active")
         XCTAssertTrue(text.contains("scanGeneration == generation"),

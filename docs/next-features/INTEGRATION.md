@@ -1,7 +1,7 @@
 # 紫序下一版三功能集成说明（2026-12-12）
 
 ## 现状核实（integration/aurora-5.5.2 @ 0d58a3c，只读）
-- GPX 导入/导出已存在：`GestaltX/LocationShared/GPXCodec.swift`（483 行），不重复开发。
+- GPX 导入/导出已存在：`LilaShift/LocationShared/GPXCodec.swift`（483 行），不重复开发。
 - 路线播放不存在：`DVTLocationViewModel.swift:666` 明示 "route playback does not exist"，多点 GPX 被拒绝。
 - 网络探针已存在：`W5NetworkProbe.swift`（ping/traceroute），缺归因逻辑。
 - OTA 中心只管紫序自身更新，缺侧载应用更新追踪。
@@ -16,7 +16,7 @@
 
 ## 集成步骤（需用户批准处理仓库后执行）
 1. 自 `integration/aurora-5.5.2` 切独立分支 `feature/next-location-doctor-updates`。
-2. 文件落位：RoutePlaybackEngine+JoystickView → `GestaltX/DVTPort/UI/`；NetworkDoctor → `GestaltX/`；SideloadUpdateTracker → `GestaltX/OTA/`；测试 → `tests/`。确认 pbxproj 文件引用方式（同步组或手动加引用）。
+2. 文件落位：RoutePlaybackEngine+JoystickView → `LilaShift/DVTPort/UI/`；NetworkDoctor → `LilaShift/`；SideloadUpdateTracker → `LilaShift/OTA/`；测试 → `tests/`。确认 pbxproj 文件引用方式（同步组或手动加引用）。
 3. 接线：DVTLocationViewModel 增加播放/摇杆模式（timer tick → 现有模拟位置应用路径）；GPX 多点导入改走播放引擎；NetworkCheckView 增加 Doctor 入口（探针执行层接 W5 pinger + NWConnection TCP/TLS + DoH）；OTAUpdateCenter 增加侧载追踪页（TrackedApp 持久化 + UNUserNotificationCenter）。
 4. 本地化：新增 doctor.verdict.*/advice.* 及摇杆/播放/追踪词条（zh-Hans 100%）。
 5. GitHub Actions 跑 Swift Tests 回归；D-30 main 快照问题与本分支无关，不重录参考图。

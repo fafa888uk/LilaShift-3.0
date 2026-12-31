@@ -6,22 +6,22 @@ ROOT = Path(__file__).resolve().parents[1]
 def read(p): return (ROOT/p).read_text(encoding="utf-8")
 class T(unittest.TestCase):
     def test_split_route(self):
-        s = read("GestaltX/MGMonitor.swift")
+        s = read("LilaShift/MGMonitor.swift")
         self.assertIn("splorkRoute", s); self.assertIn("24C5049d", s); self.assertIn("mgOnly", s)
-        self.assertIn("splorkRouteDescription(for: state)", read("GestaltX/W6FileBrowserViews.swift"))
+        self.assertIn("splorkRouteDescription(for: state)", read("LilaShift/W6FileBrowserViews.swift"))
     def test_breaker(self):
-        s = read("GestaltX/Facet/Core/Hotd0g.swift")
+        s = read("LilaShift/Facet/Core/Hotd0g.swift")
         self.assertIn("circuitBreakerThreshold = 3", s); self.assertIn("circuitBreakerBlocksWork", s)
         self.assertIn("circuitBreakerTrippedNotification", s)
-        self.assertIn("Hotd0g.circuitBreakerBlocksWork", read("GestaltX/CacheCleanEngine.swift"))
+        self.assertIn("Hotd0g.circuitBreakerBlocksWork", read("LilaShift/CacheCleanEngine.swift"))
     def test_batter(self):
-        s = read("GestaltX/BatterTemplate.swift")
+        s = read("LilaShift/BatterTemplate.swift")
         self.assertIn("BatterTemplateParser", s); self.assertIn("sparseRestoreRefused", s)
         self.assertIn("CustomizationStore(storage: AppDirectories.customizationStorage", s)
-        self.assertIn("BatterTemplatesView()", read("GestaltX/ContentView.swift"))
+        self.assertIn("BatterTemplatesView()", read("LilaShift/ContentView.swift"))
     def test_resolution_reachable(self):
         # Already wired before this line: catalog + directory + host.
-        self.assertIn("page.customResolution", read("GestaltX/FeatureCatalog.swift"))
-        self.assertIn("page.customResolution", read("GestaltX/LilaShiftToolDirectory.swift"))
-        self.assertIn("case .customResolution: ResolutionView(", read("GestaltX/LilaShiftClassicPageHost.swift"))
+        self.assertIn("page.customResolution", read("LilaShift/FeatureCatalog.swift"))
+        self.assertIn("page.customResolution", read("LilaShift/LilaShiftToolDirectory.swift"))
+        self.assertIn("case .customResolution: ResolutionView(", read("LilaShift/LilaShiftClassicPageHost.swift"))
 if __name__ == "__main__": unittest.main()

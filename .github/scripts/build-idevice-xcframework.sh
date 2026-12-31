@@ -3,7 +3,7 @@
 #
 # The DVT Swift code does `import IDevice`, but the xcframework is a
 # build artifact that is deliberately NOT committed (see
-# GestaltX/DVTPort/FFI/README.md, "Build or buy": CI-built is the
+# LilaShift/DVTPort/FFI/README.md, "Build or buy": CI-built is the
 # recommended option). Every CI job that runs xcodebuild must run
 # this script first; without it the build fails with
 # "Unable to resolve module dependency: 'IDevice'" (Tests #543).
@@ -24,7 +24,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 
-FFI_DIR="GestaltX/DVTPort/FFI"
+FFI_DIR="LilaShift/DVTPort/FFI"
 XCFRAMEWORK="$FFI_DIR/IDevice.xcframework"
 PIN="c8fff6d7fb2690eaeb591ce510754effa7b1e19b"
 

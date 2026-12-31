@@ -205,7 +205,7 @@ def check(root, version, build, ipa=None, ledger=LEDGER, variant=None):
 
 
 def project_identity():
-    project = ROOT.parents[1] / "GestaltX.xcodeproj/project.pbxproj"
+    project = ROOT.parents[1] / "LilaShift.xcodeproj/project.pbxproj"
     text = project.read_text(encoding="utf-8")
     version, = set(re.findall(r"MARKETING_VERSION = ([^;]+);", text))
     build, = set(re.findall(r"CURRENT_PROJECT_VERSION = ([^;]+);", text))

@@ -5,8 +5,8 @@
 //  shared Facet core sources (BadgeStore.swift, Hotd0g.swift,
 //  BadgeIntents.swift) reference: L(), LilaCopy and FacetLog.
 //
-//  The main app resolves them from GestaltX/Localization.swift
-//  and GestaltX/Facet/Core/FacetSupport.swift, which pull in the
+//  The main app resolves them from LilaShift/Localization.swift
+//  and LilaShift/Facet/Core/FacetSupport.swift, which pull in the
 //  app's language-selection state and session-log UI plumbing —
 //  none of which exists in a widget extension process. The
 //  extension therefore carries these minimal equivalents, the

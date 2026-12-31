@@ -35,7 +35,7 @@ class AdhocPresignWiringTests(unittest.TestCase):
     def test_adhoc_packaging_script_signs_with_project_entitlements(self):
         script = read(".github/scripts/package-adhoc-variant.sh")
         for entitlements in (
-            "GestaltX/GestaltX.entitlements",
+            "LilaShift/GestaltX.entitlements",
             "ShareExtension/GestaltXShare.entitlements",
             "NetworkHubPacketTunnel/PacketTunnel.entitlements",
         ):

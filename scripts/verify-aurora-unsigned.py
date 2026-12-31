@@ -33,7 +33,7 @@ VARIANTS = {
     "free": {
         "plugins": {SHARE[0]: SHARE[1:], WIDGETS[0]: WIDGETS[1:]},
         "entitlements": {
-            BUNDLE: "GestaltX/GestaltXFree.entitlements",
+            BUNDLE: "LilaShift/GestaltXFree.entitlements",
             BUNDLE + ".ShareExtension": "ShareExtension/GestaltXShare.entitlements",
             BUNDLE + ".Widgets": "LilaShiftWidgets/LilaShiftWidgets.entitlements",
         },
@@ -42,7 +42,7 @@ VARIANTS = {
     "full": {
         "plugins": {SHARE[0]: SHARE[1:], WIDGETS[0]: WIDGETS[1:], TUNNEL[0]: TUNNEL[1:]},
         "entitlements": {
-            BUNDLE: "GestaltX/GestaltX.entitlements",
+            BUNDLE: "LilaShift/GestaltX.entitlements",
             BUNDLE + ".ShareExtension": "ShareExtension/GestaltXShare.entitlements",
             BUNDLE + ".Widgets": "LilaShiftWidgets/LilaShiftWidgets.entitlements",
             BUNDLE + ".PacketTunnel": "NetworkHubPacketTunnel/PacketTunnel.entitlements",

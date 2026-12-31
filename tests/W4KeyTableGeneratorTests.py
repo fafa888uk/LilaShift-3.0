@@ -6,8 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scripts" / "generate_apple_wiki_key_table.py"
-GENERATED = ROOT / "GestaltX" / "AppleWikiKeyTable.swift"
-CHINESE = ROOT / "GestaltX" / "MGKeyChineseNames.swift"
+GENERATED = ROOT / "LilaShift" / "AppleWikiKeyTable.swift"
+CHINESE = ROOT / "LilaShift" / "MGKeyChineseNames.swift"
 NOTICES = ROOT / "W4NOTICES.md"
 SOURCE_URL = "https://theapplewiki.com/wiki/List_of_MobileGestalt_keys"
 

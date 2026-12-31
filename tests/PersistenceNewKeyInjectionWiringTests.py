@@ -26,7 +26,7 @@ def read(rel):
 
 class PersistenceNewKeyInjectionWiringTests(unittest.TestCase):
     def test_apply_region_never_creates_region_info_on_ios27(self):
-        doc = read("GestaltX/GestaltDocument.swift")
+        doc = read("LilaShift/GestaltDocument.swift")
         start = doc.index("mutating func applyRegion(code:")
         body = doc[start:start + 2200]
         # The iOS 27 branch is unconditional now: it must not be
@@ -36,7 +36,7 @@ class PersistenceNewKeyInjectionWiringTests(unittest.TestCase):
         self.assertIn("set(salesSuffix, for: GestaltKeys.legacyRegionInfo)", body)
 
     def test_watch_linkage_only_writes_existing_sales_keys(self):
-        catalog = read("GestaltX/WatchGestalt/WatchGestaltCatalog.swift")
+        catalog = read("LilaShift/WatchGestalt/WatchGestaltCatalog.swift")
         start = catalog.index("static func writes(watchRegionCode:")
         body = catalog[start:start + 1500]
         self.assertIn("if watchExtra[regionInfoKey] != nil {", body)
@@ -45,7 +45,7 @@ class PersistenceNewKeyInjectionWiringTests(unittest.TestCase):
         self.assertNotIn("watchExtra[legacyRegionInfoKey] == nil", body)
 
     def test_top_level_editor_requires_existing_key(self):
-        manager = read("GestaltX/GestaltManager.swift")
+        manager = read("LilaShift/GestaltManager.swift")
         self.assertIn("doc.topLevelValue(for: originalKey) != nil", manager)
 
 

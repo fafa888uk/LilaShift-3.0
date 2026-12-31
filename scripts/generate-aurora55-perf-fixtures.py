@@ -121,7 +121,7 @@ def node_library(root):
 
 
 def search_and_logs(root):
-    code = Path(__file__).resolve().parents[1] / "GestaltX"
+    code = Path(__file__).resolve().parents[1] / "LilaShift"
     page_ids = re.findall(r'\bpage\(id: "([^"]+)"', (code / "FeatureCatalog.swift").read_text(encoding="utf-8"))
     capabilities = (code / "Capabilities.swift").read_text(encoding="utf-8")
     capability_block = capabilities.split("static let all: [Self] = [", 1)[1].split("\n    ]", 1)[0]

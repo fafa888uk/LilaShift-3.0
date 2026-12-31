@@ -79,9 +79,13 @@ def run(command, output, label, timeout=180):
 
 def compile_case(repo, ref, tests_ref, output):
     output.mkdir(parents=True, exist_ok=True)
-    files = {name: source(repo, ref, f"GestaltX/{name}") for name in CORE}
-    manager = source(repo, ref, "GestaltX/GestaltManager.swift")
-    content = source(repo, ref, "GestaltX/ContentView.swift")
+    # Older snapshots can already have a partial LilaShift directory.
+    marker = "LilaShift/GestaltManager.swift"
+    paths = subprocess.check_output(["git", "-C", str(repo), "ls-tree", "--name-only", ref, "--", marker])
+    app = "LilaShift" if paths.strip() else "GestaltX"
+    files = {name: source(repo, ref, f"{app}/{name}") for name in CORE}
+    manager = source(repo, ref, f"{app}/GestaltManager.swift")
+    content = source(repo, ref, f"{app}/ContentView.swift")
     files["FieldSearchProduction.swift"] = adapter(manager.decode(), content.decode()).encode()
     files["FieldSearchTests.swift"] = source(repo, tests_ref, "tests/FieldSearchTests.swift")
     for name, contents in files.items():

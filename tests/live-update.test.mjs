@@ -18,7 +18,7 @@ const draft=()=>({
 const sign=(d,prior,history)=>prepare(d,prior,keys.privateKey,pk,history);
 const valid=await sign(draft());
 test("publisher, browser and Swift trust the same key, ephemeral test key never accepted in production",async()=>{
-  const swift=await readFile("GestaltX/OTA/OTAModels.swift","utf8");
+  const swift=await readFile("LilaShift/OTA/OTAModels.swift","utf8");
   assert.ok(swift.includes(publicKey));
   await assert.rejects(prepare(draft(),null,keys.privateKey));
   await assert.rejects(verify(schema,valid.envelope,"beta"));

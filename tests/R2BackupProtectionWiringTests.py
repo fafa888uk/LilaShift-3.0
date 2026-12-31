@@ -48,14 +48,14 @@ def function_body(source, signature):
 
 class R2StagingDraftTests(unittest.TestCase):
     def test_stage_draft_carries_no_original_value(self):
-        r2 = read("GestaltX/R2SiriAISpoof.swift")
+        r2 = read("LilaShift/R2SiriAISpoof.swift")
         self.assertNotIn("originalValue: extra[key]", r2,
                          "A draft built with the current value and new text "
                          "stages the current value (parsedValue shortcut)")
         self.assertIn("FieldDraft(originalKey: key, key: key, kind: kind, text: text)", r2)
 
     def test_staging_is_atomic_with_readback_verification(self):
-        r2 = read("GestaltX/R2SiriAISpoof.swift")
+        r2 = read("LilaShift/R2SiriAISpoof.swift")
         self.assertIn("stageAtomically", r2)
         self.assertIn("stagingVerificationFailed", r2)
         body = function_body(r2, "private func stageAtomically")
@@ -65,13 +65,13 @@ class R2StagingDraftTests(unittest.TestCase):
 
 class R2IdentityBackupStoreTests(unittest.TestCase):
     def test_store_is_tri_state(self):
-        r2 = read("GestaltX/R2SiriAISpoof.swift")
+        r2 = read("LilaShift/R2SiriAISpoof.swift")
         self.assertIn("enum R2IdentityBackupStatus", r2)
         self.assertIn("case unreadable", r2)
         self.assertIn("static func status(at", r2)
 
     def test_save_requires_proven_identity_and_never_overwrites(self):
-        r2 = read("GestaltX/R2SiriAISpoof.swift")
+        r2 = read("LilaShift/R2SiriAISpoof.swift")
         body = function_body(r2, "static func save(from extra")
         self.assertIn("verifiedDetectedProductType", body,
                       "The backup may only record an identity proven by the read-only detection key")
@@ -80,7 +80,7 @@ class R2IdentityBackupStoreTests(unittest.TestCase):
         self.assertIn("recordedIdentityKeys", body)
 
     def test_verified_detection_has_no_writable_fallback(self):
-        r2 = read("GestaltX/R2SiriAISpoof.swift")
+        r2 = read("LilaShift/R2SiriAISpoof.swift")
         body = function_body(r2, "static func verifiedDetectedProductType")
         self.assertIn("detectedProductTypeKey", body)
         self.assertNotIn("productTypeKey]", body.replace("detectedProductTypeKey]", ""),
@@ -89,7 +89,7 @@ class R2IdentityBackupStoreTests(unittest.TestCase):
 
 class R2DeviceLocalIsolationTests(unittest.TestCase):
     def test_two_stage_flow_is_gated_to_device_documents(self):
-        r2 = read("GestaltX/R2SiriAISpoof.swift")
+        r2 = read("LilaShift/R2SiriAISpoof.swift")
         self.assertIn("sourceIsDevice", r2)
         for signature in ("private func stageSpoof", "private func restoreIdentity"):
             body = function_body(r2, signature)
@@ -97,7 +97,7 @@ class R2DeviceLocalIsolationTests(unittest.TestCase):
                           signature + " must refuse a locally opened file")
 
     def test_restore_prevalidates_every_identity_key(self):
-        r2 = read("GestaltX/R2SiriAISpoof.swift")
+        r2 = read("LilaShift/R2SiriAISpoof.swift")
         body = function_body(r2, "private func restoreIdentity")
         self.assertIn("inconsistentBackup", body,
                       "A key with neither a recorded value nor an absent mark must refuse the restore")
@@ -105,14 +105,14 @@ class R2DeviceLocalIsolationTests(unittest.TestCase):
                       "The restore cross-checks the recorded model number, not the product type alone")
 
     def test_blockers_are_precomputed_for_the_ui(self):
-        r2 = read("GestaltX/R2SiriAISpoof.swift")
+        r2 = read("LilaShift/R2SiriAISpoof.swift")
         self.assertIn("private var stageBlocker", r2)
         self.assertIn("private var restoreBlocker", r2)
 
 
 class BackupDeletionProtectionWiringTests(unittest.TestCase):
     def test_protection_reads_the_typed_store(self):
-        backups = read("GestaltX/BackupsViews.swift")
+        backups = read("LilaShift/BackupsViews.swift")
         self.assertIn("enum BackupDeletionProtection", backups)
         self.assertIn("LegacyAIExperimentStore.read()", backups,
                       "Protection must use the typed read; load() reports corruption as no record")
@@ -123,7 +123,7 @@ class BackupDeletionProtectionWiringTests(unittest.TestCase):
                       "When the record is unreadable, only device backups stay protected")
 
     def test_every_delete_entry_consults_the_protection(self):
-        backups = read("GestaltX/BackupsViews.swift")
+        backups = read("LilaShift/BackupsViews.swift")
         self.assertGreaterEqual(backups.count("deletionBlocker"), 4,
                                 "Card controls, swipe action and the delete action all consult the blocker")
         body = function_body(backups, "private func delete(_ record: BackupRecord)")

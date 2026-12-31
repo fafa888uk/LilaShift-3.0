@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class TestTargetMembershipTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        project = (ROOT / "GestaltX.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
+        project = (ROOT / "LilaShift.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
         target = re.search(
             r"/\* GestaltXTests \*/ = \{\s*isa = PBXNativeTarget;.*?"
             r"buildPhases = \((.*?)\);", project, re.S
@@ -53,9 +53,9 @@ class TestTargetMembershipTests(unittest.TestCase):
     def test_packet_tunnel_declared_only_by_the_two_full_components(self):
         key = "com.apple.developer.networking.networkextension"
         roles = {
-            "GestaltX/GestaltX.entitlements": True,
+            "LilaShift/GestaltX.entitlements": True,
             "NetworkHubPacketTunnel/PacketTunnel.entitlements": True,
-            "GestaltX/GestaltXFree.entitlements": False,
+            "LilaShift/GestaltXFree.entitlements": False,
             "ShareExtension/GestaltXShare.entitlements": False,
             "LilaShiftWidgets/LilaShiftWidgets.entitlements": False,
         }

@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CUSTOM = ROOT / "GestaltX" / "CacheCleanCustom.swift"
-VIEW = ROOT / "GestaltX" / "CacheCleanView.swift"
-W6VIEWS = ROOT / "GestaltX" / "W6FileBrowserViews.swift"
+CUSTOM = ROOT / "LilaShift" / "CacheCleanCustom.swift"
+VIEW = ROOT / "LilaShift" / "CacheCleanView.swift"
+W6VIEWS = ROOT / "LilaShift" / "W6FileBrowserViews.swift"
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
 
 

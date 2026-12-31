@@ -3,7 +3,7 @@ import argparse, hashlib, json, re
 from pathlib import Path
 
 def source(name):
-    return Path("GestaltX", name + ".swift").read_text(encoding="utf8").replace("\r\n", "\n")
+    return Path("LilaShift", name + ".swift").read_text(encoding="utf8").replace("\r\n", "\n")
 
 def strings(s):
     return re.findall(r'"([\w.:]+)"', s)

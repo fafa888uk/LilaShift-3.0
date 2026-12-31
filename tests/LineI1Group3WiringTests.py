@@ -18,11 +18,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SNIFFER = ROOT / "GestaltX" / "AdSniffer.swift"
-SLIM = ROOT / "GestaltX" / "DeepSlim.swift"
-TABLE = ROOT / "GestaltX" / "W6FileBrowser.swift"
-LOCKVIEW = ROOT / "GestaltX" / "AdLockView.swift"
-FUNVIEWS = ROOT / "GestaltX" / "FunTools" / "FunToolsViews.swift"
+SNIFFER = ROOT / "LilaShift" / "AdSniffer.swift"
+SLIM = ROOT / "LilaShift" / "DeepSlim.swift"
+TABLE = ROOT / "LilaShift" / "W6FileBrowser.swift"
+LOCKVIEW = ROOT / "LilaShift" / "AdLockView.swift"
+FUNVIEWS = ROOT / "LilaShift" / "FunTools" / "FunToolsViews.swift"
 
 
 def read(path):

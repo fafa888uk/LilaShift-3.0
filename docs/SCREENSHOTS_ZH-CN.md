@@ -15,9 +15,9 @@
 
 | 路径 | 来源 / 性质 | 隐私检查结论 | 可否用于主页 |
 | --- | --- | --- | --- |
-| `GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png` | 当前版本真实 AppIcon（已实际下载核验，blob SHA `3977eab208d03abfa82f50917ce90d22a9301294`） | 品牌图标，不含个人信息 | ✅ 可用，现行三语 README 已引用，本次保留 |
-| `GestaltX/Assets.xcassets/AppMark.imageset/AppMark.png` | App 内品牌标记资源 | 品牌图形，不含个人信息 | ⚠️ 可用但与 AppIcon 视觉重复，主页不重复使用 |
-| `GestaltX/Assets.xcassets/GitHubMark.imageset/GitHubMark.svg` | App 内 GitHub 标记（SVG） | 品牌图形，不含个人信息 | ⚠️ 仅为图标资源，不是软件截图，主页不作截图使用 |
+| `LilaShift/Assets.xcassets/AppIcon.appiconset/AppIcon.png` | 当前版本真实 AppIcon（已实际下载核验，blob SHA `3977eab208d03abfa82f50917ce90d22a9301294`） | 品牌图标，不含个人信息 | ✅ 可用，现行三语 README 已引用，本次保留 |
+| `LilaShift/Assets.xcassets/AppMark.imageset/AppMark.png` | App 内品牌标记资源 | 品牌图形，不含个人信息 | ⚠️ 可用但与 AppIcon 视觉重复，主页不重复使用 |
+| `LilaShift/Assets.xcassets/GitHubMark.imageset/GitHubMark.svg` | App 内 GitHub 标记（SVG） | 品牌图形，不含个人信息 | ⚠️ 仅为图标资源，不是软件截图，主页不作截图使用 |
 | `tests/__Snapshots__/DashboardV3SnapshotTests/*.png`（12 张，约 1.9–3.3 MB/张） | Swift  snapshot 测试夹具：模拟器渲染、填充测试数据的页面快照（首页、AI、eSIM 地区、Siri AI 模式、预设、恢复、诊断、工具、解锁等目的地页） | 测试夹具数据，未逐张做公开用途隐私检查；且为测试渲染而非正式运行截图 | ❌ 不用于主页。仅可作为测试证据在测试文档中引用，并须注明"模拟器测试快照、测试数据" |
 | `tests/__Snapshots__/ViewSnapshotTests/*.png`（8 张，约 0.3–0.84 MB/张） | 卡片级 snapshot 测试夹具（个性化中心、预设目录、智能故障诊断、系统健康评分卡片，各含 populated / unread 两态） | 同上，未逐张做公开用途隐私检查 | ❌ 不用于主页，理由同上 |
 | `tests/__Snapshots__/ViewSnapshotTests/*.txt`（5 个） | 文本型快照（电池、缓存条目、连接状态），非图片 | 不适用 | ❌ 不是图片素材 |

@@ -137,7 +137,7 @@ final class AppSoundSecurityTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/AppSoundStore.swift"),
+        let text = try String(contentsOf: root.appendingPathComponent("LilaShift/AppSoundStore.swift"),
                               encoding: .utf8)
         // Only code counts: full-line comments are removed, the same
         // rule the other source pins in this suite apply.

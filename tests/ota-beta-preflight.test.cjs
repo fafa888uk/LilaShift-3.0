@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const test = require('node:test');
-const ota = file => readFileSync(resolve(__dirname, '..', 'GestaltX', 'OTA', file), 'utf8');
+const ota = file => readFileSync(resolve(__dirname, '..', 'LilaShift', 'OTA', file), 'utf8');
 
 test('only verified root and matching verified channel manifests advance their replay watermarks', () => {
   const client = ota('OTAClient.swift');

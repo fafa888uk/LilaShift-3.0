@@ -109,7 +109,7 @@ def case_body(source, name):
 
 
 def directory_groups():
-    directory = read("GestaltX/LilaShiftToolDirectory.swift")
+    directory = read("LilaShift/LilaShiftToolDirectory.swift")
     table = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
     return {name: re.findall(r'"([\w.]+)"', ids) for name, ids in
             re.findall(r"case \.(\w+):\s*return \[([^\]]+)\]", table)}
@@ -120,18 +120,18 @@ class HomeToolsWiringTests(unittest.TestCase):
         # P2-03: every 工具排序 (Tool Sorting) switch must land in
         # real rendering, not just persist. The More Tools page is
         # the consumer for group visibility and diagnostics order.
-        host = read("GestaltX/LilaShiftClassicPageHost.swift")
+        host = read("LilaShift/LilaShiftClassicPageHost.swift")
         self.assertIn("PersonalizationCenter.visibleToolCardIDs(settings)", host)
         self.assertIn("HomeDiagnosticsSectionID.orderedVisibleSections(settings)", host)
         self.assertIn("personalizationSettingsDidChange", host)
-        views = read("GestaltX/PersonalizationCenterViews.swift")
+        views = read("LilaShift/PersonalizationCenterViews.swift")
         # Visible feedback for sort/favorites and both visibility sets.
         self.assertIn("Catalog preview:", views)
         self.assertEqual(views.count("%d of %d shown"), 2)
 
     def test_diagnostic_sorting_and_move_buttons_share_the_complete_order(self):
-        ids = read("GestaltX/HomeDiagnosticsSection.swift")
-        view = read("GestaltX/PersonalizationCenterViews.swift")
+        ids = read("LilaShift/HomeDiagnosticsSection.swift")
+        view = read("LilaShift/PersonalizationCenterViews.swift")
         self.assertIn("(known + defaultOrder).filter { seen.insert($0).inserted }", ids)
         self.assertIn("orderedSections(settings).filter", ids)
         self.assertIn("var order = orderedSections(settings)", ids)
@@ -140,7 +140,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertNotIn("settings.homeSectionOrder", view)
 
     def test_home_core_categories_keep_fixed_order(self):
-        home = read("GestaltX/LilaShiftHomeView.swift")
+        home = read("LilaShift/LilaShiftHomeView.swift")
         sections = home.split("static var sections", 1)[1].split(
             "static var orderedIDs", 1)[0]
         titles = ("常用工具", "签名与安装", "设备增强", "网络诊断", "美化",
@@ -179,11 +179,11 @@ class HomeToolsWiringTests(unittest.TestCase):
     def test_all_canonical_routes_have_one_directory_position(self):
         # Resolve registrations from their source tables, including native
         # and dashboard routes, rather than counting strings in the UI.
-        registry = read("GestaltX/LilaShiftFeatureRegistry.swift")
+        registry = read("LilaShift/LilaShiftFeatureRegistry.swift")
         extras = registry.split("private static var extraFeatures:", 1)[1]
         native = re.findall(r'LilaFeature\(\s*id: "([\w.]+)"', extras)
-        pages = re.findall(r'page\(id: "([\w.]+)"', read("GestaltX/FeatureCatalog.swift"))
-        dashboard = read("GestaltX/DashboardV3.swift").split("enum DashboardV3Destination:", 1)[1]
+        pages = re.findall(r'page\(id: "([\w.]+)"', read("LilaShift/FeatureCatalog.swift"))
+        dashboard = read("LilaShift/DashboardV3.swift").split("enum DashboardV3Destination:", 1)[1]
         dash = ["dash." + name.strip() for name in
                 re.search(r"^    case (.+)$", dashboard, re.M).group(1).split(",")]
         aliases = registry.split("static let aliases:", 1)[1].split("\n    ]", 1)[0]
@@ -193,7 +193,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertEqual(len(set(all_ids)), len(all_ids))
         self.assertTrue(set(aliases.values()) <= expected)
 
-        directory = read("GestaltX/LilaShiftToolDirectory.swift")
+        directory = read("LilaShift/LilaShiftToolDirectory.swift")
         groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
         listed = re.findall(r'"([\w.]+)"', groups)
         self.assertCountEqual(listed, expected)
@@ -206,7 +206,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertIn("listing.resolved(filter)", directory)
         self.assertNotIn("flatOrder", directory)
 
-        home = read("GestaltX/LilaShiftHomeView.swift").split("static var sections:", 1)[1]
+        home = read("LilaShift/LilaShiftHomeView.swift").split("static var sections:", 1)[1]
         arrays = re.findall(r'entryIDs: \[([^\]]+)\]', home.split("static var orderedIDs", 1)[0])
         entries = [re.findall(r'"([\w.]+)"', group.replace("signingID", '"home.signing"'))
                    for group in arrays]
@@ -221,7 +221,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertTrue(all(entries))
 
     def test_each_home_group_is_an_ordered_subset_of_its_directory_category(self):
-        home = read("GestaltX/LilaShiftHomeView.swift").split("static var sections:", 1)[1]
+        home = read("LilaShift/LilaShiftHomeView.swift").split("static var sections:", 1)[1]
         home = home.split("static var orderedIDs", 1)[0].replace("signingID", '"home.signing"')
         sections = re.findall(r'Section\(id: "(\w+)".*?entryIDs: \[([^\]]+)\]', home, re.S)
         groups = directory_groups()
@@ -278,7 +278,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertEqual(system_group, expected["system"])
 
     def test_every_page_routes_to_its_own_renderer_not_just_a_valid_id(self):
-        destination = read("GestaltX/LilaShiftDestination.swift")
+        destination = read("LilaShift/LilaShiftDestination.swift")
         resolver = destination.split("static func resolve(", 1)[1].split("var identifier:", 1)[0]
         self.assertIn("let id = LilaFeatureRegistry.canonicalID(id)", resolver)
         self.assertIn('id.hasPrefix("dash.")', resolver)
@@ -286,7 +286,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertIn('id.hasPrefix("page.")', resolver)
         direct = re.findall(r'case "([\w.]+)": return \.(\w+)', resolver)
         self.assertCountEqual(direct, [(key, route) for key, (route, _) in DIRECT.items()])
-        host = read("GestaltX/LilaShiftClassicPageHost.swift")
+        host = read("LilaShift/LilaShiftClassicPageHost.swift")
         targets = []
         for key, (route, view) in DIRECT.items():
             with self.subTest(key=key):
@@ -306,7 +306,7 @@ class HomeToolsWiringTests(unittest.TestCase):
                     suffix = "" if view.endswith(")") else r"(?:\(|\s*\{)"
                     self.assertRegex(case_body(renderer, name), r"\b" + re.escape(view) + suffix)
                 targets.append("page." + name)
-        dash = read("GestaltX/SharedDashboardDestination.swift")
+        dash = read("LilaShift/SharedDashboardDestination.swift")
         overview = host.split("struct AuroraDashboardPage:", 1)[1]
         self.assertIn("SharedDashboardDestination(destination: destination", overview)
         for name, view in OVERVIEWS.items():
@@ -314,7 +314,7 @@ class HomeToolsWiringTests(unittest.TestCase):
             targets.append("dash." + name)
         # Aliased leaves still need real compatibility renderers (verified above)
         # and one entry for their canonical destination, not two visible tools.
-        raw = read("GestaltX/LilaShiftFeatureRegistry.swift").split("static let aliases:", 1)[1].split("\n    ]", 1)[0]
+        raw = read("LilaShift/LilaShiftFeatureRegistry.swift").split("static let aliases:", 1)[1].split("\n    ]", 1)[0]
         aliases = dict(re.findall(r'"([\w.]+)": "([\w.]+)"', raw))
         self.assertEqual(len(set(targets)), len(targets))
         for target in targets:
@@ -324,52 +324,52 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertCountEqual(visible, [item for group in directory_groups().values() for item in group])
 
     def test_aliases_and_cross_tab_links_use_the_canonical_target(self):
-        registry = read("GestaltX/LilaShiftFeatureRegistry.swift")
+        registry = read("LilaShift/LilaShiftFeatureRegistry.swift")
         aliases = registry.split("static let aliases:", 1)[1].split("\n    ]", 1)[0]
         self.assertCountEqual(re.findall(r'"([\w.]+)": "([\w.]+)"', aliases), [
             ("dash.dvtLocation", "page.dvtLocation"), ("classic.backups", "page.backups"),
             ("extra.nodeSubscription", "extra.networkHub"), ("extra.studio", "page.wallpaperStudio"),
             ("page.liveCharts", "page.resourceMonitor")])
-        monitor = read("GestaltX/W8ResourceMonitorView.swift")
+        monitor = read("LilaShift/W8ResourceMonitorView.swift")
         self.assertIn("W8TrendSections(store: store, network: network)", monitor)
-        self.assertIn("W8ResourceMonitorView(startOnTrends: true)", read("GestaltX/W8LiveChartsView.swift"))
-        self.assertNotIn("W8LiveChartsView()", read("GestaltX/OfficialToolsPage.swift"))
-        self.assertNotIn("@StateObject private var liveChartsStore", read("GestaltX/LilaShiftApp.swift"))
-        tabs = read("GestaltX/LilaShiftRootView.swift")
+        self.assertIn("W8ResourceMonitorView(startOnTrends: true)", read("LilaShift/W8LiveChartsView.swift"))
+        self.assertNotIn("W8LiveChartsView()", read("LilaShift/OfficialToolsPage.swift"))
+        self.assertNotIn("@StateObject private var liveChartsStore", read("LilaShift/LilaShiftApp.swift"))
+        tabs = read("LilaShift/LilaShiftRootView.swift")
         self.assertIn("navigation.openAllTools()", tabs)
         self.assertIn("toolsRequest: request", tabs)
         links = tabs.split("struct AuroraFeatureLink<", 1)[1].split(".contextMenu", 1)[0]
         self.assertLess(links.index("openNetworkHub()"), links.index("NavigationLink(value:"))
         self.assertIn("AuroraFeatureRouteView(feature: feature)", links)
         self.assertIn("AuroraCatalogRoute(featureID: feature.id)", links)
-        directory = read("GestaltX/LilaShiftToolDirectory.swift")
+        directory = read("LilaShift/LilaShiftToolDirectory.swift")
         self.assertIn("AuroraFeatureLink(feature: feature)", directory)
         self.assertIn("networkTools(query)", directory)
         self.assertIn("category: .network).filter { $0.auroraDestination != .networkHub }", directory)
 
     def test_sort_links_open_the_directory_editor_before_legacy_preferences(self):
-        root = read("GestaltX/LilaShiftRootView.swift")
+        root = read("LilaShift/LilaShiftRootView.swift")
         settings = root.split("struct AuroraSettingsView:", 1)[1].split("\n}", 1)[0]
         self.assertEqual(settings.count('feature(id: "page.personalization")'), 1)
         self.assertNotIn("AuroraToolsCustomization()", settings)
-        host = case_body(read("GestaltX/LilaShiftClassicPageHost.swift"), "personalization")
+        host = case_body(read("LilaShift/LilaShiftClassicPageHost.swift"), "personalization")
         self.assertRegex(host, r"AuroraToolsCustomization\s*\{\s*AuroraDocumentSessionPage\(usesDiagnostics: true\)")
         self.assertIn("PersonalizationCenterCard()", host)
-        directory = read("GestaltX/LilaShiftToolDirectory.swift")
+        directory = read("LilaShift/LilaShiftToolDirectory.swift")
         self.assertIn("NavigationLink { preferences() }", directory)
         self.assertIn("order = LilaUsageStore.encode(ids)", directory)
         self.assertIn("hidden = LilaUsageStore.encode(updated.sorted())", directory)
         self.assertIn("listing.members[group]", directory)
 
     def test_home_and_directory_search_share_titles_and_ordering(self):
-        registry = read("GestaltX/LilaShiftFeatureRegistry.swift")
+        registry = read("LilaShift/LilaShiftFeatureRegistry.swift")
         for key, title in {"appGlass": "应用液态玻璃", "networkProbe": "网络环境检测",
                            "wallpaperStudio": "壁纸与视频壁纸", "batteryPower": "充电速率",
                            "personalization": "整理工具"}.items():
             self.assertIn(f'case "page.{key}": ("{title}",', registry)
         self.assertIn("item.chineseName, item.englishTitle", registry)
         for name in ("AuroraHomeView", "AuroraRootView", "AuroraToolDirectory"):
-            self.assertIn("LilaToolDirectory.search(query, order:", read("GestaltX/" + name + ".swift"))
+            self.assertIn("LilaToolDirectory.search(query, order:", read("LilaShift/" + name + ".swift"))
         self.assertIn("return exact + related", registry)
 
     def test_four_page_deadline_includes_tap_and_keeps_failure_evidence(self):
@@ -394,10 +394,10 @@ class HomeToolsWiringTests(unittest.TestCase):
                            ("icon-repo.load", "SamaeBeauty/SamaeBeautyViews")]:
             identifier = "samae-" + name
             self.assertIn(identifier, ui)
-            self.assertIn(f'.accessibilityIdentifier("{identifier}")', read(f"GestaltX/{file}.swift"))
+            self.assertIn(f'.accessibilityIdentifier("{identifier}")', read(f"LilaShift/{file}.swift"))
 
     def test_home_priorities_before_status_and_custom_actions(self):
-        home = read("GestaltX/LilaShiftHomeView.swift").split("var body: some View", 1)[1]
+        home = read("LilaShift/LilaShiftHomeView.swift").split("var body: some View", 1)[1]
         # 2026-12-22 device feedback: device + version/token cards pin
         # to the very top, ahead of common/quick actions.
         self.assertLess(home.index("deviceOverviewCard"), home.index("homeStatusCard"))
@@ -413,12 +413,12 @@ class HomeToolsWiringTests(unittest.TestCase):
         for input_name in ("gridEnabled: gridEnabled", "shortcuts: shortcutIDs",
                            "favoriteIDs:", "recentIDs:"):
             self.assertIn(input_name, home)
-        whole = read("GestaltX/LilaShiftHomeView.swift")
+        whole = read("LilaShift/LilaShiftHomeView.swift")
         self.assertIn("AuroraHomeCore.Layout(gridEnabled: key.gridEnabled", whole)
         self.assertIn("layout.remaining.enumerated()", home)
 
     def test_directory_includes_home_while_keeping_tab_ownership(self):
-        registry = read("GestaltX/LilaShiftFeatureRegistry.swift")
+        registry = read("LilaShift/LilaShiftFeatureRegistry.swift")
         # Home-owned entries file under .home; 工具排序 under .profile.
         self.assertIn('"page.facetStatusBar", "page.facetIconTheme", "page.facetBadges"',
                       registry)
@@ -426,12 +426,12 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertIn('"page.backups", "page.appearance", "page.personalization"',
                       registry)
         self.assertIn('case "page.personalization": ("整理工具", "Organize Tools")', registry)
-        directory = read("GestaltX/LilaShiftToolDirectory.swift")
+        directory = read("LilaShift/LilaShiftToolDirectory.swift")
         for entry in ("dash.aiOnly", "dash.esimRegion", "page.dvtLocation",
                       "page.facetStatusBar", "page.launchArtwork"):
             self.assertIn(f'"{entry}"', directory)
         # 工具排序 stays reachable from the preferences.
-        root = read("GestaltX/LilaShiftRootView.swift")
+        root = read("LilaShift/LilaShiftRootView.swift")
         self.assertIn('feature(id: "page.personalization")', root)
         self.assertIn("aurora-settings-tool-sorting", root)
 

@@ -17,9 +17,9 @@ source — Facet v0.2.3 by huami (GPL-3.0),
 https://github.com/huami1314/Facet/releases/tag/v0.2.3 — and the
 upstream files were ported back verbatim:
 
-- GestaltX/Facet/Core/CardStore.swift  (upstream Sources/Core/)
-- GestaltX/Facet/Core/Skins.swift      (upstream Sources/Core/)
-- GestaltX/Facet/Core/WalletCard.swift (upstream Sources/Core/,
+- LilaShift/Facet/Core/CardStore.swift  (upstream Sources/Core/)
+- LilaShift/Facet/Core/Skins.swift      (upstream Sources/Core/)
+- LilaShift/Facet/Core/WalletCard.swift (upstream Sources/Core/,
   one localisation adaptation: subtitle uses L("Artwork replaced"))
 
 These checks pin that arrangement so a merge cannot silently
@@ -30,9 +30,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CARDSTORE = ROOT / "GestaltX" / "Facet" / "Core" / "CardStore.swift"
-SKINS = ROOT / "GestaltX" / "Facet" / "Core" / "Skins.swift"
-WALLETTOOL = ROOT / "GestaltX" / "Facet" / "App" / "WalletCardTool.swift"
+CARDSTORE = ROOT / "LilaShift" / "Facet" / "Core" / "CardStore.swift"
+SKINS = ROOT / "LilaShift" / "Facet" / "Core" / "Skins.swift"
+WALLETTOOL = ROOT / "LilaShift" / "Facet" / "App" / "WalletCardTool.swift"
 
 
 def read(path):

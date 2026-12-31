@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate GestaltX/AppleWikiKeyTable.swift from The Apple Wiki.
+"""Generate LilaShift/AppleWikiKeyTable.swift from The Apple Wiki.
 
 Source: "List of MobileGestalt keys" (https://theapplewiki.com/wiki/List_of_MobileGestalt_keys),
 fetched as wikitext through the MediaWiki API. This replaces the
@@ -20,7 +20,7 @@ Usage:
 Options:
     --input FILE     Parse a saved wikitext dump instead of fetching.
     --output FILE    Write the Swift file here (default:
-                     GestaltX/AppleWikiKeyTable.swift, relative to the
+                     LilaShift/AppleWikiKeyTable.swift, relative to the
                      repository root, i.e. the parent of scripts/).
     --check          Do not write; exit 1 if the generated output
                      differs from the committed file.
@@ -49,7 +49,7 @@ SOURCE_URL = "https://theapplewiki.com/wiki/List_of_MobileGestalt_keys"
 HASHED_RE = re.compile(r"^[A-Za-z0-9+/=_-]{20,30}$")
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT = ROOT / "GestaltX" / "AppleWikiKeyTable.swift"
+DEFAULT_OUTPUT = ROOT / "LilaShift" / "AppleWikiKeyTable.swift"
 
 
 def fetch_wikitext() -> tuple[str, str]:

@@ -15,7 +15,7 @@ class SigningImportSizeTests(unittest.TestCase):
     error even though extraction already streams in chunks."""
 
     def test_archive_budget_constants_raised(self):
-        source = read("GestaltX/Signing/SigningArchive.swift")
+        source = read("LilaShift/Signing/SigningArchive.swift")
         self.assertIn("static let maxIPAFileBytes = 2 << 30", source)
         self.assertIn("static let maxIPAEntryBytes: UInt64 = 2 << 30", source)
         self.assertIn("static let maxIPATotalBytes: UInt64 = 4 << 30", source)
@@ -27,7 +27,7 @@ class SigningImportSizeTests(unittest.TestCase):
         self.assertNotIn("512 << 20", source)
 
     def test_existing_archive_validation_kept(self):
-        source = read("GestaltX/Signing/SigningArchive.swift")
+        source = read("LilaShift/Signing/SigningArchive.swift")
         # Empty files, entry-count, symlink and Info.plist checks
         # stay in force; only the size ceilings moved.
         self.assertIn("size > 0", source)
@@ -37,7 +37,7 @@ class SigningImportSizeTests(unittest.TestCase):
         self.assertIn("guard crc == item.checksum, size == item.uncompressedSize", source)
 
     def test_worker_uses_the_shared_budget(self):
-        source = read("GestaltX/Signing/SigningWorker.swift")
+        source = read("LilaShift/Signing/SigningWorker.swift")
         self.assertIn("bytes <= SigningArchive.maxIPAFileBytes", source)
         self.assertNotIn("bytes <= 1 << 30", source)
 
@@ -49,7 +49,7 @@ class SigningImportSizeTests(unittest.TestCase):
         self.assertIn("input.read(upToCount: 256 * 1024)", source)
 
     def test_inspector_streams_executable_instead_of_loading_it(self):
-        source = read("GestaltX/DVTPort/Core/DVTInstallPipeline.swift")
+        source = read("LilaShift/DVTPort/Core/DVTInstallPipeline.swift")
         self.assertIn("executableReports(archive, appPrefix", source)
         self.assertIn("try executableReports(archive", source)
         # The executable entry no longer goes through the

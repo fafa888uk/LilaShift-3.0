@@ -28,7 +28,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "GestaltX" / "DeidentifiedExport.swift"
+SOURCE = ROOT / "LilaShift" / "DeidentifiedExport.swift"
 
 
 def read(path):

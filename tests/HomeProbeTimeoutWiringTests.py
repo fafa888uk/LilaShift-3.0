@@ -36,11 +36,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
-ESIM = ROOT / "GestaltX" / "ESIMWizard.swift"
-MG_CONTROL = ROOT / "GestaltX" / "MGControlViews.swift"
+MANAGER = ROOT / "LilaShift" / "GestaltManager.swift"
+ESIM = ROOT / "LilaShift" / "ESIMWizard.swift"
+MG_CONTROL = ROOT / "LilaShift" / "MGControlViews.swift"
 GENERATOR = ROOT / "scripts" / "generate_localization.py"
-CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
+CATALOG = ROOT / "LilaShift" / "Localizable.xcstrings"
 
 TIMEOUT_KEY = ("Device reading timed out before access could be "
                "confirmed. Try reading again.")

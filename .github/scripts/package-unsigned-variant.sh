@@ -32,7 +32,7 @@ read -r version build <<EOF
 $(python3 - <<'PY'
 import json, pathlib, re
 cfg = json.loads(pathlib.Path("Configuration/AuroraCandidate.json").read_text())
-project = pathlib.Path("GestaltX.xcodeproj/project.pbxproj").read_text()
+project = pathlib.Path("LilaShift.xcodeproj/project.pbxproj").read_text()
 for key, setting in (("version", "MARKETING_VERSION"), ("build", "CURRENT_PROJECT_VERSION")):
     entries = re.findall(r"^\s*" + setting + r"\s*=\s*([^;]+);", project, re.M)
     if not entries or set(entries) != {cfg[key]}:
@@ -49,9 +49,9 @@ if [[ -n "${LILASHIFT_APP_PATH:-}" ]]; then
 else
   build_root="$(mktemp -d)"
   trap 'rm -rf "$build_root"' EXIT
-  git show -s --format=%cs HEAD | tr -d '\n' > GestaltX/BuildDate.txt
+  git show -s --format=%cs HEAD | tr -d '\n' > LilaShift/BuildDate.txt
   python3 scripts/generate_localization.py
-  xcodebuild -quiet -project GestaltX.xcodeproj -target GestaltX \
+  xcodebuild -quiet -project LilaShift.xcodeproj -target GestaltX \
     -configuration Release -sdk iphoneos \
     -disableAutomaticPackageResolution SYMROOT="$build_root" \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \

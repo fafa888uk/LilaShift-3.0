@@ -23,11 +23,11 @@ def read(path):
 
 class FunToolsWiringTests(unittest.TestCase):
     def test_catalog_home_registry_route_wiring(self):
-        catalog = read("GestaltX/FeatureCatalog.swift")
-        home = read("GestaltX/LilaShiftHomeView.swift")
-        registry = read("GestaltX/LilaShiftFeatureRegistry.swift")
-        dest = read("GestaltX/LilaShiftDestination.swift")
-        host = read("GestaltX/LilaShiftClassicPageHost.swift")
+        catalog = read("LilaShift/FeatureCatalog.swift")
+        home = read("LilaShift/LilaShiftHomeView.swift")
+        registry = read("LilaShift/LilaShiftFeatureRegistry.swift")
+        dest = read("LilaShift/LilaShiftDestination.swift")
+        host = read("LilaShift/LilaShiftClassicPageHost.swift")
         for page_id in IDS:
             self.assertIn(f'page(id: "{page_id}"', catalog, page_id)
             self.assertIn(f'"{page_id}"', home, page_id)
@@ -39,9 +39,9 @@ class FunToolsWiringTests(unittest.TestCase):
         self.assertIn('id: "experimental"', home)
 
     def test_safety_invariants_present(self):
-        core = read("GestaltX/FunTools/FunToolsCore.swift")
-        views = read("GestaltX/FunTools/FunToolsViews.swift")
-        server = read("GestaltX/FunTools/FunWiFiServer.swift")
+        core = read("LilaShift/FunTools/FunToolsCore.swift")
+        views = read("LilaShift/FunTools/FunToolsViews.swift")
+        server = read("LilaShift/FunTools/FunWiFiServer.swift")
         # Cache cleaning only ever touches cache roots + protection.
         self.assertIn('cacheRoots = ["Library/Caches", "tmp"]', core)
         self.assertIn("protectedNameFragments", core)
@@ -68,11 +68,11 @@ class FunToolsWiringTests(unittest.TestCase):
         # switch stayed showing on. Grant must consume saved
         # tokens first, cache granted roots (an extension can
         # only be consumed once), and toggles must roll back.
-        hotd0g = read("GestaltX/Facet/Core/Hotd0g.swift")
-        shim = read("GestaltX/Facet/Access/Hotd0gShim.m")
-        plist = read("GestaltX/Facet/Core/PlistStore.swift")
-        views = read("GestaltX/FunTools/FunToolsViews.swift")
-        adjust = read("GestaltX/SystemAdjust/SystemAdjust.swift")
+        hotd0g = read("LilaShift/Facet/Core/Hotd0g.swift")
+        shim = read("LilaShift/Facet/Access/Hotd0gShim.m")
+        plist = read("LilaShift/Facet/Core/PlistStore.swift")
+        views = read("LilaShift/FunTools/FunToolsViews.swift")
+        adjust = read("LilaShift/SystemAdjust/SystemAdjust.swift")
         self.assertIn("consumeSavedTokens()", hotd0g.split("static func grant")[1])
         self.assertIn("grantedRoots", hotd0g)
         self.assertIn("lastConsumedSignature", hotd0g)
@@ -84,7 +84,7 @@ class FunToolsWiringTests(unittest.TestCase):
         self.assertIn("states[item.key] = previous", adjust)
 
     def test_localization_covers_catalog_titles(self):
-        strings = json.loads(read("GestaltX/Localizable.xcstrings"))["strings"]
+        strings = json.loads(read("LilaShift/Localizable.xcstrings"))["strings"]
         for title in ("System Ringtone Import", "App Container Manager",
                       "True Cache Cleaner", "Camera Pro Switches",
                       "Metal Performance HUD", "Freeze Clock Second Hand",

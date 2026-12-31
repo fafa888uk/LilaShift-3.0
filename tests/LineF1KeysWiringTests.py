@@ -24,15 +24,15 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SPRINGBOARD = ROOT / "GestaltX" / "Facet" / "Core" / "SpringBoard.swift"
-PLISTSTORE = ROOT / "GestaltX" / "Facet" / "Core" / "PlistStore.swift"
-STATUS_STORE = ROOT / "GestaltX" / "Facet" / "Core" / "StatusBarStore.swift"
-STATUS_ARCHIVE = ROOT / "GestaltX" / "Facet" / "Core" / "StatusBarArchive.swift"
-STATUS_TOOL = ROOT / "GestaltX" / "Facet" / "App" / "StatusBarTool.swift"
-UIKIT = ROOT / "GestaltX" / "R2UIKitKeys.swift"
+SPRINGBOARD = ROOT / "LilaShift" / "Facet" / "Core" / "SpringBoard.swift"
+PLISTSTORE = ROOT / "LilaShift" / "Facet" / "Core" / "PlistStore.swift"
+STATUS_STORE = ROOT / "LilaShift" / "Facet" / "Core" / "StatusBarStore.swift"
+STATUS_ARCHIVE = ROOT / "LilaShift" / "Facet" / "Core" / "StatusBarArchive.swift"
+STATUS_TOOL = ROOT / "LilaShift" / "Facet" / "App" / "StatusBarTool.swift"
+UIKIT = ROOT / "LilaShift" / "R2UIKitKeys.swift"
 GEN_LOC = ROOT / "scripts" / "generate_localization.py"
 NOTICES_MD = ROOT / "THIRD_PARTY_NOTICES.md"
-NOTICES_TXT = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
+NOTICES_TXT = ROOT / "LilaShift" / "Licenses" / "ThirdPartyNotices.txt"
 
 FACET11 = [
     "SBShowRSSI",

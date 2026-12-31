@@ -4,7 +4,7 @@ import XCTest
 @testable import GestaltX
 
 /// Core-engine tests for the shared location pieces kept from
-/// the Reloc port (`GestaltX/LocationShared/`): GPX import/export
+/// the Reloc port (`LilaShift/LocationShared/`): GPX import/export
 /// only. The Reloc-only tests (NMEA sentences, GCJ-02, Reloc
 /// JSON backup codec, MFi credential store) are deleted with the
 /// Reloc MFi route (LilaShift 5.1.2 stage 2) — the code they

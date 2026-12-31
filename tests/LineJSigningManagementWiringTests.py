@@ -26,11 +26,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "SigningEngine" / "Sources" / "SigningEngine" / "AppleIDSigning.swift"
-WORKER = ROOT / "GestaltX" / "Signing" / "SigningWorker.swift"
-CENTER = ROOT / "GestaltX" / "Signing" / "SigningCenter.swift"
-VIEW = ROOT / "GestaltX" / "Signing" / "SigningView.swift"
-MGMT = ROOT / "GestaltX" / "Signing" / "SigningAppManagement.swift"
-BACKUPS = ROOT / "GestaltX" / "BackupsViews.swift"
+WORKER = ROOT / "LilaShift" / "Signing" / "SigningWorker.swift"
+CENTER = ROOT / "LilaShift" / "Signing" / "SigningCenter.swift"
+VIEW = ROOT / "LilaShift" / "Signing" / "SigningView.swift"
+MGMT = ROOT / "LilaShift" / "Signing" / "SigningAppManagement.swift"
+BACKUPS = ROOT / "LilaShift" / "BackupsViews.swift"
 
 
 def read(path):

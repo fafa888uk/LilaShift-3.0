@@ -3,7 +3,7 @@ r"""Wiring guards for the three compile errors of build #127.
 
 Build #127 (commit 335d386e, ci-evidence/xcodebuild-test.log)
 failed in the iOS XCTest step with exactly three errors, all in
-GestaltX/NetworkHub/NetworkHubTunnelView.swift:
+LilaShift/NetworkHub/NetworkHubTunnelView.swift:
 
     378:35: error: cannot find 'activeOrigin' in scope
     673:25: error: cannot find 'origin' in scope
@@ -39,8 +39,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = "GestaltX/NetworkHub/NetworkHubTunnelView.swift"
-WIZARD = "GestaltX/ContentView.swift"
+APP = "LilaShift/NetworkHub/NetworkHubTunnelView.swift"
+WIZARD = "LilaShift/ContentView.swift"
 SESSION = "NetworkHubCore/Sources/NetworkHubCore/HubTunnelSession.swift"
 
 

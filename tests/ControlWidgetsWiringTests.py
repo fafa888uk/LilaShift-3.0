@@ -28,7 +28,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECT = ROOT / "GestaltX.xcodeproj" / "project.pbxproj"
+PROJECT = ROOT / "LilaShift.xcodeproj" / "project.pbxproj"
 WIDGETS = ROOT / "LilaShiftWidgets"
 
 
@@ -106,11 +106,11 @@ class ProjectTargetTests(unittest.TestCase):
         # The shared sources are the app's own files, referenced
         # by path — no copies under LilaShiftWidgets/.
         for path in (
-            "GestaltX/Facet/App/BadgeIntents.swift",
-            "GestaltX/Facet/Core/BadgeStore.swift",
-            "GestaltX/Facet/Core/Hotd0g.swift",
-            "GestaltX/Facet/Access/Hotd0gShim.m",
-            "GestaltX/Splork/GXHotd0gAccess.m",
+            "LilaShift/Facet/App/BadgeIntents.swift",
+            "LilaShift/Facet/Core/BadgeStore.swift",
+            "LilaShift/Facet/Core/Hotd0g.swift",
+            "LilaShift/Facet/Access/Hotd0gShim.m",
+            "LilaShift/Splork/GXHotd0gAccess.m",
         ):
             self.assertIn(f"path = {path};", project)
         self.assertFalse((WIDGETS / "BadgeStore.swift").exists())
@@ -176,7 +176,7 @@ class ExtensionContentTests(unittest.TestCase):
             self.assertIn(symbol, widgets)
 
     def test_widget_uses_verified_host_container_not_an_arbitrary_suite(self):
-        intents = read(ROOT / "GestaltX/Facet/App/BadgeIntents.swift")
+        intents = read(ROOT / "LilaShift/Facet/App/BadgeIntents.swift")
         bridge = intents.split("enum RespringBridge {", 1)[1].split("struct BadgeAppEntity:", 1)[0]
         self.assertIn("InstalledAppGroups.defaults(for: .widget)", bridge)
         self.assertIn("sharedDefaults.first?.set(", bridge)
@@ -187,7 +187,7 @@ class ExtensionContentTests(unittest.TestCase):
         self.assertIn("InstalledAppGroups.hostNamespace", bridge)
 
     def test_intents_reuse_badge_store_and_bridge(self):
-        intents = read(ROOT / "GestaltX/Facet/App/BadgeIntents.swift")
+        intents = read(ROOT / "LilaShift/Facet/App/BadgeIntents.swift")
         self.assertIn("BadgeStore.shared.clearAllBadges", intents)
         self.assertIn("BadgeStore.shared.setBadge", intents)
         self.assertIn("BadgeStore.shared.loadBadges", intents)
@@ -202,13 +202,13 @@ class ExtensionContentTests(unittest.TestCase):
         self.assertIn("struct WidgetRefreshSpringBoardIntent: AppIntent", intents)
 
     def test_app_consumes_bridge_at_root(self):
-        root_view = read(ROOT / "GestaltX/LilaShiftRootView.swift")
+        root_view = read(ROOT / "LilaShift/LilaShiftRootView.swift")
         self.assertIn("RespringBridge.consumePending()", root_view)
         self.assertIn("NeoSpringView()", root_view)
         self.assertIn("bridgeRespringPresented", root_view)
 
     def test_intents_registered_in_single_provider(self):
-        provider = read(ROOT / "GestaltX/NetworkHub/NetworkHubShortcuts.swift")
+        provider = read(ROOT / "LilaShift/NetworkHub/NetworkHubShortcuts.swift")
         for intent in ("ClearBadgesAndRespringIntent()",
                        "ClearAllAppBadgesIntent()",
                        "ClearAppBadgeIntent()",
@@ -217,14 +217,13 @@ class ExtensionContentTests(unittest.TestCase):
         self.assertLessEqual(provider.count("AppShortcut("), 10)
         # Still exactly one AppShortcutsProvider in the app.
         providers = 0
-        for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift"):
-            for path in source_dir.rglob("*.swift"):
-                providers += path.read_text(encoding="utf-8").count(
-                    ": AppShortcutsProvider")
+        for path in (ROOT / "LilaShift").rglob("*.swift"):
+            providers += path.read_text(encoding="utf-8").count(
+                ": AppShortcutsProvider")
         self.assertEqual(providers, 1)
 
     def test_tools_page_explains_manual_adding(self):
-        tool = read(ROOT / "GestaltX/Facet/App/RespringTool.swift")
+        tool = read(ROOT / "LilaShift/Facet/App/RespringTool.swift")
         self.assertIn('L("Control Center Controls")', tool)
         self.assertIn("apps cannot add them for you", tool)
         self.assertIn("tap Add a Control, then search for LilaShift", tool)
@@ -273,7 +272,7 @@ class SharedSourceGuardTests(unittest.TestCase):
         return excluded
 
     def test_hotd0g_device_access_provider_is_widget_guarded(self):
-        hotd0g = read(ROOT / "GestaltX/Facet/Core/Hotd0g.swift")
+        hotd0g = read(ROOT / "LilaShift/Facet/Core/Hotd0g.swift")
         excluded = self._widget_excluded_lines(hotd0g)
         hits = [n for n, line in enumerate(hotd0g.splitlines(), 1)
                 if "DeviceAccessProvider" in line
@@ -286,7 +285,7 @@ class SharedSourceGuardTests(unittest.TestCase):
                 "outside a #if !WIDGET_EXTENSION guard")
 
     def test_device_access_provider_stays_app_only(self):
-        manager = read(ROOT / "GestaltX/GestaltManager.swift")
+        manager = read(ROOT / "LilaShift/GestaltManager.swift")
         self.assertIn("enum DeviceAccessProvider", manager)
         # Its home file is not one of the widget sources.
         project = read(PROJECT)
@@ -337,7 +336,7 @@ class PackagingChainTests(unittest.TestCase):
         self.assertIn("[aurora, shareID, widgetsID, tunnelID]", policy)
         self.assertIn("[aurora, shareID, widgetsID]", policy)
         self.assertIn("if id == aurora || id == tunnelID {", policy)
-        ota = read(ROOT / "GestaltX/OTA/OTAModels.swift")
+        ota = read(ROOT / "LilaShift/OTA/OTAModels.swift")
         self.assertIn('[aurora, aurora + ".ShareExtension", aurora + ".Widgets"]', ota)
         self.assertIn('aurora + ".Widgets", aurora + ".PacketTunnel"]', ota)
 
@@ -345,7 +344,7 @@ class PackagingChainTests(unittest.TestCase):
 class NoticesTests(unittest.TestCase):
     def test_facet_widgets_registered_in_both_notices(self):
         md = read(ROOT / "THIRD_PARTY_NOTICES.md")
-        txt = read(ROOT / "GestaltX/Licenses/ThirdPartyNotices.txt")
+        txt = read(ROOT / "LilaShift/Licenses/ThirdPartyNotices.txt")
         self.assertEqual(md, txt)
         for needle in ("Facet v0.2.6", "BadgeIntents.swift",
                        "LilaShiftWidgets", "ControlWidget"):

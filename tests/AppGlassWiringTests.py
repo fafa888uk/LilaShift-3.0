@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-APPGLASS = ROOT / "GestaltX" / "Facet" / "AppGlass"
+APPGLASS = ROOT / "LilaShift" / "Facet" / "AppGlass"
 
 
 def read(path):
@@ -38,11 +38,11 @@ class AppGlassWiringTests(unittest.TestCase):
             self.assertIn(bundle, catalog)
 
     def test_home_and_route_wiring(self):
-        self.assertIn("page.appGlass", read("GestaltX/LilaShiftHomeView.swift"))
-        self.assertIn("case appGlass", read("GestaltX/LilaShiftDestination.swift"))
-        self.assertIn("AppGlassView()", read("GestaltX/LilaShiftClassicPageHost.swift"))
-        self.assertIn('page(id: "page.appGlass"', read("GestaltX/FeatureCatalog.swift"))
-        self.assertIn('"page.appGlass"', read("GestaltX/LilaShiftFeatureRegistry.swift"))
+        self.assertIn("page.appGlass", read("LilaShift/LilaShiftHomeView.swift"))
+        self.assertIn("case appGlass", read("LilaShift/LilaShiftDestination.swift"))
+        self.assertIn("AppGlassView()", read("LilaShift/LilaShiftClassicPageHost.swift"))
+        self.assertIn('page(id: "page.appGlass"', read("LilaShift/FeatureCatalog.swift"))
+        self.assertIn('"page.appGlass"', read("LilaShift/LilaShiftFeatureRegistry.swift"))
 
     def test_store_backs_up_locks_and_verifies(self):
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
@@ -56,7 +56,7 @@ class AppGlassWiringTests(unittest.TestCase):
         # 57000012 device failure: granting Containers went through
         # the bookmark route and died with EPERM while Library fid
         # grants worked. All three hotd0g roots must use fid.
-        shim = read("GestaltX/Facet/Access/Hotd0gShim.m")
+        shim = read("LilaShift/Facet/Access/Hotd0gShim.m")
         for root in ("/private/var/mobile/Library",
                      "/private/var/mobile/Containers",
                      "/private/var/mobile/Media"):
@@ -191,7 +191,7 @@ class AppGlassWiringTests(unittest.TestCase):
         self.assertIn("grantFailures == entries.count", store)
         # Bilibili no longer requires both files (AND rule removed).
         self.assertNotIn("isMarkerContainer", store)
-        tweaks = (ROOT / "GestaltX/SystemTweaksView.swift").read_text(encoding="utf-8")
+        tweaks = (ROOT / "LilaShift/SystemTweaksView.swift").read_text(encoding="utf-8")
         for needle in ("com.apple.thermalmonitord", "disabled.plist",
                        "MobileAssetAssetAudience", "tvOS18DeveloperSeed",
                        "MobileAssetSUAllowOSVersionChange"):
@@ -199,7 +199,7 @@ class AppGlassWiringTests(unittest.TestCase):
         self.assertEqual(tweaks.count("MobileAssetServerURL-"), 4)
 
     def test_localization_covers_new_strings(self):
-        strings = json.loads(read("GestaltX/Localizable.xcstrings"))["strings"]
+        strings = json.loads(read("LilaShift/Localizable.xcstrings"))["strings"]
         keys = set()
         for path in APPGLASS.glob("*.swift"):
             keys.update(re.findall(r'\bL\("((?:[^"\\]|\\.)*)"\)',
@@ -260,7 +260,7 @@ class AppGlassWiringTests(unittest.TestCase):
 
     def test_third_party_notices_credit_sources(self):
         for path in ("THIRD_PARTY_NOTICES.md",
-                     "GestaltX/Licenses/ThirdPartyNotices.txt"):
+                     "LilaShift/Licenses/ThirdPartyNotices.txt"):
             text = read(path)
             for url in ("https://github.com/huami1314/WCLab",
                         "https://github.com/zhosix/LiquidGlassHelper",

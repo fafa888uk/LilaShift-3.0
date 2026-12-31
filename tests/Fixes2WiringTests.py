@@ -28,7 +28,7 @@ def read(path):
 
 class Fixes2WiringTests(unittest.TestCase):
     def test_access_tier_gate_exists_and_classifies(self):
-        tier = read("GestaltX/Facet/Core/FacetAccessTier.swift")
+        tier = read("LilaShift/Facet/Core/FacetAccessTier.swift")
         self.assertIn("HomeTokenCertSnapshot.classify", tier)
         self.assertIn("case tokenRequired", tier)
         self.assertIn("static func failureText", tier)
@@ -42,7 +42,7 @@ class Fixes2WiringTests(unittest.TestCase):
         self.assertIn("switch currentTokenLiveness", tier)
 
     def test_appglass_store_is_tier_aware(self):
-        store = read("GestaltX/Facet/AppGlass/AppGlassStore.swift")
+        store = read("LilaShift/Facet/AppGlass/AppGlassStore.swift")
         self.assertIn("case accessFailed(String)", store)
         self.assertIn("FacetAccessTier.failureText", store)
         # 60000009 (F-10): the one-size tokenInvalid throw is gone
@@ -53,44 +53,44 @@ class Fixes2WiringTests(unittest.TestCase):
         self.assertIn("listDirectoryDetailed", store)
 
     def test_plist_store_grant_failure_is_tier_aware(self):
-        plist = read("GestaltX/Facet/Core/PlistStore.swift")
+        plist = read("LilaShift/Facet/Core/PlistStore.swift")
         self.assertIn("授权阶段", plist)
         self.assertIn("FacetAccessTier.failureText", plist)
         self.assertNotIn("否则重新生成令牌再贴一次", plist)
 
     def test_facet_host_hides_token_button_for_direct_tiers(self):
-        module = read("GestaltX/Facet/App/FacetModule.swift")
+        module = read("LilaShift/Facet/App/FacetModule.swift")
         self.assertIn("FacetAccessTier.current.neverNeedsToken", module)
         self.assertIn("FacetAccessTier.failureText", module)
 
     def test_container_scan_keeps_failure_modes_separate(self):
-        core = read("GestaltX/FunTools/FunToolsCore.swift")
+        core = read("LilaShift/FunTools/FunToolsCore.swift")
         self.assertIn("static func scan() -> FunContainerScan", core)
         self.assertIn("listDirectoryDetailed", core)
         self.assertIn("metadataProblemText", core)
         # The old blanket sentence is gone.
         self.assertNotIn("没有读到任何应用容器。需要", core)
-        hotd0g = read("GestaltX/Facet/Core/Hotd0g.swift")
+        hotd0g = read("LilaShift/Facet/Core/Hotd0g.swift")
         self.assertIn("static func listDirectoryDetailed", hotd0g)
 
     def test_container_pages_show_the_named_problem(self):
-        views = read("GestaltX/FunTools/FunToolsViews.swift")
+        views = read("LilaShift/FunTools/FunToolsViews.swift")
         self.assertGreaterEqual(views.count("FunContainers.scan()"), 2)
         self.assertGreaterEqual(views.count("scanProblem"), 4)
 
     def test_installed_apps_come_from_inventory_not_launch_images(self):
-        w6 = read("GestaltX/W6FileBrowser.swift")
+        w6 = read("LilaShift/W6FileBrowser.swift")
         body = w6.split("static func installedApps()")[1].split("}")[0]
         self.assertIn("launchApplicationInventory", body)
         self.assertNotIn("launchApplications()", body)
 
     def test_cache_clean_counts_skipped_apps(self):
-        view = read("GestaltX/CacheCleanView.swift")
+        view = read("LilaShift/CacheCleanView.swift")
         self.assertIn("skippedNoContainer", view)
 
     def test_ad_lock_empty_state_is_three_way(self):
-        for path in ("GestaltX/AdLockView.swift",
-                     "GestaltX/W6FileBrowserViews.swift"):
+        for path in ("LilaShift/AdLockView.swift",
+                     "LilaShift/W6FileBrowserViews.swift"):
             view = read(path)
             self.assertIn("inventoryCount", view, path)
             self.assertIn("unresolvableTableApps", view, path)
@@ -99,15 +99,15 @@ class Fixes2WiringTests(unittest.TestCase):
                 "containers could not be listed", view, path)
 
     def test_sentinel_blocks_release_build_of_blocked_train(self):
-        monitor = read("GestaltX/MGMonitor.swift")
+        monitor = read("LilaShift/MGMonitor.swift")
         self.assertIn("private static func isBlocked", monitor)
         self.assertIn("parsed.suffix.isEmpty", monitor)
         tests = read("tests/MGMonitorTests.swift")
         self.assertIn('"24C52"', tests)
 
     def test_recent_use_write_is_deferred_past_transition(self):
-        for path in ("GestaltX/LilaShiftClassicPageHost.swift",
-                     "GestaltX/LilaShiftRootView.swift"):
+        for path in ("LilaShift/LilaShiftClassicPageHost.swift",
+                     "LilaShift/LilaShiftRootView.swift"):
             source = read(path)
             self.assertIn("await Task.yield()", source, path)
 

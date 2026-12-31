@@ -7,19 +7,19 @@ const test = require('node:test');
 const source = file => readFileSync(resolve(__dirname, '..', file), 'utf8');
 
 test('Native glass panels turn opaque in reduce-transparency and lightweight mode via the shared panel', () => {
-  const app = source('GestaltX/LilaShiftApp.swift');
+  const app = source('LilaShift/LilaShiftApp.swift');
   assert.equal([...app.matchAll(/\.modifier\(LilaSystemEffects\(\)\)/g)].length, 1);
-  const policy = source('GestaltX/LilaShiftSystemEffects.swift');
+  const policy = source('LilaShift/LilaShiftSystemEffects.swift');
   assert.match(policy, /lowPower \|\| thermalState == \.serious \|\| thermalState == \.critical/);
   assert.match(policy, /NSProcessInfoPowerStateDidChange/);
   // Native: both card systems delegate to the shared frosted-glass
   // panel, which turns opaque under Reduce Transparency / lightweight.
-  const legacy = source('GestaltX/LiquidGlass.swift');
+  const legacy = source('LilaShift/LiquidGlass.swift');
   assert.equal([...legacy.matchAll(/\.nativeGlassPanel\(/g)].length, 2);
-  const aurora = source('GestaltX/LilaShiftDesignSystem.swift');
+  const aurora = source('LilaShift/LilaShiftDesignSystem.swift');
   assert.doesNotMatch(aurora, /\.glassEffect\(/);
   assert.match(aurora, /\.nativeGlassPanel\(/);
-  const native = source('GestaltX/NativeDesignTokens.swift');
+  const native = source('LilaShift/NativeDesignTokens.swift');
   assert.match(native, /opaqueSurfaces\(reduceTransparency: reduceTransparency,\s+lightweight: lightweight\)/);
   // 6.2.0: the condition gained a second trigger — a Live
   // Update material of .solid takes the same opaque path. The
@@ -49,15 +49,15 @@ test('Native glass panels turn opaque in reduce-transparency and lightweight mod
 test('system language settings are real, have both Chinese localizations, and do not override application bundles', () => {
   const title = 'Open App Language Settings';
   const detail = 'LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.';
-  const strings = JSON.parse(source('GestaltX/Localizable.xcstrings')).strings;
+  const strings = JSON.parse(source('LilaShift/Localizable.xcstrings')).strings;
   for (const key of [title, detail]) for (const language of ['en', 'zh-Hans', 'zh-Hant-TW', 'zh-Hant-HK', 'es', 'fa', 'ja', 'ko', 'ru', 'vi']) {
     assert.ok(strings[key].localizations[language].stringUnit.value.trim(), key + ': ' + language);
   }
-  const row = source('GestaltX/W11AppearanceMode.swift');
+  const row = source('LilaShift/W11AppearanceMode.swift');
   assert.match(row, /UIApplication\.openSettingsURLString/);
   assert.match(row, /Link\(destination: url\)/);
   assert.doesNotMatch(row, /AppleLanguages|method_exchangeImplementations/);
-  assert.match(source('GestaltX/LilaShiftRootView.swift'), /LilaAppLanguageSettingsRow\(\)/);
-  assert.match(source('GestaltX/OfficialToolsPage.swift'), /NavigationLink\(value: AuroraCatalogRoute\(featureID: "page\.appearance"\)\)/);
-  assert.doesNotMatch(source('GestaltX/OfficialToolsPage.swift'), /LilaAppLanguageSettingsRow\(\)|W11AppearanceSettingsRow\(\)/);
+  assert.match(source('LilaShift/LilaShiftRootView.swift'), /LilaAppLanguageSettingsRow\(\)/);
+  assert.match(source('LilaShift/OfficialToolsPage.swift'), /NavigationLink\(value: AuroraCatalogRoute\(featureID: "page\.appearance"\)\)/);
+  assert.doesNotMatch(source('LilaShift/OfficialToolsPage.swift'), /LilaAppLanguageSettingsRow\(\)|W11AppearanceSettingsRow\(\)/);
 });

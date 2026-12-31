@@ -17,8 +17,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-STATE = ROOT / "GestaltX" / "AccessRouteState.swift"
-MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
+STATE = ROOT / "LilaShift" / "AccessRouteState.swift"
+MANAGER = ROOT / "LilaShift" / "GestaltManager.swift"
 
 
 def read(path):

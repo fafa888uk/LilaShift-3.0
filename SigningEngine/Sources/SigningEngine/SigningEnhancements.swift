@@ -9,7 +9,7 @@ import Foundation
 /// The feature set follows the idea of Signer
 /// (github.com/llamajose/signer, MIT); the implementation
 /// here is independent and reuses no Signer code. See
-/// THIRD_PARTY_NOTICES.md and GestaltX/Licenses/Signer-MIT.txt.
+/// THIRD_PARTY_NOTICES.md and LilaShift/Licenses/Signer-MIT.txt.
 ///
 /// Every enhancement is previewable (`preview(infoPlist:)`)
 /// and fails loudly: an invalid edit, a bad icon or a memory

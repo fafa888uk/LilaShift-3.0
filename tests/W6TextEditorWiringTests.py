@@ -15,8 +15,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TEXT = ROOT / "GestaltX" / "W6TextEditor.swift"
-HUB = ROOT / "GestaltX" / "W6FileViewerHub.swift"
+TEXT = ROOT / "LilaShift" / "W6TextEditor.swift"
+HUB = ROOT / "LilaShift" / "W6FileViewerHub.swift"
 
 
 def read(path):

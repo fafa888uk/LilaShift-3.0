@@ -11,7 +11,7 @@ scheme Aurora". That failure cannot be produced by this repository:
   `ios/`;
 - the string `ToolboxDependencies` appears in no tracked source and
   in no commit diff (pickaxe over all refs is empty);
-- the only Xcode project outside `tests/` is GestaltX.xcodeproj, its
+- the only Xcode project outside `tests/` is LilaShift.xcodeproj, its
   only shared scheme is GestaltX, and the `lilashift-ios` workflow in
   codemagic.yaml only ever invokes xcodebuild against that project
   and scheme.
@@ -28,7 +28,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PBXPROJ = ROOT / "GestaltX.xcodeproj" / "project.pbxproj"
+PBXPROJ = ROOT / "LilaShift.xcodeproj" / "project.pbxproj"
 
 
 def tracked_files():
@@ -141,11 +141,11 @@ class WorkflowBuildSurfaceTests(unittest.TestCase):
                         re.M)
         cls.workflow = yaml[start:start + 1 + nxt.start()]
 
-    def test_workflow_only_builds_gestaltx_project_and_scheme(self):
+    def test_workflow_uses_lilashift_project_and_existing_scheme(self):
         projects = re.findall(r"(?<!-)-project\s+(\S+)", self.workflow)
         schemes = re.findall(r"(?<!-)-scheme\s+(\S+)", self.workflow)
         self.assertTrue(projects, "workflow must invoke xcodebuild")
-        self.assertEqual(set(projects), {"GestaltX.xcodeproj"})
+        self.assertEqual(set(projects), {"LilaShift.xcodeproj"})
         self.assertEqual(set(schemes), {"GestaltX"})
 
     def test_only_one_xcodeproj_and_scheme_outside_tests(self):
@@ -153,13 +153,13 @@ class WorkflowBuildSurfaceTests(unittest.TestCase):
                     if t.endswith(".xcodeproj/project.pbxproj")
                     and not t.startswith("tests/")]
         self.assertEqual(projects,
-                         ["GestaltX.xcodeproj/project.pbxproj"])
+                         ["LilaShift.xcodeproj/project.pbxproj"])
         schemes = [t for t in self.tracked
-                   if t.startswith("GestaltX.xcodeproj/")
+                   if t.startswith("LilaShift.xcodeproj/")
                    and t.endswith(".xcscheme")]
         self.assertEqual(
             schemes,
-            ["GestaltX.xcodeproj/xcshareddata/xcschemes/"
+            ["LilaShift.xcodeproj/xcshareddata/xcschemes/"
              "GestaltX.xcscheme"])
 
     def test_no_ios_tree_is_tracked(self):

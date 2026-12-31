@@ -1,1 +1,1 @@
-#import "../GestaltX/GXEntitlementsReader.h"
+#import "../LilaShift/GXEntitlementsReader.h"

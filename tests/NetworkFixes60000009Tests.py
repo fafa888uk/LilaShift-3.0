@@ -20,7 +20,7 @@ def read(rel: str) -> str:
 
 class NetworkFixes60000009Tests(unittest.TestCase):
     def test_emp_reflection_recomputes_checksums(self):
-        emp = read("GestaltX/DVTPort/Core/EMPResponder.swift")
+        emp = read("LilaShift/DVTPort/Core/EMPResponder.swift")
         self.assertIn("reflectIPv4", emp)
         self.assertIn("internetChecksum", emp)
         # The bare address swap is gone from handleTransport.
@@ -28,7 +28,7 @@ class NetworkFixes60000009Tests(unittest.TestCase):
         self.assertNotIn("packet.swapAt(12, 16)", body)
 
     def test_emp_replay_window_has_bitmap(self):
-        emp = read("GestaltX/DVTPort/Core/EMPResponder.swift")
+        emp = read("LilaShift/DVTPort/Core/EMPResponder.swift")
         self.assertIn("replayBitmap", emp)
         self.assertIn("func isReplay", emp)
         self.assertIn("func recordCounter", emp)
@@ -61,25 +61,25 @@ class NetworkFixes60000009Tests(unittest.TestCase):
         self.assertIn('unsupportedProtocol("Hysteria v1")', tunnel)
 
     def test_redirect_keeps_validators(self):
-        requests = read("GestaltX/NetworkHub/NetworkHubRequests.swift")
+        requests = read("LilaShift/NetworkHub/NetworkHubRequests.swift")
         self.assertIn("sameEndpoint", requests)
         self.assertNotIn("response.url == url", requests)
 
     def test_emp_stop_is_wired(self):
-        vm = read("GestaltX/DVTPort/UI/DVTLocationViewModel.swift")
+        vm = read("LilaShift/DVTPort/UI/DVTLocationViewModel.swift")
         self.assertGreaterEqual(vm.count("EMPServer.shared.stop()"), 2)
-        page = read("GestaltX/DVTPort/UI/DVTLocationPage.swift")
+        page = read("LilaShift/DVTPort/UI/DVTLocationPage.swift")
         copy_button = page.split("复制 WireGuard 配置")[1].split("}")[0]
         self.assertIn("startEMPResponder", page)
 
     def test_quota_failures_surfaced(self):
-        quota = read("GestaltX/NetworkHub/NetworkHubQuotaReminders.swift")
+        quota = read("LilaShift/NetworkHub/NetworkHubQuotaReminders.swift")
         self.assertIn("failureCountKey", quota)
         self.assertIn("deliveryFailures += 1", quota)
         self.assertNotIn("catch {\n                continue", quota)
 
     def test_node_page_marks_unusable_nodes(self):
-        view = read("GestaltX/NetworkHub/NetworkHubNodesView.swift")
+        view = read("LilaShift/NetworkHub/NetworkHubNodesView.swift")
         self.assertIn("HubTunnelConfiguration.conversionIssue(for: node, origin: model.library.origin(of: node))",
                       view)
 

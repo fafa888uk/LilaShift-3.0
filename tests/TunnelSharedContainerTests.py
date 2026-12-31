@@ -26,14 +26,14 @@ def read(rel):
 
 class TunnelSharedContainerTests(unittest.TestCase):
     def test_app_publish_tries_every_candidate(self):
-        src = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        src = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         self.assertIn("private static var candidateContainers: [URL]", src)
         self.assertIn("for containerURL in candidates", src)
         self.assertIn("let container: URL", src,
                       "the publication must record which container it landed in")
 
     def test_protected_publication_with_explicit_locked_restart_only(self):
-        src = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        src = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         body = src.split("private static func write(_ data: Data, to url: URL", 1)[1].split("static func publish", 1)[0]
         self.assertIn("options: [.atomic, .completeFileProtection]", body)
         self.assertIn("allowLockedRestart: Bool = false", body)
@@ -50,7 +50,7 @@ class TunnelSharedContainerTests(unittest.TestCase):
         self.assertIn("for containerURL in candidateContainers", src)
 
     def test_caller_surfaces_the_system_reason(self):
-        src = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        src = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         self.assertIn("catch let publishError", src)
         self.assertIn("publishError.localizedDescription", src)
 

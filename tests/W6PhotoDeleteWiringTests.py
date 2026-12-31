@@ -18,8 +18,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PHOTO = ROOT / "GestaltX" / "W6PhotoDelete.swift"
-HUB = ROOT / "GestaltX" / "W6FileViewerHub.swift"
+PHOTO = ROOT / "LilaShift" / "W6PhotoDelete.swift"
+HUB = ROOT / "LilaShift" / "W6FileViewerHub.swift"
 
 
 def read(path):

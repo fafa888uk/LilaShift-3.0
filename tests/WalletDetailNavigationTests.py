@@ -27,7 +27,7 @@ def read(rel):
 
 class WalletDetailNavigationTests(unittest.TestCase):
     def test_detail_page_takes_model_explicitly(self):
-        src = read("GestaltX/Facet/App/WalletCardTool.swift")
+        src = read("LilaShift/Facet/App/WalletCardTool.swift")
         self.assertNotIn(
             "@EnvironmentObject private var model: FacetWalletModel",
             src.split("struct CardDetailView")[1].split("struct CardRowContent")[0],
@@ -36,11 +36,11 @@ class WalletDetailNavigationTests(unittest.TestCase):
         self.assertIn("@ObservedObject var model: FacetWalletModel", src)
 
     def test_navigation_link_passes_the_model(self):
-        src = read("GestaltX/Facet/App/WalletCardTool.swift")
+        src = read("LilaShift/Facet/App/WalletCardTool.swift")
         self.assertIn("CardDetailView(cardID: card.id, model: model)", src)
 
     def test_wallet_link_is_the_only_pushed_destination_in_facet(self):
-        facet_dir = ROOT / "GestaltX" / "Facet"
+        facet_dir = ROOT / "LilaShift" / "Facet"
         links = []
         for swift in facet_dir.rglob("*.swift"):
             for line in swift.read_text(encoding="utf-8").splitlines():

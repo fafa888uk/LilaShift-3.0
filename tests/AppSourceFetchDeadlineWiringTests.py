@@ -29,9 +29,9 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CENTER = (ROOT / "GestaltX/AppStore/AppSourceCenter.swift").read_text(encoding="utf-8")
-DEADLINE = (ROOT / "GestaltX/AsyncWorkDeadline.swift").read_text(encoding="utf-8")
-VIEW = (ROOT / "GestaltX/AppStore/AppSourceView.swift").read_text(encoding="utf-8")
+CENTER = (ROOT / "LilaShift/AppStore/AppSourceCenter.swift").read_text(encoding="utf-8")
+DEADLINE = (ROOT / "LilaShift/AsyncWorkDeadline.swift").read_text(encoding="utf-8")
+VIEW = (ROOT / "LilaShift/AppStore/AppSourceView.swift").read_text(encoding="utf-8")
 
 
 def body_of(source: str, start_marker: str, end_marker: str) -> str:

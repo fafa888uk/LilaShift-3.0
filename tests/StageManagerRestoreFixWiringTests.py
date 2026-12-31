@@ -21,12 +21,12 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MEDUSA = ROOT / "GestaltX" / "MedusaIPadOS.swift"
-CAPABILITIES = ROOT / "GestaltX" / "Capabilities.swift"
-MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
+MEDUSA = ROOT / "LilaShift" / "MedusaIPadOS.swift"
+CAPABILITIES = ROOT / "LilaShift" / "Capabilities.swift"
+MANAGER = ROOT / "LilaShift" / "GestaltManager.swift"
 SWIFT_TESTS = ROOT / "tests" / "StageManagerRestoreFixTests.swift"
-PBXPROJ = ROOT / "GestaltX.xcodeproj" / "project.pbxproj"
-CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
+PBXPROJ = ROOT / "LilaShift.xcodeproj" / "project.pbxproj"
+CATALOG = ROOT / "LilaShift" / "Localizable.xcstrings"
 
 
 def read(path):

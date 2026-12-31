@@ -38,15 +38,15 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("case .mobileGestaltPlist, .wallpaper:", source)
 
     def test_direct_open_dispatches_and_legacy_queue_is_guarded(self):
-        source = read("GestaltX/LilaShiftDocumentIntake.swift")
+        source = read("LilaShift/LilaShiftDocumentIntake.swift")
         self.assertIn("switch SharedFileKind.classify(name: url.lastPathComponent)", source)
         self.assertIn("captureRouted(url)", source)
         self.assertIn("guard queuedKind == .mobileGestaltPlist else", source)
         self.assertIn("presentRoutedImports()", source)
 
     def test_discard_dialog_messages_bind_the_presented_file(self):
-        for path, presented in (("GestaltX/DVTPort/UI/DVTLocationPage.swift", "routeToDiscard"),
-                                ("GestaltX/Signing/SigningView.swift", "pendingDiscard")):
+        for path, presented in (("LilaShift/DVTPort/UI/DVTLocationPage.swift", "routeToDiscard"),
+                                ("LilaShift/Signing/SigningView.swift", "pendingDiscard")):
             with self.subTest(path=path):
                 dialog = read(path).split("presenting: " + presented + ")", 1)[1]
                 actions, message = dialog.split("} message:", 1)
@@ -54,19 +54,19 @@ class SharedFileRoutingTests(unittest.TestCase):
                 self.assertRegex(message, r"^\s*\{\s*entry in\s*Text\(verbatim: entry\.name\)")
 
     def test_destination_pages_claim_routed_entries(self):
-        signing = read("GestaltX/Signing/SigningView.swift")
+        signing = read("LilaShift/Signing/SigningView.swift")
         self.assertIn("claimRoutedImports()", signing)
         self.assertIn("handlePick(kind: .profiles, urls: [file])", signing)
         self.assertIn("accepted = await center.importIPA(file)", signing)
         self.assertIn("if accepted && !SharedRoutedInbox.discard(entry)", signing)
         self.assertIn("shared copy remains", signing)
         self.assertNotIn("SharedRoutedInbox.claimOldest", signing)
-        location = read("GestaltX/DVTPort/UI/DVTLocationPage.swift")
+        location = read("LilaShift/DVTPort/UI/DVTLocationPage.swift")
         self.assertIn("claimRoutedGPX()", location)
         self.assertIn("viewModel.importGPX(from: file, routedEntry: entry)", location)
-        vm = read("GestaltX/DVTPort/UI/DVTLocationViewModel.swift")
+        vm = read("LilaShift/DVTPort/UI/DVTLocationViewModel.swift")
         self.assertLess(vm.index("self.applyGPX(parsed"), vm.index("SharedRoutedInbox.discard(routedEntry)"))
-        model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
+        model = read("LilaShift/NetworkHub/NetworkHubModel.swift")
         self.assertIn("sharedRoutedConfiguration", model)
         self.assertIn("acceptRoutedConfiguration(routed)", model)
         routed = model.split("private func acceptRoutedConfiguration(", 1)[1].split("func runDueRefresh", 1)[0]
@@ -84,7 +84,7 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertNotEqual(registered["cer"], registered["p12"])
 
     def test_cold_start_scans_routes_before_reading_and_serializes_sheets(self):
-        src = read("GestaltX/LilaShiftDocumentIntake.swift")
+        src = read("LilaShift/LilaShiftDocumentIntake.swift")
         launch = src.split("private func autoRead()", 1)[1].split("private var canPresentSharedImport", 1)[0]
         self.assertLess(launch.index("await presentRoutedImports()"), launch.index("readAutomaticallyIfNeeded"))
         self.assertIn("if scanningRouted { rescanRouted = true; return true }", src)
@@ -92,7 +92,7 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertEqual(src.count("onDismiss: routedSheetClosed"), 2)
 
     def test_home_keeps_status_rows_readable_on_narrow_devices(self):
-        src = read("GestaltX/LilaShiftHomeView.swift")
+        src = read("LilaShift/LilaShiftHomeView.swift")
         overview = src.split("private var deviceOverviewCard:", 1)[1].split("private var permissionSummary:", 1)[0]
         self.assertEqual(overview.count('accessibilityIdentifier("home-signing-permissions")'), 1)
         self.assertEqual(overview.count('accessibilityIdentifier("home-device-read")'), 1)
@@ -102,8 +102,8 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("deviceMetrics", overview)
 
     def test_home_separates_installed_signing_and_read_results(self):
-        home = read("GestaltX/LilaShiftHomeView.swift")
-        status = read("GestaltX/HomeTokenCertStatus.swift")
+        home = read("LilaShift/LilaShiftHomeView.swift")
+        status = read("LilaShift/HomeTokenCertStatus.swift")
         expiry = home.split("private var installedRemaining:", 1)[1].split("private var savedMaterialStatus:", 1)[0]
         self.assertIn("signing.overview.installed?.expiry", expiry)
         self.assertIn("signing.overviewStale", expiry)
@@ -126,11 +126,11 @@ class SharedFileRoutingTests(unittest.TestCase):
             self.assertNotIn("readableDirectories", code)
         self.assertIn("previous == current", inbox)
         self.assertIn("guard published else", publish)
-        model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
+        model = read("LilaShift/NetworkHub/NetworkHubModel.swift")
         self.assertIn("if sharingUnavailable", model)
         self.assertNotIn("try? await self.vault.prepareShare()", model)
-        self.assertIn("if model.sharingUnavailable", read("GestaltX/NetworkHub/NetworkHubView.swift"))
-        vault = read("GestaltX/NetworkHub/NetworkHubVault.swift")
+        self.assertIn("if model.sharingUnavailable", read("LilaShift/NetworkHub/NetworkHubView.swift"))
+        vault = read("LilaShift/NetworkHub/NetworkHubVault.swift")
         self.assertIn("SharedRoutedInbox.clearPendingNetworks()", vault)
         erase = inbox.split("static func discardAll()", 1)[1].split("static func open(", 1)[0]
         self.assertNotIn("readableDirectories", erase)
@@ -138,8 +138,8 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("try SharedNetworkInbox.discardAll()", vault)
 
     def test_home_can_recheck_signature_and_is_not_owned_by_a_lazy_child(self):
-        home = read("GestaltX/LilaShiftHomeView.swift")
-        status = read("GestaltX/HomeTokenCertStatus.swift")
+        home = read("LilaShift/LilaShiftHomeView.swift")
+        status = read("LilaShift/HomeTokenCertStatus.swift")
         self.assertIn("await certificate.recheckSignature()", home)
         self.assertIn("certificate.start()", home)
         self.assertIn("certificate.stop()", home)
@@ -150,8 +150,8 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("result.append(restoringLegacySuffix(entry))", read("Shared/SharedFileRouting.swift"))
 
     def test_home_checks_the_actual_embedded_component_names_and_groups(self):
-        project = read("GestaltX.xcodeproj/project.pbxproj")
-        status = read("GestaltX/HomeTokenCertStatus.swift")
+        project = read("LilaShift.xcodeproj/project.pbxproj")
+        status = read("LilaShift/HomeTokenCertStatus.swift")
         key = "com.apple.security.application-groups"
         def groups(path):
             with (ROOT / path).open("rb") as handle:
@@ -162,7 +162,7 @@ class SharedFileRoutingTests(unittest.TestCase):
             ("LilaShiftPacketTunnel", "NetworkHubPacketTunnel/PacketTunnel.entitlements"),
         ]
         for free in (False, True):
-            host = groups("GestaltX/GestaltXFree.entitlements" if free else "GestaltX/GestaltX.entitlements")
+            host = groups("LilaShift/GestaltXFree.entitlements" if free else "LilaShift/GestaltX.entitlements")
             for name, path in extensions[:2 if free else 3]:
                 self.assertIn(f"path = {name}.appex;", project)
                 self.assertIn(f'component("{name}.appex")', status)
@@ -181,7 +181,7 @@ class SharedFileRoutingTests(unittest.TestCase):
             self.assertIn(expected, claimed)
 
     def test_routing_file_in_both_targets(self):
-        project = read("GestaltX.xcodeproj/project.pbxproj")
+        project = read("LilaShift.xcodeproj/project.pbxproj")
         self.assertGreaterEqual(project.count("B57000000000000000000103"), 4)
 
 
@@ -193,7 +193,7 @@ class ProductionWiringAuditTests(unittest.TestCase):
         config = read("NetworkHubCore/Sources/NetworkHubCore/TunnelConfiguration.swift")
         self.assertIn('udpResolver("bootstrap", server: "223.5.5.5")', config)
         self.assertIn('udpResolver("bootstrap-backup", server: "119.29.29.29")', config)
-        tunnel = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        tunnel = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         self.assertIn("HubTunnelConfiguration.make(", tunnel)
         registry = read("NetworkHubTunnelCore/registry.go")
         self.assertIn("transport.RegisterUDP(resolver)", registry)
@@ -214,12 +214,12 @@ class ProductionWiringAuditTests(unittest.TestCase):
         shared = read("Shared/SharedAppGroups.swift")
         self.assertIn("kCFPreferencesAnyApplication", shared)
         self.assertIn("effectiveCode(stored: code, preferences: systemPreferences)", shared)
-        root = read("GestaltX/LilaShiftRootView.swift")
+        root = read("LilaShift/LilaShiftRootView.swift")
         self.assertIn("SharedLocalization.migrateLanguage(in: .standard, domain: domain)", root)
         self.assertIn("LilaLanguage.locale(for: appLanguage)", root)
 
     def test_install_never_silent_and_rename_bound(self):
-        view = read("GestaltX/Signing/SigningView.swift")
+        view = read("LilaShift/Signing/SigningView.swift")
         self.assertNotIn("isOn: $renameEnabled", view)
         self.assertIn("center.overview.pendingRenameCandidates", view)
         self.assertIn("center.exportLocalIPA(request.pending, renameTarget: request.renameTarget)", view)
@@ -227,7 +227,7 @@ class ProductionWiringAuditTests(unittest.TestCase):
         self.assertIn("await center.installPending(", view)
         self.assertIn("enhancements: enhanceDraft.enhancements,", view)
         self.assertIn("pluginIDs: selectedPluginIDStrings,", view)
-        center = read("GestaltX/Signing/SigningCenter.swift")
+        center = read("LilaShift/Signing/SigningCenter.swift")
         # Every busy guard reports instead of returning silently.
         self.assertNotIn("guard !busy else { return false }", center)
         self.assertNotIn("guard !busy else { return }", center)

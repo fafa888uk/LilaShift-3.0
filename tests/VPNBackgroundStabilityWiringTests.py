@@ -34,7 +34,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXT = "NetworkHubPacketTunnel/PacketTunnelProvider.swift"
-APP = "GestaltX/NetworkHub/NetworkHubTunnelView.swift"
+APP = "LilaShift/NetworkHub/NetworkHubTunnelView.swift"
 
 
 def read(rel):

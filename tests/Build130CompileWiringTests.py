@@ -4,7 +4,7 @@ r"""Wiring guards for the single compile error of build #130.
 Build #130 (commit 072feb60, ci-evidence/xcodebuild-test.log)
 failed in the iOS XCTest step with exactly one unique error:
 
-    GestaltX/SystemOverwrite/SystemOverwriteView.swift:131:65:
+    LilaShift/SystemOverwrite/SystemOverwriteView.swift:131:65:
         error: value of type 'URL' has no member 'first'
 
     .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
@@ -48,7 +48,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGET = "GestaltX/SystemOverwrite/SystemOverwriteView.swift"
+TARGET = "LilaShift/SystemOverwrite/SystemOverwriteView.swift"
 
 ARRAY_USES = (".first", ".count", ".isEmpty", ".map(", ".filter(", ".forEach(")
 
@@ -135,8 +135,7 @@ class SystemOverwriteImporterTests(unittest.TestCase):
 
 class FileImporterShapeSweepTests(unittest.TestCase):
     def test_no_importer_mixes_single_signature_with_array_handling(self):
-        all_swift = sorted(path for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift")
-                           for path in source_dir.rglob("*.swift"))
+        all_swift = sorted((ROOT / "LilaShift").rglob("*.swift"))
         self.assertTrue(all_swift, "importer sweep must not be vacuous")
         site_count = 0
         offenders = []

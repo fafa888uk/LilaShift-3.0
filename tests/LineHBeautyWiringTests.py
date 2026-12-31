@@ -22,7 +22,7 @@ def read(path):
 
 class LineHIconSkipTests(unittest.TestCase):
     def test_s02_clock_calendar_individually_skippable(self):
-        repo = read("GestaltX/SamaeBeauty/SamaeIconThemeRepo.swift")
+        repo = read("LilaShift/SamaeBeauty/SamaeIconThemeRepo.swift")
         self.assertIn("skipClockDefaultsKey", repo)
         self.assertIn("skipCalendarDefaultsKey", repo)
         self.assertIn("excludedBundleIDs(skipClock: Bool, skipCalendar: Bool)", repo)
@@ -31,38 +31,38 @@ class LineHIconSkipTests(unittest.TestCase):
         # The apply plan must honour the persisted switches, not a
         # hard-coded exclusion set.
         self.assertIn("currentExcludedBundleIDs", repo)
-        views = read("GestaltX/SamaeBeauty/SamaeBeautyViews.swift")
+        views = read("LilaShift/SamaeBeauty/SamaeBeautyViews.swift")
         self.assertIn("samae-icon-repo.skip-clock", views)
         self.assertIn("samae-icon-repo.skip-calendar", views)
 
 
 class LineHDualLayerImportTests(unittest.TestCase):
     def test_s04_s05_dialer_dual_layer_and_folder(self):
-        skin = read("GestaltX/DialerSkin.swift")
+        skin = read("LilaShift/DialerSkin.swift")
         self.assertIn("classifyDualLayer", skin)
         self.assertIn("func dualLayerTheme(fromZipAt", skin)
         self.assertIn("func dualLayerTheme(fromFolder", skin)
         self.assertIn("func importTheme(fromFolder", skin)
         # Single-appearance import keeps its original entry point.
         self.assertIn("static func importTheme(from zipURL: URL, dark: Bool)", skin)
-        views = read("GestaltX/LowPortViews.swift")
+        views = read("LilaShift/LowPortViews.swift")
         self.assertIn("adoptDualLayer", views)
         self.assertIn("importingFolder", views)
         self.assertIn("dualLayerTheme(fromFolder: url)", views)
 
     def test_s04_passcode_dual_layer(self):
-        store = read("GestaltX/SamaeBeauty/SamaePasscodeThemeStore.swift")
+        store = read("LilaShift/SamaeBeauty/SamaePasscodeThemeStore.swift")
         self.assertIn("classifyDualLayer", store)
         self.assertIn("func dualLayerDigits(fromFolder", store)
         self.assertIn("func applyDualLayer(", store)
-        views = read("GestaltX/SamaeBeauty/SamaeBeautyViews.swift")
+        views = read("LilaShift/SamaeBeauty/SamaeBeautyViews.swift")
         self.assertIn("samae-passcode.folder-import", views)
         self.assertIn("dualLayerDigits(fromFolder: url)", views)
 
 
 class LineHBatchIconImportTests(unittest.TestCase):
     def test_facet_batch_png_folder_import(self):
-        batch = read("GestaltX/Facet/App/IconBatchImport.swift")
+        batch = read("LilaShift/Facet/App/IconBatchImport.swift")
         self.assertIn("enum IconBatchImport", batch)
         # Reuses the repository parse/plan/apply pipeline: the
         # write set stays the existing icon writer's, with its
@@ -71,13 +71,13 @@ class LineHBatchIconImportTests(unittest.TestCase):
         self.assertIn("SamaeIconThemeRepo.plan", batch)
         self.assertIn("SamaeIconThemeRepo.applyTheme", batch)
         self.assertIn("IconBatchImportSection", batch)
-        tool = read("GestaltX/Facet/App/IconThemeTool.swift")
+        tool = read("LilaShift/Facet/App/IconThemeTool.swift")
         self.assertIn("IconBatchImportSection()", tool)
 
 
 class LineHControlCenterTests(unittest.TestCase):
     def test_s22_layout_editor_triple_and_registration(self):
-        store = read("GestaltX/ControlCenterLayout.swift")
+        store = read("LilaShift/ControlCenterLayout.swift")
         self.assertIn("ControlsIconState.plist", store)
         self.assertIn("ModuleConfiguration.plist", store)
         # Snapshot-before-write, change detection, read-back
@@ -87,51 +87,51 @@ class LineHControlCenterTests(unittest.TestCase):
                        "func reorderedLayout(", "func applyingModules(",
                        "static let presets"):
             self.assertIn(marker, store)
-        view = read("GestaltX/ControlCenterLayoutView.swift")
+        view = read("LilaShift/ControlCenterLayoutView.swift")
         self.assertIn("onMove", view)
         self.assertIn("applyLayout", view)
         # Four-step page registration.
         self.assertIn('page(id: "page.controlCenterLayout"',
-                      read("GestaltX/FeatureCatalog.swift"))
+                      read("LilaShift/FeatureCatalog.swift"))
         self.assertIn("case controlCenterLayout",
-                      read("GestaltX/LilaShiftDestination.swift"))
-        host = read("GestaltX/LilaShiftClassicPageHost.swift")
+                      read("LilaShift/LilaShiftDestination.swift"))
+        host = read("LilaShift/LilaShiftClassicPageHost.swift")
         self.assertIn("case .controlCenterLayout:", host)
         self.assertIn("ControlCenterLayoutView()", host)
         self.assertIn('"page.controlCenterLayout"',
-                      read("GestaltX/LilaShiftToolDirectory.swift"))
+                      read("LilaShift/LilaShiftToolDirectory.swift"))
         self.assertIn('"page.controlCenterLayout"',
-                      read("GestaltX/BeautifyCenter.swift"))
+                      read("LilaShift/BeautifyCenter.swift"))
 
 
 class LineHWebClipPostProcessTests(unittest.TestCase):
     def test_s23_shortcut_banner_and_app_clip(self):
-        src = read("GestaltX/Facet/App/WebClipPostProcess.swift")
+        src = read("LilaShift/Facet/App/WebClipPostProcess.swift")
         self.assertIn('"ShortcutIdentifier"', src)
         self.assertIn('"IsAppClip"', src)
         self.assertIn("transformedInfoPlist", src)
         # Backup before rewrite + restore path present.
         self.assertIn("func restore(clipID:", src)
         self.assertIn("backupURL", src)
-        tool = read("GestaltX/Facet/App/IconThemeTool.swift")
+        tool = read("LilaShift/Facet/App/IconThemeTool.swift")
         self.assertIn("WebClipPostProcessSection()", tool)
 
 
 class LineHSubjectCutoutTests(unittest.TestCase):
     def test_s33_vision_subject_cutout(self):
-        svc = read("GestaltX/SubjectCutoutService.swift")
+        svc = read("LilaShift/SubjectCutoutService.swift")
         self.assertIn("VNGenerateForegroundInstanceMaskRequest", svc)
         self.assertIn("generateScaledMaskForImage", svc)
         self.assertIn("CIBlendWithMask", svc)
         self.assertIn("aspectFillCrop", svc)
-        view = read("GestaltX/W9WallpaperStudioView.swift")
+        view = read("LilaShift/W9WallpaperStudioView.swift")
         self.assertIn("cutoutForeground", view)
         self.assertIn("SubjectCutoutService.extractForegroundSubject", view)
 
 
 class LineHCloudChannelsTests(unittest.TestCase):
     def test_s34_four_channels_and_custom_feed(self):
-        src = read("GestaltX/WallpaperCatalogIncrement.swift")
+        src = read("LilaShift/WallpaperCatalogIncrement.swift")
         self.assertIn("enum WallpaperChannel", src)
         for slug in ("Kianuni/Camlo", "CAPlayground/wallpapers",
                      "SerStars/nugget-wallpapers"):
@@ -141,39 +141,39 @@ class LineHCloudChannelsTests(unittest.TestCase):
             self.assertIn(path, src)
         self.assertIn("decodeIndex", src)
         self.assertIn("fetchAndValidatePack", src)
-        view = read("GestaltX/WallpaperCatalogView.swift")
+        view = read("LilaShift/WallpaperCatalogView.swift")
         self.assertIn("channelsCard", view)
         self.assertIn("loadChannel", view)
 
 
 class LineHInstalledGalleryTests(unittest.TestCase):
     def test_s35_gallery_assets_and_first_screen_entry(self):
-        inv = read("GestaltX/WallpaperCatalogIncrement.swift")
+        inv = read("LilaShift/WallpaperCatalogIncrement.swift")
         self.assertIn("portrait-layer_background.heic", inv.lower())
         self.assertIn("-lock.atx", inv)
         self.assertIn("-home.atx", inv)
         self.assertIn("static func assets(in folder:", inv)
         self.assertIn("static func assetData(", inv)
-        view = read("GestaltX/InstalledWallpaperGalleryView.swift")
+        view = read("LilaShift/InstalledWallpaperGalleryView.swift")
         self.assertIn("PHPhotoLibrary", view)
         self.assertIn("ShareLink", view)
         # Headline placement: the gallery entry leads the
         # wallpaper group in the beautify catalog.
-        beauty = read("GestaltX/BeautifyCenter.swift")
+        beauty = read("LilaShift/BeautifyCenter.swift")
         group = beauty.split('BeautifyGroup(id: "wallpaper"')[1]
         self.assertLess(group.index("beauty.installedWallpaperGallery"),
                         group.index("beauty.wallpaperStudio"))
         self.assertIn('page(id: "page.installedWallpapers"',
-                      read("GestaltX/FeatureCatalog.swift"))
+                      read("LilaShift/FeatureCatalog.swift"))
         self.assertIn("case installedWallpapers",
-                      read("GestaltX/LilaShiftDestination.swift"))
+                      read("LilaShift/LilaShiftDestination.swift"))
         self.assertIn("InstalledWallpaperGalleryView()",
-                      read("GestaltX/LilaShiftClassicPageHost.swift"))
+                      read("LilaShift/LilaShiftClassicPageHost.swift"))
 
 
 class LineHPosterDataBackupTests(unittest.TestCase):
     def test_s36_whole_store_backup_restore(self):
-        src = read("GestaltX/PosterBoardDataBackup.swift")
+        src = read("LilaShift/PosterBoardDataBackup.swift")
         self.assertIn("PRBPosterExtensionDataStore", src)
         self.assertIn("struct Manifest", src)
         self.assertIn("sha256", src)
@@ -182,41 +182,41 @@ class LineHPosterDataBackupTests(unittest.TestCase):
         restore = src.split("static func restore(backupName:")[1]
         self.assertLess(restore.index("backup(container:"),
                         restore.index("unzipItem"))
-        view = read("GestaltX/PosterBoardView.swift")
+        view = read("LilaShift/PosterBoardView.swift")
         self.assertIn("backupData()", view)
         self.assertIn("restoreData(", view)
 
 
 class LineHVideoAndCollectionsTests(unittest.TestCase):
     def test_video_batch_five_and_duration_switch(self):
-        store = read("GestaltX/PosterBoardStore.swift")
+        store = read("LilaShift/PosterBoardStore.swift")
         self.assertIn("extendedMaxVideoSeconds = 60.0", store)
         self.assertIn("maximumBatchVideos = 5", store)
         self.assertIn("static func importVideos(", store)
         self.assertIn("ignoreLimit: Bool = false", store)
-        view = read("GestaltX/PosterBoardView.swift")
+        view = read("LilaShift/PosterBoardView.swift")
         self.assertIn("maxSelectionCount: PosterBoardStore.maximumBatchVideos", view)
         self.assertIn("ignoreVideoLimit", view)
 
     def test_clear_collections(self):
-        store = read("GestaltX/PosterBoardStore.swift")
+        store = read("LilaShift/PosterBoardStore.swift")
         self.assertIn("static func clearCollections() -> Bool", store)
         self.assertIn("IPSettingsUtilities", store)
         self.assertIn("setLanguage:", store)
-        view = read("GestaltX/PosterBoardView.swift")
+        view = read("LilaShift/PosterBoardView.swift")
         self.assertIn("pendingClearCollections", view)
         self.assertIn("PosterBoardStore.clearCollections()", view)
 
 
 class LineHBackupThumbnailTests(unittest.TestCase):
     def test_backup_card_thumbnail_and_full_preview(self):
-        store = read("GestaltX/Facet/Core/CardStore.swift")
+        store = read("LilaShift/Facet/Core/CardStore.swift")
         self.assertIn("func backupFullArtwork(for entry: BackupEntry)", store)
-        view = read("GestaltX/Facet/App/FacetBackupsView.swift")
+        view = read("LilaShift/Facet/App/FacetBackupsView.swift")
         self.assertIn("backupThumbnailImage(for: entry)", view)
         self.assertIn("BackupArtworkPreview", view)
         self.assertIn("loadBackupFullArtwork", view)
-        model = read("GestaltX/Facet/App/FacetModule.swift")
+        model = read("LilaShift/Facet/App/FacetModule.swift")
         self.assertIn("func loadBackupFullArtwork(for entry: BackupEntry)", model)
 
 

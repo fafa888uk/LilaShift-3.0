@@ -19,14 +19,14 @@ def read(relative):
 
 class NetworkHubVPNPackagingTests(unittest.TestCase):
     def test_qr_scanner_recognizes_without_tap_and_delivers_once(self):
-        source = read("GestaltX/NetworkHub/NetworkHubImportView.swift")
+        source = read("LilaShift/NetworkHub/NetworkHubImportView.swift")
         self.assertIn("didAdd addedItems", source)
         self.assertIn("didUpdate updatedItems", source)
         self.assertIn("didTapOn item", source)
         self.assertIn("guard !delivered", source)
 
     def test_scanner_entry_point_is_never_silently_hidden(self):
-        source = read("GestaltX/NetworkHub/NetworkHubImportView.swift")
+        source = read("LilaShift/NetworkHub/NetworkHubImportView.swift")
         self.assertNotIn(
             "if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {\n"
             "                        Button",
@@ -40,26 +40,26 @@ class NetworkHubVPNPackagingTests(unittest.TestCase):
         self.assertIn("扫描节点及订阅二维码", info)
 
     def test_subscription_url_always_imports_as_remote(self):
-        source = read("GestaltX/NetworkHub/NetworkHubImportView.swift")
+        source = read("LilaShift/NetworkHub/NetworkHubImportView.swift")
         self.assertNotIn("if remote && (prefix ==", source)
         self.assertIn("remote = true\n            address = trimmed", source)
 
     def test_degraded_package_explains_missing_tunnel_and_entitlement(self):
-        view = read("GestaltX/NetworkHub/NetworkHubView.swift")
+        view = read("LilaShift/NetworkHub/NetworkHubView.swift")
         self.assertIn("此包未包含隧道扩展", view)
         self.assertIn("packet-tunnel-provider", view)
         self.assertIn("免费 Apple ID（Personal Team）没有该权限", view)
-        tunnel = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        tunnel = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         self.assertIn("packet-tunnel-provider", tunnel)
         self.assertIn("NETunnelProviderManager.loadAllFromPreferences", tunnel)
         self.assertIn("stopVPNTunnel", tunnel)
 
     def test_entry_name_subtitle_and_node_switching(self):
-        view = read("GestaltX/NetworkHub/NetworkHubView.swift")
+        view = read("LilaShift/NetworkHub/NetworkHubView.swift")
         self.assertIn('hubText("VPN 连接", "VPN connection")', view)
         self.assertIn("导入订阅，一键连接，随时切换", view)
         self.assertNotIn("代理连接", view)
-        tunnel = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        tunnel = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         self.assertIn('hubText("VPN 连接", "VPN connection")', tunnel)
         self.assertNotIn("代理连接", tunnel)
         self.assertIn("切换节点并重新连接", tunnel)
@@ -87,7 +87,7 @@ class NetworkHubVPNPackagingTests(unittest.TestCase):
         self.assertIn("package-unsigned-variant.sh full", unsigned)
         candidate = read("Configuration/AuroraCandidate.json")
         declared = re.search(r'"build": "(\d+)"', candidate).group(1)
-        project = read("GestaltX.xcodeproj/project.pbxproj")
+        project = read("LilaShift.xcodeproj/project.pbxproj")
         builds = set(re.findall(r"CURRENT_PROJECT_VERSION = (\d+);", project))
         self.assertEqual(builds, {declared})
 

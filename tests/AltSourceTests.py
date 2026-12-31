@@ -25,7 +25,7 @@ class AltSourceTests(unittest.TestCase):
         permissions = self.app["appPermissions"]
         entitlements = set()
         privacy = set()
-        for path in ("GestaltX/GestaltX.entitlements", "NetworkHubPacketTunnel/PacketTunnel.entitlements",
+        for path in ("LilaShift/GestaltX.entitlements", "NetworkHubPacketTunnel/PacketTunnel.entitlements",
                      "ShareExtension/GestaltXShare.entitlements"):
             entitlements.update(plistlib.loads((ROOT / path).read_bytes()))
         for path in ("Configuration/App-Info.plist", "NetworkHubPacketTunnel/Info.plist", "ShareExtension/Info.plist"):

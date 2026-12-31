@@ -25,14 +25,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_PLIST = ROOT / "Configuration" / "App-Info.plist"
-PROJECT = ROOT / "GestaltX.xcodeproj" / "project.pbxproj"
-GLOBAL_REFRESH = ROOT / "GestaltX" / "GlobalRefreshView.swift"
-HOME_VIEW = ROOT / "GestaltX" / "LilaShiftHomeView.swift"
-BEAUTIFY_CENTER = ROOT / "GestaltX" / "BeautifyCenter.swift"
-TOOLS_VIEW = ROOT / "GestaltX" / "LilaShiftToolDirectory.swift"
-ROOT_VIEW = ROOT / "GestaltX" / "LilaShiftRootView.swift"
-STUDIO_VIEW = ROOT / "GestaltX" / "WallpaperLibraryViews.swift"
-NETWORK_VIEW = ROOT / "GestaltX" / "NetworkHub" / "NetworkHubView.swift"
+PROJECT = ROOT / "LilaShift.xcodeproj" / "project.pbxproj"
+GLOBAL_REFRESH = ROOT / "LilaShift" / "GlobalRefreshView.swift"
+HOME_VIEW = ROOT / "LilaShift" / "LilaShiftHomeView.swift"
+BEAUTIFY_CENTER = ROOT / "LilaShift" / "BeautifyCenter.swift"
+TOOLS_VIEW = ROOT / "LilaShift" / "LilaShiftToolDirectory.swift"
+ROOT_VIEW = ROOT / "LilaShift" / "LilaShiftRootView.swift"
+STUDIO_VIEW = ROOT / "LilaShift" / "WallpaperLibraryViews.swift"
+NETWORK_VIEW = ROOT / "LilaShift" / "NetworkHub" / "NetworkHubView.swift"
 
 
 def read(path):
@@ -89,10 +89,9 @@ class RefreshRateHintWiringTests(unittest.TestCase):
         # preferredFramesPerSecond is the pre-iOS 15 way to cap a
         # display link; nothing in the app target may reintroduce
         # it (or any other sub-120 ceiling) behind the hint.
-        for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift"):
-            for path in source_dir.rglob("*.swift"):
-                self.assertNotIn("preferredFramesPerSecond", read(path),
-                                 msg=f"{path.name} caps a display link")
+        for path in (ROOT / "LilaShift").rglob("*.swift"):
+            self.assertNotIn("preferredFramesPerSecond", read(path),
+                             msg=f"{path.name} caps a display link")
 
 
 if __name__ == "__main__":

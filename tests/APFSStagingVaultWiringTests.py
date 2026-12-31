@@ -15,9 +15,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VAULT = ROOT / "GestaltX" / "APFSStagingVault.swift"
+VAULT = ROOT / "LilaShift" / "APFSStagingVault.swift"
 NOTICES_MD = ROOT / "THIRD_PARTY_NOTICES.md"
-NOTICES_TXT = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
+NOTICES_TXT = ROOT / "LilaShift" / "Licenses" / "ThirdPartyNotices.txt"
 
 
 def read(path):

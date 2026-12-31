@@ -3,7 +3,7 @@ r"""Wiring guards for the two compile errors of build #125.
 
 Build #125 (commit 72560538, ci-evidence/xcodebuild-test.log)
 failed in the iOS XCTest step with two unique errors, both in
-`GestaltX/ControlCenterLayout.swift`, neither visible to the
+`LilaShift/ControlCenterLayout.swift`, neither visible to the
 local Python suites:
 
 1. `reorderedLayout` bound its plist root with `guard let root`
@@ -40,7 +40,7 @@ def swift_files():
         yield path
 
 
-LAYOUT = ROOT / "GestaltX/ControlCenterLayout.swift"
+LAYOUT = ROOT / "LilaShift/ControlCenterLayout.swift"
 
 GUARD_DECL = re.compile(r"^(\s*)guard (?:let|var) (\w+)\b")
 SELF_DECL = re.compile(r"^(\s*)(?:var|let) (\w+) = \2\s*$")

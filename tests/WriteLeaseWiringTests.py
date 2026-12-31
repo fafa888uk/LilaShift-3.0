@@ -54,12 +54,12 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
-DOCUMENT = ROOT / "GestaltX" / "GestaltDocument.swift"
-WRITER = ROOT / "GestaltX" / "DevicePlistWriter.swift"
+MANAGER = ROOT / "LilaShift" / "GestaltManager.swift"
+DOCUMENT = ROOT / "LilaShift" / "GestaltDocument.swift"
+WRITER = ROOT / "LilaShift" / "DevicePlistWriter.swift"
 WRITER_TESTS = ROOT / "tests" / "DevicePlistWriterTests.swift"
 GENERATOR = ROOT / "scripts" / "generate_localization.py"
-CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
+CATALOG = ROOT / "LilaShift" / "Localizable.xcstrings"
 LOCALIZATION = ROOT / "localization"
 
 NOT_WRITABLE_KEY = ("Access was granted but the MobileGestalt cache is "

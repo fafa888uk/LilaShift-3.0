@@ -46,20 +46,20 @@ final class ModuleBoundaryTests: XCTestCase {
     }
 
     private func viewFiles() -> [URL] {
-        swiftFiles(in: "GestaltX").filter { $0.lastPathComponent.hasSuffix("Views.swift") }
+        swiftFiles(in: "LilaShift").filter { $0.lastPathComponent.hasSuffix("Views.swift") }
     }
 
     func testViewsDoNotTouchTheSandboxEscape() {
         for file in viewFiles() {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
+            let text = readSource("LilaShift/" + file.lastPathComponent)
             XCTAssertFalse(text.contains("worse_query"),
                            "\(file.lastPathComponent) must not reference worse_query: only the engine (ContainerAccess) may")
         }
     }
 
     func testWorseQueryCallSitesAreKnown() {
-        let callers = swiftFiles(in: "GestaltX").filter { file in
-            let text = codeText(readSource("GestaltX/" + file.lastPathComponent))
+        let callers = swiftFiles(in: "LilaShift").filter { file in
+            let text = codeText(readSource("LilaShift/" + file.lastPathComponent))
             return text.contains("worse_query(") || text.contains("worse_query_release(")
         }.map(\.lastPathComponent).sorted()
         // The device-access lease in GestaltManager (DeviceAccessProvider)
@@ -72,7 +72,7 @@ final class ModuleBoundaryTests: XCTestCase {
 
     func testViewsDoNotCallWritersOrContainerAccess() {
         for file in viewFiles() {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
+            let text = readSource("LilaShift/" + file.lastPathComponent)
             XCTAssertFalse(text.contains("DevicePlistWriter"),
                            "\(file.lastPathComponent) must not reference DevicePlistWriter")
             XCTAssertFalse(text.contains("ContainerAccess"),
@@ -82,7 +82,7 @@ final class ModuleBoundaryTests: XCTestCase {
 
     func testViewsDoNotReadFilesDirectly() {
         for file in viewFiles() {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
+            let text = readSource("LilaShift/" + file.lastPathComponent)
             XCTAssertFalse(text.contains("Data(contentsOf"),
                            "\(file.lastPathComponent) must not read files with Data(contentsOf:)")
             XCTAssertFalse(text.contains("String(contentsOf"),
@@ -93,8 +93,8 @@ final class ModuleBoundaryTests: XCTestCase {
     }
 
     func testHeroTintLivesOnlyInGlassTokens() {
-        for file in swiftFiles(in: "GestaltX") {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
+        for file in swiftFiles(in: "LilaShift") {
+            let text = readSource("LilaShift/" + file.lastPathComponent)
             XCTAssertFalse(text.contains("private var heroTint"),
                            "\(file.lastPathComponent) must not define its own heroTint: use GlassTokens.heroTint")
         }
@@ -110,17 +110,17 @@ final class ModuleBoundaryTests: XCTestCase {
         // in a comment, so a future "just one more root" cannot
         // sneak in unnoticed. The store's only storage root is
         // AppDirectories.wallpaperLibraryStorage.
-        for file in ["GestaltX/WallpaperLibrary.swift", "GestaltX/WallpaperLibraryViews.swift"] {
+        for file in ["LilaShift/WallpaperLibrary.swift", "LilaShift/WallpaperLibraryViews.swift"] {
             let text = readSource(file)
             for forbidden in ["worse_query", "ContainerAccess", "SecurityEngine", "GXCustomizationAccess"] {
                 XCTAssertFalse(text.contains(forbidden),
                                "\(file) must not reference \(forbidden): the library is this app's own images only")
             }
         }
-        let engine = readSource("GestaltX/WallpaperLibrary.swift")
+        let engine = readSource("LilaShift/WallpaperLibrary.swift")
         XCTAssertFalse(engine.contains("appendingPathComponent(\"GestaltX/"),
                        "The library engine must not build its own GestaltX paths: storage comes from AppDirectories")
-        let view = readSource("GestaltX/WallpaperLibraryViews.swift")
+        let view = readSource("LilaShift/WallpaperLibraryViews.swift")
         XCTAssertTrue(view.contains("AppDirectories.wallpaperLibraryStorage"),
                       "The library model must root at AppDirectories.wallpaperLibraryStorage")
     }
@@ -128,14 +128,14 @@ final class ModuleBoundaryTests: XCTestCase {
     func testWallpaperLibraryHonestBoundary() {
         // TASKBOOK §7.3: no code path may claim to set the system
         // wallpaper. The honest copy must be present in the view.
-        for file in ["GestaltX/WallpaperLibrary.swift", "GestaltX/WallpaperLibraryViews.swift"] {
+        for file in ["LilaShift/WallpaperLibrary.swift", "LilaShift/WallpaperLibraryViews.swift"] {
             let text = readSource(file)
             XCTAssertFalse(text.contains("setSystemWallpaper"),
                            "\(file) must not name a system-wallpaper setter: no public API does that")
             XCTAssertFalse(text.contains("Set as Wallpaper"),
                            "\(file) must not offer 'Set as Wallpaper': only 'Save to Photos'")
         }
-        let view = readSource("GestaltX/WallpaperLibraryViews.swift")
+        let view = readSource("LilaShift/WallpaperLibraryViews.swift")
         XCTAssertTrue(view.contains("cannot set the system wallpaper directly"),
                       "The library view must state the honest boundary on screen")
         XCTAssertTrue(view.contains("model.homeBackgroundID == entry.id"),
@@ -147,7 +147,7 @@ final class ModuleBoundaryTests: XCTestCase {
     func testNewViewsUseGlassTokens() {
         // Stage 8, TASKBOOK §8.1: the new views take every color,
         // radius and spacing from GlassTokens — no ad-hoc literals.
-        let view = readSource("GestaltX/WallpaperLibraryViews.swift")
+        let view = readSource("LilaShift/WallpaperLibraryViews.swift")
         XCTAssertFalse(view.contains("Color(red:"),
                        "The library view must not define its own colors: use GlassTokens / Color.gestaltAccent")
         XCTAssertNil(view.range(of: "cornerRadius: [0-9]", options: .regularExpression),
@@ -158,16 +158,16 @@ final class ModuleBoundaryTests: XCTestCase {
         // TASKBOOK §7.3: the home background choice is a real
         // persisted setting (PersonalizationSettings.homeWallpaperID),
         // while the current home always uses its standard background.
-        let center = readSource("GestaltX/PersonalizationCenter.swift")
+        let center = readSource("LilaShift/PersonalizationCenter.swift")
         XCTAssertTrue(center.contains("homeWallpaperID"),
                       "PersonalizationSettings must carry the home background choice")
-        let dashboard = readSource("GestaltX/LilaShiftHomeView.swift")
+        let dashboard = readSource("LilaShift/LilaShiftHomeView.swift")
         XCTAssertFalse(dashboard.contains("HomeBackgroundView("),
                        "A persisted legacy image must not override the current home background")
     }
 
     func testNoForceTry() {
-        for directory in ["GestaltX", "tests"] {
+        for directory in ["LilaShift", "tests"] {
             for file in swiftFiles(in: directory) {
                 let text = readSource(directory + "/" + file.lastPathComponent)
                 XCTAssertNil(text.range(of: "\\btry!", options: .regularExpression),
@@ -186,15 +186,15 @@ final class ModuleBoundaryTests: XCTestCase {
                          "SmartFaultDiagnosisViews.swift", "SystemHealthScoreViews.swift"],
             "inspectHome": ["HomeDiagnosticsCache.swift"],
         ]
-        let app = Self.repoRoot.appendingPathComponent("GestaltX", isDirectory: true)
+        let app = Self.repoRoot.appendingPathComponent("LilaShift", isDirectory: true)
         guard let files = FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil) else {
-            XCTFail("Cannot enumerate GestaltX sources")
+            XCTFail("Cannot enumerate LilaShift sources")
             return
         }
         var actual: [String: Set<String>] = [:]
         for case let file as URL in files where file.pathExtension == "swift" {
             let name = file.pathComponents.dropFirst(app.pathComponents.count).joined(separator: "/")
-            let text = codeText(readSource("GestaltX/" + name))
+            let text = codeText(readSource("LilaShift/" + name))
             for method in expected.keys {
                 if text.range(of: "\\bSafePatch\\s*\\.\\s*\(method)\\s*\\(", options: .regularExpression) != nil {
                     actual[method, default: []].insert(name)
@@ -212,10 +212,10 @@ final class ModuleBoundaryTests: XCTestCase {
         // over raw bytes (`LayoutResolver`), so the layout type must
         // not reference `GestaltDocument` at all, and no code may
         // call the removed document-taking API.
-        let layoutText = readSource("GestaltX/MobileGestaltCacheLayout.swift")
+        let layoutText = readSource("LilaShift/MobileGestaltCacheLayout.swift")
         XCTAssertFalse(layoutText.contains("GestaltDocument"),
                        "MobileGestaltCacheLayout must not reference GestaltDocument: the ADR-2-11 cycle is back")
-        for directory in ["GestaltX", "tests"] {
+        for directory in ["LilaShift", "tests"] {
             // This file itself holds the forbidden strings as
             // assertion literals, so it is excluded from its own
             // scan; every other file is checked.
@@ -249,7 +249,7 @@ final class ModuleBoundaryTests: XCTestCase {
         // scan.
         var implementers: Set<String> = []
         let algorithm = #"\bSHA256\s*(?:\.\s*(?:hash|init)\s*)?\("#
-        for directory in ["GestaltX", "Shared", "tests"] {
+        for directory in ["LilaShift", "Shared", "tests"] {
             let root = Self.repoRoot.appendingPathComponent(directory)
             guard let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else {
                 XCTFail("Cannot enumerate \(directory)")
@@ -263,7 +263,7 @@ final class ModuleBoundaryTests: XCTestCase {
             }
         }
         XCTAssertEqual(implementers,
-                       ["GestaltX/BackupEngine.swift", "GestaltX/Facet/Core/CardStore.swift"],
+                       ["LilaShift/BackupEngine.swift", "LilaShift/Facet/Core/CardStore.swift"],
                        "SHA-256 implementers are pinned to BackupEngine plus the CardStore upstream-port exception: \(implementers.sorted())")
     }
 
@@ -272,8 +272,8 @@ final class ModuleBoundaryTests: XCTestCase {
         // GestaltFileStore.commit (the write choke point); the
         // writer's own tests are the only other callers.
         var appCallers: Set<String> = []
-        for file in swiftFiles(in: "GestaltX") {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
+        for file in swiftFiles(in: "LilaShift") {
+            let text = readSource("LilaShift/" + file.lastPathComponent)
             if text.contains("DevicePlistWriter.write(") { appCallers.insert(file.lastPathComponent) }
         }
         XCTAssertEqual(appCallers, ["GestaltDocument.swift"],
@@ -284,8 +284,8 @@ final class ModuleBoundaryTests: XCTestCase {
         // §3.4: the SecurityEngine allowlist gate runs inside
         // commit, nowhere else in app code (tests may call it).
         var appCallers: Set<String> = []
-        for file in swiftFiles(in: "GestaltX") {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
+        for file in swiftFiles(in: "LilaShift") {
+            let text = readSource("LilaShift/" + file.lastPathComponent)
             if text.contains("authorizeWrite(") && !text.contains("func authorizeWrite(") {
                 appCallers.insert(file.lastPathComponent)
             }
@@ -300,7 +300,7 @@ final class ModuleBoundaryTests: XCTestCase {
         // engine (e.g. a restore report's section header) do not
         // count — only code references.
         for file in viewFiles() {
-            let text = codeText(readSource("GestaltX/" + file.lastPathComponent))
+            let text = codeText(readSource("LilaShift/" + file.lastPathComponent))
             for engine in ["BackupEngine", "RestoreEngine", "SecurityEngine"] {
                 XCTAssertFalse(text.contains(engine),
                                "\(file.lastPathComponent) must not reference \(engine): engines are manager-only")
@@ -312,7 +312,7 @@ final class ModuleBoundaryTests: XCTestCase {
         // Audit R-4: the fingerprint stores the SHA-256 of the UDID,
         // never the UDID. The capture hashes it; the old plaintext
         // assignment must not come back.
-        let text = readSource("GestaltX/DeviceFingerprint.swift")
+        let text = readSource("LilaShift/DeviceFingerprint.swift")
         XCTAssertTrue(text.contains("BackupEngine.sha256Hex(of: Data(udid.utf8))"),
                       "Fingerprint capture must hash the UDID")
         XCTAssertFalse(text.contains("deviceID: document.extra[\"UniqueDeviceID\"]"),
@@ -327,7 +327,7 @@ final class ModuleBoundaryTests: XCTestCase {
         // no file store, no live probe — value snapshots only.
         // Comments naming a forbidden type (e.g. a doc comment
         // mentioning the manager) do not count — only code does.
-        let text = codeText(readSource("GestaltX/DiagnosticsEngine.swift"))
+        let text = codeText(readSource("LilaShift/DiagnosticsEngine.swift"))
         XCTAssertFalse(text.contains("import SwiftUI"), "DiagnosticsEngine must not import SwiftUI")
         XCTAssertFalse(text.contains("import UIKit"), "DiagnosticsEngine must not import UIKit")
         for forbidden in ["GestaltManager", "GestaltFileStore", "LiveGestaltProbe",
@@ -335,7 +335,7 @@ final class ModuleBoundaryTests: XCTestCase {
             XCTAssertFalse(text.contains(forbidden),
                            "DiagnosticsEngine must not reference \(forbidden): pure input only")
         }
-        let exportText = codeText(readSource("GestaltX/DeidentifiedExport.swift"))
+        let exportText = codeText(readSource("LilaShift/DeidentifiedExport.swift"))
         XCTAssertFalse(exportText.contains("import SwiftUI"), "DeidentifiedExport must not import SwiftUI")
         XCTAssertFalse(exportText.contains("GestaltManager"), "DeidentifiedExport must not reference the manager")
     }
@@ -346,8 +346,8 @@ final class ModuleBoundaryTests: XCTestCase {
         // centre view calls model.diagnosticsReport, the export
         // alerts call model.export*Deidentified).
         var callers: Set<String> = []
-        for file in swiftFiles(in: "GestaltX") {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
+        for file in swiftFiles(in: "LilaShift") {
+            let text = readSource("LilaShift/" + file.lastPathComponent)
             if text.contains("DiagnosticsEngine.report(") || text.contains("DeidentifiedExport.strip(") {
                 callers.insert(file.lastPathComponent)
             }
@@ -355,7 +355,7 @@ final class ModuleBoundaryTests: XCTestCase {
         XCTAssertEqual(callers, ["GestaltManager.swift", "HomeDiagnosticsCache.swift"],
                        "Only the manager and the home cache may run the diagnostics engine or strip an export: \(callers.sorted())")
         for file in viewFiles() {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
+            let text = readSource("LilaShift/" + file.lastPathComponent)
             XCTAssertFalse(text.contains("DiagnosticsEngine"),
                            "\(file.lastPathComponent) must not reference DiagnosticsEngine: views go through the manager")
             XCTAssertFalse(text.contains("DeidentifiedExport"),
@@ -368,7 +368,7 @@ final class ModuleBoundaryTests: XCTestCase {
         // never at display time. The engine's only evidence path
         // runs through LilaLog.redact (the redactor in
         // LoggingEngine.swift).
-        let text = readSource("GestaltX/DiagnosticsEngine.swift")
+        let text = readSource("LilaShift/DiagnosticsEngine.swift")
         XCTAssertTrue(text.contains("LilaLog.redact"),
                       "DiagnosticsEngine must redact evidence through LilaLog.redact")
         XCTAssertFalse(text.contains("UniqueDeviceID"),
@@ -383,7 +383,7 @@ final class ModuleBoundaryTests: XCTestCase {
         // sandbox escape, the container accessor, the cross-container
         // gate, or a device-identity key — not even in a comment, so
         // a future "just one more root" cannot sneak in unnoticed.
-        for file in ["GestaltX/AppArchiveEngine.swift", "GestaltX/AppArchiveViews.swift"] {
+        for file in ["LilaShift/AppArchiveEngine.swift", "LilaShift/AppArchiveViews.swift"] {
             let text = readSource(file)
             for forbidden in ["worse_query", "ContainerAccess", "SecurityEngine", "UniqueDeviceID"] {
                 XCTAssertFalse(text.contains(forbidden),
@@ -397,7 +397,7 @@ final class ModuleBoundaryTests: XCTestCase {
         // module produced. The delete path must check deletability
         // first and must refuse protected entries by listing them as
         // skipped, never by silently dropping them.
-        let text = readSource("GestaltX/CacheAnalysis.swift")
+        let text = readSource("LilaShift/CacheAnalysis.swift")
         XCTAssertTrue(text.contains("isDeletableFile(atPath:"),
                       "CacheAnalyzer must check deletability before removing a file")
         XCTAssertTrue(text.contains("skippedProtected.append"),
@@ -410,7 +410,7 @@ final class ModuleBoundaryTests: XCTestCase {
         // DATA_MODELS §4.3: the cache measurement lives in exactly
         // one place (CacheAnalyzer). The old measurer delegates; it
         // must not keep its own enumeration loop.
-        let text = readSource("GestaltX/DiagnosticsExpansion.swift")
+        let text = readSource("LilaShift/DiagnosticsExpansion.swift")
         XCTAssertFalse(text.contains("enumerator("),
                        "DiagnosticsExpansion must not enumerate directories itself: CacheAnalyzer owns measurement")
         XCTAssertTrue(text.contains("CacheAnalyzer.analyze("),
@@ -427,8 +427,8 @@ final class ModuleBoundaryTests: XCTestCase {
         // `cacheData` triplication. Exactly one definition may
         // exist, and it must be the engine's (error first when
         // sorted ascending).
-        let engine = readSource("GestaltX/DiagnosticsEngine.swift")
-        let view = readSource("GestaltX/DiagnosticsCentreView.swift")
+        let engine = readSource("LilaShift/DiagnosticsEngine.swift")
+        let view = readSource("LilaShift/DiagnosticsCentreView.swift")
         let definitions = engine.components(separatedBy: "var sortOrder").count - 1
             + view.components(separatedBy: "var sortOrder").count - 1
         XCTAssertEqual(definitions, 1, "Severity.sortOrder must be defined exactly once")

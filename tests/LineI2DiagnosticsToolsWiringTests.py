@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 def read(p): return (ROOT/p).read_text(encoding="utf-8")
 class T(unittest.TestCase):
-    def setUp(self): self.s = read("GestaltX/LineI2DiagnosticsTools.swift")
+    def setUp(self): self.s = read("LilaShift/LineI2DiagnosticsTools.swift")
     def test_path_tool(self):
         self.assertIn("Hotd0g.grant(path)", self.s); self.assertIn("Hotd0g.listDirectory(path)", self.s)
         self.assertIn("presetPaths", self.s); self.assertIn("High risk", self.s)
@@ -15,6 +15,6 @@ class T(unittest.TestCase):
     def test_reader(self):
         self.assertIn("pageSize = 6000", self.s); self.assertIn("localOnly", self.s)
     def test_wired_in_diagnostics_centre(self):
-        v = read("GestaltX/DiagnosticsCentreView.swift")
+        v = read("LilaShift/DiagnosticsCentreView.swift")
         self.assertIn("AdvancedPathToolView(share: share)", v); self.assertIn("DiagnosticReaderView", v)
 if __name__ == "__main__": unittest.main()

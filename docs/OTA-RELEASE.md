@@ -69,7 +69,7 @@ python3 scripts/verify-network-hub-signing.py "$DOWNLOADED_IPA" \
 
 仓库的 `check-licenses.yml` 会运行仓库一致性测试（`tests/*Tests.py`），其中本地化测试要求：
 
-- Swift 代码里通过 `L("…")`、`text("…")` 等直接使用的每个文案键都必须存在于 `GestaltX/Localizable.xcstrings`；
+- Swift 代码里通过 `L("…")`、`text("…")` 等直接使用的每个文案键都必须存在于 `LilaShift/Localizable.xcstrings`；
 - 目录由 `scripts/generate_localization.py` 生成：新键要先加进该脚本的 TRANSLATIONS 表（中文键用三段格式 `键<TAB>简体值<TAB>英文值`）和 `localization/*.json` 的 8 个语言文件，再运行生成脚本，不要手改 xcstrings；
 - 每个键必须齐全全部 10 种语言（en、zh-Hans、zh-Hant-TW、zh-Hant-HK、es、fa、ja、ko、ru、vi）且状态为 translated。
 

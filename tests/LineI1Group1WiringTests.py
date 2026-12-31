@@ -14,10 +14,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MAPPING = ROOT / "GestaltX" / "RingtoneLibraryMapping.swift"
-CORE = ROOT / "GestaltX" / "FunTools" / "FunToolsCore.swift"
-PARSER = ROOT / "GestaltX" / "GXLaunchServicesParser.m"
-TABLE = ROOT / "GestaltX" / "W6FileBrowser.swift"
+MAPPING = ROOT / "LilaShift" / "RingtoneLibraryMapping.swift"
+CORE = ROOT / "LilaShift" / "FunTools" / "FunToolsCore.swift"
+PARSER = ROOT / "LilaShift" / "GXLaunchServicesParser.m"
+TABLE = ROOT / "LilaShift" / "W6FileBrowser.swift"
 
 
 def read(path):

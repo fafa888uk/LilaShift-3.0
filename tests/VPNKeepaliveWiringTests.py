@@ -36,8 +36,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXT = "NetworkHubPacketTunnel/PacketTunnelProvider.swift"
-APP = "GestaltX/NetworkHub/NetworkHubTunnelView.swift"
-LOOPBACK = "GestaltX/DVTPort/UI/DVTLocationViewModel.swift"
+APP = "LilaShift/NetworkHub/NetworkHubTunnelView.swift"
+LOOPBACK = "LilaShift/DVTPort/UI/DVTLocationViewModel.swift"
 CORE = "NetworkHubCore/Sources/NetworkHubCore/TunnelConfiguration.swift"
 INTENT = "NetworkHubCore/Sources/NetworkHubCore/HubConnectionIntent.swift"
 

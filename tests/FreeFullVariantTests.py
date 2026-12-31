@@ -127,13 +127,13 @@ class EntitlementVariantTests(unittest.TestCase):
         return plistlib.loads((ROOT / relative).read_bytes())
 
     def test_free_main_entitlements_have_no_network_extension(self):
-        free = self.load("GestaltX/GestaltXFree.entitlements")
+        free = self.load("LilaShift/GestaltXFree.entitlements")
         self.assertNotIn("com.apple.developer.networking.networkextension", free)
         self.assertIn("group." + BUNDLE,
                       free["com.apple.security.application-groups"])
 
     def test_full_entitlements_keep_tunnel(self):
-        main = self.load("GestaltX/GestaltX.entitlements")
+        main = self.load("LilaShift/GestaltX.entitlements")
         tunnel = self.load("NetworkHubPacketTunnel/PacketTunnel.entitlements")
         for values in (main, tunnel):
             self.assertEqual(
@@ -148,8 +148,8 @@ class EntitlementVariantTests(unittest.TestCase):
         # depends on the signing certificate, which the page
         # detects and labels. The restricted health-records access
         # is deliberately not declared (no clinical-record reads).
-        for relative in ("GestaltX/GestaltX.entitlements",
-                         "GestaltX/GestaltXFree.entitlements"):
+        for relative in ("LilaShift/GestaltX.entitlements",
+                         "LilaShift/GestaltXFree.entitlements"):
             values = self.load(relative)
             self.assertIs(values["com.apple.developer.healthkit"], True)
             self.assertIs(
@@ -194,7 +194,7 @@ class PackagingContractTests(unittest.TestCase):
         self.assertIn("enum BuildVariant", policy)
         self.assertIn("variant == .full ? [aurora, shareID, widgetsID, tunnelID] : [aurora, shareID, widgetsID]",
                       policy)
-        worker = self.read("GestaltX/Signing/SigningWorker.swift")
+        worker = self.read("LilaShift/Signing/SigningWorker.swift")
         self.assertNotIn("bundleIDs: SigningPolicy.requiredIDs.sorted()", worker)
         apple = self.read("SigningEngine/Sources/SigningEngine/AppleIDSigning.swift")
         self.assertNotIn("first(where: \\.isFree)", apple)

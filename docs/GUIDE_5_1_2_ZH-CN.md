@@ -66,7 +66,7 @@
 
 ## 6. 源码依据与反馈
 
-- 功能目录：`GestaltX/FeatureCatalog.swift`；预设目录：`GestaltX/PresetCatalog.swift`；七大分类：`GestaltX/FeatureCategoryGroup.swift`；能力定义：`GestaltX/Capabilities.swift`（均以仓库实际文件为准）。
+- 功能目录：`LilaShift/FeatureCatalog.swift`；预设目录：`LilaShift/PresetCatalog.swift`；七大分类：`LilaShift/FeatureCategoryGroup.swift`；能力定义：`LilaShift/Capabilities.swift`（均以仓库实际文件为准）。
 - 反馈：[GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues)，请写明版本、Build、设备型号、系统版本、复现步骤与脱敏日志。
 - 更新公告：[Telegram 官方更新频道](https://t.me/LilaShiftUpdates)。
 

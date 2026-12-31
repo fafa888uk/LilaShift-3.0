@@ -13,9 +13,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXTRAS = (ROOT / "GestaltX" / "XHSGlassExtras.swift").read_text(encoding="utf-8")
-WRITERS = (ROOT / "GestaltX" / "Facet" / "AppGlass" / "AppGlassWriters.swift").read_text(encoding="utf-8")
-VIEW = (ROOT / "GestaltX" / "Facet" / "AppGlass" / "AppGlassView.swift").read_text(encoding="utf-8")
+EXTRAS = (ROOT / "LilaShift" / "XHSGlassExtras.swift").read_text(encoding="utf-8")
+WRITERS = (ROOT / "LilaShift" / "Facet" / "AppGlass" / "AppGlassWriters.swift").read_text(encoding="utf-8")
+VIEW = (ROOT / "LilaShift" / "Facet" / "AppGlass" / "AppGlassView.swift").read_text(encoding="utf-8")
 
 SLAB_EXPECTED = {
     "ios_applet_liquid_glass_adapter": True,

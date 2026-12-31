@@ -23,7 +23,7 @@ def read(path):
 
 class WeChatInsertWiringTests(unittest.TestCase):
     def test_engine_insert_is_separate_from_write(self):
-        engine = read("GestaltX/Facet/AppGlass/WeChatExptEngine.swift")
+        engine = read("LilaShift/Facet/AppGlass/WeChatExptEngine.swift")
         self.assertIn("static func insert(key: String, value: String,", engine)
         self.assertIn("case alreadyPresent(String)", engine)
         self.assertIn("static let insertExptId: UInt32 = 0x7FFF_FFF0", engine)
@@ -33,14 +33,14 @@ class WeChatInsertWiringTests(unittest.TestCase):
         self.assertIn('strategy: "inserted new item"', engine)
 
     def test_store_insert_backs_up_verifies_and_rolls_back(self):
-        store = read("GestaltX/Facet/AppGlass/AppGlassStore.swift")
+        store = read("LilaShift/Facet/AppGlass/AppGlassStore.swift")
         self.assertIn("insertWeChatLiquidGlass", store)
         self.assertIn("backupWeChatFilesForInsert", store)
         self.assertIn("weChatExptDirectoriesIncludingUnstarted", store)
         self.assertIn("verifyInsertion(", store)
 
     def test_insert_ui_is_separate_and_labelled_experimental(self):
-        view = read("GestaltX/Facet/AppGlass/AppGlassView.swift")
+        view = read("LilaShift/Facet/AppGlass/AppGlassView.swift")
         self.assertIn("func insertWeChat()", view)
         self.assertIn("Insert for Accounts Without the Experiment (Experimental)", view)
 
@@ -49,7 +49,7 @@ class DuoSearchReconciliationTests(unittest.TestCase):
     KEY = "clicfg_ios_websearch_duo_new_style"
 
     def test_key_present_exactly_once_as_own_lab_feature(self):
-        lab = read("GestaltX/Facet/AppGlass/WeChatLab.swift")
+        lab = read("LilaShift/Facet/AppGlass/WeChatLab.swift")
         self.assertEqual(lab.count(self.KEY), 2)  # feature id + its single key
         self.assertIn(f'WeChatLabFeature(id: "{self.KEY}"', lab)
         # It is not bundled into the liquid-glass feature's keys.
@@ -60,48 +60,48 @@ class DuoSearchReconciliationTests(unittest.TestCase):
 
 class SideloadUpdatesWiringTests(unittest.TestCase):
     def test_page_registered_in_all_four_steps(self):
-        self.assertIn('page(id: "page.sideloadUpdates"', read("GestaltX/FeatureCatalog.swift"))
-        self.assertIn("case sideloadUpdates", read("GestaltX/LilaShiftDestination.swift"))
-        host = read("GestaltX/LilaShiftClassicPageHost.swift")
+        self.assertIn('page(id: "page.sideloadUpdates"', read("LilaShift/FeatureCatalog.swift"))
+        self.assertIn("case sideloadUpdates", read("LilaShift/LilaShiftDestination.swift"))
+        host = read("LilaShift/LilaShiftClassicPageHost.swift")
         self.assertIn("case .sideloadUpdates:", host)
         self.assertIn("SideloadUpdateView()", host)
         self.assertIn('"page.sideloadUpdates"',
-                      read("GestaltX/LilaShiftToolDirectory.swift"))
+                      read("LilaShift/LilaShiftToolDirectory.swift"))
 
     def test_core_files_exist_with_state_machine_rules(self):
-        core = read("GestaltX/SideloadUpdateCore.swift")
+        core = read("LilaShift/SideloadUpdateCore.swift")
         for needle in ("matchesChannel", "classify(tag:", "buildUnverified",
                        "nightlyUnverified", "notifiedReleases",
                        "PendingSideloadInstall", "verifiedPackage",
                        "api.github.com/repos/", "releases.atom",
                        "X-RateLimit-Reset"):
             self.assertIn(needle, core)
-        view = read("GestaltX/SideloadUpdateView.swift")
+        view = read("LilaShift/SideloadUpdateView.swift")
         for needle in ("UNUserNotificationCenter", "BGAppRefreshTask",
                        "confirmInstalled", "downloadAndHandOver"):
             self.assertIn(needle, view)
 
     def test_no_upstream_product_names_in_user_facing_copy(self):
-        for path in ("GestaltX/SideloadUpdateCore.swift",
-                     "GestaltX/SideloadUpdateView.swift",
-                     "GestaltX/FeatureCatalog.swift"):
+        for path in ("LilaShift/SideloadUpdateCore.swift",
+                     "LilaShift/SideloadUpdateView.swift",
+                     "LilaShift/FeatureCatalog.swift"):
             text = read(path)
             for banned in ("SideStore", "Feather", "IPA Watch"):
                 self.assertNotIn(banned, text, f"{banned} leaked into {path}")
 
     def test_license_registered_in_both_notices(self):
         for path in ("THIRD_PARTY_NOTICES.md",
-                     "GestaltX/Licenses/ThirdPartyNotices.txt"):
+                     "LilaShift/Licenses/ThirdPartyNotices.txt"):
             text = read(path)
             self.assertIn("Copyright (c) 2026 IPA Watch contributors", text)
             self.assertIn("Sideload update tracking", text)
         self.assertEqual(read("THIRD_PARTY_NOTICES.md"),
-                         read("GestaltX/Licenses/ThirdPartyNotices.txt"))
+                         read("LilaShift/Licenses/ThirdPartyNotices.txt"))
 
     def test_localization_pipeline_covers_new_page(self):
         script = read("scripts/generate_localization.py")
         self.assertIn("Sideload Updates\t侧载更新追踪", script)
-        catalog = json.loads(read("GestaltX/Localizable.xcstrings"))
+        catalog = json.loads(read("LilaShift/Localizable.xcstrings"))
         entry = catalog["strings"]["Sideload Updates"]
         self.assertEqual(len(entry["localizations"]), 10)
 

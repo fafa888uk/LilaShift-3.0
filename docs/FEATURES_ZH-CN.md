@@ -1678,6 +1678,6 @@
 
 ## 源码与核对依据
 
-GestaltX/FeatureCatalog.swift（46 预设 + 45 页面 = 91）· GestaltX/FeatureCategoryGroup.swift（七大分类 A–G 与计数断言）· GestaltX/PresetCatalog.swift（预设中文内容、适用范围与风险原因）· GestaltX/Capabilities.swift（能力英文标题）。历史版本记录见 CHANGELOG 与各版本 Release 文档，本手册只描述 5.1.2。
+LilaShift/FeatureCatalog.swift（46 预设 + 45 页面 = 91）· LilaShift/FeatureCategoryGroup.swift（七大分类 A–G 与计数断言）· LilaShift/PresetCatalog.swift（预设中文内容、适用范围与风险原因）· LilaShift/Capabilities.swift（能力英文标题）。历史版本记录见 CHANGELOG 与各版本 Release 文档，本手册只描述 5.1.2。
 
 [返回首页](../README_ZH-CN.md) · [下载最新版](https://fafa888.uk/downloads/) · [安装教程](INSTALL_ZH-CN.md) · [更新频道](https://t.me/LilaShiftUpdates)

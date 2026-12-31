@@ -25,7 +25,7 @@ class EntranceTestEnvironmentTests(unittest.TestCase):
     """
 
     def test_modifier_renders_at_rest_under_xctest(self):
-        source = read("GestaltX/LilaShiftMotion.swift")
+        source = read("LilaShift/LilaShiftMotion.swift")
         self.assertIn("XCTestConfigurationFilePath", source)
         self.assertIn("!LilaTestEnvironment.isRunningTests", source)
         # No single signal is reliable in this UI-test setup
@@ -37,7 +37,7 @@ class EntranceTestEnvironmentTests(unittest.TestCase):
         self.assertIn('arguments.contains("-LilaShift.UITesting")', source)
 
     def test_user_facing_fade_is_preserved(self):
-        source = read("GestaltX/LilaShiftMotion.swift")
+        source = read("LilaShift/LilaShiftMotion.swift")
         self.assertIn(".opacity(!animate || shown ? 1 : 0)", source)
         self.assertIn("withAnimation(LilaMotion.entrance", source)
 

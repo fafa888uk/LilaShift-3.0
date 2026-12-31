@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-APPGLASS = ROOT / "GestaltX" / "Facet" / "AppGlass"
+APPGLASS = ROOT / "LilaShift" / "Facet" / "AppGlass"
 TIKTOK = APPGLASS / "AppGlassTikTok.swift"
 
 

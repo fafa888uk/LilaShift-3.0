@@ -1,4 +1,4 @@
-<p align="center"><img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift" width="96"></p>
+<p align="center"><img src="LilaShift/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift" width="96"></p>
 
 # LilaShift · 紫序
 
@@ -44,7 +44,7 @@ Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not th
 
 ## Screenshots
 
-<p align="center"><img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift app icon" width="96"></p>
+<p align="center"><img src="LilaShift/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift app icon" width="96"></p>
 
 There are currently **no publicly releasable, privacy-reviewed runtime screenshots** in this repository: no unreviewed real-device captures are published, and no mock-ups are presented as real app screens. The full audit of image assets that actually exist in the repository (paths, origin, privacy review, homepage suitability) is in the [screenshot asset audit (Chinese)](docs/SCREENSHOTS_ZH-CN.md). Any screenshots added later will state their source (real device / simulator / test snapshot) and pass a privacy check (no serial numbers, UDID, IMEI, Apple ID, pairing files or network keys).
 

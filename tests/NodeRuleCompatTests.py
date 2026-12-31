@@ -23,7 +23,7 @@ def read(path):
 
 
 def swift_sources():
-    for base in (ROOT / "NetworkHubCore" / "Sources", ROOT / "GestaltX", ROOT / "LilaShift"):
+    for base in (ROOT / "NetworkHubCore" / "Sources", ROOT / "LilaShift"):
         yield from base.rglob("*.swift")
 
 
@@ -60,9 +60,9 @@ class NodeRuleCompatTests(unittest.TestCase):
     def test_conversion_warnings_exist_and_are_wired(self):
         warnings = read("NetworkHubCore/Sources/NetworkHubCore/HubConversionWarnings.swift")
         self.assertIn("conversionWarnings(for node: HubNode)", warnings)
-        nodes_view = read("GestaltX/NetworkHub/NetworkHubNodesView.swift")
+        nodes_view = read("LilaShift/NetworkHub/NetworkHubNodesView.swift")
         self.assertIn("conversionWarnings(for: node)", nodes_view)
-        model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
+        model = read("LilaShift/NetworkHub/NetworkHubModel.swift")
         self.assertIn("conversionWarnings(for: $0)", model)
 
     def test_ssh_reaches_converter_and_core(self):
@@ -75,7 +75,7 @@ class NodeRuleCompatTests(unittest.TestCase):
         self.assertIn('case "ssh":', imported)
 
     def test_rule_import_is_decoupled_from_selected_node(self):
-        view = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        view = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         start = view.index("private func importRules(from text: String)")
         end = view.index("private func applyImport", start)
         body = view[start:end]
@@ -94,7 +94,7 @@ class NodeRuleCompatTests(unittest.TestCase):
         self.assertIn("IP-ASN", importer)
         feed = read("NetworkHubCore/Sources/NetworkHubCore/TunnelRuleFeed.swift")
         self.assertIn("init(name: String, payload data: Data)", feed)
-        requests = read("GestaltX/NetworkHub/NetworkHubRequests.swift")
+        requests = read("LilaShift/NetworkHub/NetworkHubRequests.swift")
         self.assertIn("HubTunnelRuleFeed(name: name, payload: data)", requests)
 
     def test_bundled_default_rules_and_cn_feed(self):
@@ -111,7 +111,7 @@ class NodeRuleCompatTests(unittest.TestCase):
         self.assertIn("HubBundledRuleFeeds", feed)
         self.assertIn("import Foundation", feed)
         self.assertIn('bundledName: "cn"', feed)
-        view = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        view = read("LilaShift/NetworkHub/NetworkHubTunnelView.swift")
         self.assertIn("HubDefaultRules.rulesText", view)
         self.assertIn("HubBundledRuleFeeds.feed(named: name)", view)
 

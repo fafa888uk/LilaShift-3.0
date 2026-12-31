@@ -12,7 +12,7 @@ from pathlib import Path
 BASE = "dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac"
 BASE_560 = "20164a1fba9a65f04a67f9f386b23708f3b09e10af2e160166c8cbd7b27d0386"
 ENTITLEMENTS = {
-    "GestaltX/GestaltX.entitlements": "c16695c7f2c27c7211244b5223b505c8fddc131f",
+    "LilaShift/GestaltX.entitlements": "c16695c7f2c27c7211244b5223b505c8fddc131f",
     "NetworkHubPacketTunnel/PacketTunnel.entitlements": "ca0edd87d21d6fa2c5d8e5c3fb6d0229ae0927a0",
     "ShareExtension/GestaltXShare.entitlements": "eac7d73f55bee0ebffe2e324168a0682112266e3"
 }

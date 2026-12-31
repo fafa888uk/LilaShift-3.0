@@ -24,10 +24,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SHIM = ROOT / "GestaltX" / "Facet" / "Access" / "Hotd0gShim.m"
-HOTDOG = ROOT / "GestaltX" / "Facet" / "Core" / "Hotd0g.swift"
-PRESET = ROOT / "GestaltX" / "SamaeBeauty" / "SamaeHomePresetStore.swift"
-ICON = ROOT / "GestaltX" / "Facet" / "Core" / "IconThemeStore.swift"
+SHIM = ROOT / "LilaShift" / "Facet" / "Access" / "Hotd0gShim.m"
+HOTDOG = ROOT / "LilaShift" / "Facet" / "Core" / "Hotd0g.swift"
+PRESET = ROOT / "LilaShift" / "SamaeBeauty" / "SamaeHomePresetStore.swift"
+ICON = ROOT / "LilaShift" / "Facet" / "Core" / "IconThemeStore.swift"
 
 
 def read(path):
@@ -128,7 +128,7 @@ class StorageClassGrantTests(unittest.TestCase):
     def test_preset_restore_uses_storage_class_grant(self):
         preset = read(PRESET)
         self.assertIn("io.prepareStorageClassAccess()", preset)
-        io = read(ROOT / "GestaltX" / "SamaeBeauty" / "SamaeBeautyIO.swift")
+        io = read(ROOT / "LilaShift" / "SamaeBeauty" / "SamaeBeautyIO.swift")
         self.assertIn("func prepareStorageClassAccess() throws", io)
         self.assertIn("Hotd0g.grantStorageClass(grantRoot + \"/WebClips\")", io)
 

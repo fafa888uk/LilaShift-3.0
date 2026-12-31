@@ -43,7 +43,7 @@ def function_body(source, signature):
 
 class LegacyAIExperimentWiringTests(unittest.TestCase):
     def test_experiment_file_and_target(self):
-        src = read("GestaltX/LegacyAIExperiment.swift")
+        src = read("LilaShift/LegacyAIExperiment.swift")
         for needle in ("iPhone16,1", "D83AP", "t8130", "iPhone 15 Pro"):
             self.assertIn(needle, src)
         # The 15 Pro's US regulatory model must not appear anywhere
@@ -58,18 +58,18 @@ class LegacyAIExperimentWiringTests(unittest.TestCase):
         self.assertIn("ChinaUnlock.aiCapabilities", body)
 
     def test_transaction_is_checked_by_both_guards(self):
-        document = read("GestaltX/GestaltDocument.swift")
+        document = read("LilaShift/GestaltDocument.swift")
         self.assertIn("struct IdentityWriteTransaction", document)
         self.assertIn("identityTransaction: IdentityWriteTransaction? = nil", document)
         self.assertIn("preservesDeviceIdentity(of: expected, transaction: identityTransaction)",
                       document)
         self.assertIn("declaresOnlyHardwareIdentity", document)
-        security = read("GestaltX/SecurityEngine.swift")
+        security = read("LilaShift/SecurityEngine.swift")
         self.assertIn("identityTransaction: IdentityWriteTransaction? = nil", security)
         self.assertIn("allowed.formUnion(identityTransaction.declaredKeys)", security)
 
     def test_manager_entry_points_and_transaction_use(self):
-        manager = read("GestaltX/GestaltManager.swift")
+        manager = read("LilaShift/GestaltManager.swift")
         for needle in ("func applyLegacyAIExperiment()",
                        "func restoreLegacyAIExperimentIdentity()",
                        "func rollbackLegacyAIExperiment()",
@@ -83,20 +83,20 @@ class LegacyAIExperimentWiringTests(unittest.TestCase):
         self.assertIn("files.restoreHardwareIdentity(from: verified.backup", manager)
 
     def test_full_us_model_is_separate_switch_default_off(self):
-        capabilities = read("GestaltX/Capabilities.swift")
+        capabilities = read("LilaShift/Capabilities.swift")
         self.assertIn("enum ChinaUnlockUSModelSetting", capabilities)
         self.assertIn('"GestaltX.chinaUnlockIncludesUSModel"', capabilities)
         self.assertIn("UserDefaults.standard.bool(forKey: userDefaultsKey)", capabilities,
                       "bool(forKey:) is false when unset — the switch defaults off")
-        manager = read("GestaltX/GestaltManager.swift")
+        manager = read("LilaShift/GestaltManager.swift")
         gated = "chinaUnlockRegionMode == .fullUS, chinaUnlockIncludesUSModel"
         self.assertEqual(manager.count(gated), 2,
                          "Both staging paths (unlock + eSIM/region) gate the model on the switch")
-        content = read("GestaltX/ContentView.swift")
+        content = read("LilaShift/ContentView.swift")
         self.assertIn('"china-unlock-us-model"', content)
 
     def test_grouped_restores_use_snapshot_diff_not_current_mode(self):
-        manager = read("GestaltX/GestaltManager.swift")
+        manager = read("LilaShift/GestaltManager.swift")
         self.assertGreaterEqual(manager.count("restoreSuffixAndModelBySnapshotDiff"), 3,
                                 "Helper definition plus both restore call sites")
         for signature in ("func restoreChinaUnlock() -> Bool",
@@ -107,7 +107,7 @@ class LegacyAIExperimentWiringTests(unittest.TestCase):
             self.assertIn("restoreSuffixAndModelBySnapshotDiff", body)
 
     def test_r2_group_flag_boolean_and_warnings(self):
-        r2 = read("GestaltX/R2SiriAISpoof.swift")
+        r2 = read("LilaShift/R2SiriAISpoof.swift")
         # The flag field is declared once and shared by all
         # three spoof modes; the invariant is unchanged — the
         # group flag stages as a Boolean, never an integer.
@@ -125,14 +125,14 @@ class LegacyAIExperimentWiringTests(unittest.TestCase):
         self.assertIn("recordedIdentityKeys", body)
 
     def test_experiment_card_wiring(self):
-        content = read("GestaltX/ContentView.swift")
+        content = read("LilaShift/ContentView.swift")
         self.assertIn("struct LegacyAIExperimentCard", content)
         self.assertIn("老机型 AI 实验开启", content)
         self.assertIn("iMessage 与 FaceTime 可能无法激活", content)
         self.assertIn("伪装状态下不要升级系统", content)
         self.assertIn("仅恢复身份（保留 AI）", content)
         self.assertIn("全部回滚", content)
-        dashboard = read("GestaltX/SharedDashboardDestination.swift")
+        dashboard = read("LilaShift/SharedDashboardDestination.swift")
         self.assertIn("LegacyAIExperimentCard()", dashboard)
 
     def test_swift_tests_exist(self):
