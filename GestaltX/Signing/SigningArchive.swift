@@ -41,6 +41,73 @@ enum SigningPackageIssue: Error, Equatable, Sendable {
     }
 }
 
+/// A logical ZIP name is not a URL. Only a leading current-directory prefix
+/// and a directory marker are syntactic; never resolve interior dot segments.
+struct IPAEntryPath {
+    let name: String
+    let isDirectory: Bool
+
+    static func parse(_ item: Entry) throws -> Self? {
+        let path = item.path
+        let directory = item.type == .directory ||
+            (item.type == .file && item.uncompressedSize == 0 && path.hasSuffix("/"))
+        if directory {
+            guard item.uncompressedSize == 0 else { throw SigningPackageIssue.unsafePath }
+            if path == "." || path == "./" { return nil }
+        }
+        return Self(name: try canonical(path, directory: directory), isDirectory: directory)
+    }
+
+    static func canonical(_ raw: String, directory: Bool) throws -> String {
+        guard !raw.isEmpty, raw.utf8.count <= 1023, !raw.utf8.contains(0),
+              !raw.contains("\\"), !raw.contains("\r"), !raw.contains("\n") else {
+            throw SigningPackageIssue.unsafePath
+        }
+        var path = raw[...]
+        while path.hasPrefix("./") { path = path.dropFirst(2) }
+        if directory && path.hasSuffix("/") { path = path.dropLast() }
+        // A slash remains a filesystem separator even when followed by a combining character.
+        let parts = path.components(separatedBy: "/")
+        guard parts.count == path.utf8.filter({ $0 == 47 }).count + 1 else {
+            throw SigningPackageIssue.unsafePath
+        }
+        guard !path.isEmpty, let first = parts.first, !first.contains(":"), parts.count <= 48,
+              parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+            throw SigningPackageIssue.unsafePath
+        }
+        return String(path)
+    }
+
+    /// Reject aliases and a file used as the parent directory of another entry.
+    struct Index {
+        private enum Kind { case implicitParent, directory, file }
+        private var entries = [String: Kind]()
+        private var remainingNameBytes = 16 << 20
+        private mutating func add(_ key: String, _ kind: Kind) -> Bool {
+            remainingNameBytes -= key.utf8.count
+            guard remainingNameBytes >= 0, entries.count < 125_000 else { return false }
+            entries[key] = kind
+            return true
+        }
+        mutating func insert(_ item: IPAEntryPath) -> Bool {
+            let key = item.name.precomposedStringWithCanonicalMapping.lowercased()
+            if let kind = entries[key] {
+                guard kind == .implicitParent, item.isDirectory else { return false }
+                entries[key] = .directory
+            } else if !add(key, item.isDirectory ? .directory : .file) { return false }
+            // First known parent also certifies the entire remaining chain.
+            var parent = key[...]
+            while let slash = parent.lastIndex(of: "/") {
+                parent = parent[..<slash]
+                let prefix = String(parent)
+                if let kind = entries[prefix] { return kind != .file }
+                guard add(prefix, .implicitParent) else { return false }
+            }
+            return true
+        }
+    }
+}
+
 enum SigningArchive {
     /// Import size budget for one IPA. The package file may reach
     /// 2 GiB, a single entry 2 GiB uncompressed, and the whole
@@ -65,12 +132,8 @@ enum SigningArchive {
     }
 
     static func validatePath(_ name: String, directory: Bool) throws -> String {
-        let path = directory && name.hasSuffix("/") ? String(name.dropLast()) : name
-        let pieces = path.split(separator: "/", omittingEmptySubsequences: false)
-        guard !path.utf8.contains(0), !path.contains("\\"), path.utf8.count <= 900, pieces.count <= 48,
-              pieces.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
-            throw SigningPackageIssue.unsafePath
-        }
+        let path = try IPAEntryPath.canonical(name, directory: directory)
+        guard path.utf8.count <= 900 else { throw SigningPackageIssue.unsafePath }
         return path
     }
 
@@ -86,7 +149,7 @@ enum SigningArchive {
         do { archive = try Archive(url: input, accessMode: .read) }
         catch { throw SigningPackageIssue.zip }
         var count = 0, total: UInt64 = 0
-        var apps = Set<String>(), seen = Set<String>()
+        var apps = Set<String>(), seen = IPAEntryPath.Index()
         for item in archive {
             try Task.checkCancellation()
             count += 1
@@ -96,18 +159,20 @@ enum SigningArchive {
             }
             total += UInt64(item.uncompressedSize)
             guard total <= maxIPATotalBytes else { throw SigningLocalError.importLimit }
-            let name = try validatePath(item.path, directory: item.type == .directory)
-            guard seen.insert(name.precomposedStringWithCanonicalMapping.lowercased()).inserted else {
+            guard let logical = try IPAEntryPath.parse(item) else { continue }
+            let name = logical.name
+            guard name.utf8.count <= 900 else { throw SigningPackageIssue.unsafePath }
+            guard seen.insert(logical) else {
                 throw SigningPackageIssue.collision
             }
             let parts = name.split(separator: "/")
             if parts.first != "Payload" { continue }
-            if parts.count == 1 && item.type == .directory { continue }
+            if parts.count == 1 && logical.isDirectory { continue }
             // Finder metadata is not an app. Ignore precisely this file in
             // both passes, after all path, duplicate and size checks.
             if name == "Payload/.DS_Store", item.type == .file { continue }
             guard parts.count >= 2, parts[1].count > 4, !parts[1].hasPrefix("."),
-                  parts[1].hasSuffix(".app"), parts.count > 2 || item.type == .directory
+                  parts[1].hasSuffix(".app"), parts.count > 2 || logical.isDirectory
             else { throw SigningPackageIssue.payload }
             apps.insert(String(parts[1]))
             if parts.last == "Info.plist" && item.uncompressedSize > 2 << 20 { throw SigningLocalError.importLimit }
@@ -115,10 +180,12 @@ enum SigningArchive {
         guard apps.count == 1, let name = apps.first else { throw SigningPackageIssue.payload }
         let payload = staging.appendingPathComponent("Payload", isDirectory: true)
         try fm.createDirectory(at: payload, withIntermediateDirectories: false)
-        for item in archive where item.path.hasPrefix("Payload/\(name)/") {
+        for item in archive {
             try Task.checkCancellation()
-            let destination = staging.appendingPathComponent(item.path)
-            if item.type == .directory {
+            guard item.type != .symlink else { throw SigningPackageIssue.unsafePath }
+            guard let logical = try IPAEntryPath.parse(item), logical.name.hasPrefix("Payload/\(name)/") else { continue }
+            let destination = staging.appendingPathComponent(logical.name, isDirectory: logical.isDirectory)
+            if logical.isDirectory {
                 try fm.createDirectory(at: destination, withIntermediateDirectories: true)
             } else {
                 // A failure to write an entry's contents still
@@ -130,6 +197,7 @@ enum SigningArchive {
                 // original errors and dedicated copy.
                 do {
                     try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    guard !fm.fileExists(atPath: destination.path) else { throw SigningPackageIssue.collision }
                     guard fm.createFile(atPath: destination.path, contents: nil) else { throw SigningLocalError.storage }
                     let stream = try FileHandle(forWritingTo: destination)
                     defer { try? stream.close() }
@@ -221,7 +289,8 @@ enum SigningArchive {
         defer { if scoped { input.stopAccessingSecurityScopedResource() } }
         let archive = try Archive(url: input, accessMode: .read)
         for item in archive where item.type == .file {
-            let parts = item.path.split(separator: "/")
+            guard let logical = try IPAEntryPath.parse(item), !logical.isDirectory else { continue }
+            let parts = logical.name.split(separator: "/")
             guard parts.count == 3, parts[0] == "Payload",
                   parts[1].hasSuffix(".app"), parts[2] == "Info.plist"
             else { continue }

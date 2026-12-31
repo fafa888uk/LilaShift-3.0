@@ -13,110 +13,202 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
+/// One active user request. Selection, cancellation and navigation invalidate stale callbacks.
+@MainActor
+final class IPAAuditSession: ObservableObject {
+    @Published private(set) var report: IPAAuditReport?
+    @Published private(set) var progress: (value: Double, label: String)?
+    @Published var errorMessage: String?
+    @Published var shareExport: TemporaryExport?
+    @Published private(set) var exporting = false
+    private var worker: Task<Void, Never>?
+    private var revision = UUID()
+
+    func stop() {
+        revision = UUID()
+        worker?.cancel()
+        worker = nil
+        progress = nil
+        exporting = false
+    }
+
+    func begin(_ url: URL) {
+        stop()
+        let token = revision
+        errorMessage = nil
+        report = nil
+        progress = (0, L("Scanning…"))
+        let version = IPAAuditOSVersion(string: UIDevice.current.systemVersion)
+        let update: @MainActor @Sendable (Double, String) -> Void = { [weak self] value, label in
+            guard let self, self.revision == token, let current = self.progress, value >= current.value else { return }
+            self.progress = (value, label)
+        }
+        let complete: @MainActor @Sendable (IPAAuditReport?, String?) -> Void = { [weak self] result, error in
+            guard let self, self.revision == token else { return }
+            self.stop()
+            self.report = result
+            self.errorMessage = error
+        }
+        worker = Task.detached(priority: .userInitiated) {
+            do {
+                var lastTick = -Double.infinity
+                let result = try IPAAuditScanner.auditPicked(url: url, deviceOSVersion: version) { value, label in
+                    let now = ProcessInfo.processInfo.systemUptime
+                    guard !Task.isCancelled, now - lastTick >= 0.1 else { return }
+                    lastTick = now
+                    Task { @MainActor in update(value, label) }
+                }
+                if !Task.isCancelled { await complete(result, nil) }
+            } catch {
+                if !Task.isCancelled {
+                    let reason = (error as? IPAAuditError)?.message ?? LilaCopy.localized(
+                        "读取文件失败，请先将完整 IPA 下载到「我的 iPhone」或「我的 iPad」，再重新选择。",
+                        "Download the complete IPA to local storage in Files, then choose it again.")
+                    await complete(nil, reason)
+                }
+            }
+        }
+    }
+
+    enum Output: String, Sendable { case json, md, txt }
+
+    func share(_ format: Output) {
+        guard let report, worker == nil else { return }
+        let token = revision
+        errorMessage = nil
+        exporting = true
+        let finish: @MainActor @Sendable (TemporaryExport?) -> Void = { [weak self] output in
+            guard let self, self.revision == token else { output?.cleanUp(); return }
+            self.stop()
+            self.shareExport = output
+            if output == nil { self.errorMessage = L("The report could not be generated.") }
+        }
+        worker = Task.detached(priority: .utility) {
+            do {
+                let data: Data
+                switch format {
+                case .json: data = try report.jsonData()
+                case .md: data = Data(report.markdown().utf8)
+                case .txt: data = Data(report.plainText().utf8)
+                }
+                try Task.checkCancellation()
+                let output = try TemporaryExport(data: data, name: "ipa-audit-\(report.id).\(format.rawValue)")
+                await finish(output)
+            } catch { await finish(nil) }
+        }
+    }
+}
+
+@MainActor
 struct IPAAuditView: View {
     @State private var showingFileImporter = false
-    @State private var isScanning = false
-    @State private var progress = 0.0
-    @State private var progressLabel = ""
-    @State private var report: IPAAuditReport?
-    @State private var errorMessage: String?
-    @State private var shareExport: TemporaryExport?
-    @State private var showingShare = false
-    @State private var scanTask: Task<Void, Never>?
-
-    private var ipaContentTypes: [UTType] {
-        [UTType(filenameExtension: "ipa"), UTType.zip].compactMap { $0 }
-    }
+    @StateObject private var session = IPAAuditSession()
 
     var body: some View {
         List {
             Section {
-                Text(L("Pick an IPA file to audit it on this device. The audit is read-only: the IPA is never installed, never executed, and the extracted files are deleted when the scan finishes."))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                Button(L("Choose IPA…")) { showingFileImporter = true }
-                    .disabled(isScanning)
-            } header: {
-                Text(L("IPA Security Audit"))
-            }
-
-            if isScanning {
-                Section {
-                    ProgressView(value: progress) {
-                        Text(progressLabel.isEmpty ? L("Scanning…") : progressLabel)
+                VStack(alignment: .leading, spacing: 10) {
+                    Label(LilaCopy.localized("安装前，先看应用会申请什么权限", "Review permissions before installing"), systemImage: "doc.text.magnifyingglass")
+                        .font(.headline)
+                    Text(LilaCopy.localized(
+                        "检查应用标识、签名信息、扩展和风险提示。只读检查，不安装、不运行、不上传，也无需导入证书。",
+                        "Check the app ID, signature details, extensions and risk indicators. No installation, execution, upload or certificate required."))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, 6)
+                if let state = session.progress {
+                    ProgressView(value: state.value) { Text(state.label).font(.callout) }
+                    Button(L("Cancel"), role: .destructive) { session.stop() }
+                } else {
+                    Button { showingFileImporter = true } label: {
+                        Label(L("Choose IPA…"), systemImage: "folder")
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 34)
                     }
-                    Button(L("Cancel"), role: .destructive) {
-                        scanTask?.cancel()
-                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(session.exporting)
+                    .accessibilityIdentifier("audit.choose")
+                }
+            } footer: {
+                if session.report == nil {
+                    Text(LilaCopy.localized("从「文件」中选取完整 IPA 或 ZIP。扫描结束后自动清理临时文件。",
+                                            "Choose a complete IPA or ZIP in Files. Temporary files are removed after scanning."))
                 }
             }
-
-            if let errorMessage {
+            if let message = session.errorMessage {
                 Section {
-                    Text(errorMessage).foregroundStyle(.red)
-                } header: {
-                    Text(L("Scan Failed"))
+                    Label(message, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange).textSelection(.enabled)
+                    Button(LilaCopy.localized("重新选取文件", "Choose a different file")) { showingFileImporter = true }
                 }
             }
-
-            if let report {
+            if let report = session.report {
                 verdictSection(report)
-                findingsSection(report)
-                binariesSection(report)
-                cveSection(report)
-                exportSection(report)
-            }
-
-            Section {
-                Text(L("Not part of this audit: listing installed apps, lockdownd pairing, container forensics, and proxy shields. Those need a paired Mac, an exported snapshot, or a proxy client, and are not iOS-app capabilities."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text(L("Scope"))
+                Section {
+                    NavigationLink {
+                        List { findingsSection(report) }.navigationTitle(L("Findings"))
+                    } label: {
+                        LabeledContent(L("Findings"), value: String(report.findings.count))
+                    }
+                    NavigationLink {
+                        List { binariesSection(report) }.navigationTitle(L("Binaries"))
+                    } label: {
+                        LabeledContent(LilaCopy.localized("程序、扩展与权限", "Components and entitlements"), value: String(report.binaries.count))
+                    }
+                    NavigationLink {
+                        List { cveSection(report) }.navigationTitle(L("CVE Radar"))
+                    } label: {
+                        Text(LilaCopy.localized("本机系统版本参考", "Device OS reference"))
+                    }
+                }
+                exportSection(report).disabled(session.exporting)
+                if session.exporting { ProgressView() }
             }
         }
         .navigationTitle(L("IPA Security Audit"))
-        .fileImporter(
-            isPresented: $showingFileImporter,
-            allowedContentTypes: ipaContentTypes,
-            allowsMultipleSelection: false
-        ) { result in
-            handlePickedFile(result)
-        }
-        .sheet(isPresented: $showingShare) {
-            if let shareExport {
-                ShareSheet(export: shareExport)
+        .navigationBarTitleDisplayMode(.inline)
+        .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: [.item],
+                      allowsMultipleSelection: false) { result in
+            switch result {
+            case .success(let files):
+                if let url = files.first { session.begin(url) }
+            case .failure(let error):
+                if (error as? CocoaError)?.code != .userCancelled { session.errorMessage = error.localizedDescription }
             }
         }
-        .onDisappear { scanTask?.cancel() }
+        .sheet(item: $session.shareExport) { export in ShareSheet(export: export) }
+        .onDisappear { session.stop() }
     }
 
-    // MARK: - Sections
+    private func advice(_ report: IPAAuditReport) -> String {
+        if report.verdict == .highRisk {
+            return LilaCopy.localized("发现高风险项。建议暂停安装，先向开发者核对下方风险详情和文件摘要。", "High-risk indicators. Pause installation and verify the findings and digest with the developer.")
+        }
+        if report.skippedFairPlayCount > 0 || report.verdict == .caution || !report.findings.isEmpty {
+            return LilaCopy.localized("有待确认项。请查看检查详情；未覆盖的组件仍有未知风险。", "Review the findings. Uninspected components remain unverified.")
+        }
+        if report.verdict == .knownTool {
+            return LilaCopy.localized("识别到常用工具的包名。包名相同不代表来源或签名可信。", "A known bundle ID is not proof of origin or signature trust.")
+        }
+        return LilaCopy.localized("本次检查未发现明显风险。静态检查并非安全保证，仍需核对文件来源。", "No indicators found within the scan scope. Verify the source; a static check is not proof of safety.")
+    }
 
     private func verdictSection(_ report: IPAAuditReport) -> some View {
         Section {
-            LabeledContent(L("Verdict")) {
-                Text(report.verdict.title)
-                    .bold()
-                    .foregroundStyle(report.verdict == .highRisk ? .red : .primary)
+            Label(advice(report), systemImage: report.verdict == .highRisk ? "exclamationmark.shield" : "info.circle")
+                .font(.callout).foregroundStyle(report.verdict == .highRisk ? Color.red : Color.primary)
+            LabeledContent(L("App"), value: (report.appName ?? report.fileName) + (report.appVersion.map { " \($0)" } ?? ""))
+            LabeledContent(L("Bundle ID"), value: report.bundleID ?? L("Unknown")).textSelection(.enabled)
+            if report.skippedFairPlayCount > 0 {
+                LabeledContent(LilaCopy.localized("已跳过受保护组件", "Protected components skipped"), value: String(report.skippedFairPlayCount))
             }
-            LabeledContent(L("Bundle ID")) { Text(report.bundleID ?? L("Unknown")) }
-            if let appName = report.appName {
-                LabeledContent(L("App")) { Text(appName + (report.appVersion.map { " \($0)" } ?? "")) }
+            if report.strippedSymlinkCount > 0 {
+                LabeledContent(LilaCopy.localized("忽略的符号链接", "Ignored symbolic links"), value: String(report.strippedSymlinkCount))
             }
-            LabeledContent(L("SHA-256")) { Text(report.fileSHA256).font(.caption2).lineLimit(2) }
-            LabeledContent(L("Findings")) {
-                Text("\(report.highRiskFindings.count) high risk · \(report.cautionFindings.count) needs attention")
+            DisclosureGroup("SHA-256") {
+                Text(report.fileSHA256).font(.caption.monospaced()).textSelection(.enabled)
             }
-            Text(report.coverageNote)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(report.verdict.disclaimer)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } header: {
-            Text(L("Result"))
-        }
+        } header: { Text(L("Result")) }
     }
 
     private func findingsSection(_ report: IPAAuditReport) -> some View {
@@ -124,7 +216,8 @@ struct IPAAuditView: View {
             if report.findings.isEmpty {
                 Text(L("No findings."))
             } else {
-                ForEach(Array(report.findings.enumerated()), id: \.offset) { _, finding in
+                ForEach(report.findings.indices, id: \.self) { index in
+                    let finding = report.findings[index]
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(finding.ruleID).font(.caption).bold()
@@ -226,86 +319,13 @@ struct IPAAuditView: View {
 
     private func exportSection(_ report: IPAAuditReport) -> some View {
         Section {
-            Button(L("Share as JSON")) { share(data: try? report.jsonData(), name: "ipa-audit-\(report.id).json") }
-            Button(L("Share as Markdown")) { share(data: report.markdown().data(using: .utf8), name: "ipa-audit-\(report.id).md") }
-            Button(L("Share as Plain Text")) { share(data: report.plainText().data(using: .utf8), name: "ipa-audit-\(report.id).txt") }
+            Button(L("Share as JSON")) { session.share(.json) }
+            Button(L("Share as Markdown")) { session.share(.md) }
+            Button(L("Share as Plain Text")) { session.share(.txt) }
         } header: {
             Text(L("Export Report"))
         } footer: {
             Text(L("The exported file contains only this audit's findings. No data leaves the device except through the share destination you choose."))
-        }
-    }
-
-    // MARK: - Actions
-
-    private func handlePickedFile(_ result: Result<[URL], Error>) {
-        switch result {
-        case .success(let urls):
-            guard let url = urls.first else { return }
-            startScan(url: url)
-        case .failure(let error):
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    private func startScan(url: URL) {
-        errorMessage = nil
-        report = nil
-        isScanning = true
-        progress = 0
-        progressLabel = ""
-        let deviceVersion = IPAAuditOSVersion(string: UIDevice.current.systemVersion)
-        scanTask?.cancel()
-        scanTask = Task {
-            let staged: URL
-            do {
-                staged = try CustomizationFiles.stagePickedFile(url)
-            } catch {
-                await MainActor.run {
-                    errorMessage = error.localizedDescription
-                    isScanning = false
-                }
-                return
-            }
-            defer { CustomizationFiles.discardStagedDirectory(containing: staged) }
-            do {
-                let scanned = try IPAAuditScanner.audit(
-                    ipaURL: staged,
-                    deviceOSVersion: deviceVersion,
-                    progress: { value, label in
-                        Task { @MainActor in
-                            progress = value
-                            progressLabel = label
-                        }
-                    },
-                    isCancelled: { Task.isCancelled })
-                await MainActor.run {
-                    report = scanned
-                    isScanning = false
-                }
-            } catch {
-                await MainActor.run {
-                    if Task.isCancelled {
-                        errorMessage = L("The scan was cancelled.")
-                    } else {
-                        errorMessage = error.localizedDescription
-                    }
-                    isScanning = false
-                }
-            }
-        }
-    }
-
-    private func share(data: Data?, name: String) {
-        guard let data else {
-            errorMessage = L("The report could not be generated.")
-            return
-        }
-        do {
-            shareExport = try TemporaryExport(data: data, name: name)
-            showingShare = true
-        } catch {
-            errorMessage = error.localizedDescription
         }
     }
 }

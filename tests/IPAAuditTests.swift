@@ -1077,6 +1077,74 @@ final class IPAAuditTests: XCTestCase {
         XCTAssertEqual(cveRow?.verifiedCVSS, 7.5)
     }
 
+    func testAuditSigningAndInspectorAgreeOnRootMarkersAndRenamedExtension() throws {
+        let directory = try tempDirectory()
+        let app = "./Payload/TestApp.app/"
+        let ext = app + "PlugIns/Share.appex/"
+        let main = makeMachO(cryptid: 0)
+        let ipa = try writeIPA(in: directory, name: "local.ipa", entries: [
+            ZipEntrySpec(path: "./", data: Data()),
+            ZipEntrySpec(path: "./Payload/", data: Data()),
+            ZipEntrySpec(path: app, data: Data()),
+            ZipEntrySpec(path: app + "Info.plist", data: try infoPlist(bundleID: "com.test.sample", executable: "Main")),
+            ZipEntrySpec(path: app + "Main", data: main),
+            ZipEntrySpec(path: ext + "Info.plist", data: try infoPlist(bundleID: "com.test.sample.share", executable: "ShareKit")),
+            ZipEntrySpec(path: ext + "ShareKit", data: main),
+            ZipEntrySpec(path: ext, data: Data()),
+            ZipEntrySpec(path: "iTunesMetadata.plist", data: Data())
+        ])
+        let original = try Data(contentsOf: ipa)
+        var values = [Double]()
+        let report = try IPAAuditScanner.auditPicked(url: ipa, deviceOSVersion: nil) { value, _ in
+            values.append(value)
+        }
+        XCTAssertEqual(report.bundleID, "com.test.sample")
+        XCTAssertEqual(report.fileName, "local.ipa")
+        XCTAssertEqual(report.fileSHA256, BackupEngine.sha256Hex(of: original))
+        XCTAssertEqual(report.binaries.map(\.relativePath), ["Payload/TestApp.app/Main", "Payload/TestApp.app/PlugIns/Share.appex/ShareKit"])
+        XCTAssertEqual(values, values.sorted())
+        XCTAssertEqual(values.last, 1)
+        XCTAssertEqual(try Data(contentsOf: ipa), original)
+        XCTAssertEqual(try DVTIPAPackageInspector.inspect(ipa).bundleID, report.bundleID)
+        let output = try tempDirectory()
+        let extracted = try SigningArchive.extract(ipa, in: output)
+        XCTAssertEqual(try Data(contentsOf: extracted.appendingPathComponent("Main")), main)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: output.appendingPathComponent("iTunesMetadata.plist").path))
+    }
+
+    func testUnambiguousArchiveOnlyAcrossBothImportPaths() throws {
+        let directory = try tempDirectory()
+        let info = try infoPlist(bundleID: "test.archive", executable: "Main")
+        let original = [
+            ZipEntrySpec(path: "Payload/Sample.app/Info.plist", data: info),
+            ZipEntrySpec(path: "Payload/Sample.app/Main", data: makeMachO())
+        ]
+        for (index, path) in ["./Payload/Sample.app/main", "./Payload/Sample.app/Main/child",
+                              "./Payload/Other.app/Info.plist", "../x", "./../x", "C:/x", "x//y",
+                              "Payload/Sample.app/./other", "Payload/Sample.app/../other",
+                              String(repeating: "a/", count: 49) + "item"].enumerated() {
+            let ipa = try writeIPA(in: directory, name: "\(index).ipa", entries:
+                original + [ZipEntrySpec(path: path, data: info)])
+            XCTAssertThrowsError(try IPAAuditScanner.audit(ipaURL: ipa, deviceOSVersion: nil), path)
+            let staging = try tempDirectory()
+            XCTAssertThrowsError(try SigningArchive.extract(ipa, in: staging), path)
+            XCTAssertThrowsError(try DVTIPAPackageInspector.inspect(ipa), path)
+        }
+        var index = IPAEntryPath.Index()
+        XCTAssertTrue(index.insert(IPAEntryPath(name: "parent/child", isDirectory: false)))
+        XCTAssertFalse(index.insert(IPAEntryPath(name: "parent", isDirectory: false)))
+    }
+
+    func testMissingDeclaredExtensionDoesNotProduceCleanReport() throws {
+        let dir = try tempDirectory()
+        let source = try writeIPA(in: dir, name: "broken.ipa", entries: [
+            ZipEntrySpec(path: "Payload/App.app/Info.plist", data: try infoPlist(bundleID: "test.app", executable: "Main")),
+            ZipEntrySpec(path: "Payload/App.app/Main", data: makeMachO()),
+            ZipEntrySpec(path: "Payload/App.app/PlugIns/Share.appex/Info.plist", data: try infoPlist(bundleID: "test.app.share", executable: "Share"))
+        ])
+        XCTAssertThrowsError(try IPAAuditScanner.auditPicked(url: source, deviceOSVersion: nil) { _, _ in })
+    }
+
     func testCleanIPAISafe() throws {
         let directory = try tempDirectory()
         let main = makeMachO(symbols: ["_normal_symbol"], cstrings: ["hello"])

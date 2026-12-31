@@ -30,13 +30,15 @@ import ZIPFoundation
 /// every Mach-O image found, matches the threat catalog, and
 /// assembles the audit report.
 enum IPAAuditScanner {
-    static let scannerVersion = "LilaShift 5.0.0 (W3)"
+    static let scannerVersion = "LilaShift " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development") + " · IPA 2"
     /// Per-file cap, shared with `CustomizationFiles.maximumFile`.
     static let maxEntrySize = CustomizationFiles.maximumFile
     /// Total extracted cap, shared with
     /// `CustomizationFiles.maximumTotal`.
     static let maxTotalExtracted = CustomizationFiles.maximumTotal
-    static let maxEntries = 20_000
+    static let maxEntries = 40_000
+    static let maxArchiveBytes = SigningArchive.maxIPAFileBytes
+    static let maxPlistBytes = 2 << 20
     /// Entries whose uncompressed size exceeds the compressed size
     /// by more than this factor (and exceed 1 MB) are rejected as
     /// suspected decompression bombs.
@@ -52,20 +54,75 @@ enum IPAAuditScanner {
     /// between entries so the view's cancel button stops the scan
     /// promptly. The tmp sandbox is destroyed before this returns,
     /// on success and on failure alike.
+    /// File-provider URLs are accessed only while copying to a private, fixed
+    /// name. Hash the exact bytes copied, not a later reread of a mutable URL.
+    static func auditPicked(
+        url: URL, deviceOSVersion: IPAAuditOSVersion?,
+        progress: (Double, String) -> Void
+    ) throws -> IPAAuditReport {
+        guard url.isFileURL, ["ipa", "zip"].contains(url.pathExtension.lowercased()) else {
+            throw IPAAuditError(LilaCopy.localized("请选择完整的 .ipa 或 .zip 文件。", "Choose a complete .ipa or .zip file."))
+        }
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("IPAInput-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? fm.removeItem(at: dir) }
+        let staged = dir.appendingPathComponent("input.ipa")
+        let digest: String
+        do {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let expected = try validatedIPAFileSize(url)
+            let input = try FileHandle(forReadingFrom: url)
+            defer { try? input.close() }
+            guard fm.createFile(atPath: staged.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
+                throw IPAAuditError(L("The IPA could not be extracted."))
+            }
+            let output = try FileHandle(forWritingTo: staged)
+            defer { try? output.close() }
+            var copied = 0
+            let label = LilaCopy.localized("正在读取文件并核对摘要…", "Reading and hashing the file…")
+            digest = try BackupEngine.sha256Hex {
+                try Task.checkCancellation()
+                let chunk = try input.read(upToCount: 1 << 20) ?? Data()
+                copied += chunk.count
+                guard copied <= expected else { throw IPAAuditError(L("The IPA is invalid or exceeds the size limit.")) }
+                if !chunk.isEmpty { try output.write(contentsOf: chunk) }
+                progress(0.12 * Double(copied) / Double(expected), label)
+                return chunk
+            }
+            guard copied == expected else { throw IPAAuditError(LilaCopy.localized("文件读取不完整，请先下载到本机。", "Incomplete read. Download the file to this device first.")) }
+        }
+        return try audit(ipaURL: staged, deviceOSVersion: deviceOSVersion,
+                         progress: { progress(0.12 + 0.88 * $0, $1) }, isCancelled: { Task.isCancelled },
+                         stagedInput: (url.lastPathComponent, digest))
+    }
+
     static func audit(
-        ipaURL: URL,
-        deviceOSVersion: IPAAuditOSVersion?,
+        ipaURL: URL, deviceOSVersion: IPAAuditOSVersion?,
         progress: (Double, String) -> Void = { _, _ in },
         isCancelled: () -> Bool = { false }
     ) throws -> IPAAuditReport {
+        try audit(ipaURL: ipaURL, deviceOSVersion: deviceOSVersion, progress: progress,
+                  isCancelled: isCancelled, stagedInput: nil)
+    }
+
+    private static func audit(
+        ipaURL: URL,
+        deviceOSVersion: IPAAuditOSVersion?,
+        progress: (Double, String) -> Void,
+        isCancelled: () -> Bool,
+        stagedInput: (name: String, digest: String)?
+    ) throws -> IPAAuditReport {
+        if isCancelled() { throw IPAAuditError(L("The scan was cancelled.")) }
         let fileSize = try validatedIPAFileSize(ipaURL)
-        let fileData = try Data(contentsOf: ipaURL, options: .mappedIfSafe)
-        let fileSHA256 = BackupEngine.sha256Hex(of: fileData)
-        let fileName = ipaURL.lastPathComponent
+        let fileSHA256 = try stagedInput?.digest ?? OTASHA256.fileDigest(ipaURL)
+        let fileName = stagedInput?.name ?? ipaURL.lastPathComponent
 
         let sandbox = FileManager.default.temporaryDirectory
             .appendingPathComponent("IPAAudit-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: sandbox, withIntermediateDirectories: false)
+        try FileManager.default.createDirectory(at: sandbox, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
         defer { try? FileManager.default.removeItem(at: sandbox) }
 
         progress(0.05, L("Opening the IPA…"))
@@ -82,7 +139,11 @@ enum IPAAuditScanner {
             throw IPAAuditError(L("No Payload/*.app bundle was found in the IPA."))
         }
 
-        let mainInfo = try extractMainInfoPlist(archive: archive, entries: entries, appDirectory: appDirectory, sandbox: sandbox)
+        let metadata = try bundleMetadata(archive: archive, entries: entries, appDirectory: appDirectory,
+                                          isCancelled: isCancelled)
+        guard let mainInfo = metadata[appDirectory] else {
+            throw IPAAuditError(LilaCopy.localized("没有找到主应用的 Info.plist。请重新导出完整的 IPA。", "Missing main app Info.plist. Export the complete IPA again."))
+        }
         progress(0.25, L("Scanning binaries…"))
 
         var findings: [IPAAuditFinding] = []
@@ -102,19 +163,23 @@ enum IPAAuditScanner {
             }
         }
 
-        let candidates = binaryCandidates(entries: entries, appDirectory: appDirectory, mainExecutable: mainInfo.executableName)
+        let candidates = try binaryCandidates(entries: entries, appDirectory: appDirectory, metadata: metadata)
         var extractedTotal: UInt64 = 0
         for (index, candidate) in candidates.enumerated() {
             if isCancelled() { throw IPAAuditError(L("The scan was cancelled.")) }
-            progress(0.25 + 0.65 * Double(index) / Double(max(candidates.count, 1)), L("Scanning") + " \(candidate.entry.path)…")
-            let extracted = try extractEntry(
-                archive: archive, entry: candidate.entry, into: sandbox,
-                alreadyExtracted: extractedTotal)
-            extractedTotal += extracted.byteCount
-            let binaryReport = try auditBinary(
-                at: extracted.url, relativePath: candidate.entry.path,
-                findings: &findings, skippedFairPlayCount: &skippedFairPlayCount)
-            binaryReports.append(binaryReport)
+            progress(0.25 + 0.65 * Double(index) / Double(max(candidates.count, 1)),
+                     LilaCopy.localized("检查组件 \(index + 1) / \(candidates.count)", "Checking component \(index + 1) / \(candidates.count)"))
+            try autoreleasepool {
+                let extracted = try extractEntry(
+                    archive: archive, entry: candidate.entry, into: sandbox,
+                    alreadyExtracted: extractedTotal, isCancelled: isCancelled)
+                defer { try? FileManager.default.removeItem(at: extracted.url) }
+                extractedTotal += extracted.byteCount
+                let binaryReport = try auditBinary(
+                    at: extracted.url, relativePath: candidate.path,
+                    findings: &findings, skippedFairPlayCount: &skippedFairPlayCount)
+                binaryReports.append(binaryReport)
+            }
         }
 
         if binaryReports.isEmpty {
@@ -163,10 +228,11 @@ enum IPAAuditScanner {
     // MARK: - IPA validation
 
     private static func validatedIPAFileSize(_ url: URL) throws -> Int {
-        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-        guard values.isRegularFile == true,
-              let size = values.fileSize, size > 0, size <= maxEntrySize else {
-            throw IPAAuditError(L("The IPA is invalid or exceeds the size limit."))
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard values.isRegularFile == true, values.isSymbolicLink != true,
+              let size = values.fileSize, size > 0, size <= maxArchiveBytes else {
+            throw IPAAuditError(LilaCopy.localized("文件为空、不是普通文件或大于 2 GiB。请选择已完整下载的 IPA。",
+                                                  "Choose a downloaded IPA file between 1 byte and 2 GiB."))
         }
         return size
     }
@@ -175,17 +241,22 @@ enum IPAAuditScanner {
     /// duplicates, per-entry and total size caps, compression-ratio
     /// bomb check. Symlink entries are stripped (never followed):
     /// escaping targets become findings, the rest are counted.
+    private struct IndexedEntry {
+        let path: String
+        let entry: Entry
+    }
+
     private struct ValidatedEntries {
         let appDirectory: String?
-        let all: [Entry]
+        let all: [IndexedEntry]
         let strippedSymlinkCount: Int
         let escapingSymlinks: [String]
     }
 
     private static func validatedEntries(of archive: Archive, isCancelled: () -> Bool) throws -> ValidatedEntries {
-        var all: [Entry] = []
-        var seen = Set<String>()
-        var appDirectory: String?
+        var all: [IndexedEntry] = []
+        var seen = IPAEntryPath.Index()
+        var roots = Set<String>()
         var strippedSymlinks = 0
         var escapingSymlinks: [String] = []
         var expectedTotal: UInt64 = 0
@@ -196,91 +267,79 @@ enum IPAAuditScanner {
             guard count <= maxEntries else {
                 throw IPAAuditError(L("The IPA contains too many entries."))
             }
-            guard entry.type != .directory else { continue }
-            let path = entry.path
-            _ = try safeRelativePath(path)
-            let normalized = path.precomposedStringWithCanonicalMapping.lowercased()
-            guard seen.insert(normalized).inserted else {
-                throw IPAAuditError(L("The IPA contains duplicate entries."))
+            let logical: IPAEntryPath
+            do {
+                guard let parsed = try IPAEntryPath.parse(entry) else { continue }
+                logical = parsed
+            } catch {
+                throw IPAAuditError(LilaCopy.localized("第 \(count) 项路径格式异常，已停止检查。请使用开发者重新导出的 IPA。",
+                                                      "Invalid path at entry \(count). Request a newly exported IPA."))
             }
+            guard seen.insert(logical) else { throw IPAAuditError(L("The IPA contains duplicate entries.")) }
+            let path = logical.name
+            let parts = path.split(separator: "/")
+            if parts.count >= 2, parts[0] == "Payload", parts[1].hasSuffix(".app"), !parts[1].hasPrefix(".") {
+                roots.insert("Payload/\(parts[1])")
+                guard roots.count == 1 else {
+                    throw IPAAuditError(LilaCopy.localized("Payload 中存在多个主应用，请分别导出。", "Multiple main apps in Payload. Export them separately."))
+                }
+            }
+            if logical.isDirectory { continue }
             guard entry.uncompressedSize <= UInt64(maxEntrySize) else {
-                throw IPAAuditError(L("An entry in the IPA exceeds the size limit."))
+                throw IPAAuditError(LilaCopy.localized("第 \(count) 项超过单项 256 MiB 的检查上限。", "Entry \(count) exceeds the 256 MiB per-item scan limit."))
             }
-            if entry.uncompressedSize > 1_048_576, entry.compressedSize > 0,
-               entry.uncompressedSize / entry.compressedSize > maxCompressionRatio {
+            if entry.uncompressedSize > 1_048_576,
+               entry.compressedSize == 0 || entry.uncompressedSize / max(1, entry.compressedSize) > maxCompressionRatio {
                 throw IPAAuditError(L("An entry in the IPA looks like a decompression bomb."))
             }
             expectedTotal += entry.uncompressedSize
-            guard expectedTotal <= UInt64(maxTotalExtracted) else {
+            guard expectedTotal <= SigningArchive.maxIPATotalBytes else {
                 throw IPAAuditError(L("The IPA would extract to more than the size limit."))
             }
             if entry.type == .symlink {
                 strippedSymlinks += 1
-                if let target = try? readSymlinkTarget(archive: archive, entry: entry),
-                   isEscapingSymlinkTarget(target) {
-                    escapingSymlinks.append(target)
+                if entry.uncompressedSize <= 1024, let target = try? readSymlinkTarget(archive: archive, entry: entry),
+                   !target.isEmpty, !isEscapingSymlinkTarget(target) {
+                    // Keep a count only. Never materialize or follow archive links.
+                } else {
+                    escapingSymlinks.append(String(path.prefix(128)))
                 }
                 continue
             }
-            all.append(entry)
-            if appDirectory == nil {
-                let parts = path.split(separator: "/")
-                if parts.count >= 2, parts[0] == "Payload", parts[1].hasSuffix(".app") {
-                    appDirectory = "Payload/\(parts[1])"
-                }
-            }
+            all.append(IndexedEntry(path: path, entry: entry))
         }
         guard count > 0 else {
             throw IPAAuditError(L("The IPA contains no entries."))
         }
         return ValidatedEntries(
-            appDirectory: appDirectory, all: all,
+            appDirectory: roots.first, all: all,
             strippedSymlinkCount: strippedSymlinks, escapingSymlinks: escapingSymlinks)
     }
 
     /// A relative path inside the package: no leading slash, no
     /// backslash, no NUL, no empty / "." / ".." components.
     static func safeRelativePath(_ path: String) throws -> String {
-        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
-        guard !path.isEmpty, !path.hasPrefix("/"), !path.contains("\\"), !path.contains("\0"),
-              parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }),
-              path.utf8.count < 1_024 else {
-            throw IPAAuditError(L("The IPA contains an unsafe entry path."))
-        }
-        return path
-    }
-
-    /// Resolves a safe relative path under `root`, refusing to
-    /// escape it even through a pre-existing symlink on disk.
-    private static func checkedTarget(_ relativePath: String, in root: URL) throws -> URL {
-        let path = try safeRelativePath(relativePath)
-        var next = root
-        for part in path.split(separator: "/") {
-            next.appendPathComponent(String(part))
-            let values = try? next.resourceValues(forKeys: [.isSymbolicLinkKey])
-            if values?.isSymbolicLink == true {
-                throw IPAAuditError(L("The IPA contains an unsafe entry path."))
-            }
-        }
-        guard next.standardizedFileURL.path.hasPrefix(root.standardizedFileURL.path) else {
-            throw IPAAuditError(L("The IPA contains an unsafe entry path."))
-        }
-        return next
+        do { return try IPAEntryPath.canonical(path, directory: false) }
+        catch { throw IPAAuditError(L("The IPA contains an unsafe entry path.")) }
     }
 
     private static func readSymlinkTarget(archive: Archive, entry: Entry) throws -> String {
         var bytes = Data()
-        _ = try archive.extract(entry, bufferSize: 1_024) { chunk in
+        let crc = try archive.extract(entry, bufferSize: 1_024) { chunk in
             bytes.append(chunk)
             guard bytes.count <= 1_024 else {
                 throw IPAAuditError(L("The IPA contains an unsafe entry path."))
             }
         }
+        guard bytes.count == Int(entry.uncompressedSize), crc == entry.checksum else {
+            throw IPAAuditError(L("An entry in the IPA failed its checksum."))
+        }
         return String(bytes: bytes, encoding: .utf8) ?? ""
     }
 
     private static func isEscapingSymlinkTarget(_ target: String) -> Bool {
-        target.hasPrefix("/") || target.split(separator: "/").contains("..")
+        target.hasPrefix("/") || target.contains("\\") || target.utf8.contains(0) ||
+            target.contains(":") || target.split(separator: "/").contains("..")
     }
 
     // MARK: - Info.plist
@@ -292,82 +351,86 @@ enum IPAAuditScanner {
         let executableName: String?
     }
 
-    private static func extractMainInfoPlist(
-        archive: Archive, entries: ValidatedEntries, appDirectory: String, sandbox: URL
-    ) throws -> MainInfo {
-        let plistPath = "\(appDirectory)/Info.plist"
-        guard let entry = entries.all.first(where: { $0.path == plistPath }) else {
-            return MainInfo(bundleID: nil, appName: nil, appVersion: nil, executableName: nil)
-        }
-        let extractedPlist = try extractEntry(archive: archive, entry: entry, into: sandbox, alreadyExtracted: 0)
-        let url = extractedPlist.url
-        let data = try Data(contentsOf: url)
-        guard let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
-              let dict = plist as? [String: Any] else {
-            return MainInfo(bundleID: nil, appName: nil, appVersion: nil, executableName: nil)
-        }
-        let bundleID = dict["CFBundleIdentifier"] as? String
-        let appName = (dict["CFBundleDisplayName"] as? String) ?? (dict["CFBundleName"] as? String)
-        let appVersion = dict["CFBundleShortVersionString"] as? String
-        let executableName = dict["CFBundleExecutable"] as? String
-        return MainInfo(bundleID: bundleID, appName: appName, appVersion: appVersion, executableName: executableName)
-    }
-
-    // MARK: - Binary candidates
-
-    private struct BinaryCandidate {
-        let entry: Entry
-    }
-
-    /// On-demand candidate list: the main executable, every
-    /// `.framework` binary, every `.appex` binary, and every
-    /// `.dylib` under the app bundle. Nothing else is extracted:
-    /// assets, storyboards and strings files are never read.
-    private static func binaryCandidates(
-        entries: ValidatedEntries, appDirectory: String, mainExecutable: String?
-    ) -> [BinaryCandidate] {
-        var candidates: [Entry] = []
-        var seen = Set<String>()
-        func add(_ entry: Entry) {
-            if seen.insert(entry.path).inserted { candidates.append(entry) }
-        }
-        let prefix = appDirectory + "/"
-        for entry in entries.all where entry.path.hasPrefix(prefix) {
-            let relative = String(entry.path.dropFirst(prefix.count))
-            let parts = relative.split(separator: "/").map(String.init)
-            guard let first = parts.first else { continue }
-            if first == "Frameworks", parts.count == 3, parts[1].hasSuffix(".framework"),
-               parts[2] == parts[1].dropSuffix(".framework") {
-                add(entry)
-            } else if first == "PlugIns", parts.count == 3, parts[1].hasSuffix(".appex"),
-                      parts[2] == parts[1].dropSuffix(".appex") {
-                add(entry)
-            } else if relative.hasSuffix(".dylib") {
-                add(entry)
-            } else if let mainExecutable, parts.count == 1, first == mainExecutable {
-                add(entry)
-            } else if parts.count == 1, first == (appDirectory as NSString).lastPathComponent.dropSuffix(".app") {
-                // Fallback when Info.plist is missing: the file at
-                // the app root named after the bundle.
-                add(entry)
+    private static func bundleMetadata(archive: Archive, entries: ValidatedEntries,
+                                       appDirectory: String, isCancelled: () -> Bool) throws -> [String: MainInfo] {
+        var result = [String: MainInfo]()
+        var readBytes = 0
+        for file in entries.all where file.path.hasPrefix(appDirectory + "/") && file.path.hasSuffix("/Info.plist") {
+            let parent = String(file.path.dropLast("/Info.plist".count))
+            guard [".app", ".appex", ".framework"].contains(where: { parent.hasSuffix($0) }) else { continue }
+            let entry = file.entry
+            guard entry.uncompressedSize <= UInt64(maxPlistBytes), result.count < 512 else {
+                throw IPAAuditError(L("An entry in the IPA exceeds the size limit."))
             }
+            var data = Data()
+            let crc = try archive.extract(entry, bufferSize: chunkSize) { chunk in
+                if isCancelled() { throw IPAAuditError(L("The scan was cancelled.")) }
+                readBytes += chunk.count
+                guard readBytes <= 32 << 20, UInt64(data.count + chunk.count) <= entry.uncompressedSize else {
+                    throw IPAAuditError(L("The IPA would extract to more than the size limit."))
+                }
+                data.append(chunk)
+            }
+            guard UInt64(data.count) == entry.uncompressedSize, crc == entry.checksum else {
+                throw IPAAuditError(L("An entry in the IPA failed its checksum."))
+            }
+            guard let raw = try? PropertyListSerialization.propertyList(from: data, format: nil),
+                  let plist = raw as? [String: Any] else {
+                throw IPAAuditError(LilaCopy.localized("应用或扩展的 Info.plist 格式有误。", "Malformed app or extension Info.plist."))
+            }
+            let executable = plist["CFBundleExecutable"] as? String
+            if let executable {
+                guard !executable.isEmpty, !executable.contains("/"), !executable.contains("\\"),
+                      !executable.utf8.contains(0), executable != ".", executable != ".." else {
+                    throw IPAAuditError(LilaCopy.localized("组件的可执行文件名异常。", "Invalid component executable name."))
+                }
+            }
+            result[parent] = MainInfo(bundleID: plist["CFBundleIdentifier"] as? String,
+                appName: (plist["CFBundleDisplayName"] as? String) ?? (plist["CFBundleName"] as? String),
+                appVersion: plist["CFBundleShortVersionString"] as? String, executableName: executable)
         }
-        return candidates.map { BinaryCandidate(entry: $0) }
+        return result
     }
 
-    // MARK: - Streaming extraction
+    private static func binaryCandidates(entries: ValidatedEntries, appDirectory: String,
+                                         metadata: [String: MainInfo]) throws -> [IndexedEntry] {
+        guard let mainName = metadata[appDirectory]?.executableName else {
+            throw IPAAuditError(LilaCopy.localized("主应用没有声明可执行文件。", "No main executable is declared."))
+        }
+        let main = appDirectory + "/" + mainName
+        var declared = Set(metadata.compactMap { folder, info in info.executableName.map { folder + "/" + $0 } })
+        var candidates = [IndexedEntry]()
+        for file in entries.all where file.path.hasPrefix(appDirectory + "/") {
+            if declared.remove(file.path) != nil || file.path.hasSuffix(".dylib") {
+                candidates.append(file)
+                continue
+            }
+            // Some frameworks lack a plist. Use the standard basename only for
+            // such embedded components; never substitute for a declared binary.
+            guard let slash = file.path.lastIndex(of: "/") else { continue }
+            let parent = String(file.path[..<slash])
+            guard metadata[parent]?.executableName == nil,
+                  let folder = parent.split(separator: "/").last,
+                  folder.hasSuffix(".framework") || folder.hasSuffix(".appex") else { continue }
+            let name = String(folder).dropSuffix(".framework").dropSuffix(".appex")
+            if file.path == parent + "/" + name { candidates.append(file) }
+        }
+        guard declared.isEmpty, let mainIndex = candidates.firstIndex(where: { $0.path == main }) else {
+            throw IPAAuditError(LilaCopy.localized("主程序或扩展缺失，文件名与 Info.plist 不符。请重新下载完整的 IPA。",
+                                                  "A declared executable is missing. Download a complete IPA."))
+        }
+        guard candidates.count <= 1024 else { throw IPAAuditError(L("The IPA contains too many entries.")) }
+        candidates.swapAt(0, mainIndex)
+        return candidates
+    }
 
-    /// Extracts one entry into the sandbox with 64 KB streaming
-    /// chunks, verifying the CRC-32 and the extracted byte count.
-    /// `alreadyExtracted` is the byte total of earlier entries, so
-    /// the cap is enforced across entries, not just per entry.
-    /// Returns the extracted file and its byte count.
+    /// Private, randomly generated single-level files. Never interpret archive
+    /// paths as filesystem paths, even for validated entries or symlinks.
     private static func extractEntry(
-        archive: Archive, entry: Entry, into sandbox: URL, alreadyExtracted: UInt64
+        archive: Archive, entry: Entry, into sandbox: URL, alreadyExtracted: UInt64,
+        isCancelled: () -> Bool
     ) throws -> (url: URL, byteCount: UInt64) {
-        let target = try checkedTarget(entry.path, in: sandbox)
-        try FileManager.default.createDirectory(
-            at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let target = sandbox.appendingPathComponent(UUID().uuidString, isDirectory: false)
         guard FileManager.default.createFile(atPath: target.path, contents: nil) else {
             throw IPAAuditError(L("The IPA could not be extracted."))
         }
@@ -375,8 +438,9 @@ enum IPAAuditScanner {
         var extracted: UInt64 = 0
         do {
             let crc = try archive.extract(entry, bufferSize: chunkSize) { chunk in
+                if isCancelled() { throw IPAAuditError(L("The scan was cancelled.")) }
                 extracted += UInt64(chunk.count)
-                guard extracted <= UInt64(maxEntrySize),
+                guard extracted <= entry.uncompressedSize, extracted <= UInt64(maxEntrySize),
                       extracted + alreadyExtracted <= UInt64(maxTotalExtracted) else {
                     throw IPAAuditError(L("The IPA would extract to more than the size limit."))
                 }
@@ -419,15 +483,18 @@ enum IPAAuditScanner {
         var hasXMLEntitlements = false
         var hasDEREntitlements = false
 
+        var visitedLibraries = Set<String>(), visitedSymbols = Set<String>(), visitedStrings = Set<String>()
         for slice in slices {
+            try Task.checkCancellation()
             architectures.append(slice.architecture)
-            linkedDylibs.append(contentsOf: slice.linkedDylibs.filter { !linkedDylibs.contains($0) })
-            symbols.append(contentsOf: slice.symbols.filter { !symbols.contains($0) })
-            strings.append(contentsOf: slice.cstrings.filter { !strings.contains($0) })
-            strings.append(contentsOf: slice.objcSelectors.filter { !strings.contains($0) })
+            if slice.isFairPlayEncrypted { continue }
+            for item in slice.linkedDylibs where visitedLibraries.insert(item).inserted { linkedDylibs.append(item) }
+            for item in slice.symbols where visitedSymbols.insert(item).inserted { symbols.append(item) }
+            for item in slice.cstrings where visitedStrings.insert(item).inserted { strings.append(item) }
+            for item in slice.objcSelectors where visitedStrings.insert(item).inserted { strings.append(item) }
             hasDirectSyscall = hasDirectSyscall || slice.hasDirectSyscall
             directSyscallCount += slice.directSyscallCount
-            if !slice.isFairPlayEncrypted { allFairPlayEncrypted = false }
+            allFairPlayEncrypted = false
             guard let signatureData = slice.codeSignature else { continue }
             do {
                 let slots = try IPAAuditCSBlobParser.parseDictionaries(signatureData)
@@ -473,6 +540,18 @@ enum IPAAuditScanner {
             hasCMSSignature: hasCMSSignature)
 
         let wasSkipped = allFairPlayEncrypted && !slices.isEmpty
+        if slices.contains(where: \.isFairPlayEncrypted), !wasSkipped {
+            findings.append(IPAAuditFinding(
+                ruleID: "PARTIAL_BINARY_COVERAGE", title: "Some architectures were skipped",
+                detail: "Only unprotected architectures were inspected.", severity: .caution,
+                location: relativePath, evidence: "", relatedCVE: nil))
+        }
+        if slices.contains(where: { $0.symbolsTruncated || $0.stringsTruncated }) {
+            findings.append(IPAAuditFinding(
+                ruleID: "LIMITED_BINARY_COVERAGE", title: "Analysis limit reached",
+                detail: "Some symbols or strings exceeded the inspection budget.", severity: .caution,
+                location: relativePath, evidence: "", relatedCVE: nil))
+        }
         if wasSkipped {
             skippedFairPlayCount += 1
             findings.append(IPAAuditFinding(

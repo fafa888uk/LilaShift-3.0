@@ -155,14 +155,36 @@ enum DVTIPAPackageInspector {
         } catch {
             throw DVTInstallError.invalidPackage("not-a-readable-zip")
         }
-        guard let infoEntry = archive.first(where: { entry in
-            let parts = entry.path.split(separator: "/")
-            return parts.count == 3 && parts[0] == "Payload"
-                && parts[1].hasSuffix(".app") && parts[2] == "Info.plist"
-        }) else {
+        var mainInfo: Entry?
+        var mainPrefix: String?
+        var index = IPAEntryPath.Index()
+        var applicationFolders = Set<String>()
+        var count = 0
+        for entry in archive {
+            try Task.checkCancellation()
+            count += 1
+            guard count <= 40_000 else { throw DVTInstallError.invalidPackage("too-many-entries") }
+            let logical: IPAEntryPath
+            do {
+                guard let item = try IPAEntryPath.parse(entry) else { continue }
+                logical = item
+            } catch { throw DVTInstallError.invalidPackage("invalid-entry-path") }
+            guard index.insert(logical) else { throw DVTInstallError.invalidPackage("ambiguous-entry") }
+            let parts = logical.name.split(separator: "/")
+            if parts.count >= 2, parts[0] == "Payload", parts[1].hasSuffix(".app") {
+                applicationFolders.insert(String(parts[1]))
+                guard applicationFolders.count == 1 else { throw DVTInstallError.invalidPackage("ambiguous-app-info-plist") }
+            }
+            guard entry.type == .file, !logical.isDirectory else { continue }
+            guard parts.count == 3, parts[0] == "Payload", parts[1].hasSuffix(".app"),
+                  parts[2] == "Info.plist" else { continue }
+            guard mainInfo == nil else { throw DVTInstallError.invalidPackage("ambiguous-app-info-plist") }
+            mainInfo = entry
+            mainPrefix = parts.dropLast().joined(separator: "/")
+        }
+        guard let infoEntry = mainInfo, let appPrefix = mainPrefix else {
             throw DVTInstallError.invalidPackage("missing-app-info-plist")
         }
-        let appPrefix = infoEntry.path.split(separator: "/").dropLast().joined(separator: "/")
         let infoData = try entryData(archive, infoEntry.path)
         let plistObject: Any
         do {
@@ -175,7 +197,8 @@ enum DVTIPAPackageInspector {
               let bundleID = info["CFBundleIdentifier"] as? String,
               !bundleID.isEmpty,
               let executable = info["CFBundleExecutable"] as? String,
-              !executable.isEmpty else {
+              !executable.isEmpty, executable != ".", executable != "..",
+              !executable.contains("/"), !executable.contains("\\"), !executable.utf8.contains(0) else {
             throw DVTInstallError.invalidPackage("info-plist-missing-keys")
         }
         let reports = try executableReports(archive, appPrefix + "/" + executable)
@@ -241,7 +264,14 @@ enum DVTIPAPackageInspector {
     /// chunks and hand the parser a memory-mapped view, the
     /// same pattern the archive verifier uses for executables.
     private static func executableReports(_ archive: Archive, _ path: String) throws -> [IPAAuditMachOReport] {
-        guard let entry = archive[path], entry.type == .file else {
+        var executableEntry: Entry?
+        for candidate in archive where candidate.type == .file {
+            try Task.checkCancellation()
+            guard (try? IPAEntryPath.canonical(candidate.path, directory: false)) == path else { continue }
+            guard executableEntry == nil else { throw DVTInstallError.invalidPackage("ambiguous-entry") }
+            executableEntry = candidate
+        }
+        guard let entry = executableEntry else {
             throw DVTInstallError.invalidPackage("missing-entry")
         }
         guard entry.uncompressedSize <= SigningArchive.maxIPAEntryBytes else {

@@ -199,7 +199,8 @@ enum IPAAuditMachOParser {
     }
 
     private static func parse(_ data: Data, collectEvidence: Bool) throws -> [IPAAuditMachOReport] {
-        let reader = IPAAuditDataReader(data: data)
+        try Task.checkCancellation()
+        let reader = IPAAuditDataReader(data: data.startIndex == 0 ? data : Data(data))
         guard let magicBE = reader.uint32BE(at: 0) else {
             throw IPAAuditError(L("The file is too small to be a Mach-O binary."))
         }
@@ -292,7 +293,8 @@ enum IPAAuditMachOParser {
         var codeSignature: Data?
         var cursor = baseOffset + headerSize
 
-        for _ in 0..<Int(ncmds) {
+        for commandIndex in 0..<Int(ncmds) {
+            if commandIndex.isMultiple(of: 64) { try Task.checkCancellation() }
             guard let cmd = reader.uint32LE(at: cursor),
                   let cmdsize = reader.uint32LE(at: cursor + 4),
                   cmdsize >= 8,
@@ -397,9 +399,10 @@ enum IPAAuditMachOParser {
         }
 
         let symbols = try readSymbols(reader: reader, symtab: symtab, is64Bit: is64Bit, collectEvidence: collectEvidence)
-        let cstrings = readCStringSection(reader: reader, section: cstringSection)
-        let objcSelectors = readCStringSection(reader: reader, section: methnameSection)
-        let (hasDirectSyscall, directSyscallCount) = countDirectSyscalls(
+        try Task.checkCancellation()
+        let cstrings = try readCStringSection(reader: reader, section: cstringSection)
+        let objcSelectors = try readCStringSection(reader: reader, section: methnameSection)
+        let (hasDirectSyscall, directSyscallCount) = try countDirectSyscalls(
             reader: reader, sections: textSections, architectureIsARM64: cpuType == cpuTypeARM64 || cpuType == cpuTypeARM64_32)
 
         return IPAAuditMachOReport(
@@ -411,7 +414,7 @@ enum IPAAuditMachOParser {
             symbols: symbols.values,
             symbolsTruncated: symbols.truncated,
             cstrings: cstrings.values,
-            stringsTruncated: cstrings.truncated,
+            stringsTruncated: cstrings.truncated || objcSelectors.truncated,
             objcSelectors: objcSelectors.values,
             isFairPlayEncrypted: isFairPlayEncrypted,
             hasDirectSyscall: hasDirectSyscall,
@@ -465,27 +468,28 @@ enum IPAAuditMachOParser {
     /// into its strings, capped at `maxStrings`.
     private static func readCStringSection(
         reader: IPAAuditDataReader, section: (offset: Int, size: Int)?
-    ) -> (values: [String], truncated: Bool) {
+    ) throws -> (values: [String], truncated: Bool) {
         guard let section, section.size > 0,
-              let bytes = reader.subdata(offset: section.offset, size: section.size) else {
-            return ([], false)
-        }
+              reader.contains(offset: section.offset, size: section.size) else { return ([], false) }
+        let end = section.offset + section.size
         var values: [String] = []
         var seen = Set<String>()
         var truncated = false
-        var start = bytes.startIndex
-        while start < bytes.endIndex {
-            if values.count >= maxStrings { truncated = true; break }
-            guard let nul = bytes[start...].firstIndex(of: 0) else { break }
-            if nul > start {
-                let slice = bytes[start..<nul]
-                if slice.count <= maxCStringLength,
-                   let text = String(bytes: slice, encoding: .utf8),
+        // Scan the mapped bytes in place. No whole-section copies or Data slices per byte.
+        try reader.data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            let bytes = raw.bindMemory(to: UInt8.self)
+            var start = section.offset
+            for cursor in section.offset..<end {
+                if cursor & 0xffff == 0 { try Task.checkCancellation() }
+                guard bytes[cursor] == 0 else { continue }
+                if values.count >= maxStrings { truncated = true; break }
+                if cursor > start, cursor - start <= maxCStringLength,
+                   let text = String(bytes: bytes[start..<cursor], encoding: .utf8),
                    !text.isEmpty, seen.insert(text).inserted {
                     values.append(text)
                 }
+                start = cursor + 1
             }
-            start = bytes.index(after: nul)
         }
         return (values, truncated)
     }
@@ -496,20 +500,24 @@ enum IPAAuditMachOParser {
     /// for it would only produce false positives.
     private static func countDirectSyscalls(
         reader: IPAAuditDataReader, sections: [(offset: Int, size: Int)], architectureIsARM64: Bool
-    ) -> (hasDirectSyscall: Bool, count: Int) {
+    ) throws -> (hasDirectSyscall: Bool, count: Int) {
         guard architectureIsARM64 else { return (false, 0) }
         var count = 0
+        var word = svc0x80.littleEndian
+        let needle = withUnsafeBytes(of: &word) { Data($0) }
         for section in sections {
-            guard section.size >= 4,
-                  let bytes = reader.subdata(offset: section.offset, size: section.size) else { continue }
-            var index = bytes.startIndex
-            let last = bytes.index(bytes.endIndex, offsetBy: -3)
-            while index <= last {
-                if reader.uint32LE(at: section.offset + (index - bytes.startIndex)) == svc0x80 {
+            guard section.size >= needle.count, reader.contains(offset: section.offset, size: section.size) else { continue }
+            let end = section.offset + section.size
+            var start = section.offset
+            while start <= end - needle.count {
+                try Task.checkCancellation()
+                let limit = min(end, start + (1 << 20))
+                if let hit = reader.data.range(of: needle, in: start..<limit) {
                     count += 1
-                    index = bytes.index(index, offsetBy: 4)
+                    start = hit.upperBound
                 } else {
-                    index = bytes.index(after: index)
+                    // Recheck the three possible partial bytes at a chunk boundary, never beyond the section.
+                    start = limit - (needle.count - 1)
                 }
             }
         }
