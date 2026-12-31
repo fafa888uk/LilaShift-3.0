@@ -2544,7 +2544,10 @@ No sounds captured yet.	尚未采集到任何声音。
 Not Saved	未保存
 Open Capture Notification Sounds	打开采集通知音
 Opening the device log channel…	正在打开设备日志通道…
-Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page.	只需配对一次：每当设备服务需要隧道时，紫序都会复用已保存的记录，通知音采集也不例外。如需移除，请在 DVT 虚拟定位页使用「忘记配对」。
+Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page. After pairing, Settings → Developer Mode keeps a LilaShift entry: it only works while LilaShift is waiting for a pairing connection inside the app. Tapping it at any other time shows a connection-interrupted message — that is normal, ignore it; every device service starts from inside LilaShift.	只需配对一次：每当设备服务需要隧道时，紫序都会复用已保存的记录，通知音采集也不例外。如需移除，请在 DVT 虚拟定位页使用「忘记配对」。配对完成后，系统设置 → 开发者模式里会留一个 LilaShift 条目：它只在紫序 App 内开着配对等待时有用，平时点它提示连接中断属正常现象，不用管；设备服务都从紫序 App 内发起。
+After pairing, Settings → Developer Mode keeps a LilaShift entry: it only works while LilaShift is waiting for a pairing connection inside the app. Tapping it at any other time shows a connection-interrupted message — that is normal, ignore it; every device service starts from inside LilaShift.	配对完成后，系统设置 → 开发者模式里会留一个 LilaShift 条目：它只在紫序 App 内开着配对等待时有用，平时点它提示连接中断属正常现象，不用管；设备服务都从紫序 App 内发起。
+dvt.pairing.host_idle	配对主机：未开启等待	Pairing host: not waiting
+dvt.pairing.host_waiting	配对主机：等待连接中	Pairing host: waiting for a connection
 Pair this iPhone in LilaShift first (see the Device Pairing Guide). Capture reads the saved pairing record, and it cannot start without it.	先在紫序中配对这台 iPhone（见设备配对指引）。采集会读取已保存的配对记录，没有它无法开始。
 Pairing Record	配对记录
 Pairing connects this iPhone to LilaShift itself, so LilaShift can open the device services it needs over the selected local loopback. Pairing runs in LilaShift: start it on the DVT Virtual Location page, finish it in Settings, and the record is saved in the Keychain.	配对后，紫序可通过所选本机回环访问这台 iPhone 的设备服务。在「DVT 虚拟定位」中开始配对，在「设置」中完成，配对记录保存在钥匙串中。

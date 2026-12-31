@@ -108,7 +108,7 @@ enum W12PairingGuide {
                 bodyKey: "When pairing finishes, the DVT page shows this device's name and model and saves the pairing record in the Keychain. If the saved pairing record is missing, pair this iPhone again.",
                 needsExternalTool: false),
         ],
-        footerKey: "Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page.")
+        footerKey: "Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page. After pairing, Settings → Developer Mode keeps a LilaShift entry: it only works while LilaShift is waiting for a pairing connection inside the app. Tapping it at any other time shows a connection-interrupted message — that is normal, ignore it; every device service starts from inside LilaShift.")
 
     /// Notification-sound capture, LilaShift's own flow: pair
     /// first, check the selected local loopback, open

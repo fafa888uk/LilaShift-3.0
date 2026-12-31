@@ -136,6 +136,16 @@ enum DVTStrings {
         /// the background.
         static let keepaliveTitle = "dvt.pairing.keepalive_title"
         static let keepaliveSubtitle = "dvt.pairing.keepalive_subtitle"
+        /// The pairing host exists only while an attempt is open;
+        /// the pairing page states which side of that window it
+        /// is on, so the leftover Settings entry (next constant)
+        /// is never mistaken for a live endpoint.
+        static let hostIdle = "dvt.pairing.host_idle"
+        static let hostWaiting = "dvt.pairing.host_waiting"
+        /// After-pairing note for the completion card: the
+        /// Settings → Developer Mode entry is inert outside the
+        /// pairing window and its interruption message is normal.
+        static let settingsEntryNote = "After pairing, Settings → Developer Mode keeps a LilaShift entry: it only works while LilaShift is waiting for a pairing connection inside the app. Tapping it at any other time shows a connection-interrupted message — that is normal, ignore it; every device service starts from inside LilaShift."
     }
 
     /// Honesty copy the DVT page must show (audit §6.3/§11):

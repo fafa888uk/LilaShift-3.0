@@ -34,6 +34,17 @@ struct DVTPairingView: View {
                         .font(GlassTokens.cardSubtitleFont)
                         .foregroundStyle(.secondary)
 
+                    // The pairable host exists only while an
+                    // attempt is open; say which state it is in
+                    // even when no attempt is running, so the
+                    // leftover Settings entry is not mistaken
+                    // for a live endpoint.
+                    Label(hostStatusText, systemImage: viewModel.pairingActive
+                          ? "antenna.radiowaves.left.and.right" : "antenna.radiowaves.left.and.right.slash")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(viewModel.pairingActive ? Color.gestaltAccent : .secondary)
+                        .accessibilityIdentifier("dvt.pairing.hostStatus")
+
                     GlassCard(cornerRadius: GlassTokens.cardRadius) {
                         VStack(alignment: .leading, spacing: 10) {
                             stepRow(number: 1, text: L("dvt.pairing.step_developer_mode"))
@@ -131,6 +142,15 @@ struct DVTPairingView: View {
                                         .font(.footnote)
                                         .foregroundStyle(.secondary)
                                 }
+                                // The Settings entry left behind by
+                                // pairing is inert outside the
+                                // pairing window; say so here, where
+                                // the user lands right after pairing,
+                                // instead of letting the system's
+                                // interruption alert explain it.
+                                Text(L(DVTStrings.Pairing.settingsEntryNote))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
                             }
                             .padding(GlassTokens.cardPadding)
                         }
@@ -229,6 +249,17 @@ struct DVTPairingView: View {
     private var isPairingTimedOut: Bool {
         if case .timedOut = viewModel.pairingPhase { return true }
         return false
+    }
+
+    /// Host state line, visible with or without a live attempt:
+    /// while an attempt is open it follows the phase; otherwise
+    /// it states plainly that the host is not waiting.
+    private var hostStatusText: String {
+        guard viewModel.pairingActive else { return L(DVTStrings.Pairing.hostIdle) }
+        if viewModel.pairingPhase == .waitingForDevice {
+            return L(DVTStrings.Pairing.hostWaiting)
+        }
+        return pairingPhaseText
     }
 
     /// The phase line for the live pairing card (fix14, F).

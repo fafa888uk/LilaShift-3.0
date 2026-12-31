@@ -13057,6 +13057,70 @@
         }
       }
     },
+    "After pairing, Settings → Developer Mode keeps a LilaShift entry: it only works while LilaShift is waiting for a pairing connection inside the app. Tapping it at any other time shows a connection-interrupted message — that is normal, ignore it; every device service starts from inside LilaShift.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After pairing, Settings → Developer Mode keeps a LilaShift entry: it only works while LilaShift is waiting for a pairing connection inside the app. Tapping it at any other time shows a connection-interrupted message — that is normal, ignore it; every device service starts from inside LilaShift."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对完成后，系统设置 → 开发者模式里会留一个 LilaShift 条目：它只在紫序 App 内开着配对等待时有用，平时点它提示连接中断属正常现象，不用管；设备服务都从紫序 App 内发起。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras el emparejamiento, Ajustes → Modo de desarrollador conserva una entrada de LilaShift: solo funciona mientras LilaShift espera una conexión de emparejamiento dentro de la app. Tocarla en cualquier otro momento muestra un mensaje de conexión interrumpida; es normal, ignóralo. Todos los servicios del dispositivo se inician desde LilaShift."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس از جفت‌سازی، در تنظیمات ← حالت توسعه‌دهنده یک ورودی LilaShift باقی می‌ماند: این ورودی فقط زمانی کار می‌کند که LilaShift در داخل برنامه منتظر اتصال جفت‌سازی باشد. لمس آن در زمان‌های دیگر پیام قطع شدن اتصال را نشان می‌دهد؛ این طبیعی است و می‌توانید آن را نادیده بگیرید. همه سرویس‌های دستگاه از داخل LilaShift شروع می‌شوند。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリング後、「設定」→「デベロッパモード」には LilaShift の項目が残ります。この項目は、LilaShift がアプリ内でペアリング接続を待機しているときだけ機能します。それ以外のときにタップすると接続が中断されたというメッセージが表示されますが、これは正常です。気にする必要はありません。デバイスサービスはすべて LilaShift の中から開始します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페어링 후 설정 → 개발자 모드에는 LilaShift 항목이 남습니다. 이 항목은 LilaShift가 앱 안에서 페어링 연결을 기다리는 동안에만 작동합니다. 다른 때 탭하면 연결이 중단되었다는 메시지가 표시되지만 정상이며 무시해도 됩니다. 모든 기기 서비스는 LilaShift 안에서 시작됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После сопряжения в разделе «Настройки» → «Режим разработчика» остаётся запись LilaShift: она работает, только пока LilaShift ожидает подключение для сопряжения внутри приложения. Нажатие в другое время покажет сообщение о прерывании соединения — это нормально, игнорируйте его. Все службы устройства запускаются из LilaShift."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau khi ghép đôi, Cài đặt → Chế độ nhà phát triển sẽ giữ một mục LilaShift: mục này chỉ hoạt động khi LilaShift đang chờ kết nối ghép đôi bên trong ứng dụng. Chạm vào mục này vào lúc khác sẽ hiện thông báo kết nối bị gián đoạn — điều đó là bình thường, hãy bỏ qua. Mọi dịch vụ thiết bị đều bắt đầu từ bên trong LilaShift."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對完成後，系統設定 → 開發者模式裡會留一個 LilaShift 條目：它只在紫序 App 內開著配對等待時有用，平時點它提示連接中斷屬正常現象，不用管；設備服務都從紫序 App 內發起。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對完成後，系統設定 → 開發者模式裡會留一個 LilaShift 條目：它只在紫序 App 內開著配對等待時有用，平時點它提示連接中斷屬正常現象，不用管；設備服務都從紫序 App 內發起。"
+          }
+        }
+      }
+    },
     "After restarting": {
       "localizations": {
         "en": {
@@ -152705,66 +152769,66 @@
         }
       }
     },
-    "Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page.": {
+    "Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page. After pairing, Settings → Developer Mode keeps a LilaShift entry: it only works while LilaShift is waiting for a pairing connection inside the app. Tapping it at any other time shows a connection-interrupted message — that is normal, ignore it; every device service starts from inside LilaShift.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page."
+            "value": "Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page. After pairing, Settings → Developer Mode keeps a LilaShift entry: it only works while LilaShift is waiting for a pairing connection inside the app. Tapping it at any other time shows a connection-interrupted message — that is normal, ignore it; every device service starts from inside LilaShift."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只需配对一次：每当设备服务需要隧道时，紫序都会复用已保存的记录，通知音采集也不例外。如需移除，请在 DVT 虚拟定位页使用「忘记配对」。"
+            "value": "只需配对一次：每当设备服务需要隧道时，紫序都会复用已保存的记录，通知音采集也不例外。如需移除，请在 DVT 虚拟定位页使用「忘记配对」。配对完成后，系统设置 → 开发者模式里会留一个 LilaShift 条目：它只在紫序 App 内开着配对等待时有用，平时点它提示连接中断属正常现象，不用管；设备服务都从紫序 App 内发起。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empareja una sola vez: LilaShift reutiliza el registro guardado siempre que un servicio del dispositivo necesita el túnel, incluida la captura de sonidos de notificación. Para eliminarlo, usa «Olvidar emparejamiento» en la página de ubicación virtual DVT."
+            "value": "Empareja una sola vez: LilaShift reutiliza el registro guardado siempre que un servicio del dispositivo necesita el túnel, incluida la captura de sonidos de notificación. Para eliminarlo, usa «Olvidar emparejamiento» en la página de ubicación virtual DVT.Tras el emparejamiento, Ajustes → Modo de desarrollador conserva una entrada de LilaShift: solo funciona mientras LilaShift espera una conexión de emparejamiento dentro de la app. Tocarla en cualquier otro momento muestra un mensaje de conexión interrumpida; es normal, ignóralo. Todos los servicios del dispositivo se inician desde LilaShift."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "یک بار جفت کنید: LilaShift هر بار که یک سرویس دستگاه به تونل نیاز دارد، از رکورد ذخیره‌شده استفاده می‌کند، از جمله برای ضبط صدای اعلان. برای حذف آن، از «فراموش کردن جفت‌سازی» در صفحه مکان مجازی DVT استفاده کنید."
+            "value": "یک بار جفت کنید: LilaShift هر بار که یک سرویس دستگاه به تونل نیاز دارد، از رکورد ذخیره‌شده استفاده می‌کند، از جمله برای ضبط صدای اعلان. برای حذف آن، از «فراموش کردن جفت‌سازی» در صفحه مکان مجازی DVT استفاده کنید.پس از جفت‌سازی، در تنظیمات ← حالت توسعه‌دهنده یک ورودی LilaShift باقی می‌ماند: این ورودی فقط زمانی کار می‌کند که LilaShift در داخل برنامه منتظر اتصال جفت‌سازی باشد. لمس آن در زمان‌های دیگر پیام قطع شدن اتصال را نشان می‌دهد؛ این طبیعی است و می‌توانید آن را نادیده بگیرید. همه سرویس‌های دستگاه از داخل LilaShift شروع می‌شوند。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ペアリングは一度だけです。通知音のキャプチャを含め、デバイスサービスがトンネルを必要とするたびに、LilaShift は保存された記録を再利用します。削除するには、DVT 仮想位置情報ページで「ペアリングを忘れる」を使います。"
+            "value": "ペアリングは一度だけです。通知音のキャプチャを含め、デバイスサービスがトンネルを必要とするたびに、LilaShift は保存された記録を再利用します。削除するには、DVT 仮想位置情報ページで「ペアリングを忘れる」を使います。ペアリング後、「設定」→「デベロッパモード」には LilaShift の項目が残ります。この項目は、LilaShift がアプリ内でペアリング接続を待機しているときだけ機能します。それ以外のときにタップすると接続が中断されたというメッセージが表示されますが、これは正常です。気にする必要はありません。デバイスサービスはすべて LilaShift の中から開始します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "한 번만 페어링하세요. 알림 소리 캡처를 포함해 기기 서비스가 터널을 필요로 할 때마다 LilaShift는 저장된 기록을 재사용합니다. 제거하려면 DVT 가상 위치 페이지에서 '페어링 지우기'를 사용하세요."
+            "value": "한 번만 페어링하세요. 알림 소리 캡처를 포함해 기기 서비스가 터널을 필요로 할 때마다 LilaShift는 저장된 기록을 재사용합니다. 제거하려면 DVT 가상 위치 페이지에서 '페어링 지우기'를 사용하세요.페어링 후 설정 → 개발자 모드에는 LilaShift 항목이 남습니다. 이 항목은 LilaShift가 앱 안에서 페어링 연결을 기다리는 동안에만 작동합니다. 다른 때 탭하면 연결이 중단되었다는 메시지가 표시되지만 정상이며 무시해도 됩니다. 모든 기기 서비스는 LilaShift 안에서 시작됩니다."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сопряжение выполняется один раз: LilaShift повторно использует сохранённую запись каждый раз, когда службе устройства нужен туннель, включая захват звуков уведомлений. Чтобы удалить её, используйте «Забыть сопряжение» на странице виртуальной геопозиции DVT."
+            "value": "Сопряжение выполняется один раз: LilaShift повторно использует сохранённую запись каждый раз, когда службе устройства нужен туннель, включая захват звуков уведомлений. Чтобы удалить её, используйте «Забыть сопряжение» на странице виртуальной геопозиции DVT.После сопряжения в разделе «Настройки» → «Режим разработчика» остаётся запись LilaShift: она работает, только пока LilaShift ожидает подключение для сопряжения внутри приложения. Нажатие в другое время покажет сообщение о прерывании соединения — это нормально, игнорируйте его. Все службы устройства запускаются из LilaShift."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ cần ghép nối một lần: LilaShift tái sử dụng bản ghi đã lưu mỗi khi một dịch vụ thiết bị cần đường hầm, bao gồm cả việc ghi lại âm thanh thông báo. Để xóa, hãy dùng «Quên ghép nối» trên trang Vị trí ảo DVT."
+            "value": "Chỉ cần ghép nối một lần: LilaShift tái sử dụng bản ghi đã lưu mỗi khi một dịch vụ thiết bị cần đường hầm, bao gồm cả việc ghi lại âm thanh thông báo. Để xóa, hãy dùng «Quên ghép nối» trên trang Vị trí ảo DVT.Sau khi ghép đôi, Cài đặt → Chế độ nhà phát triển sẽ giữ một mục LilaShift: mục này chỉ hoạt động khi LilaShift đang chờ kết nối ghép đôi bên trong ứng dụng. Chạm vào mục này vào lúc khác sẽ hiện thông báo kết nối bị gián đoạn — điều đó là bình thường, hãy bỏ qua. Mọi dịch vụ thiết bị đều bắt đầu từ bên trong LilaShift."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "只需配對一次：每當裝置服務需要隧道時，紫序都會複用已保存的記錄，通知音採集也不例外。如需移除，請在 DVT 虛擬定位頁使用「忘記配對」。"
+            "value": "只需配對一次：每當裝置服務需要隧道時，紫序都會複用已保存的記錄，通知音採集也不例外。如需移除，請在 DVT 虛擬定位頁使用「忘記配對」。配對完成後，系統設定 → 開發者模式裡會留一個 LilaShift 條目：它只在紫序 App 內開著配對等待時有用，平時點它提示連接中斷屬正常現象，不用管；設備服務都從紫序 App 內發起。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "只需配對一次：每當裝置服務需要隧道時，紫序都會複用已保存的記錄，通知音採集也不例外。如需移除，請在 DVT 虛擬定位頁使用「忘記配對」。"
+            "value": "只需配對一次：每當裝置服務需要隧道時，紫序都會複用已保存的記錄，通知音採集也不例外。如需移除，請在 DVT 虛擬定位頁使用「忘記配對」。配對完成後，系統設定 → 開發者模式裡會留一個 LilaShift 條目：它只在紫序 App 內開著配對等待時有用，平時點它提示連接中斷屬正常現象，不用管；設備服務都從紫序 App 內發起。"
           }
         }
       }
@@ -265149,6 +265213,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "每次重新配對都會產生新的配對身分，須重走「設定」裡的配對流程。"
+          }
+        }
+      }
+    },
+    "dvt.pairing.host_idle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing host: not waiting"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对主机：未开启等待"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfitrión de emparejamiento: no está esperando"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "میزبان جفت‌سازی: در انتظار نیست"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングホスト：待機していません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페어링 호스트: 대기 중 아님"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хост сопряжения: не ожидает"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ ghép đôi: không chờ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對主機：未開啟等待"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對主機：未開啟等待"
+          }
+        }
+      }
+    },
+    "dvt.pairing.host_waiting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing host: waiting for a connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对主机：等待连接中"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfitrión de emparejamiento: esperando una conexión"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "میزبان جفت‌سازی: در انتظار اتصال"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングホスト：接続を待機中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페어링 호스트: 연결 대기 중"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хост сопряжения: ожидает подключение"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ ghép đôi: đang chờ kết nối"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對主機：等待連接中"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對主機：等待連接中"
           }
         }
       }
