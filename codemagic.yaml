@@ -1,7 +1,7 @@
 # 紫序 Aurora 6.2.x 版本线。iOS 构建、测试及截图统一使用 Mac mini M4 与 Xcode 27.2。
 workflows:
   lilashift-ios:
-    name: Aurora iOS validation and signed candidate (M4)
+    name: LilaShift isolated Full beta verification (M4)
     instance_type: mac_mini_m4
     max_build_duration: 60
     environment:
@@ -172,30 +172,11 @@ workflows:
           ditto -c -k --keepParent "$evidence/Dark.xcresult" "$evidence/Dark.xcresult.zip"
       - name: Reject reserved Aurora build numbers
         script: python3 scripts/check-aurora-ota-identity.py --project
-      - name: Export the signed Aurora candidate
-        script: |
-          set -euo pipefail
-          export RUNNER_TEMP="$(mktemp -d)"
-          export SOURCE_SHA="$(git rev-parse HEAD)"
-          export CONFIRMED_BUILD="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
-          mkdir -p "$CM_BUILD_DIR/ci-evidence/signing"
-          trap 'for report in "$RUNNER_TEMP"/ios-acceptance/*.log; do [[ ! -f "$report" ]] || cp "$report" "$CM_BUILD_DIR/ci-evidence/signing/"; done; rm -rf -- "$RUNNER_TEMP"' EXIT
-          bash .github/scripts/archive-ios-acceptance.sh
-          mkdir -p "$CM_BUILD_DIR/ipa"
-          cp "$RUNNER_TEMP/ios-acceptance/LilaShift_${CONFIRMED_BUILD}.ipa" "$RUNNER_TEMP/ios-acceptance/SHA256SUMS" "$CM_BUILD_DIR/ipa/"
-          cp "$RUNNER_TEMP/ios-acceptance/signing-report.json" "$CM_BUILD_DIR/ipa/"
-          cp "$RUNNER_TEMP/ios-acceptance/build-info.json" "$CM_BUILD_DIR/ipa/build-manifest.json"
-          (cd "$CM_BUILD_DIR/ipa" && shasum -a 256 -c SHA256SUMS)
     artifacts:
       - $CM_BUILD_DIR/ci-evidence/*.txt
       - $CM_BUILD_DIR/ci-evidence/*.log
       - $CM_BUILD_DIR/ci-evidence/*.json
       - $CM_BUILD_DIR/ci-evidence/*.zip
-      - $CM_BUILD_DIR/ci-evidence/signing/*.log
-      - $CM_BUILD_DIR/ipa/LilaShift_*.ipa
-      - $CM_BUILD_DIR/ipa/SHA256SUMS
-      - $CM_BUILD_DIR/ipa/build-manifest.json
-      - $CM_BUILD_DIR/ipa/signing-report.json
   lilashift-ios-package:
     name: Aurora iOS package only, no tests (M4)
     instance_type: mac_mini_m4
