@@ -839,21 +839,49 @@ final class AuroraDesignSystemTests: XCTestCase {
     // MARK: Usage store
 
     func testRecentUseIsDeduplicatedCappedAndMostRecentFirst() {
-        let ids = LilaToolDirectory.defaults.prefix(10).map(\.id)
+        let limit = LilaUsageStore.maxRecentCount
+        let ids = LilaToolDirectory.defaults.prefix(limit + 2).map(\.id)
+        guard limit > 2, ids.count > limit else {
+            return XCTFail("The fixture must exceed the recents limit")
+        }
+        XCTAssertEqual(Set(ids).count, ids.count)
         var raw = ""
         for id in ids {
             raw = LilaUsageStore.recordingUse(of: id, in: raw)
         }
+        let expected = Array(ids.reversed().prefix(limit))
         let decoded = LilaUsageStore.decode(raw)
-        XCTAssertEqual(decoded.count, LilaUsageStore.maxRecentCount)
-        XCTAssertEqual(decoded, Array(ids.reversed().prefix(LilaUsageStore.maxRecentCount)))
-        let again = LilaUsageStore.recordingUse(of: ids[5], in: raw)
-        XCTAssertEqual(LilaUsageStore.decode(again).first, ids[5])
+        XCTAssertEqual(decoded.count, limit)
+        XCTAssertEqual(decoded, expected)
+        let revisit = expected[limit / 2]
+        let again = LilaUsageStore.recordingUse(of: revisit, in: raw)
+        XCTAssertEqual(LilaUsageStore.decode(again), [revisit] + expected.filter { $0 != revisit })
         let stale = "gone,extra.studio, page.wallpaperStudio, " + raw
         let fixed = LilaUsageStore.recordingUse(of: "classic.backups", in: stale)
-        XCTAssertEqual(LilaUsageStore.decode(fixed), ["page.backups", "page.wallpaperStudio"] + Array(decoded.prefix(6)))
+        // Either pinned entry may already occur anywhere in the new directory.
+        // Moving it must free the old slot *before* the cap is applied.
+        let pinned = ["page.backups", "page.wallpaperStudio"]
+        let remaining = expected.filter { !pinned.contains($0) }
+        let actual = LilaUsageStore.decode(fixed)
+        XCTAssertEqual(actual, Array((pinned + remaining).prefix(limit)))
+        XCTAssertEqual(Set(actual).count, actual.count)
         XCTAssertEqual(LilaUsageStore.recordingUse(of: "missing", in: raw), raw)
         XCTAssertEqual(Set(LilaUsageStore.decode(again)).count, LilaUsageStore.decode(again).count)
+    }
+
+    func testRecentAliasesFreeSlotsBeforeTruncationRegardlessOfCatalogOrder() {
+        let pinned = ["page.backups", "page.wallpaperStudio"]
+        let limit = LilaUsageStore.maxRecentCount
+        let others = Array(LilaToolDirectory.defaults.map(\.id).filter { !pinned.contains($0) }.prefix(limit))
+        XCTAssertEqual(others.count, limit)
+        for index in 0...others.count {
+            var prior = others
+            prior.insert(contentsOf: ["page.backups", "classic.backups", "extra.studio"], at: index)
+            let legacy = (["unknown", "extra.studio", " page.wallpaperStudio "] + prior).joined(separator: ",")
+            let updated = LilaUsageStore.recordingUse(of: "classic.backups", in: legacy)
+            XCTAssertEqual(LilaUsageStore.decode(updated), Array((pinned + others).prefix(limit)), "index \(index)")
+            XCTAssertEqual(LilaUsageStore.recordingUse(of: "page.backups", in: updated), updated)
+        }
     }
 
     func testFavoriteToggleRoundTrips() {
