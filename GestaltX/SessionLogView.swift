@@ -9,7 +9,7 @@ struct SessionLogView: View {
     private func shareLog() {
         let text = model.logs.joined(separator: "\n") + "\n"
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        let name = "GestaltX-session-\(Int(Date.now.timeIntervalSince1970)).log"
+        let name = "LilaShift-session-\(Int(Date.now.timeIntervalSince1970)).log"
         export = try? TemporaryExport(data: Data(text.utf8), name: name)
     }
 
