@@ -261,6 +261,21 @@ struct SignedAppDetailView: View {
                         LabeledContent(signCopy("原包名（克隆来源）", "Original bundle ID (clone source)"),
                                        value: renamedFrom)
                     }
+                    if let stripped = record.strippedComponentIDs, !stripped.isEmpty {
+                        // Display source for the strip set: these
+                        // components were removed with the user's
+                        // confirmation at install time, so they are
+                        // listed as stripped — never reported as
+                        // missing-profile anomalies — and renewal
+                        // re-applies the same set from this record.
+                        LabeledContent(signCopy("已剥离扩展", "Stripped extensions"),
+                                       value: signCopy("\(stripped.count) 个", "\(stripped.count)"))
+                        ForEach(stripped, id: \.self) { component in
+                            Text(verbatim: component)
+                                .font(.caption.monospaced()).foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
+                    }
                     LabeledContent(signCopy("版本", "Version"),
                                    value: "\(record.version) (\(record.build))")
                     LabeledContent(signCopy("签名记录时间", "Recorded (signed) at"),

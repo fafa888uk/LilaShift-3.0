@@ -167,9 +167,19 @@ struct SigningView: View {
         let enhancements: SigningEnhancements
         let pluginIDs: [String]
         let pluginWeakDowngrade: Bool
+        let stripComponentIDs: [String]
         let summary: String
     }
     @State private var installConfirmation: InstallConfirmation?
+    /// Extensions the user ticked for stripping in the component
+    /// checklist. Default empty; nothing is stripped without the
+    /// per-item impact confirmation below.
+    @State private var stripSelection: Set<String> = []
+    private struct StripConfirmation {
+        let pending: PendingImport
+        let componentIDs: [String]
+    }
+    @State private var stripConfirmation: StripConfirmation?
     @State private var confirmRenew = false
     @State private var appleUsername = ""
     @State private var applePassword = ""
@@ -258,7 +268,7 @@ struct SigningView: View {
             original, target)
     }
 
-    private func prepareInstall(_ pending: PendingImport) {
+    private func prepareInstall(_ pending: PendingImport, stripComponentIDs: [String] = []) {
         guard !hasDraft, previousPackageToReview != pending, !readingSelection else { return }
         let target = pending.isLilaShiftUpdate ? nil : confirmedRenameTarget
         let identity: String
@@ -279,15 +289,22 @@ struct SigningView: View {
             details.append(signCopy("已选插件：\(selectedPluginIDs.count) 个。",
                                     "Selected plugins: \(selectedPluginIDs.count)."))
         }
+        if !stripComponentIDs.isEmpty {
+            details.append(signCopy("将剥离 \(stripComponentIDs.count) 个扩展后只签主程序：",
+                                    "Strip \(stripComponentIDs.count) extension(s) and sign the main app only:")
+                + "\n" + stripComponentIDs.map { "· \($0)" }.joined(separator: "\n"))
+        }
         let summary = details.joined(separator: "\n")
         if update {
             installConfirmation = InstallConfirmation(
                 pending: pending, renameTarget: nil, enhancements: .none,
-                pluginIDs: [], pluginWeakDowngrade: false, summary: summary)
+                pluginIDs: [], pluginWeakDowngrade: false, stripComponentIDs: [],
+                summary: summary)
         } else {
             installConfirmation = InstallConfirmation(
                 pending: pending, renameTarget: target, enhancements: enhanceDraft.enhancements,
                 pluginIDs: selectedPluginIDStrings, pluginWeakDowngrade: pluginWeakDowngrade,
+                stripComponentIDs: stripComponentIDs,
                 summary: summary)
         }
     }
@@ -615,6 +632,7 @@ struct SigningView: View {
                             .font(.footnote)
                     }
                 }
+                stripSection(pending, checks: checks)
             }
             .padding(.vertical, 6)
             .accessibilityIdentifier("signing-components")
@@ -622,6 +640,79 @@ struct SigningView: View {
             Text(signCopy("旧导入记录没有组件清单。如需逐项预检，请重新导入原 IPA。",
                           "This legacy import has no component inventory. Import the original IPA again to check each component."))
                 .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Second way out when no matching profile exists for some
+    /// extensions: strip the ticked extensions and sign the main
+    /// app only. Shown only when the centre's helper opens the
+    /// path for these exact checks; every row is unticked by
+    /// default and the impact confirmation names each extension
+    /// before anything runs. A blocking tunnel extension closes
+    /// the path in the helper; its row is called out in red here
+    /// so the user sees why instead of a silently missing option.
+    @ViewBuilder private func stripSection(_ pending: PendingImport,
+                                           checks: [SigningComponentCheck]) -> some View {
+        let strippable = SigningComponentCheck.strippableComponents(
+            checks: checks, pending: pending,
+            extensionPoints: pending.componentExtensionPoints)
+        let tunnelBlocked = checks.dropFirst().first {
+            $0.status.blocks && SigningComponentCheck.extensionPointIsTunnel(
+                pending.componentExtensionPoints?[$0.id])
+        }
+        if let tunnelBlocked {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(signCopy("网络隧道扩展不可剥离", "The network tunnel extension cannot be stripped"),
+                      systemImage: "exclamationmark.octagon")
+                    .font(.footnote.bold()).foregroundStyle(LilaColors.error)
+                Text(signCopy("扩展 \(tunnelBlocked.target) 是网络隧道（VPN）扩展，剥离后应用将失去 VPN 功能，本版本不允许剥离它。请改用能匹配全部组件的描述文件。",
+                                  "Extension \(tunnelBlocked.target) is a network tunnel (VPN) extension; stripping it would remove the app's VPN capability, so this version does not allow stripping it. Use profiles matching every component instead."))
+                    .font(.footnote).foregroundStyle(LilaColors.error)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("signing-strip-tunnel-blocked")
+        }
+        if !strippable.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Divider()
+                Label(signCopy("或：剥离不匹配的扩展，只签主程序", "Or: strip the unmatched extensions and sign the main app only"),
+                      systemImage: "scissors")
+                    .font(.subheadline.bold())
+                Text(signCopy("没有匹配描述文件的扩展可以逐项剥离。被剥离的扩展不会被安装，对应功能（分享、小组件、通知扩展等）不可用。默认不勾选。",
+                              "Extensions without a matching profile can be stripped one by one. A stripped extension is not installed and its features (share, widgets, notification extensions…) are unavailable. Nothing is ticked by default."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(strippable, id: \.self) { id in
+                    Toggle(isOn: Binding(
+                        get: { stripSelection.contains(id) },
+                        set: { on in
+                            if on { stripSelection.insert(id) } else { stripSelection.remove(id) }
+                        })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: id).font(.caption.monospaced())
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(SigningComponentCheck.extensionImpact(
+                                for: pending.componentExtensionPoints?[id]))
+                                .font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .accessibilityIdentifier("signing-strip-toggle-\(id)")
+                }
+                Button {
+                    stripConfirmation = StripConfirmation(
+                        pending: pending,
+                        componentIDs: strippable.filter { stripSelection.contains($0) })
+                } label: {
+                    Label(signCopy("剥离所选扩展后继续", "Strip the selected extensions and continue"),
+                          systemImage: "scissors")
+                        .frame(minHeight: LilaSpacing.minTapTarget)
+                }
+                .buttonStyle(.bordered)
+                .disabled(center.busy || stripSelection.isEmpty)
+                .accessibilityIdentifier("signing-strip-continue")
+            }
+            .accessibilityIdentifier("signing-strip-section")
         }
     }
 
@@ -854,6 +945,8 @@ struct SigningView: View {
             usePendingAccountTarget = true
             applePassword = ""
             installConfirmation = nil
+            stripConfirmation = nil
+            stripSelection = []
             showsSigningOptions = false
             selectedPluginIDs = []
             pluginWeakDowngrade = false
@@ -1001,7 +1094,8 @@ struct SigningView: View {
                     await center.installPending(
                         request.pending, renameTarget: request.renameTarget,
                         enhancements: request.enhancements, pluginIDs: request.pluginIDs,
-                        pluginWeakDowngrade: request.pluginWeakDowngrade)
+                        pluginWeakDowngrade: request.pluginWeakDowngrade,
+                        stripComponentIDs: request.stripComponentIDs)
                 }
             }
             .accessibilityIdentifier(request.renameTarget == nil
@@ -1009,6 +1103,24 @@ struct SigningView: View {
             Button(signCopy("取消", "Cancel"), role: .cancel) {}
         } message: { request in
             Text(request.summary)
+        }
+        .confirmationDialog(
+            signCopy("剥离所选扩展，只签主程序", "Strip the selected extensions and sign the main app only"),
+            isPresented: Binding(get: { stripConfirmation != nil },
+                                 set: { if !$0 { stripConfirmation = nil } }),
+            titleVisibility: .visible, presenting: stripConfirmation) { request in
+            Button(signCopy("剥离并继续", "Strip and continue"), role: .destructive) {
+                stripConfirmation = nil
+                prepareInstall(request.pending, stripComponentIDs: request.componentIDs)
+            }
+            Button(signCopy("取消", "Cancel"), role: .cancel) {}
+        } message: { request in
+            Text(request.componentIDs.map { id in
+                "· \(id)\n" + SigningComponentCheck.extensionImpact(
+                    for: request.pending.componentExtensionPoints?[id])
+            }.joined(separator: "\n")
+            + "\n" + signCopy("被剥离的扩展不会安装，相关功能不可用；主程序其余功能不受影响。原安装包不会被修改，下次签名仍可重新选择。",
+                              "Stripped extensions are not installed and their features are unavailable; the rest of the app is unaffected. The original package is not modified, and you can choose again next time."))
         }
         .confirmationDialog(signCopy("用当前签名资料覆盖安装本机紫序？", "Reinstall this copy of LilaShift?"),
                             isPresented: $confirmRenew, titleVisibility: .visible) {

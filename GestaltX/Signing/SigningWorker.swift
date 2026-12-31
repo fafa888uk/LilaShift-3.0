@@ -217,6 +217,14 @@ struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     /// records saved by older builds decode.
     var pluginIDs: [String]?
     var pluginWeakDowngrade: Bool?
+    /// Component IDs the user confirmed stripping at install
+    /// time because no profile could sign them. Renewal reads
+    /// the set back and strips the same components again, so a
+    /// renewal never silently reinstalls an extension the user
+    /// chose to drop (nor fails on its missing profile without
+    /// saying why). Optional so records saved by older builds
+    /// decode.
+    var strippedComponentIDs: [String]?
     var id: String { bundleID }
     var autoRenewActive: Bool {
         suspension == nil && autoRenewEnabled != false && deactivatedAt == nil
@@ -240,6 +248,11 @@ struct PendingImport: Codable, Sendable, Equatable {
     var updateSHA256: String? = nil
     // Missing in legacy records. Nil means unknown, not "no extensions".
     var componentIDs: [String]? = nil
+    // NSExtensionPointIdentifier per component ID, read from the
+    // package at import. Drives the strip path's impact copy and
+    // the packet-tunnel strip ban. Missing in legacy records;
+    // nil means unknown, never "no tunnel".
+    var componentExtensionPoints: [String: String]? = nil
     // Independent of the permission to install an OTA update. Only new file
     // imports carry this integrity binding. Legacy entries require re-import for export.
     var sourceSHA256: String? = nil
@@ -1421,6 +1434,7 @@ actor SigningWorker {
                 identity: PendingImport(bundleID: info.bundleID, version: version,
                                         build: build, importedAt: Date(), updateSHA256: handoff?.sha256,
                                         componentIDs: inventory,
+                                        componentExtensionPoints: Self.componentExtensionPoints(in: app),
                                         sourceSHA256: handoff == nil ? try OTASHA256.fileDigest(copy) : nil))
         }
     }
@@ -1591,6 +1605,12 @@ actor SigningWorker {
         }
         try Task.checkCancellation()
         let receipt = try BundleSigner.sign(copy: app, identity: identity, profiles: profiles)
+        // File export does not support stripping in this phase:
+        // there is no strip parameter on this path, and the
+        // full-set assertion below compares the receipt against
+        // the pending import's original component inventory, so
+        // a package signed without any component fails here
+        // explicitly instead of exporting silently incomplete.
         guard receipt == (try BundleSigner.receipt(in: app, identity: identity)),
               Set(receipt.identifiers.keys) == Set(ids), receipt.expiry > Date(),
               receipt.version == selected.version, receipt.build == selected.build else {
@@ -1614,6 +1634,91 @@ actor SigningWorker {
         !components.isEmpty && components.allSatisfy { component in
             eligiblePatterns.contains { SigningPolicy.matches(pattern: $0, id: component) }
         }
+    }
+
+    /// NSExtensionPointIdentifier for every embedded extension,
+    /// keyed by component ID. Read from each .appex Info.plist —
+    /// never inferred from the identifier or file name.
+    static func componentExtensionPoints(in app: URL) -> [String: String] {
+        var points: [String: String] = [:]
+        let fm = FileManager.default
+        guard let files = fm.enumerator(at: app, includingPropertiesForKeys: [.isDirectoryKey]) else {
+            return points
+        }
+        for case let file as URL in files where file.pathExtension == "appex" && file != app {
+            guard let data = try? Data(contentsOf: file.appendingPathComponent("Info.plist")),
+                  let info = try? PropertyListSerialization.propertyList(from: data, format: nil)
+                    as? [String: Any],
+                  let identifier = info["CFBundleIdentifier"] as? String,
+                  SigningPolicy.validID(identifier),
+                  let meta = info["NSExtension"] as? [String: Any],
+                  let point = meta["NSExtensionPointIdentifier"] as? String else { continue }
+            points[identifier] = point
+        }
+        return points
+    }
+
+    /// Removes the user-confirmed extensions from the extracted
+    /// copy, before plugin injection and before signing. The
+    /// original package file is never touched. Fail-closed at
+    /// every step: a main app that itself declares an extension
+    /// host, a tunnel extension in the set, a component set that
+    /// drifted from the task's expectation, or a post-strip set
+    /// that is not exactly (original − strip) all abort with
+    /// nothing signed.
+    /// `expectedIDs` is the task's original component inventory
+    /// for manual installs; renewal passes nil because its cache
+    /// may already be the stripped (transformed) package, in
+    /// which case already-absent IDs in the recorded set are the
+    /// expected state, not drift.
+    func stripComponents(_ stripIDs: [String], from app: URL, mainID: String,
+                         expectedIDs: [String]?) throws {
+        let strip = Set(stripIDs)
+        guard !strip.isEmpty, !strip.contains(mainID) else { throw SigningLocalError.staleTask }
+        // Fail-closed NSExtension check: extensions are not listed
+        // in the main Info.plist, so a top-level NSExtension dict
+        // there means the main app is itself an extension host —
+        // refuse to strip rather than rewriting its plist.
+        let mainInfoURL = app.appendingPathComponent("Info.plist")
+        guard let mainData = try? Data(contentsOf: mainInfoURL),
+              let mainInfo = try? PropertyListSerialization.propertyList(from: mainData, format: nil)
+                as? [String: Any] else { throw SigningFailure.invalidPackage }
+        guard mainInfo["NSExtension"] == nil else { throw SigningLocalError.mainAppHostsExtension }
+        // Worker-layer tunnel ban (the UI/helper layer is the
+        // first): read the points from the package itself, not
+        // from any UI-supplied table.
+        let points = Self.componentExtensionPoints(in: app)
+        for id in strip where SigningComponentCheck.extensionPointIsTunnel(points[id]) {
+            throw SigningLocalError.staleTask
+        }
+        let before = try BundleSigner.componentIdentifiers(in: app)
+        guard before.first == mainID else { throw SigningFailure.invalidPackage }
+        if let expectedIDs {
+            guard before.count == expectedIDs.count, Set(before) == Set(expectedIDs),
+                  strip.isSubset(of: Set(before)) else { throw SigningLocalError.staleTask }
+        }
+        // Locate each extension by the ID in its own Info.plist,
+        // never by file name (same inventory rule as the engine).
+        var pathByID: [String: URL] = [:]
+        if let files = fm.enumerator(at: app, includingPropertiesForKeys: [.isDirectoryKey]) {
+            for case let file as URL in files where file.pathExtension == "appex" && file != app {
+                guard let data = try? Data(contentsOf: file.appendingPathComponent("Info.plist")),
+                      let info = try? PropertyListSerialization.propertyList(from: data, format: nil)
+                        as? [String: Any],
+                      let identifier = info["CFBundleIdentifier"] as? String else { continue }
+                pathByID[identifier] = file
+            }
+        }
+        for id in strip where before.contains(id) {
+            guard let path = pathByID[id] else { throw SigningLocalError.staleTask }
+            try fm.removeItem(at: path)
+        }
+        let after = try BundleSigner.componentIdentifiers(in: app)
+        guard after.first == mainID,
+              Set(after) == Set(before).subtracting(strip) else {
+            throw SigningLocalError.staleTask
+        }
+        try SigningArchive.verifyExecutables(in: app)
     }
 
     private static func componentIDs(in app: URL, fallback: String) -> [String] {
@@ -1709,6 +1814,7 @@ actor SigningWorker {
         expiry: Date, sourcePackage: URL?, renamedFrom: String? = nil,
         increasedMemory: Bool? = nil,
         pluginIDs: [String]? = nil, pluginWeakDowngrade: Bool? = nil,
+        strippedComponentIDs: [String]? = nil,
         prepareStorage: @Sendable () throws -> Void = {
             try SigningStorage.prepare()
         }) -> SigningCacheCommit {
@@ -1750,7 +1856,9 @@ actor SigningWorker {
             increasedMemory: increasedMemory ?? previous?.increasedMemory,
             pluginIDs: pluginIDs ?? previous?.pluginIDs,
             pluginWeakDowngrade: pluginWeakDowngrade
-                ?? previous?.pluginWeakDowngrade)
+                ?? previous?.pluginWeakDowngrade,
+            strippedComponentIDs: strippedComponentIDs
+                ?? previous?.strippedComponentIDs)
         var records = signedApps().filter { $0.bundleID != id }
         records.append(record)
         var cacheCommit = cacheStore.commit(
@@ -1794,6 +1902,7 @@ actor SigningWorker {
                         enhancements: SigningEnhancements = .none,
                         pluginIDs: [String] = [],
                         pluginWeakDowngrade: Bool = false,
+                        stripComponentIDs: [String] = [],
                         twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String = { _ in
                             throw AppleIDError.twoFactorRejected
                         },
@@ -1815,6 +1924,26 @@ actor SigningWorker {
                   renameTarget == nil, enhancements.isEmpty, pluginIDs.isEmpty,
                   !pluginWeakDowngrade else { throw SigningLocalError.useRenewal }
         }
+        // Strip hard gate: a caller-supplied strip set is a
+        // manual-install choice only. Update packages and
+        // self-renewal never strip (stripping would break the
+        // LilaShift package shape), and renewal takes its set
+        // from the record, never from a caller.
+        if !stripComponentIDs.isEmpty {
+            guard case .manual = task, !isUpdate, !renewSelf else {
+                throw SigningLocalError.staleTask
+            }
+        }
+        // The effective strip set for this task: the confirmed
+        // manual selection, or the recorded set on renewal so the
+        // same components are stripped again.
+        let effectiveStripIDs: [String] = {
+            switch task {
+            case .manual: return stripComponentIDs
+            case .renewApp(let record): return record.strippedComponentIDs ?? []
+            case .renewSelf: return []
+            }
+        }()
         let app: URL
         let id = task.bundleID
         /// Immutable source snapshot inside this task's own
@@ -1826,6 +1955,7 @@ actor SigningWorker {
         var sourcePackage: URL?
         var injectedPluginIDs: [String] = []
         var injectedWeakDowngrade = false
+        var strippedIDs: [String] = []
         var cacheSnapshot: SigningPolicy.AppSnapshot?
         var prior: SignedReceipt?
         if renewSelf {
@@ -1924,6 +2054,28 @@ actor SigningWorker {
                 // The package was verified at handoff, but the user may
                 // have switched teams or replaced profiles since then.
                 try verifyUpdateMaterial(components: Set(Self.componentIDs(in: app, fallback: id)))
+            }
+            // Strip runs on the extracted copy at the same layer
+            // as plugin injection — after extract, before any
+            // profile refresh or signing — so the engine signs
+            // exactly the remaining component set and the receipt
+            // matches the package. Manual installs assert against
+            // the pending import's original inventory; renewal
+            // asserts against its cache package's own inventory
+            // (a transformed cache may already lack the stripped
+            // components, which stripComponents tolerates only
+            // when no expected set is pinned).
+            if !effectiveStripIDs.isEmpty {
+                // Manual installs pin the pending import's
+                // original inventory as the expected set; renewal
+                // passes nil (its cache may already be stripped).
+                let expectedIDs: [String]? = {
+                    if case .manual(let pending) = task { return pending.componentIDs }
+                    return nil
+                }()
+                try stripComponents(effectiveStripIDs, from: app, mainID: id,
+                                    expectedIDs: expectedIDs)
+                strippedIDs = effectiveStripIDs
             }
             // Plugin injection happens on the extracted copy,
             // before profile refresh (an injected appex needs
@@ -2149,7 +2301,13 @@ actor SigningWorker {
                         ? injectedPluginIDs : [],
                     pluginWeakDowngrade: signed.rename == nil
                         && effectiveEnhancements.isEmpty
-                        ? injectedWeakDowngrade : false)
+                        ? injectedWeakDowngrade : false,
+                    // The strip set is recorded even when the
+                    // transformed (signed) package is cached: the
+                    // record is also the display/filter source,
+                    // and renewal tolerates the already-absent
+                    // components when it re-applies the set.
+                    strippedComponentIDs: strippedIDs)
             }
             if case .manual(let pending) = task, cacheCommit.registrySaved {
                 // Installed and recorded: the pending slot is

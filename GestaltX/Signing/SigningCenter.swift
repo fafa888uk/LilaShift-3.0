@@ -139,6 +139,80 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
         }
         return ranked.sorted { $0.1 == $1.1 ? $0.2 < $1.2 : $0.1 < $1.1 }.map { $0.0 }
     }
+
+    // MARK: - Strip-extension eligibility (second way out)
+
+    /// Statuses a strip can actually fix: the profile is bound to
+    /// another identifier, or no profile exists for the component.
+    /// Team, certificate and expiry problems are material problems —
+    /// stripping would hide them, so they never open this path.
+    static let strippableStatuses: Set<Status> = [.wrongIdentifier, .wrongIdentifierAndCertificate, .missing]
+
+    /// A packet-tunnel extension is never strippable in this
+    /// version: removing it silently takes the app's VPN away.
+    /// Checked in the helper here and again in the worker.
+    static func extensionPointIsTunnel(_ point: String?) -> Bool {
+        point?.contains("packet-tunnel") == true
+    }
+
+    /// User-facing impact of losing one extension, keyed by its
+    /// NSExtensionPointIdentifier. Unknown points stay generic —
+    /// never invent a capability the package does not declare.
+    static func extensionImpact(for point: String?) -> String {
+        guard let point else {
+            return signCopy("扩展功能", "extension features")
+        }
+        if point.contains("packet-tunnel") {
+            return signCopy("网络隧道：剥离后该应用失去 VPN / 网络隧道功能",
+                            "network tunnel: the app loses its VPN / tunnel capability")
+        }
+        if point.contains("share-services") {
+            return signCopy("分享扩展：在其他应用里通过分享菜单调用该应用的功能将不可用",
+                            "share extension: invoking this app from other apps' share sheets stops working")
+        }
+        if point.contains("widgetkit") {
+            return signCopy("小组件：主屏幕 / 锁屏小组件将不可用",
+                            "widgets: Home Screen / Lock Screen widgets stop working")
+        }
+        if point.contains("usernotifications.service") {
+            return signCopy("通知服务扩展：推送通知的扩展处理（如附件下载、内容改写）将不可用",
+                            "notification service extension: extended push handling (attachments, content changes) stops working")
+        }
+        if point.contains("usernotifications.content") {
+            return signCopy("通知内容扩展：推送通知的自定义展示界面将不可用",
+                            "notification content extension: custom push notification UI stops working")
+        }
+        if point.contains("watchkit") {
+            return signCopy("Watch 应用：Apple Watch 上的伴侣应用将不可用",
+                            "Watch app: the Apple Watch companion app stops working")
+        }
+        return signCopy("扩展功能", "extension features")
+    }
+
+    /// The component IDs the user may strip for this pending
+    /// import, or [] when the strip path is not open. Open only
+    /// when the main app itself can sign and every blocking row
+    /// is a strippable extension: a blocking main app, a blocking
+    /// tunnel extension, or a team/certificate/expiry blocker
+    /// closes the whole path (fail-closed, no partial strip).
+    /// `checks` must come from `evaluate` for the same pending
+    /// import and rename target the user confirmed.
+    static func strippableComponents(checks: [Self], pending: PendingImport,
+                                     extensionPoints: [String: String]?) -> [String] {
+        guard !pending.isLilaShiftUpdate, let ids = pending.componentIDs,
+              ids.first == pending.bundleID, checks.count == ids.count,
+              checks.first?.id == pending.bundleID else { return [] }
+        guard let main = checks.first,
+              main.status == .matched || main.status == .deviceUnknown else { return [] }
+        var result: [String] = []
+        for row in checks.dropFirst() {
+            guard row.status.blocks else { continue }
+            guard strippableStatuses.contains(row.status),
+                  !extensionPointIsTunnel(extensionPoints?[row.id]) else { return [] }
+            result.append(row.id)
+        }
+        return result
+    }
 }
 
 extension SigningOverview {
@@ -172,7 +246,8 @@ extension SigningOverview {
     /// Only known blockers for this import. An unrelated expired profile in
     /// the pool does not rule out a match, and an Apple ID can refresh profiles.
     func manualInstallBlocker(for pending: PendingImport, renameTarget: String?,
-                              requiresIncreasedMemory: Bool = false, now: Date = Date()) -> String? {
+                              requiresIncreasedMemory: Bool = false,
+                              stripComponentIDs: [String] = [], now: Date = Date()) -> String? {
         guard pendingImport == pending else { return signingDescription(SigningLocalError.staleTask) }
         if pending.isLilaShiftUpdate && (pending.updateSHA256 == nil || renameTarget != nil) {
             return signCopy("这是旧版留下的更新包，请回到「软件更新」重新校验后再安装。",
@@ -206,8 +281,17 @@ extension SigningOverview {
             return signingProfileDiagnosisDescription(
                 SigningProfileError(componentID: pending.bundleID, diagnosis: diagnosis))
         }
-        if let issue = componentChecks(for: pending, renameTarget: renameTarget, now: now)
-            .first(where: { $0.status.blocks }) {
+        let checks = componentChecks(for: pending, renameTarget: renameTarget, now: now)
+        // A confirmed strip set covers the component blockers only
+        // when it is exactly the eligible set for these checks;
+        // anything else (partial, stale, or containing a component
+        // the helper would not strip) keeps the original blocker.
+        let stripCoversBlockers = !stripComponentIDs.isEmpty
+            && Set(stripComponentIDs) == Set(SigningComponentCheck.strippableComponents(
+                checks: checks, pending: pending,
+                extensionPoints: pending.componentExtensionPoints))
+            && checks.filter { $0.status.blocks }.allSatisfy { stripComponentIDs.contains($0.id) }
+        if !stripCoversBlockers, let issue = checks.first(where: { $0.status.blocks }) {
             return issue.status.label + " · " + issue.target + "\n" +
                 signCopy("请核对主程序和每个扩展的描述文件，再重新检查。不会自动删除扩展。",
                          "Check profiles for the app and all extensions, then check again. No extension is removed.")
@@ -433,6 +517,8 @@ func signingDescription(_ error: Error) -> String {
                                                     "This device's UDID is not known yet, so profiles cannot be checked against it; nothing was saved. Pair or enter the UDID first.")
         case .staleTask: return signCopy("列表已更新，刚才选择的应用与当前记录不一致，未执行。请刷新后重新选择。",
                                          "The list changed and the selected app no longer matches the current record; nothing ran. Refresh and select again.")
+        case .mainAppHostsExtension: return signCopy("该应用的主程序本身声明了扩展宿主结构（Info.plist 顶层 NSExtension），剥离扩展可能破坏主程序，未执行剥离，也未签名安装。请改用匹配全部组件的描述文件。",
+                                                     "This app's main bundle declares an extension host structure (top-level NSExtension in Info.plist); stripping could break the host app, so nothing was stripped, signed or installed. Use profiles matching every component instead.")
         case .renewalSuspended(let reason):
             return signingSuspensionDescription(reason)
         case .keychain(let status):
@@ -2019,13 +2105,15 @@ final class SigningCenter: ObservableObject {
                         renameTarget: String? = nil,
                         enhancements: SigningEnhancements = .none,
                         pluginIDs: [String] = [],
-                        pluginWeakDowngrade: Bool = false) async -> Bool {
+                        pluginWeakDowngrade: Bool = false,
+                        stripComponentIDs: [String] = []) async -> Bool {
         guard !overviewStale else {
             record(overviewError, failed: true)
             return false
         }
         if let reason = overview.manualInstallBlocker(for: pending, renameTarget: renameTarget,
-                                                       requiresIncreasedMemory: enhancements.increasedMemory) {
+                                                       requiresIncreasedMemory: enhancements.increasedMemory,
+                                                       stripComponentIDs: stripComponentIDs) {
             record(reason, failed: true)
             return false
         }
@@ -2033,7 +2121,8 @@ final class SigningCenter: ObservableObject {
                       renameTarget: renameTarget,
                       enhancements: enhancements,
                       pluginIDs: pluginIDs,
-                      pluginWeakDowngrade: pluginWeakDowngrade)
+                      pluginWeakDowngrade: pluginWeakDowngrade,
+                      stripComponentIDs: stripComponentIDs)
     }
 
     /// Main Info.plist of the pending import for the
@@ -2166,7 +2255,8 @@ final class SigningCenter: ObservableObject {
                          renameTarget: String? = nil,
                          enhancements: SigningEnhancements = .none,
                          pluginIDs: [String] = [],
-                         pluginWeakDowngrade: Bool = false) async -> Bool {
+                         pluginWeakDowngrade: Bool = false,
+                         stripComponentIDs: [String] = []) async -> Bool {
         guard !busy else {
             record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
             return false
@@ -2196,6 +2286,7 @@ final class SigningCenter: ObservableObject {
                 enhancements: enhancements,
                 pluginIDs: pluginIDs,
                 pluginWeakDowngrade: pluginWeakDowngrade,
+                stripComponentIDs: stripComponentIDs,
                 twoFactor: { [weak self] kind in
                     guard let self, !scheduled else { throw AppleIDError.twoFactorRejected }
                     return try await self.requestTwoFactor(kind)
@@ -2253,7 +2344,14 @@ final class SigningCenter: ObservableObject {
                     + receipt.version + " (\(receipt.build))"
                     + renameText
                     + (expiry.map { signCopy("，签名有效期至 ", ", signing valid through ") + $0.formatted() } ?? "")
-                var fullText = text + signingCacheOutcomeSuffix(outcome.cache)
+                let effectiveStrip: [String] = {
+                    if case .renewApp(let record) = task { return record.strippedComponentIDs ?? [] }
+                    return stripComponentIDs
+                }()
+                let stripText = effectiveStrip.isEmpty ? "" : signCopy(
+                    "。已按你的确认剥离 \(effectiveStrip.count) 个扩展（\(effectiveStrip.joined(separator: "、"))），这些扩展未安装、对应功能不可用；续签会沿用同一剥离集。",
+                    ". Stripped \(effectiveStrip.count) extension(s) you confirmed (\(effectiveStrip.joined(separator: ", "))); they were not installed and their features are unavailable. Renewal reuses the same strip set.")
+                var fullText = text + stripText + signingCacheOutcomeSuffix(outcome.cache)
                 // Verified install, unconfirmed surroundings:
                 // a failed overview read or cache save is a
                 // partial result in the failure style, never
