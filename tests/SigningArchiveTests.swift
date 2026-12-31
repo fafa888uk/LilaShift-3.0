@@ -58,6 +58,28 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertFalse(pending.permitsFileExport(host: nil))
     }
 
+    func testFileExportChecksOriginalAndConfirmedComponentIdentifiers() throws {
+        var pending = PendingImport(bundleID: "fixture.app", version: "1", build: "1", importedAt: Date(),
+                                    componentIDs: ["fixture.app", "fixture.app.widget"],
+                                    sourceSHA256: String(repeating: "a", count: 64))
+        XCTAssertEqual(try pending.exportIdentifiers(host: nil, renameTo: nil), ["fixture.app", "fixture.app.widget"])
+        XCTAssertEqual(try pending.exportIdentifiers(host: nil, renameTo: "fixture.target"),
+                       ["fixture.target", "fixture.target.widget"])
+        XCTAssertThrowsError(try pending.exportIdentifiers(host: "fixture.target", renameTo: "fixture.target"))
+        XCTAssertThrowsError(try pending.exportIdentifiers(host: "fixture.target.widget", renameTo: "fixture.target"))
+        XCTAssertThrowsError(try pending.exportIdentifiers(host: nil, renameTo: SigningPolicy.aurora))
+        pending.componentIDs = ["fixture.app", "other.widget"]
+        XCTAssertThrowsError(try pending.exportIdentifiers(host: nil, renameTo: "fixture.target"))
+    }
+
+    func testSystemVerificationFailureIdentifiesProvisioningWithoutTunnelAdvice() {
+        let issue = DVTError.underlying(code: 203, subCode: 0, message: "Installation rejected: 0xE8008015")
+        let message = signingDVTDescription(issue, stage: .installOrUpgrade)
+        XCTAssertTrue(message.contains("0xe8008015"))
+        XCTAssertFalse(message.localizedCaseInsensitiveContains("loopback"))
+        XCTAssertFalse(message.contains("回环") || message.contains("回環"))
+    }
+
     func testProfilePickerRejectsJunkAndBoundsBatchWithoutChangingSavedIdentity() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mobileprovision")
         defer { try? FileManager.default.removeItem(at: file) }

@@ -279,5 +279,6 @@ enum SigningLocalError: Error {
     case keychain(OSStatus), storage, importLimit, invalidArchive, useRenewal, installUnverified
     case wrongTeam, notificationPermission, reminderMissing, renewalPending, missingAccountOrProfiles
     case readback, profileTeamMismatch, profileDeviceMismatch, profileDeviceUnknown, staleTask
+    case installDeviceMismatch
     case renewalSuspended(SignedAppSuspension)
 }

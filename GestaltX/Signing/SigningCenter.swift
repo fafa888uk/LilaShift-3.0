@@ -318,6 +318,14 @@ func signingDVTDescription(_ issue: DVTError, stage: DVTInstallStage?) -> String
         default: category = "FFI"
         }
         let detail = category + " · " + String(message.prefix(240))
+        if stage == .installOrUpgrade,
+           code == 203 || message.localizedCaseInsensitiveContains("0xe8008015") {
+            let profileError = message.localizedCaseInsensitiveContains("0xe8008015")
+            let reason = profileError
+                ? signCopy("iOS 未找到适用于签后程序的描述文件（0xe8008015）。", "iOS found no valid provisioning profile for the signed executable (0xe8008015).")
+                : signCopy("iOS 拒绝了安装包的代码签名。", "iOS rejected the package's code signature.")
+            return reason + signCopy("请核对签后包名、证书、设备授权和各组件的签名权限。", " Check the signed identifiers, certificate, device coverage and component entitlements.") + " (\(code)/\(subCode))"
+        }
         if let stage, let stageText {
             return signCopy("安装在\(stageText)阶段被系统拒绝（错误码 \(code)/\(subCode)：\(detail)）。未确认安装成功；请确认配对、回环连接与开发者模式后重试，反复出现请导出诊断反馈。",
                             "Install was rejected at the \(stage.rawValue) stage (code \(code)/\(subCode): \(detail)). Installation is not confirmed; check pairing, the loopback and Developer Mode, then retry or export diagnostics.")
@@ -427,6 +435,8 @@ func signingDescription(_ error: Error) -> String {
                                         "Saved signing material failed readback verification; the save is not confirmed. Retry.")
         case .profileTeamMismatch: return signCopy("所选描述文件不属于同一个开发团队，未保存。请只选择同一团队的描述文件。",
                                                    "The selected profiles belong to different teams; nothing was saved. Choose profiles from one team.")
+        case .installDeviceMismatch:
+            return signCopy("签后包内有描述文件未覆盖本次连接的设备。请选择覆盖本机的主程序和扩展描述文件。", "A profile in the signed package does not cover the connected device. Select app and extension profiles for this device.")
         case .profileDeviceMismatch: return signCopy("未保存：描述文件不包含当前填写的 UDID。请先核对本机配对信息。若 UDID 正确，请在开发者账户中确认设备已登记，重新生成包含本机及当前证书的描述文件，再导入。",
                                                      "Nothing was saved. Check the paired device UDID. If correct, confirm device registration, then import a new profile that includes this device and certificate.")
         case .profileDeviceUnknown: return signCopy("尚未识别本机 UDID，无法校验描述文件是否包含本机，未保存。请先完成配对识别或填写 UDID 后重试。",
@@ -1769,9 +1779,9 @@ final class SigningCenter: ObservableObject {
     }
 
     @discardableResult
-    func exportLocalIPA(_ selected: PendingImport) async -> LocalSignedIPA? {
+    func exportLocalIPA(_ selected: PendingImport, renameTarget: String? = nil) async -> LocalSignedIPA? {
         guard !busy, !overviewStale, overview.usesImportedIdentity,
-              overview.manualInstallBlocker(for: selected, renameTarget: nil) == nil else {
+              overview.manualInstallBlocker(for: selected, renameTarget: renameTarget) == nil else {
             record(signingDescription(SigningLocalError.staleTask), failed: true)
             return nil
         }
@@ -1780,12 +1790,12 @@ final class SigningCenter: ObservableObject {
         message = signCopy("正在本机签名并复核 IPA…", "Signing and checking the IPA on this device…")
         defer { busy = false }
         do {
-            let item = try await worker.signedFile(for: selected)
+            let item = try await worker.signedFile(for: selected, renameTarget: renameTarget)
             record(signCopy("已签名，选择保存位置。尚未安装。", "Signed. Choose a save location. Not installed."))
             return item
         } catch {
             record(signingFailureMessage(stage: signCopy("签名导出", "Signing for export"), error: error,
-                    next: signCopy("核对原包名、设备和所有扩展的描述文件后重试", "Check the original ID, device and profiles for every extension")), failed: true)
+                    next: signCopy("核对目标包名、设备和所有扩展的描述文件后重试", "Check the target ID, device and profiles for every extension")), failed: true)
             return nil
         }
     }

@@ -220,7 +220,9 @@ class ProductionWiringAuditTests(unittest.TestCase):
 
     def test_install_never_silent_and_rename_bound(self):
         view = read("GestaltX/Signing/SigningView.swift")
-        self.assertIn("@State private var renameEnabled = true", view)
+        self.assertNotIn("isOn: $renameEnabled", view)
+        self.assertIn("center.overview.pendingRenameCandidates", view)
+        self.assertIn("center.exportLocalIPA(request.pending, renameTarget: request.renameTarget)", view)
         self.assertIn("renameExplanation(original: pending.bundleID,", view)
         self.assertIn("await center.installPending(", view)
         self.assertIn("enhancements: enhanceDraft.enhancements,", view)

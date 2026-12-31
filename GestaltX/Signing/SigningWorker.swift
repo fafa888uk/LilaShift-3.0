@@ -250,6 +250,16 @@ struct PendingImport: Codable, Sendable, Equatable {
               let ids = componentIDs, ids.first == bundleID, Set(ids).count == ids.count else { return false }
         return ids.allSatisfy { SigningPolicy.validID($0) && $0 != host && !SigningPolicy.requiredIDs.contains($0) }
     }
+
+    func exportIdentifiers(host: String?, renameTo target: String?) throws -> Set<String> {
+        guard permitsFileExport(host: host), let ids = componentIDs else { throw SigningLocalError.staleTask }
+        guard let target else { return Set(ids) }
+        guard let plan = SigningPolicy.renamePlan(mainID: bundleID, componentIDs: ids, profileIdentifier: target),
+              plan.componentIDs.values.allSatisfy({ $0 != host && !SigningPolicy.requiredIDs.contains($0) }) else {
+            throw SigningLocalError.staleTask
+        }
+        return Set(plan.componentIDs.values)
+    }
     var isLilaShiftUpdate: Bool { bundleID == SigningPolicy.aurora }
 
     /// Only the validated inventory of a user-selected app may be registered.
@@ -887,7 +897,7 @@ actor SigningWorker {
             let candidates = SigningPolicy.renameCandidates(
                 mainID: pending.bundleID, profiles: facts, now: now)
             result.pendingRenameCandidates = SigningComponentCheck.prioritize(
-                candidates, pending: pending, profiles: checks, now: now)
+                candidates.filter { $0 != Bundle.main.bundleIdentifier }, pending: pending, profiles: checks, now: now)
         }
         // Older builds could file a verified self-update as another app.
         // Leave the historical files intact, but never schedule them as peers.
@@ -1561,12 +1571,12 @@ actor SigningWorker {
     /// Local, file-only operation. Never provisions, calls the installer, writes
     /// renewal state or touches the imported original. The archive contains the
     /// signed Payload only, never the identity or temporary input.
-    func signedFile(for snapshot: PendingImport) throws -> LocalSignedIPA {
+    func signedFile(for snapshot: PendingImport, renameTarget: String? = nil) throws -> LocalSignedIPA {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         guard pending() == nil else { throw SigningLocalError.renewalPending }
         let selected = try verifiedPending(snapshot)
-        guard selected.permitsFileExport(host: Bundle.main.bundleIdentifier),
-              let digest = selected.sourceSHA256, let ids = selected.componentIDs else {
+        let expected = try selected.exportIdentifiers(host: Bundle.main.bundleIdentifier, renameTo: renameTarget)
+        guard let digest = selected.sourceSHA256, let ids = selected.componentIDs else {
             throw SigningLocalError.staleTask
         }
         busy = true
@@ -1590,14 +1600,17 @@ actor SigningWorker {
             throw SigningLocalError.staleTask
         }
         try Task.checkCancellation()
-        let receipt = try BundleSigner.sign(copy: app, identity: identity, profiles: profiles)
-        guard receipt == (try BundleSigner.receipt(in: app, identity: identity)),
-              Set(receipt.identifiers.keys) == Set(ids), receipt.expiry > Date(),
+        let signed = try BundleSigner.signWithOutcome(copy: app, identity: identity, profiles: profiles,
+                                                      renameTo: renameTarget)
+        let receipt = signed.receipt
+        guard signed.rename?.renamedMainID == renameTarget,
+              receipt == (try BundleSigner.receipt(in: app, identity: identity)),
+              Set(receipt.identifiers.keys) == expected, receipt.expiry > Date(),
               receipt.version == selected.version, receipt.build == selected.build else {
             throw SigningLocalError.installUnverified
         }
         let output = LocalSignedIPA(directory: try workDirectory())
-        try SigningArchive.package(app, at: output.url, receipt: receipt, bundleID: selected.bundleID)
+        try SigningArchive.package(app, at: output.url, receipt: receipt, bundleID: renameTarget ?? selected.bundleID)
         try Task.checkCancellation()
         return output
     }
@@ -1973,7 +1986,8 @@ actor SigningWorker {
                     containsCertificate: profile.certificates.contains(identity.certificate))
             }
             // Never fall back to a different identifier after confirmation.
-            guard SigningPolicy.renameCandidates(mainID: id, profiles: facts, now: Date())
+            guard renameTarget != Bundle.main.bundleIdentifier,
+                  SigningPolicy.renameCandidates(mainID: id, profiles: facts, now: Date())
                 .contains(renameTarget) else { throw SigningLocalError.staleTask }
             effectiveID = renameTarget
             confirmedRenameTarget = renameTarget
@@ -2074,10 +2088,19 @@ actor SigningWorker {
         try SigningArchive.package(app, at: output, receipt: receipt, bundleID: effectiveID)
         try Task.checkCancellation()
         report("LocalDevVPN")
+        if case .manual = task {
+            try await DVTLocationViewModel.BuiltInLoopback.prepareForInstall()
+        }
         let transport = DVTFFITransport(pairingStore: store)
         do {
-            _ = try await transport.verifyPairing()
+            let verification = try await transport.verifyPairing()
             try await transport.persistPairingFileIfNeeded()
+            if let udid = verification.peerDevice?.udid, DeveloperTeam.isValidDeviceUDID(udid) {
+                let embedded = try BundleSigner.embeddedProfiles(in: app)
+                guard embedded.allSatisfy({ SigningPolicy.coversDevice($0.scope, deviceUDID: udid) }) else {
+                    throw SigningLocalError.installDeviceMismatch
+                }
+            }
             _ = try await transport.createTunnel()
             try await transport.persistPairingFileIfNeeded()
             try Task.checkCancellation()

@@ -122,12 +122,14 @@ struct SigningView: View {
     private struct InstallConfirmation {
         let pending: PendingImport
         let renameTarget: String?
+        var fileOnly = false
         let enhancements: SigningEnhancements
         let pluginIDs: [String]
         let pluginWeakDowngrade: Bool
         let summary: String
     }
     @State private var installConfirmation: InstallConfirmation?
+    @State private var showingInstallPairing = false
     @State private var confirmRenew = false
     @State private var appleUsername = ""
     @State private var applePassword = ""
@@ -152,11 +154,6 @@ struct SigningView: View {
     @State private var lastProfileAdded = 0
     @State private var confirmRemoveApp: SignedAppRecord?
     @State private var copiedDeviceID = false
-    /// Rename-to-bound-identifier confirmation for a manual
-    /// import the saved certificate cannot sign as-is.
-    /// Default on; the confirm dialog still names the
-    /// original and new identifiers before anything runs.
-    @State private var renameEnabled = true
     @State private var renameTargetSelection = ""
     /// Sign-time enhancements for the pending import
     /// (120 Hz, memory, rename, icon, Info.plist edits).
@@ -170,14 +167,11 @@ struct SigningView: View {
         selectedPluginIDs.map(\.uuidString)
     }
 
-    private var renameTarget: String? {
+    private var confirmedRenameTarget: String? {
         guard center.overview.pendingImport?.isLilaShiftUpdate != true else { return nil }
         let candidates = center.overview.pendingRenameCandidates
         return candidates.contains(renameTargetSelection)
             ? renameTargetSelection : candidates.first
-    }
-    private var confirmedRenameTarget: String? {
-        renameEnabled ? renameTarget : nil
     }
     /// One-line enhancement summary for the confirm dialog,
     /// so the last tap before signing restates every change.
@@ -216,9 +210,17 @@ struct SigningView: View {
             original, target)
     }
 
-    private func prepareInstall(_ pending: PendingImport) {
+    private func prepareInstall(_ pending: PendingImport, fileOnly: Bool = false) {
         guard !hasDraft, previousPackageToReview != pending, !readingSelection else { return }
         let target = pending.isLilaShiftUpdate ? nil : confirmedRenameTarget
+        if fileOnly {
+            guard let target else { return }
+            installConfirmation = InstallConfirmation(
+                pending: pending, renameTarget: target, fileOnly: true, enhancements: .none,
+                pluginIDs: [], pluginWeakDowngrade: false,
+                summary: renameExplanation(original: pending.bundleID, target: target))
+            return
+        }
         let identity: String
         if let target {
             identity = renameExplanation(original: pending.bundleID, target: target)
@@ -233,6 +235,10 @@ struct SigningView: View {
             ? signCopy("紫序更新，不应用额外增强或插件。", "LilaShift update, no enhancements or plugins.")
             : enhanceSummary
         var details = [identity, options]
+        if NetworkHubTunnelView.providerIsEmbedded {
+            details.append(signCopy("安装时会自动检测连接。选用内置回环时会按需启动，首次添加 VPN 配置需在系统弹窗中允许。",
+                                    "Installation checks the connection automatically. If selected, the built-in loopback starts as needed. iOS asks for permission to add its VPN configuration the first time."))
+        }
         if !update && !selectedPluginIDs.isEmpty {
             details.append(signCopy("已选插件：\(selectedPluginIDs.count) 个。",
                                     "Selected plugins: \(selectedPluginIDs.count)."))
@@ -295,24 +301,40 @@ struct SigningView: View {
                     .frame(minHeight: LilaSpacing.minTapTarget)
             }
         }
-        Button { prepareInstall(pending) } label: {
+        Button {
+            Task {
+                if needsPairing {
+                    await center.readOverview()
+                    if center.overview.installPairingRecordPresent == false {
+                        showingInstallPairing = true
+                        return
+                    }
+                }
+                guard center.overview.pendingImport == pending, !center.overviewStale else { return }
+                prepareInstall(pending)
+            }
+        } label: {
             Label(signCopy("签名并安装", "Sign and install"), systemImage: "checkmark.shield")
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
         }
             .buttonStyle(.borderedProminent)
             .tint(NativeDesign.prominentFill)
-            .disabled(center.busy || blocker != nil || needsPairing)
+            .disabled(center.busy || blocker != nil)
             .accessibilityIdentifier("signing-install")
     }
 
     @ViewBuilder private func fileSigningControls(_ pending: PendingImport, blocked: Bool) -> some View {
-        let hasOptions = confirmedRenameTarget != nil || !enhanceDraft.enhancements.isEmpty || !selectedPluginIDs.isEmpty
+        let hasOptions = !enhanceDraft.enhancements.isEmpty || !selectedPluginIDs.isEmpty
         let supported = pending.permitsFileExport(host: Bundle.main.bundleIdentifier)
         VStack(alignment: .leading, spacing: 6) {
             Button {
                 exportSaved = false
-                Task { exportFile = await center.exportLocalIPA(pending) }
+                if confirmedRenameTarget != nil {
+                    prepareInstall(pending, fileOnly: true)
+                } else {
+                    Task { exportFile = await center.exportLocalIPA(pending) }
+                }
             } label: {
                 Label(signCopy("仅签名并存到「文件」", "Sign and save to Files"), systemImage: "square.and.arrow.up")
                     .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
@@ -321,9 +343,8 @@ struct SigningView: View {
             .disabled(center.busy || blocked || hasOptions || !supported)
             .accessibilityIdentifier("signing-export-file")
             Text(!supported ? signCopy("请重新导入原 IPA 以核对文件。", "Reimport the original IPA to verify the file.")
-                : hasOptions ? signCopy("仅导出使用原包名。请先关闭改包名、增强和插件选项。", "File export uses the original ID. Turn off renaming, enhancements and plugins.")
-                : signCopy("使用已保存的证书和描述文件，保留原包名。导出无需连接安装通道，直接安装才需要配对。",
-                           "Uses your saved certificate, profiles and original ID. Only direct installation needs a paired connection."))
+                : hasOptions ? signCopy("导出前请关闭增强和插件选项。", "Turn off enhancements and plugins to export.")
+                : signCopy("证书签名和导出可离线完成。", "Sign and export offline with your certificate."))
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
@@ -414,11 +435,7 @@ struct SigningView: View {
             .accessibilityIdentifier("signing-ipa")
             if let pending = center.overview.pendingImport {
                 Text(pending.displayText).font(.footnote.monospaced()).textSelection(.enabled)
-                if !pending.isLilaShiftUpdate, let target = renameTarget {
-                    Toggle(hubText("改包名重签（证书绑定包名与 IPA 不一致时）",
-                                   "Rename bundle ID when signing (profile bound to a different identifier)"),
-                           isOn: $renameEnabled)
-                        .accessibilityIdentifier("signing-rename-toggle")
+                if !pending.isLilaShiftUpdate, let target = confirmedRenameTarget {
                     if center.overview.pendingRenameCandidates.count > 1 {
                         Picker(hubText("改成包名", "Rename to"),
                                selection: Binding(
@@ -431,11 +448,12 @@ struct SigningView: View {
                         }
                         .accessibilityIdentifier("signing-rename-target")
                     }
-                    if renameEnabled {
-                        Text(renameExplanation(original: pending.bundleID, target: target))
-                            .font(.footnote).foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                            .accessibilityIdentifier("signing-rename-note")
+                    Text(renameExplanation(original: pending.bundleID, target: target))
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("signing-rename-note")
+                    Button(signCopy("保留原包名：选择匹配的描述文件", "Keep original ID: choose a matching profile")) {
+                        pick(.profiles)
                     }
                 }
                 if !pending.isLilaShiftUpdate && !center.overviewStale {
@@ -805,6 +823,18 @@ struct SigningView: View {
         .tint(LilaColors.brand)
         .lilaRefreshRateHint()
         .navigationTitle(signCopy("应用签名", "App Signing"))
+        .sheet(isPresented: $showingInstallPairing, onDismiss: {
+            Task { await center.readOverview(); refillDeviceIfNeeded() }
+        }) {
+            NavigationStack {
+                PairingManagementView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(signCopy("完成", "Done")) { showingInstallPairing = false }
+                        }
+                    }
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .task { await center.readOverview(); refillDeviceIfNeeded() }
         .onChange(of: center.overview.pendingImport) { _, _ in
@@ -815,9 +845,6 @@ struct SigningView: View {
             showsSigningOptions = false
             selectedPluginIDs = []
             pluginWeakDowngrade = false
-            // Each newly imported package starts from the
-            // default: rename on, first candidate selected.
-            renameEnabled = true
             renameTargetSelection = ""
             enhanceDraft = SigningEnhanceDraft()
         }
@@ -952,10 +979,17 @@ struct SigningView: View {
                                                  set: { if !$0 { installConfirmation = nil } }),
                             titleVisibility: .visible, presenting: installConfirmation) { request in
             let label = request.renameTarget.map { target in
-                String(format: hubText("改包名为 %@ 并安装", "Rename to %@ and install"), target)
+                if request.fileOnly {
+                    return String(format: signCopy("改包名为 %@ 并导出", "Rename to %@ and export"), target)
+                }
+                return String(format: hubText("改包名为 %@ 并安装", "Rename to %@ and install"), target)
             } ?? signCopy("确认安装或覆盖", "Install or replace")
             Button(label) {
                 Task {
+                    if request.fileOnly {
+                        exportFile = await center.exportLocalIPA(request.pending, renameTarget: request.renameTarget)
+                        return
+                    }
                     await center.installPending(
                         request.pending, renameTarget: request.renameTarget,
                         enhancements: request.enhancements, pluginIDs: request.pluginIDs,

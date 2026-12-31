@@ -176,7 +176,22 @@ class ManualInstallGuardTests(unittest.TestCase):
             self.assertIn(required, dialog)
         self.assertNotIn("center.overview.pendingImport", dialog)
         self.assertIn("onChange(of: center.overview.pendingImport)", view)
-        self.assertIn("blocker != nil || needsPairing", view)
+        install = view.split("private func installControls(", 1)[1].split("private func fileSigningControls(", 1)[0]
+        self.assertIn("showingInstallPairing = true", install)
+        self.assertIn(".disabled(center.busy || blocker != nil)", install)
+
+    def test_export_skips_install_channel_and_checks_effective_identity(self):
+        worker = read(VIEW.with_name("SigningWorker.swift"))
+        export = worker.split("func signedFile(for ", 1)[1].split("private func workDirectory(", 1)[0]
+        for operation in ("selected.exportIdentifiers(", "OTASHA256.fileDigest(source)",
+                          "BundleSigner.signWithOutcome", "signed.rename?.renamedMainID == renameTarget",
+                          "Set(receipt.identifiers.keys) == expected", "bundleID: renameTarget ?? selected.bundleID"):
+            self.assertIn(operation, export)
+        for operation in ("requireInstallPairing", "prepareForInstall", "verifyPairing()", "pipeline.install("):
+            self.assertNotIn(operation, export)
+        install = worker.split("func signAndInstall(", 1)[1]
+        self.assertLess(install.index("BuiltInLoopback.prepareForInstall()"), install.index("transport.verifyPairing()"))
+        self.assertLess(install.index("transport.verifyPairing()"), install.index("pipeline.install("))
 
     def test_manual_preflight_runs_before_worker_and_batch_never_picks_an_id(self):
         center = read(VIEW.with_name("SigningCenter.swift"))

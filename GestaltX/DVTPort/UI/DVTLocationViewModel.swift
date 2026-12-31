@@ -694,6 +694,25 @@ final class DVTLocationViewModel: ObservableObject {
             UserDefaults.standard.set(DVTTunnelApp.builtIn.rawValue, forKey: DVTTunnelApp.defaultsKey)
         }
 
+        /// Probe any working route before starting the user's chosen provider.
+        static func prepareForInstall() async throws {
+            if await DVTVPNProbe.probeCombined() == .connected { return }
+            try Task.checkCancellation()
+            guard NetworkHubTunnelController.providerIdentifier != nil,
+                  DVTTunnelApp.resolve(storedRawValue: UserDefaults.standard.string(forKey: DVTTunnelApp.defaultsKey),
+                                       hasTunnelExtension: true) == .builtIn else { return }
+            do {
+                try await activate()
+            } catch is CancellationError { throw CancellationError() }
+            catch {
+                throw NSError(domain: "LilaShift.InstallChannel", code: 1,
+                              userInfo: [NSLocalizedDescriptionKey: describe(error)])
+            }
+            // The service may select a different port when the tunnel comes up.
+            _ = await DVTVPNProbe.probeCombined()
+            try Task.checkCancellation()
+        }
+
         private static func startOrJoin(_ identifier: String) async throws {
             let managers = try await NETunnelProviderManager.loadAllFromPreferences()
             try Task.checkCancellation()
