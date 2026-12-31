@@ -39,11 +39,6 @@ struct OfficialToolsPage: View {
                     Label(W8ResourceMonitorView.title, systemImage: "waveform.path")
                 }
                 NavigationLink {
-                    W8LiveChartsView()
-                } label: {
-                    Label(W8LiveChartsView.title, systemImage: "chart.line.uptrend.xyaxis")
-                }
-                NavigationLink {
                     NetworkCheckView()
                 } label: {
                     Label(L("network.title"), systemImage: "network")

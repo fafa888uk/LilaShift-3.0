@@ -31,6 +31,23 @@ final class W8ResourceMetricsTests: XCTestCase {
         XCTAssertNil(totals.received)
     }
 
+    func testProcessCPURequiresTwoTimedSamplesAndSupportsMultipleCores() {
+        XCTAssertNil(W8ResourceMetrics.cpuPercent(previous: nil, current: 10, elapsed: 2))
+        XCTAssertNil(W8ResourceMetrics.cpuPercent(previous: 10, current: 12, elapsed: 0))
+        XCTAssertNil(W8ResourceMetrics.cpuPercent(previous: 10, current: 12, elapsed: 90))
+        XCTAssertNil(W8ResourceMetrics.cpuPercent(previous: 10, current: 9, elapsed: 2))
+        XCTAssertNil(W8ResourceMetrics.cpuPercent(previous: 10, current: .infinity, elapsed: 2))
+        XCTAssertEqual(W8ResourceMetrics.cpuPercent(previous: 10, current: 10, elapsed: 2), 0)
+        XCTAssertEqual(W8ResourceMetrics.cpuPercent(previous: 10, current: 13, elapsed: 2), 150)
+    }
+
+    func testThermalAndPowerChangeCadenceWithoutAlteringReadings() {
+        XCTAssertEqual(W8ResourceMetrics.interval(lowPower: false, thermal: .nominal), 2)
+        XCTAssertEqual(W8ResourceMetrics.interval(lowPower: true, thermal: .nominal), 5)
+        XCTAssertEqual(W8ResourceMetrics.interval(lowPower: false, thermal: .serious), 5)
+        XCTAssertEqual(W8ResourceMetrics.interval(lowPower: true, thermal: .critical), 8)
+    }
+
     func testPressurePriorityAndUnknown() {
         XCTAssertNil(W8PressureLevel(event: []))
         XCTAssertEqual(W8PressureLevel(event: .normal), .normal)

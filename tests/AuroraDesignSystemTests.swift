@@ -640,6 +640,16 @@ final class AuroraDesignSystemTests: XCTestCase {
         print("LILA_DIRECTORY_TOTAL \(visible.count) \(presets.count) \(LilaFeatureRegistry.aliases.count)")
     }
 
+    func testResourceTrendsUseOneToolAndMigrateFavoritesWithoutLosingSearch() {
+        let old = "page.liveCharts", current = "page.resourceMonitor"
+        XCTAssertEqual(LilaFeatureRegistry.features(ids: [old, current]).map(\.id), [current])
+        XCTAssertEqual(LilaFeatureRegistry.canonicalID(old), current)
+        XCTAssertFalse(LilaFeatureRegistry.visible.contains { $0.id == old })
+        for term in ["实时监控图表", "Live Charts", "资源监控", old] {
+            XCTAssertEqual(LilaFeatureRegistry.search(term).filter { $0.id == current }.count, 1, term)
+        }
+    }
+
     func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
         let ids = LilaFeatureRegistry.all.map(\.id)
         let aliases = LilaFeatureRegistry.aliases
@@ -662,7 +672,8 @@ final class AuroraDesignSystemTests: XCTestCase {
     func testNamedToolsOpenTheirLeafInsteadOfTheFormerOverview() {
         let expected: [(String, AuroraDestination)] = [
             ("page.networkCheck", .official(.networkCheck)),
-            ("page.liveCharts", .official(.liveCharts)),
+            ("page.liveCharts", .official(.resourceMonitor)),
+            ("page.resourceMonitor", .official(.resourceMonitor)),
             ("page.camloParallax", .creative(.camloParallax)),
             ("page.safePatch", .document(.safePatch)),
             ("page.deviceFingerprint", .document(.deviceFingerprint)),

@@ -58,7 +58,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .device:
             return ["page.deviceDiagnostics", "page.healthCenter", "page.watchPairing", "page.batteryPower",
                     "page.healthScore", "page.deviceFingerprint", "page.resourceMonitor",
-                    "page.liveCharts", "page.intelligenceReport"]
+                    "page.intelligenceReport"]
         case .display:
             return ["page.systemAdjust", "page.globalRefresh", "page.customResolution", "page.brightnessWrite",
                     "page.stageManager", "page.duoAdaptation", "page.funSpringBoard", "page.facetRespring"]

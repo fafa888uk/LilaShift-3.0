@@ -312,14 +312,29 @@ class HomeToolsWiringTests(unittest.TestCase):
         for name, view in OVERVIEWS.items():
             self.assertIn(view, case_body(overview if name == "advanced" else dash, name), name)
             targets.append("dash." + name)
-        self.assertCountEqual(targets, [item for group in directory_groups().values() for item in group])
+        # Aliased leaves still need real compatibility renderers (verified above)
+        # and one entry for their canonical destination, not two visible tools.
+        raw = read("GestaltX/AuroraFeatureRegistry.swift").split("static let aliases:", 1)[1].split("\n    ]", 1)[0]
+        aliases = dict(re.findall(r'"([\w.]+)": "([\w.]+)"', raw))
+        self.assertEqual(len(set(targets)), len(targets))
+        for target in targets:
+            if target in aliases:
+                self.assertIn(aliases[target], targets)
+        visible = [target for target in targets if target not in aliases]
+        self.assertCountEqual(visible, [item for group in directory_groups().values() for item in group])
 
     def test_aliases_and_cross_tab_links_use_the_canonical_target(self):
         registry = read("GestaltX/AuroraFeatureRegistry.swift")
         aliases = registry.split("static let aliases:", 1)[1].split("\n    ]", 1)[0]
         self.assertCountEqual(re.findall(r'"([\w.]+)": "([\w.]+)"', aliases), [
             ("dash.dvtLocation", "page.dvtLocation"), ("classic.backups", "page.backups"),
-            ("extra.nodeSubscription", "extra.networkHub"), ("extra.studio", "page.wallpaperStudio")])
+            ("extra.nodeSubscription", "extra.networkHub"), ("extra.studio", "page.wallpaperStudio"),
+            ("page.liveCharts", "page.resourceMonitor")])
+        monitor = read("GestaltX/W8ResourceMonitorView.swift")
+        self.assertIn("W8TrendSections(store: store, network: network)", monitor)
+        self.assertIn("W8ResourceMonitorView(startOnTrends: true)", read("GestaltX/W8LiveChartsView.swift"))
+        self.assertNotIn("W8LiveChartsView()", read("GestaltX/OfficialToolsPage.swift"))
+        self.assertNotIn("@StateObject private var liveChartsStore", read("GestaltX/GestaltXApp.swift"))
         tabs = read("GestaltX/AuroraRootView.swift")
         self.assertIn("navigation.openAllTools()", tabs)
         self.assertIn("toolsRequest: request", tabs)

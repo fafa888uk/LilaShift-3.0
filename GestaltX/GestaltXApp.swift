@@ -72,7 +72,9 @@ struct GestaltXApp: App {
     // page can show the app runtime.
     private let w8Counter = W8NetworkCounter.shared
     @StateObject private var operationLog = UnifiedOperationLog()
-    @StateObject private var liveChartsStore = W8LiveChartsStore()
+    // Keep its launch identity; only the visible dashboard should subscribe
+    // to sample ticks. Redrawing the app scene for every point was wasteful.
+    @State private var liveChartsStore = W8LiveChartsStore()
     // A single owner for the live document, diagnostics and startup tasks.
     @StateObject private var documentSession = AppDocumentSession()
     // DVT port (5.1.0): the developer-simulation session

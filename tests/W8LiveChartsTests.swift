@@ -135,6 +135,20 @@ final class W8LiveChartsTests: XCTestCase {
         XCTAssertEqual(store.history.latestTraffic?.sentBytes, 30)
     }
 
+    func testResumingStartsANewChartSeriesWithoutFillingTheGap() {
+        var history = W8LiveChartsHistory()
+        var totals = W8NetworkTotals()
+        totals.include(isNetwork: true, sent: [10], received: [20])
+        history.recordMemory(offsetSeconds: 1, mebibytes: 150)
+        history.recordTraffic(offsetSeconds: 1, totals: totals)
+        history.beginSegment()
+        history.recordMemory(offsetSeconds: 65, mebibytes: 100)
+        history.recordTraffic(offsetSeconds: 65, totals: totals)
+        XCTAssertEqual(history.memory.map(\.segment), [0, 1])
+        XCTAssertEqual(history.traffic.map(\.segment), [0, 1])
+        XCTAssertEqual(history.averageMemoryMiB, 125)
+    }
+
     func testCatalogContainsLiveChartsPage() {
         guard let item = FeatureCatalog.pageItems.first(where: { $0.id == "page.liveCharts" }) else {
             XCTFail("Missing live monitoring charts page")

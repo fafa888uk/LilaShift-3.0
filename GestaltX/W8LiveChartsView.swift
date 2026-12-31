@@ -10,46 +10,27 @@ import SwiftUI
 
 @MainActor
 struct W8LiveChartsView: View {
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.w8NetworkCounter) private var counter
-    @Environment(\.w8LiveChartsStore) private var injectedStore
-    @StateObject private var fallbackStore = W8LiveChartsStore()
-    @State private var network = W8NetworkTotals()
-
-    /// The app-level store when the app injected one; a local
-    /// store otherwise, so the page still works standalone.
-    private var store: W8LiveChartsStore { injectedStore ?? fallbackStore }
-
     static var title: String { L("Live Monitoring Charts") }
 
+    // Existing favorites and deep links open the trends segment directly.
+    var body: some View { W8ResourceMonitorView(startOnTrends: true) }
+}
+
+@MainActor
+struct W8TrendSections: View {
+    let store: W8LiveChartsStore
+    let network: W8NetworkTotals
+
     var body: some View {
-        List {
-            memorySection
-            pressureSection
-            trafficSection
-            runtimeSection
-        }
-        .navigationTitle(Self.title)
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            await sampleLoop()
-        }
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            await runtimeLoop()
-        }
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            for await level in W8ResourceMetrics.pressureEvents() {
-                guard !Task.isCancelled else { return }
-                store.recordPressure(level: level)
-            }
-        }
+        memorySection
+        pressureSection
+        trafficSection
+        runtimeSection
     }
 
     private var memorySection: some View {
         Section {
-            LabeledContent(L("Current memory"), value: mebibytesText(store.history.currentMemoryMiB))
+            LabeledContent(LilaCopy.localized("最近一次采样", "Latest sample"), value: mebibytesText(store.history.currentMemoryMiB))
             LabeledContent(L("Lowest memory"), value: mebibytesText(store.history.lowestMemoryMiB))
             LabeledContent(L("Highest memory"), value: mebibytesText(store.history.highestMemoryMiB))
             LabeledContent(L("Average memory"), value: mebibytesText(store.history.averageMemoryMiB))
@@ -61,21 +42,24 @@ struct W8LiveChartsView: View {
                 Chart(store.history.memory) { point in
                     LineMark(
                         x: .value(L("Session seconds"), point.offsetSeconds),
-                        y: .value(L("Memory in MiB"), point.mebibytes)
-                    )
-                    .foregroundStyle(Color.accentColor)
-                    AreaMark(
-                        x: .value(L("Session seconds"), point.offsetSeconds),
-                        y: .value(L("Memory in MiB"), point.mebibytes)
-                    )
-                    .foregroundStyle(Color.accentColor.opacity(0.15))
+                        y: .value(L("Memory in MiB"), point.mebibytes),
+                        series: .value("Segment", point.segment)
+                    ).foregroundStyle(LilaColors.brand)
+                    if point.id == store.history.memory.last?.id {
+                        PointMark(
+                            x: .value(L("Session seconds"), point.offsetSeconds),
+                            y: .value(L("Memory in MiB"), point.mebibytes)
+                        ).foregroundStyle(LilaColors.brand)
+                    }
                 }
                 .frame(height: 146)
             }
         } header: {
             Text(L("App memory curve"))
         } footer: {
-            Text(L("Scope: this app's own resident memory (task_info resident_size), not whole-device RAM. Samples every 2 seconds while this page is open, keeping the latest 120 points (about 4 minutes)."))
+            Text(LilaCopy.localized(
+                "只记录紫序主进程，保留最近 \(W8LiveChartsHistory.maxPoints) 个样本。暂停、离开页面或进入后台不会补点，曲线分段显示。",
+                "Only this process, last \(W8LiveChartsHistory.maxPoints) samples. Breaks show pauses or time away from this view."))
         }
     }
 
@@ -91,12 +75,11 @@ struct W8LiveChartsView: View {
                     .foregroundStyle(.secondary)
             } else {
                 Chart(store.history.pressure) { point in
-                    LineMark(
+                    PointMark(
                         x: .value(L("Session seconds"), point.offsetSeconds),
                         y: .value(L("Pressure level"), point.levelValue)
                     )
                     .foregroundStyle(Color.orange)
-                    .interpolationMethod(.stepStart)
                 }
                 .chartYScale(domain: 0...2)
                 .frame(height: 120)
@@ -125,12 +108,14 @@ struct W8LiveChartsView: View {
                 Chart(store.history.traffic) { point in
                     LineMark(
                         x: .value(L("Session seconds"), point.offsetSeconds),
-                        y: .value(L("Cumulative MiB"), Double(point.sentBytes) / 1_048_576)
+                        y: .value(L("Cumulative MiB"), Double(point.sentBytes) / 1_048_576),
+                        series: .value("Segment", "sent-" + String(point.segment))
                     )
                     .foregroundStyle(.blue)
                     LineMark(
                         x: .value(L("Session seconds"), point.offsetSeconds),
-                        y: .value(L("Cumulative MiB"), Double(point.receivedBytes) / 1_048_576)
+                        y: .value(L("Cumulative MiB"), Double(point.receivedBytes) / 1_048_576),
+                        series: .value("Segment", "received-" + String(point.segment))
                     )
                     .foregroundStyle(.green)
                 }
@@ -160,33 +145,6 @@ struct W8LiveChartsView: View {
                 .fill(color)
                 .frame(width: 8, height: 8)
             Text(label)
-        }
-    }
-
-    private func sampleLoop() async {
-        let clock = ContinuousClock()
-        while !Task.isCancelled {
-            store.tickRuntime()
-            network = counter?.snapshot() ?? W8NetworkTotals()
-            store.recordMemory(bytes: W8ResourceMetrics.residentBytes())
-            store.recordTraffic(totals: network)
-            do {
-                try await clock.sleep(for: .seconds(2))
-            } catch {
-                return
-            }
-        }
-    }
-
-    private func runtimeLoop() async {
-        let clock = ContinuousClock()
-        while !Task.isCancelled {
-            store.tickRuntime()
-            do {
-                try await clock.sleep(for: .seconds(1))
-            } catch {
-                return
-            }
         }
     }
 

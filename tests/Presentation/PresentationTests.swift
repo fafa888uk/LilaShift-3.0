@@ -37,7 +37,7 @@ final class PresentationTests: XCTestCase {
     func testCatalogSearchRetainsExistingChineseNamesAndUsesReadableEnglishTerms() {
         for (id, original, english) in [
             ("page.deviceDiagnostics", "设备诊断", "Device Diagnostics"),
-            ("page.liveCharts", "实时监控图表", "Live Charts"),
+            ("page.resourceMonitor", "实时监控图表", "Live Charts"),
             ("page.wallpaperStudio", "壁纸工坊", "Wallpaper Studio"),
             ("page.appearance", "应用外观", "Appearance & Preferences")
         ] {

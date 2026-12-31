@@ -15,6 +15,7 @@ struct W8LiveChartsMemorySample: Equatable, Identifiable, Sendable {
     let id = UUID()
     let offsetSeconds: Double
     let mebibytes: Double
+    var segment: Int = 0
 }
 
 /// One memory-pressure sample: seconds since monitoring started
@@ -32,6 +33,7 @@ struct W8LiveChartsTrafficSample: Equatable, Identifiable, Sendable {
     let offsetSeconds: Double
     let sentBytes: UInt64
     let receivedBytes: UInt64
+    var segment: Int = 0
 }
 
 /// The sampled series behind the charts page. A plain value type
@@ -52,9 +54,12 @@ struct W8LiveChartsHistory: Equatable, Sendable {
         var mean: Double
     }
     private var memoryStats: MemoryStats?
+    private(set) var segment = 0
+
+    mutating func beginSegment() { segment &+= 1 }
 
     mutating func recordMemory(offsetSeconds: Double, mebibytes: Double) {
-        memory.append(.init(offsetSeconds: offsetSeconds, mebibytes: mebibytes))
+        memory.append(.init(offsetSeconds: offsetSeconds, mebibytes: mebibytes, segment: segment))
         Self.trim(&memory)
         // The chart can redraw for unrelated traffic, pressure and runtime
         // changes. Calculate the summary once per actual memory sample.
@@ -78,7 +83,7 @@ struct W8LiveChartsHistory: Equatable, Sendable {
     /// unmeasured (nil) total is never recorded as zero.
     mutating func recordTraffic(offsetSeconds: Double, totals: W8NetworkTotals) {
         guard let sent = totals.sent, let received = totals.received else { return }
-        traffic.append(.init(offsetSeconds: offsetSeconds, sentBytes: sent, receivedBytes: received))
+        traffic.append(.init(offsetSeconds: offsetSeconds, sentBytes: sent, receivedBytes: received, segment: segment))
         Self.trim(&traffic)
     }
 
@@ -193,6 +198,8 @@ final class W8LiveChartsStore: ObservableObject {
         guard let start = monitoringStartedAt else { return 0 }
         return max(0, now.timeIntervalSince(start))
     }
+
+    func beginSegment() { history.beginSegment() }
 
     func recordMemory(bytes: UInt64?, now: Date = Date()) {
         guard let bytes else { return }

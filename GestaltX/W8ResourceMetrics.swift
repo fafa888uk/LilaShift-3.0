@@ -18,6 +18,29 @@ enum W8ResourceMetrics {
         return info.resident_size
     }
 
+    /// Process user + system CPU time. Delta divided by wall time is
+    /// expressed in units of one core; concurrent cores can exceed 100%.
+    static func processSeconds() -> Double? {
+        var usage = rusage()
+        guard getrusage(RUSAGE_SELF, &usage) == 0 else { return nil }
+        let user = Double(usage.ru_utime.tv_sec) + Double(usage.ru_utime.tv_usec) / 1_000_000
+        let kernel = Double(usage.ru_stime.tv_sec) + Double(usage.ru_stime.tv_usec) / 1_000_000
+        return user + kernel
+    }
+
+    static func cpuPercent(previous: Double?, current: Double?, elapsed: Double) -> Double? {
+        guard let previous, let current, previous.isFinite, current.isFinite,
+              previous >= 0, current >= previous, elapsed.isFinite, elapsed >= 0.2, elapsed < 15 else { return nil }
+        let percent = (current - previous) * 100 / elapsed
+        return percent.isFinite ? percent : nil
+    }
+
+    static func interval(lowPower: Bool, thermal: ProcessInfo.ThermalState) -> Int {
+        if thermal == .critical { return 8 }
+        if lowPower || thermal == .serious { return 5 }
+        return 2
+    }
+
     static func pressureEvents() -> AsyncStream<W8PressureLevel> {
         AsyncStream(bufferingPolicy: .bufferingNewest(12)) { continuation in
             let source = DispatchSource.makeMemoryPressureSource(eventMask: [.normal, .warning, .critical])

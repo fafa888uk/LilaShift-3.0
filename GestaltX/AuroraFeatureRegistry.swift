@@ -145,6 +145,7 @@ enum LilaFeatureRegistry {
         "classic.backups": "page.backups",
         "extra.nodeSubscription": "extra.networkHub",
         "extra.studio": "page.wallpaperStudio",
+        "page.liveCharts": "page.resourceMonitor",
     ]
 
     static var visible: [LilaFeature] {
@@ -215,7 +216,7 @@ enum LilaFeatureRegistry {
         case "page.egressProbe": return ["出口与 QUIC / TLS 探针", "QUIC", "TLS"]
         case "page.fileBrowser": return ["文件浏览器"]
         case "page.intelligenceReport": return ["智能报告"]
-        case "page.resourceMonitor": return ["资源监控", "内存", "流量"]
+        case "page.resourceMonitor": return ["资源监控", "内存", "流量", "CPU", "热负载", "趋势", "thermal state"]
         case "page.liveCharts": return ["实时监控图表", "资源图表", "内存", "流量", "resource charts", "live charts"]
         case "page.networkCheck": return ["网络出口检查", "公网 IP"]
         case "page.devicePairingGuide": return ["设备配对指引"]
