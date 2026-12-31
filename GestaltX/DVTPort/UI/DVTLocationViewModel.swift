@@ -1337,6 +1337,7 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     private func runGPX(importToken: UUID? = nil,
+                        routedEntry: SharedRoutedInbox.Entry? = nil,
                         _ operation: @escaping @Sendable () throws -> GPXWorkResult) {
         cancelGPXWork()
         if let importToken { gpxImportToken = importToken }
@@ -1370,6 +1371,11 @@ final class DVTLocationViewModel: ObservableObject {
                 // the user has since chosen.
                 guard importToken == nil || importToken == self.gpxImportToken else { return }
                 self.applyGPX(parsed, segments: segments, isPartial: isPartial)
+                if let routedEntry, !parsed.points.isEmpty, !SharedRoutedInbox.discard(routedEntry) {
+                    let warning = LilaCopy.localized("路线已读取，但共享副本未删除。请丢弃副本，无需重复导入。",
+                                                     "Route read, but the shared copy remains. Discard the copy instead of importing it again.")
+                    self.gpxMessage = [self.gpxMessage, warning].compactMap { $0 }.joined(separator: " ")
+                }
             case .success(.exported(let file)):
                 guard generation == self.gpxExportGeneration else {
                     file.cleanUp()
@@ -1393,7 +1399,7 @@ final class DVTLocationViewModel: ObservableObject {
             "已保留上次有效数据。", " The last valid data was kept.")
     }
 
-    func importGPX(from url: URL) {
+    func importGPX(from url: URL, routedEntry: SharedRoutedInbox.Entry? = nil) {
         guard !sessionPhase.isLive, !sessionPhase.isBusy else {
             gpxMessage = LilaCopy.localized(
                 "虚拟定位进行中，未导入 GPX，当前路线保持不变；停止定位后再导入。",
@@ -1410,7 +1416,7 @@ final class DVTLocationViewModel: ObservableObject {
         endMapPreview()
         let token = UUID()
         gpxImportToken = token
-        runGPX(importToken: token) {
+        runGPX(importToken: token, routedEntry: routedEntry) {
             let parsed = try GPXCodec.parse(fileURL: url)
             let preview = RouteGeometry.preview(of: parsed.points)
             return .imported(parsed, preview.segments, preview.isPartial)

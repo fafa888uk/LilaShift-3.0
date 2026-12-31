@@ -5,6 +5,238 @@ import ZIPFoundation
 @testable import GestaltX
 
 final class SigningArchiveTests: XCTestCase {
+    func testComponentPreflightRequiresActualExtensionProfilesBeforeInstall() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func profile(_ id: String, device: Bool? = true, cert: Bool = true, expires: TimeInterval = 60) -> SigningComponentCheck.Profile {
+            .init(facts: .init(identifier: id, expiration: now.addingTimeInterval(expires), containsCertificate: cert),
+                  deviceCovered: device)
+        }
+        for suffixes in [[".share", ".widget", ".vpn"], [".share", ".widget"], [".share", ".vpn"], [".share"]] {
+            let ids = ["fixture.app"] + suffixes.map { "fixture.app" + $0 }
+            let pending = PendingImport(bundleID: ids[0], version: "test", build: "fixture", importedAt: now, componentIDs: ids)
+            var value = SigningOverview()
+            value.pendingImport = pending
+            value.certificateExpiry = now.addingTimeInterval(60)
+            value.pendingRenameCandidates = ["fixture.first", "fixture.second"]
+            value.pendingProfileChecks = [profile("fixture.first")]
+            value.profileCount = value.pendingProfileChecks?.count ?? 0
+            let reason = value.manualInstallBlocker(for: pending, renameTarget: "fixture.first", now: now)
+            XCTAssertTrue(reason?.contains("fixture.first.share") == true)
+            let second = [profile("fixture.first"), profile("fixture.second")] + suffixes.map { profile("fixture.second" + $0) }
+            XCTAssertEqual(SigningComponentCheck.prioritize(value.pendingRenameCandidates, pending: pending,
+                                                           profiles: second, now: now).first, "fixture.second")
+            value.pendingProfileChecks = second
+            value.profileCount = second.count
+            XCTAssertNil(value.manualInstallBlocker(for: pending, renameTarget: "fixture.second", now: now))
+            XCTAssertEqual(value.componentChecks(for: pending, renameTarget: "fixture.second", now: now).count, ids.count)
+            for (bad, status) in [(profile("fixture.first.*", device: false), SigningComponentCheck.Status.wrongDevice),
+                                  (profile("fixture.first.*", cert: false), .wrongCertificate),
+                                  (profile("fixture.first.*", expires: 0), .expired)] {
+                value.pendingProfileChecks = [profile("fixture.first"), bad]
+                let checks = value.componentChecks(for: pending, renameTarget: "fixture.first", now: now)
+                XCTAssertEqual(checks.last?.status, status)
+                XCTAssertNotNil(value.manualInstallBlocker(for: pending, renameTarget: "fixture.first", now: now))
+            }
+            value.pendingProfileChecks = [profile("fixture.app"), profile("fixture.app.*", device: nil)]
+            XCTAssertEqual(value.componentChecks(for: pending, renameTarget: nil, now: now).last?.status, .deviceUnknown)
+            value.appleIDUsername = "fixture"
+            XCTAssertTrue(value.componentChecks(for: pending, renameTarget: nil, now: now).isEmpty)
+        }
+    }
+
+    func testSigningPreflightKeepsTeamDeviceAndMemoryWithTheChosenProfile() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func profile(_ id: String, after: TimeInterval = 120, team: String = "A", device: Bool? = true,
+                     memory: Bool = false, certificate: Bool = true) -> SigningComponentCheck.Profile {
+            .init(facts: .init(identifier: id, expiration: now.addingTimeInterval(after),
+                               containsCertificate: certificate), deviceCovered: device, team: team,
+                  grantsIncreasedMemory: memory)
+        }
+
+        for suffixes in [[".share", ".widget", ".vpn"], [".share", ".widget"], [".share", ".vpn"], [".share"]] {
+            let ids = ["fixture.app"] + suffixes.map { "fixture.app" + $0 }
+            let pending = PendingImport(bundleID: ids[0], version: "test", build: "fixture", importedAt: now, componentIDs: ids)
+            var overview = SigningOverview()
+            overview.pendingImport = pending
+            overview.certificateExpiry = now.addingTimeInterval(600)
+            overview.pendingRenameCandidates = ["fixture.one", "fixture.two"]
+            let options = [profile("fixture.one", after: 90, memory: true),
+                           profile("fixture.one", after: 150),
+                           profile("fixture.one", after: 550, memory: true, certificate: false),
+                           profile("fixture.one.*"),
+                           profile("fixture.two", after: 240, memory: true),
+                           profile("fixture.two.*", after: 240)]
+            overview.pendingProfileChecks = options
+            overview.profileCount = options.count
+            XCTAssertEqual(overview.pendingMemoryGrant(for: pending, renameTarget: "fixture.one", now: now), false)
+            XCTAssertEqual(overview.pendingMemoryGrant(for: pending, renameTarget: "fixture.two", now: now), true)
+            XCTAssertNil(overview.pendingMemoryGrant(for: pending, renameTarget: nil, now: now))
+            XCTAssertNil(overview.pendingMemoryGrant(for: pending, renameTarget: "fixture.stale", now: now))
+            XCTAssertNil(overview.manualInstallBlocker(for: pending, renameTarget: "fixture.one", now: now))
+            XCTAssertNotNil(overview.manualInstallBlocker(for: pending, renameTarget: "fixture.one",
+                                                         requiresIncreasedMemory: true, now: now))
+            XCTAssertNil(overview.manualInstallBlocker(for: pending, renameTarget: "fixture.two",
+                                                      requiresIncreasedMemory: true, now: now))
+            for (extra, status) in [
+                (profile("fixture.one.share", after: 210, team: "B"), SigningComponentCheck.Status.wrongTeam),
+                (profile("fixture.one.share", after: 210, device: false), .wrongDevice),
+                (profile("fixture.one.share", after: 210, device: nil), .deviceUnknown),
+                (profile("fixture.one.share", after: 80, device: false), .matched)
+            ] {
+                overview.pendingProfileChecks = options + [extra]
+                overview.profileCount = overview.pendingProfileChecks?.count ?? 0
+                let rows = overview.componentChecks(for: pending, renameTarget: "fixture.one", now: now)
+                XCTAssertEqual(rows.first(where: { $0.target == "fixture.one.share" })?.status, status)
+                XCTAssertEqual(overview.manualInstallBlocker(for: pending, renameTarget: "fixture.one", now: now) != nil,
+                               status.blocks)
+            }
+            var legacy = pending
+            legacy.componentIDs = nil
+            overview.pendingImport = legacy
+            XCTAssertNil(overview.pendingMemoryGrant(for: pending, renameTarget: "fixture.one", now: now))
+            XCTAssertTrue(overview.componentChecks(for: legacy, renameTarget: "fixture.one", now: now).isEmpty)
+            XCTAssertEqual(overview.pendingMemoryGrant(for: legacy, renameTarget: "fixture.one", now: now), false)
+            overview.appleIDUsername = "fixture"
+            XCTAssertNil(overview.pendingMemoryGrant(for: legacy, renameTarget: "fixture.one", now: now))
+            var update = legacy
+            update.bundleID = SigningPolicy.aurora
+            overview.pendingImport = update
+            overview.appleIDUsername = nil
+            XCTAssertNil(overview.pendingMemoryGrant(for: update, renameTarget: "fixture.two", now: now))
+        }
+    }
+
+    func testPendingComponentInventoryLegacyAndOTAStayDistinct() throws {
+        let pending = PendingImport(bundleID: "fixture.app", version: "test", build: "fixture", importedAt: Date())
+        let bytes = try PropertyListEncoder().encode(pending)
+        let old = try PropertyListDecoder().decode(PendingImport.self, from: bytes)
+        XCTAssertNil(old.componentIDs)
+        let ota = PendingImport(bundleID: SigningPolicy.aurora, version: "test", build: "fixture", importedAt: Date(),
+                                componentIDs: Array(SigningPolicy.requiredIDs))
+        var overview = SigningOverview()
+        overview.pendingImport = ota
+        overview.pendingProfileChecks = []
+        XCTAssertTrue(overview.componentChecks(for: ota, renameTarget: nil).isEmpty)
+        XCTAssertNotNil(overview.manualInstallBlocker(for: ota, renameTarget: "fixture.app"))
+    }
+
+    func testInstallPreflightRequiresFileRegardlessOfPeerMetadata() throws {
+        let store = DVTPairingStore(servicePrefix: "test.signing.\(UUID().uuidString)")
+        defer { try? store.deleteAll() }
+
+        // A manually imported file can exist without a peer description.
+        try store.savePairingFile(DVTSecureBytes([1, 2, 3]))
+        XCTAssertNoThrow(try SigningWorker.requireInstallPairing(store))
+
+        try store.savePeerDevice(.init(udid: "device", model: "iPhone", name: "Test", accountID: "account"))
+        try store.deletePairingFile()
+        XCTAssertThrowsError(try SigningWorker.requireInstallPairing(store)) { error in
+            XCTAssertEqual(error as? DVTError, .noPairingRecord)
+        }
+    }
+
+    func testRenewalUsesActualComponentsWithoutDowngradingOTAShape() {
+        let base: Set<String> = [SigningPolicy.aurora, SigningPolicy.shareID]
+        for variant in [SigningPolicy.BuildVariant.full, .free] {
+            for hasWidgets in [false, true] {
+                var actual = base
+                if hasWidgets { actual.insert(SigningPolicy.widgetsID) }
+                if variant == .full { actual.insert(SigningPolicy.tunnelID) }
+                var overview = SigningOverview()
+                overview.variant = SigningPolicy.variant(componentIDs: actual)
+                overview.installedIDs = actual
+                XCTAssertEqual(overview.variant, variant)
+                XCTAssertEqual(overview.renewalIDs, actual)
+                XCTAssertEqual(OTAPackageVariant.installed(componentIDs: actual) != nil, hasWidgets)
+            }
+        }
+        var unknown = SigningOverview()
+        unknown.installedIDs = [SigningPolicy.aurora]
+        XCTAssertTrue(unknown.renewalIDs.isEmpty)
+    }
+
+    func testManualPreflightRequiresTheSameImportAndExplicitEligibleTarget() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let pending = PendingImport(bundleID: "example.app", version: "1", build: "7", importedAt: now)
+        var overview = SigningOverview()
+        overview.pendingImport = pending
+        overview.certificateExpiry = now.addingTimeInterval(600)
+        overview.profileCount = 2
+        overview.pendingDiagnosis = .identifierMismatch(available: ["example.second"])
+        overview.pendingRenameCandidates = ["example.second"]
+        XCTAssertNotNil(overview.manualInstallBlocker(for: pending, renameTarget: nil, now: now))
+        XCTAssertNotNil(overview.manualInstallBlocker(for: pending, renameTarget: "example.other", now: now))
+        XCTAssertNil(overview.manualInstallBlocker(for: pending, renameTarget: "example.second", now: now))
+        var replacement = pending
+        replacement.importedAt = now.addingTimeInterval(1)
+        overview.pendingImport = replacement
+        XCTAssertNotNil(overview.manualInstallBlocker(for: pending, renameTarget: "example.second", now: now))
+        overview.pendingRenameCandidates = []
+        overview.pendingDiagnosis = nil
+        XCTAssertNotNil(overview.manualInstallBlocker(for: replacement, renameTarget: "example.second", now: now))
+        XCTAssertNil(overview.manualInstallBlocker(for: replacement, renameTarget: nil, now: now))
+    }
+
+    func testManualPreflightDistinguishesMissingExpiredAndRefreshableMaterial() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let pending = PendingImport(bundleID: "example.app", version: "1", build: "7", importedAt: now)
+        var overview = SigningOverview()
+        overview.pendingImport = pending
+        func blocker() -> String? {
+            overview.manualInstallBlocker(for: pending, renameTarget: nil, now: now)
+        }
+        XCTAssertNotNil(blocker())
+        overview.certificateExpiry = now.addingTimeInterval(1)
+        XCTAssertNotNil(blocker())
+        overview.appleIDUsername = "fixture"
+        XCTAssertNil(blocker())
+        overview.certificateExpiry = now
+        XCTAssertNotNil(blocker())
+        overview.certificateExpiry = now.addingTimeInterval(1)
+        overview.appleIDUsername = nil
+        overview.profileCount = 2
+        overview.earliestProfileExpiry = now.addingTimeInterval(-10)
+        XCTAssertNil(blocker(), "Another expired profile alone does not rule out a match")
+        overview.profileUnreadableCount = 1
+        XCTAssertNotNil(blocker())
+        overview.profileUnreadableCount = 0
+        overview.certificateUnreadable = true
+        XCTAssertNotNil(blocker())
+    }
+
+    func testPendingUpdateBindingAndLegacyRecords() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let legacy: [String: Any] = ["bundleID": SigningPolicy.aurora, "version": "1",
+                                     "build": "7", "importedAt": now]
+        let data = try PropertyListSerialization.data(fromPropertyList: legacy, format: .binary, options: 0)
+        let pending = try PropertyListDecoder().decode(PendingImport.self, from: data)
+        XCTAssertTrue(pending.isLilaShiftUpdate)
+        XCTAssertNil(pending.updateSHA256)
+        var overview = SigningOverview()
+        overview.pendingImport = pending
+        overview.certificateExpiry = now.addingTimeInterval(600)
+        overview.profileCount = 1
+        XCTAssertNotNil(overview.manualInstallBlocker(for: pending, renameTarget: nil, now: now))
+        var verified = pending
+        verified.updateSHA256 = String(repeating: "a", count: 64)
+        XCTAssertNotEqual(verified, pending)
+        let saved = try PropertyListEncoder().encode(verified)
+        XCTAssertEqual(try PropertyListDecoder().decode(PendingImport.self, from: saved), verified)
+        overview.pendingImport = verified
+        XCTAssertNil(overview.manualInstallBlocker(for: verified, renameTarget: nil, now: now))
+        overview.pendingRenameCandidates = ["example.wrong"]
+        XCTAssertNotNil(overview.manualInstallBlocker(for: verified, renameTarget: "example.wrong", now: now))
+    }
+
+    func testPairingStatusDistinguishesUnknownMissingAndStored() {
+        var overview = SigningOverview()
+        let unknown = overview.installChannelStatus
+        overview.installPairingRecordPresent = false
+        let missing = overview.installChannelStatus
+        overview.installPairingRecordPresent = true
+        XCTAssertEqual(Set([unknown, missing, overview.installChannelStatus]).count, 3)
+    }
+
     func testDeveloperAndNetworkFailureMessagesAreDistinctAndRedacted() {
         let marker = "private-response-must-not-appear"
         let denied = signingDescription(ProvisioningError.apple(403, marker))

@@ -175,13 +175,23 @@ class ExtensionContentTests(unittest.TestCase):
                        "WidgetRefreshSpringBoardIntent()"):
             self.assertIn(symbol, widgets)
 
+    def test_widget_uses_verified_host_container_not_an_arbitrary_suite(self):
+        intents = read(ROOT / "GestaltX/Facet/App/BadgeIntents.swift")
+        bridge = intents.split("enum RespringBridge {", 1)[1].split("struct BadgeAppEntity:", 1)[0]
+        self.assertIn("InstalledAppGroups.defaults(for: .widget)", bridge)
+        self.assertIn("sharedDefaults.first?.set(", bridge)
+        self.assertIn("for defaults in sharedDefaults", bridge)
+        self.assertNotIn("UserDefaults.standard", bridge)
+        self.assertNotIn("UserDefaults(suiteName:", bridge)
+        self.assertNotIn("group.com.", bridge)
+        self.assertIn("InstalledAppGroups.hostNamespace", bridge)
+
     def test_intents_reuse_badge_store_and_bridge(self):
         intents = read(ROOT / "GestaltX/Facet/App/BadgeIntents.swift")
         self.assertIn("BadgeStore.shared.clearAllBadges", intents)
         self.assertIn("BadgeStore.shared.setBadge", intents)
         self.assertIn("BadgeStore.shared.loadBadges", intents)
-        self.assertIn('appGroupIdentifier = "group.com.fafa.lilashift.aurora"',
-                      intents)
+        self.assertIn("InstalledAppGroups.defaults(for: .widget)", intents)
         self.assertIn("static func consumePending", intents)
         self.assertIn("RespringBridge.request()", intents)
         # Merge (line K + line I2): the app-side single-app badge

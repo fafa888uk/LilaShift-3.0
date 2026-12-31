@@ -4339,7 +4339,7 @@ Key file is ready to share. Store it like a password.	密钥文件已生成。�
 Key imported. Cloud and exported backups can now be decrypted on this device.	密钥已导入。云备份和导出的备份文件现在可以在这台设备上解密了。
 Key missing on this device	本机缺少密钥
 Not now	暂不
-Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below.	官网直装（专属 ID）：完整支持。其他签名方式重装后可能落到不同的钥匙串分组，导致密钥读不到；本页会检测出这种情况，并指引你走下方的导出文件路线。
+Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching.	重装时若签名身份或钥匙串访问组变化，可能读不到旧密钥。切换前请导出加密备份，并将密钥文件分开保管。
 Restore cloud backup?	恢复云备份？
 Restore now	立即恢复
 Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device.	已把 %d 份备份恢复进备份列表。到备份页选一份应用，才会真正写回设备。

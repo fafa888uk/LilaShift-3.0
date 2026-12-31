@@ -688,6 +688,20 @@ final class DVTPortCoreTests: XCTestCase {
 
     // MARK: - Pairing store (isolated Keychain namespace)
 
+    func testPairingReadbackDoesNotConfuseFailureWithAbsence() throws {
+        let expected = Data("synthetic".utf8)
+        XCTAssertNoThrow(try DVTPairingStore.verifyReadback(expected: expected) { expected })
+        XCTAssertNoThrow(try DVTPairingStore.verifyReadback(expected: nil) { nil })
+        XCTAssertThrowsError(try DVTPairingStore.verifyReadback(expected: expected) { nil })
+        XCTAssertThrowsError(try DVTPairingStore.verifyReadback(expected: expected) { Data("previous".utf8) })
+        XCTAssertThrowsError(try DVTPairingStore.verifyReadback(expected: nil) { expected })
+        XCTAssertThrowsError(try DVTPairingStore.verifyReadback(expected: nil) {
+            throw CocoaError(.fileReadNoPermission)
+        }) { error in
+            XCTAssertEqual((error as? CocoaError)?.code, .fileReadNoPermission)
+        }
+    }
+
     func testPairingStoreRoundTrip() throws {
         XCTAssertFalse(try store.hasPairingFile())
         XCTAssertNil(try store.loadPairingFile())

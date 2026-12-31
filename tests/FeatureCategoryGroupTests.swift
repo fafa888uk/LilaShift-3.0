@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Tests for the seven first-level feature groups (LilaShift
-// 5.1.2 stages 3-5, task book §4.2): the groups partition the
-// 128 catalog items exactly once, with the per-group counts the
-// task book lists, and group G holds the seven help entries with
-// honest (not faked) availability.
+// Groups partition the active catalog. Check identities, not a
+// historical per-group count that changes on every new feature.
 import XCTest
 
 @testable import GestaltX
@@ -27,14 +24,15 @@ final class FeatureCategoryGroupTests: XCTestCase {
             "The group counts must sum to the catalog size")
     }
 
-    func testGroupCountsMatchTaskBook() {
-        XCTAssertEqual(FeatureCategoryGroup.smartEnhancement.items().count, 14)
-        XCTAssertEqual(FeatureCategoryGroup.locationDevice.items().count, 1)
-        XCTAssertEqual(FeatureCategoryGroup.systemManagement.items().count, 53)
-        XCTAssertEqual(FeatureCategoryGroup.personalization.items().count, 52)
-        XCTAssertEqual(FeatureCategoryGroup.diagnosticsMonitoring.items().count, 22)
-        XCTAssertEqual(FeatureCategoryGroup.dataSecurity.items().count, 9)
-        XCTAssertEqual(FeatureCategoryGroup.aboutHelp.items().count, 0)
+    func testGroupListingsHaveNoMissingOrDuplicatedMembers() {
+        let ids = FeatureCategoryGroup.allCases.flatMap { $0.items().map(\.id) }
+        XCTAssertEqual(Set(ids), Set(FeatureCatalog.allItems.map(\.id)))
+        XCTAssertEqual(ids.count, Set(ids).count)
+        XCTAssertTrue(FeatureCategoryGroup.aboutHelp.items().isEmpty)
+        for group in FeatureCategoryGroup.allCases where group != .aboutHelp {
+            XCTAssertFalse(group.items().isEmpty)
+            XCTAssertTrue(group.items().allSatisfy { FeatureCategoryGroup.group(for: $0) == group })
+        }
     }
 
     func testGroupsHaveLettersTitlesAndSymbols() {

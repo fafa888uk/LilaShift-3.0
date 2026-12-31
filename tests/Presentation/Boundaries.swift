@@ -5,6 +5,12 @@ import Foundation
 import SwiftUI
 import CryptoKit
 
+enum InstalledAppGroups {
+    enum Peer { case share }
+    static var shareContainers: [URL] { [] }
+    static func defaults(for peer: Peer) -> [UserDefaults] { [] }
+}
+
 enum SharedAppGroups {
     static let hostURLScheme = "lilashiftaurora"
     static var hostBundleIdentifier: String { "com.fafa.lilashift.aurora" }

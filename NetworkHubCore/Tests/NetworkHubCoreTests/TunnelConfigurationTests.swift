@@ -448,6 +448,8 @@ final class TunnelConfigurationTests: XCTestCase {
         // Path escape, oversize and unknown versions are rejected.
         for bad in [
             HubTunnelConfigurationManifest(generation: "../escape", byteCount: 10),
+            HubTunnelConfigurationManifest(generation: "manifest", byteCount: 10),
+            HubTunnelConfigurationManifest(generation: "MANIFEST", byteCount: 10),
             HubTunnelConfigurationManifest(generation: "", byteCount: 10),
             HubTunnelConfigurationManifest(generation: "ok", byteCount: 0),
             HubTunnelConfigurationManifest(

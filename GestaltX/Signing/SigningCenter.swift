@@ -7,6 +7,178 @@ import UserNotifications
 
 func signCopy(_ zh: String, _ en: String) -> String { LilaCopy.localized(zh, en) }
 
+private struct InstallChannelPreflightError: Error {
+    let reason: String
+}
+
+/// Signer policy, not filename guesses. Component checks are predictive;
+/// archive verification and installation still use the original gates.
+struct SigningComponentCheck: Identifiable, Equatable, Sendable {
+    struct Profile: Sendable {
+        let facts: SigningPolicy.ProfileMatchFacts
+        let deviceCovered: Bool?
+        var team: String? = nil
+        var grantsIncreasedMemory: Bool? = nil
+    }
+
+    // Mirror BundleSigner.signWithOutcome's usableProfile selection, including
+    // tie order. Never combine the scope or grants of two different profiles.
+    static func selected(for target: String, profiles: [Profile], now: Date) -> Profile? {
+        profiles.lazy.filter {
+            $0.facts.containsCertificate && $0.facts.expiration > now &&
+                SigningPolicy.matches(pattern: $0.facts.identifier, id: target)
+        }.max { $0.facts.expiration < $1.facts.expiration }
+    }
+
+    enum Status: Equatable, Sendable {
+        case matched, deviceUnknown, wrongDevice, unmapped, missing, wrongCertificate, expired, wrongTeam
+
+        var blocks: Bool { self != .matched && self != .deviceUnknown }
+        var label: String {
+            switch self {
+            case .matched: return signCopy("描述文件匹配", "Profile matches")
+            case .deviceUnknown: return signCopy("包名匹配，设备待核对", "ID matches, device unverified")
+            case .wrongDevice: return signCopy("描述文件未包含本机", "Device not covered")
+            case .unmapped: return signCopy("组件包名无法映射", "Unmapped component")
+            case .missing: return signCopy("缺少对应描述文件", "Profile required")
+            case .wrongCertificate: return signCopy("描述文件与证书不匹配", "Wrong signing certificate")
+            case .expired: return signCopy("描述文件已过期", "Expired profile")
+            case .wrongTeam: return signCopy("签名团队不匹配", "Team mismatch")
+            }
+        }
+    }
+
+    let id: String
+    let target: String
+    let status: Status
+
+    static func evaluate(_ pending: PendingImport, renameTo: String?, profiles: [Profile], now: Date) -> [Self] {
+        guard let ids = pending.componentIDs, ids.first == pending.bundleID,
+              Set(ids).count == ids.count else { return [] }
+        let mapping: [String: String]
+        if let renameTo {
+            guard let plan = SigningPolicy.renamePlan(mainID: pending.bundleID,
+                    componentIDs: ids, profileIdentifier: renameTo) else {
+                return [Self(id: pending.bundleID, target: pending.bundleID, status: .unmapped)]
+            }
+            mapping = plan.componentIDs
+        } else {
+            mapping = Dictionary(uniqueKeysWithValues: ids.map { ($0, $0) })
+        }
+        let facts = profiles.map(\.facts)
+        let mainTeam = selected(for: mapping[pending.bundleID] ?? pending.bundleID, profiles: profiles, now: now)?.team
+        return ids.map { source in
+            let target = mapping[source] ?? source
+            let status: Status
+            switch SigningPolicy.diagnoseProfile(componentID: target, profiles: facts, now: now) {
+            case .ok:
+                guard let active = selected(for: target, profiles: profiles, now: now) else {
+                    return Self(id: source, target: target, status: .missing)
+                }
+                if let mainTeam, let team = active.team, team != mainTeam { status = .wrongTeam }
+                else if let covered = active.deviceCovered { status = covered ? .matched : .wrongDevice }
+                else { status = .deviceUnknown }
+            case .noProfiles, .identifierMismatch: status = .missing
+            case .certificateMismatch, .identifierAndCertificateMismatch: status = .wrongCertificate
+            case .expired: status = .expired
+            case .teamMismatch: status = .wrongTeam
+            }
+            return Self(id: source, target: target, status: status)
+        }
+    }
+
+    static func prioritize(_ targets: [String], pending: PendingImport, profiles: [Profile], now: Date) -> [String] {
+        // Do not do a Cartesian product for large libraries on every refresh.
+        guard targets.count > 1, let ids = pending.componentIDs,
+              ids.count <= 64, targets.count <= 64, profiles.count <= 128 else { return targets }
+        let ranked = targets.enumerated().map { index, target -> (String, Int, Int) in
+            let rows = evaluate(pending, renameTo: target, profiles: profiles, now: now)
+            let score = rows.reduce(0) { $0 + ($1.status.blocks ? 100 : ($1.status == .deviceUnknown ? 1 : 0)) }
+            return (target, score, index)
+        }
+        return ranked.sorted { $0.1 == $1.1 ? $0.2 < $1.2 : $0.1 < $1.1 }.map { $0.0 }
+    }
+}
+
+extension SigningOverview {
+    func componentChecks(for pending: PendingImport, renameTarget: String?, now: Date = Date()) -> [SigningComponentCheck] {
+        guard pending == pendingImport, appleIDUsername == nil, !pending.isLilaShiftUpdate,
+              let checks = pendingProfileChecks else { return [] }
+        return SigningComponentCheck.evaluate(pending, renameTo: renameTarget, profiles: checks, now: now)
+    }
+
+    func pendingMemoryGrant(for pending: PendingImport, renameTarget: String?, now: Date = Date()) -> Bool? {
+        guard pending == pendingImport, appleIDUsername == nil, !pending.isLilaShiftUpdate,
+              let checks = pendingProfileChecks else { return nil }
+        if let renameTarget, !pendingRenameCandidates.contains(renameTarget) { return nil }
+        return SigningComponentCheck.selected(for: renameTarget ?? pending.bundleID,
+                                               profiles: checks, now: now)?.grantsIncreasedMemory
+    }
+
+    var installChannelStatus: String {
+        switch installPairingRecordPresent {
+        case true?:
+            return signCopy("已保存配对记录，连接时验证", "Pairing record saved; verified on connection")
+        case false?:
+            return signCopy("缺少配对记录，请先配对或导入本机配对文件。",
+                            "No pairing record. Pair or import this device’s pairing file first.")
+        case nil:
+            return signCopy("暂时读不到配对记录，请解锁设备后重新检查。",
+                            "Pairing status unavailable. Unlock the device and check again.")
+        }
+    }
+
+    /// Only known blockers for this import. An unrelated expired profile in
+    /// the pool does not rule out a match, and an Apple ID can refresh profiles.
+    func manualInstallBlocker(for pending: PendingImport, renameTarget: String?,
+                              requiresIncreasedMemory: Bool = false, now: Date = Date()) -> String? {
+        guard pendingImport == pending else { return signingDescription(SigningLocalError.staleTask) }
+        if pending.isLilaShiftUpdate && (pending.updateSHA256 == nil || renameTarget != nil) {
+            return signCopy("这是旧版留下的更新包，请回到「软件更新」重新校验后再安装。",
+                            "This pending update came from an older version. Recheck it in Software Update.")
+        }
+        if certificateUnreadable {
+            return signCopy("已保存的证书读取失败，请重新验证证书和密码。",
+                            "Could not read the saved certificate. Check the certificate and password.")
+        }
+        guard let certificateExpiry else {
+            return signCopy("请先保存签名证书或登录 Apple ID。", "Save a signing certificate or sign in with an Apple ID first.")
+        }
+        guard certificateExpiry > now else {
+            return signCopy("签名证书已过期，请先更换。", "The signing certificate has expired. Replace it first.")
+        }
+        if profileUnreadableCount > 0 {
+            return signCopy("有已保存的描述文件读取失败，请检查签名资料后重试。",
+                            "A saved profile is unreadable. Check the signing material and retry.")
+        }
+        if profileCount == 0 && appleIDUsername == nil {
+            return signingProfileDiagnosisDescription(
+                SigningProfileError(componentID: pending.bundleID, diagnosis: .noProfiles))
+        }
+        if let renameTarget {
+            guard renameTarget != pending.bundleID,
+                  pendingRenameCandidates.contains(renameTarget) else {
+                return signCopy("可用包名已变化，请重新选择并确认。",
+                                "Available identifiers changed. Select and confirm again.")
+            }
+        } else if let diagnosis = pendingDiagnosis, diagnosis != .ok {
+            return signingProfileDiagnosisDescription(
+                SigningProfileError(componentID: pending.bundleID, diagnosis: diagnosis))
+        }
+        if let issue = componentChecks(for: pending, renameTarget: renameTarget, now: now)
+            .first(where: { $0.status.blocks }) {
+            return issue.status.label + " · " + issue.target + "\n" +
+                signCopy("请核对主程序和每个扩展的描述文件，再重新检查。不会自动删除扩展。",
+                         "Check profiles for the app and all extensions, then check again. No extension is removed.")
+        }
+        if requiresIncreasedMemory, pendingMemoryGrant(for: pending, renameTarget: renameTarget, now: now) == false {
+            return signCopy("该包名的描述文件未授予大内存权限。请关闭大内存选项，或更换匹配的描述文件。",
+                            "This profile does not grant increased memory. Turn it off or use a matching profile.")
+        }
+        return nil
+    }
+}
+
 /// User-facing text for a classified profile mismatch. It
 /// names the package identifier and the identifier the
 /// saved profile is actually bound to, because "profile
@@ -26,8 +198,8 @@ func signingProfileDiagnosisDescription(_ issue: SigningProfileError) -> String 
         // hubText + NetworkHub catalog so the Traditional
         // wording is a reviewed entry, not a transform.
         return String(format: hubText(
-            "无法按原包名签名安装：证书的描述文件绑定包名 %@，与 IPA 包名 %@ 不一致。开启下方「改包名重签」可把包名改成证书绑定包名再安装（扩展同步改名，且每个扩展都要有自己的描述文件）；或换与 %@ 匹配的描述文件或通配描述文件。未安装任何应用。",
-            "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Turn on Rename bundle ID when signing below to rename the package to the bound identifier and install it (extensions are renamed too, and each extension needs its own profile), or use a profile matching %@ or a wildcard profile. Nothing was installed."),
+            "无法按原包名签名安装：证书的描述文件绑定包名 %@，与 IPA 包名 %@ 不一致。请换用匹配 %@ 的描述文件，或在有可用目标时确认「改包名重签」。每个扩展也需要匹配的描述文件。",
+            "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Use a profile matching %@ or confirm Rename bundle ID if a suitable target is available. Each extension also needs a matching profile."),
             list(available), id, id)
     case .certificateMismatch(let matching):
         return signCopy("无法签名安装 \(id)：已有绑定该包名的描述文件（\(list(matching))），但导入的证书不在描述文件内。请导入与该描述文件配套的 .p12 证书，或换一套证书与描述文件。未安装任何应用。",
@@ -93,6 +265,10 @@ func signingInstallStageName(_ stage: DVTInstallStage) -> String {
 /// made pairing, tunnel, upload and system-install failures
 /// indistinguishable.
 func signingDVTDescription(_ issue: DVTError, stage: DVTInstallStage?) -> String {
+    if case .noPairingRecord = issue {
+        return signCopy("本机安装需要配对记录。请在「应用签名」页点「去配对」，或到「应用签名 → 续签中心 → 配对文件管理」导入本机配对文件，再重试。",
+                        "Local installation requires a pairing record. Open App Signing and tap Pair device, or import this device’s pairing file under App Signing → Renewal centre → Pairing file, then retry.")
+    }
     let stageText = stage.map { signingInstallStageName($0) }
     if case .underlying(let code, let subCode, let message) = issue {
         let category: String
@@ -197,7 +373,8 @@ func signingDescription(_ error: Error) -> String {
         switch issue {
         case .notificationPermission: return signCopy("请在系统设置中允许紫序发送通知。", "Allow LilaShift notifications in Settings.")
         case .importLimit: return signCopy("文件为空或超出导入限制。", "File is empty or exceeds the import limit.")
-        case .useRenewal: return signCopy("请使用上方的续签功能更新紫序。", "Use renewal to update LilaShift.")
+        case .useRenewal: return signCopy("更新紫序请从「软件更新」校验后进入签名安装；只延长当前版本有效期，请用「立即续签紫序」。",
+                                         "For a new version, verify it in Software Update first. To extend the current version, use Renew LilaShift now.")
         case .invalidArchive: return signCopy("无法检查安装包，或包含受保护的可执行文件。", "Invalid package or protected executable.")
         case .missingAccountOrProfiles: return signCopy("需要有效期更长的当前安装包组件描述文件（Free 为主程序与分享扩展，Full 再加隧道扩展），或登录 Apple ID / 配置开发者团队。", "Provide newer profiles for this package's components (Free: app and share extension; Full: plus the tunnel), or sign in with an Apple ID / configure a developer team.")
         case .installUnverified: return signCopy("未确认实际安装结果。", "Installation could not be verified.")
@@ -209,8 +386,9 @@ func signingDescription(_ error: Error) -> String {
                                         "Saved signing material failed readback verification; the save is not confirmed. Retry.")
         case .profileTeamMismatch: return signCopy("所选描述文件不属于同一个开发团队，未保存。请只选择同一团队的描述文件。",
                                                    "The selected profiles belong to different teams; nothing was saved. Choose profiles from one team.")
-        case .profileDeviceMismatch: return signCopy("描述文件未包含本机 UDID（也不是全设备描述文件），未保存。请换包含本机的描述文件。",
-                                                     "A profile does not include this device's UDID and is not an all-device profile; nothing was saved.")
+        case .profileDeviceMismatch:
+            return signCopy("描述文件的授权列表里没有本机 UDID，用它签名的应用无法在这台设备上安装。\n请复制本机 UDID，让证书提供方加入这台设备并重新签发 .mobileprovision 文件。\n如果你自己管理证书，请在 Apple Developer 的 Devices 中注册本机，再到 Profiles 选中本机和当前证书，重新生成并下载描述文件。拿到新文件后，回到这里重新选择。",
+                            "This device’s UDID is missing from the profile, so apps signed with it cannot be installed here.\nCopy the UDID and ask your certificate provider to add this device and send you a new .mobileprovision file.\nIf you manage the certificate, register the device under Devices in Apple Developer. In Profiles, select this device and the current certificate, regenerate the profile and download it. Then choose the new file here.")
         case .profileDeviceUnknown: return signCopy("尚未识别本机 UDID，无法校验描述文件是否包含本机，未保存。请先完成配对识别或填写 UDID 后重试。",
                                                     "This device's UDID is not known yet, so profiles cannot be checked against it; nothing was saved. Pair or enter the UDID first.")
         case .staleTask: return signCopy("列表已更新，刚才选择的应用与当前记录不一致，未执行。请刷新后重新选择。",
@@ -464,6 +642,7 @@ enum SigningCheckOutcome: String {
     case notChecked
     case checking
     case checkSucceeded
+    case actionNeeded
     case checkFailed
     case noRenewalNeeded
     case waitingVerification
@@ -476,6 +655,7 @@ enum SigningCheckOutcome: String {
         case .notChecked: return signCopy("尚未检查", "Not checked yet")
         case .checking: return signCopy("正在检查", "Checking")
         case .checkSucceeded: return signCopy("检查成功", "Check succeeded")
+        case .actionNeeded: return signCopy("检查完成 · 待处理", "Check complete · Action needed")
         case .checkFailed: return signCopy("检查失败", "Check failed")
         case .noRenewalNeeded: return signCopy("检查成功 · 无需续签", "Check succeeded · no renewal needed")
         case .waitingVerification: return signCopy("等待验证", "Waiting for verification")
@@ -634,6 +814,17 @@ final class SigningCenter: ObservableObject {
         }
     }
 
+    /// Refreshes only the install-channel pairing state, so
+    /// views can recheck it on activation without paying for a
+    /// full overview read. The verdict comes from the pairing
+    /// file itself, the same source the overview read uses.
+    @discardableResult
+    func refreshInstallPairing() async -> Bool {
+        let paired = try? DVTPairingStore().hasPairingFile()
+        overview.installPairingRecordPresent = paired
+        return paired == true
+    }
+
     /// Returns the error description when the overview could
     /// not be read, so save flows can refuse to claim success
     /// on top of it. The message is still set for plain
@@ -659,6 +850,7 @@ final class SigningCenter: ObservableObject {
             defaults.set(0, forKey: Self.overviewFailuresKey)
             return nil
         } catch {
+            await refreshInstallPairing()
             let description = signingFailureMessage(
                 stage: signCopy("读取签名概览", "reading the signing overview"),
                 error: error,
@@ -1083,12 +1275,35 @@ final class SigningCenter: ObservableObject {
         if overview.profileCount == 0 && !canRefreshProfiles {
             blockers.append(signCopy("尚未保存描述文件，且没有可申请新描述文件的 Apple ID 或开发者团队",
                                      "no profiles saved, and no Apple ID or developer team to request new ones"))
-        } else if let earliest = overview.earliestProfileExpiry,
-                  earliest <= Date(), !canRefreshProfiles {
-            blockers.append(signCopy("已保存描述文件已过期（最早 \(earliest.formatted(date: .abbreviated, time: .omitted))），且没有可申请新描述文件的 Apple ID 或开发者团队",
-                                     "the saved profiles have expired (earliest \(earliest.formatted(date: .abbreviated, time: .omitted))) and there is no Apple ID or team to request new ones"))
+        } else if overview.profileUnreadableCount > 0 {
+            blockers.append(signCopy("有描述文件读取失败，请检查已保存的签名资料。",
+                                     "Some saved profiles are unreadable. Check the saved signing material."))
+        } else if let latest = overview.latestProfileExpiry,
+                  latest <= Date(), !canRefreshProfiles {
+            blockers.append(signCopy("所有已保存的描述文件都已过期，请先更新描述文件。",
+                                     "All saved profiles have expired. Update the profiles first."))
         }
         return blockers
+    }
+
+    /// Known blockers for a tap on Renew LilaShift. The actual signing
+    /// checks still verify the components and the extension of validity.
+    var selfInstallBlocker: String? {
+        if let reason = signingMaterialBlockers.first { return reason }
+        guard overview.installed != nil else {
+            return signCopy("未读到当前安装包的签名信息，请检查安装来源和软件更新。",
+                            "This install’s signature is unavailable. Check the installation source and Software Update.")
+        }
+        if overview.pendingRenewalUnreadable {
+            return signCopy("上次续签记录读取失败，请先检查续签状态。",
+                            "The previous renewal record is unreadable. Check the renewal status first.")
+        }
+        if overview.installPairingRecordPresent != true { return overview.installChannelStatus }
+        if !overview.hasTeam && overview.appleIDUsername == nil && overview.capabilities?.selfRenewal == false {
+            return signCopy("请检查主程序及扩展的描述文件，确保涵盖本机、权限匹配且可延长有效期。",
+                            "Check that profiles for this app and its extensions cover this device, grant the required capabilities and extend validity.")
+        }
+        return nil
     }
 
     var autoRenewalBlockers: [String] {
@@ -1116,9 +1331,8 @@ final class SigningCenter: ObservableObject {
     /// until these are fixed.
     var autoRenewalWarnings: [String] {
         var warnings: [String] = []
-        if !overviewStale && !overview.installChannelPaired {
-            warnings.append(signCopy("安装通道尚未配对：自动续签到安装一步会失败，请先完成配对并连接回环",
-                                     "the install channel is not paired yet: auto-renewal will fail at install until pairing and the loopback are ready"))
+        if !overviewStale && overview.installPairingRecordPresent != true {
+            warnings.append(overview.installChannelStatus)
         }
         if overview.installed == nil && !overview.signedApps.isEmpty {
             warnings.append(signCopy("当前紫序包到期未读取到：自动续签只会处理其他应用记录，不会冒充当前包到期",
@@ -1718,7 +1932,16 @@ final class SigningCenter: ObservableObject {
                         enhancements: SigningEnhancements = .none,
                         pluginIDs: [String] = [],
                         pluginWeakDowngrade: Bool = false) async -> Bool {
-        await perform(task: .manual(pending), scheduled: false,
+        guard !overviewStale else {
+            record(overviewError, failed: true)
+            return false
+        }
+        if let reason = overview.manualInstallBlocker(for: pending, renameTarget: renameTarget,
+                                                      requiresIncreasedMemory: enhancements.increasedMemory) {
+            record(reason, failed: true)
+            return false
+        }
+        return await perform(task: .manual(pending), scheduled: false,
                       renameTarget: renameTarget,
                       enhancements: enhancements,
                       pluginIDs: pluginIDs,
@@ -1748,9 +1971,9 @@ final class SigningCenter: ObservableObject {
 
     /// Batch sign-and-install with unified enhancements:
     /// each IPA is imported and installed in turn through
-    /// the same single-package path (rename to the bound
-    /// identifier when the certificate requires it), with
-    /// the display name resolved from `nameTemplate`
+    /// the same single-package path. A rename needs individual
+    /// confirmation; never map a whole batch to one target.
+    /// The display name is resolved from `nameTemplate`
     /// ({name} = original name, {n} = position). A failure
     /// is recorded for that item and the batch continues;
     /// the summary names every outcome, never a blanket
@@ -1759,6 +1982,7 @@ final class SigningCenter: ObservableObject {
     func installBatch(urls: [URL], nameTemplate: String?,
                       enhancements: SigningEnhancements) async -> [BatchResult] {
         var results: [BatchResult] = []
+        var seenIDs = Set<String>()
         for (offset, url) in urls.enumerated() {
             let label = url.deletingPathExtension().lastPathComponent
             guard await importIPA(url), let pending = overview.pendingImport else {
@@ -1766,6 +1990,20 @@ final class SigningCenter: ObservableObject {
                     name: label, succeeded: false,
                     detail: message.isEmpty
                         ? signCopy("导入失败", "Import failed") : message))
+                continue
+            }
+            guard overview.pendingRenameCandidates.isEmpty else {
+                results.append(BatchResult(
+                    name: label, succeeded: false,
+                    detail: signCopy("已跳过：需要更改包名，请单独导入并确认目标包名。",
+                                     "Skipped: a rename is required. Import separately and confirm the target identifier.")))
+                continue
+            }
+            guard seenIDs.insert(pending.bundleID.lowercased()).inserted else {
+                results.append(BatchResult(
+                    name: label, succeeded: false,
+                    detail: signCopy("已跳过：同一批次中包名重复，请单独确认是否覆盖。",
+                                     "Skipped: duplicate identifier in this batch. Confirm replacement separately.")))
                 continue
             }
             var itemEnhancements = enhancements
@@ -1789,7 +2027,6 @@ final class SigningCenter: ObservableObject {
             }
             let ok = await installPending(
                 pending,
-                renameTarget: overview.pendingRenameCandidates.first,
                 enhancements: itemEnhancements)
             results.append(BatchResult(
                 name: itemEnhancements.displayName ?? label,
@@ -1797,8 +2034,8 @@ final class SigningCenter: ObservableObject {
         }
         let succeeded = results.filter(\.succeeded).count
         record(signCopy(
-            "批量签名完成：\(succeeded)/\(results.count) 个成功。失败项原因见批量列表，未成功的没有安装。",
-            "Batch signing finished: \(succeeded)/\(results.count) succeeded. See the batch list for failure reasons; failed items were not installed."),
+            "批量签名完成：\(succeeded)/\(results.count) 个成功。其余项目请查看逐项结果和设备实际安装状态。",
+            "Batch signing finished: \(succeeded)/\(results.count) succeeded. For other items check each result and the device’s install status."),
             failed: succeeded != results.count)
         return results
     }
@@ -1858,21 +2095,14 @@ final class SigningCenter: ObservableObject {
         message = signCopy("正在检查签名资料…", "Checking identity…")
         messageFailed = false
         if renewSelf { defaults.set(Date().addingTimeInterval(4 * 3600), forKey: Self.retryKey) }
-        // Pairing preflight: every sign-and-install ends at the
-        // local install channel, which cannot start without a
-        // pairing record (verifyPairing throws noPairingRecord
-        // after all the signing work is done). Fail fast with the
-        // way out instead of letting the user sign first and hit
-        // a bare "no pairing record" at the install stage. A
-        // lookup that itself fails proves nothing, so only a
-        // definite "no record" blocks here.
-        if let paired = try? DVTPairingStore().hasPairingFile(), !paired {
-            record(signCopy("本机安装通道还没有配对记录，签名安装无法完成。请先到『签名 → 续签中心 → 配对文件管理』完成配对或导入配对文件，再回来签名安装。",
-                            "The local install channel has no pairing record yet, so sign-and-install cannot finish. Pair first under Signing → Renewal centre → Pairing file (or import a pairing file there), then run sign-and-install again."),
-                   failed: true)
-            return false
-        }
+        // Check again at execution time, independently of any cached peer.
+        // Use the regular catch path so scheduled failures also get recorded.
         do {
+            let paired = try? DVTPairingStore().hasPairingFile()
+            overview.installPairingRecordPresent = paired
+            guard paired == true else {
+                throw InstallChannelPreflightError(reason: overview.installChannelStatus)
+            }
             let outcome = try await worker.signAndInstall(
                 task: task, renameTarget: renameTarget,
                 enhancements: enhancements,
@@ -1896,6 +2126,13 @@ final class SigningCenter: ObservableObject {
                     "This package's renewal install was submitted; waiting for readback verification after reopening. Submission is not success."))
                 record(signCopy("等待验证：已提交安装，重新打开紫序后回读核对有效期，核对延长才算续签成功。",
                                 "Waiting for verification: install submitted. Reopen LilaShift to read back the expiry; only an extended expiry counts as renewal success."))
+            } else if outcome.bundleID == SigningPolicy.aurora {
+                let refreshError = await readOverview()
+                var text = signCopy("设备已回读紫序更新版本 ", "Device reports updated LilaShift version ")
+                    + receipt.version + " (" + receipt.build + ")"
+                    + signCopy("。请重新打开紫序核对版本与到期日。", ". Reopen to check the version and expiry.")
+                if let refreshError { text += " " + refreshError }
+                record(text, failed: refreshError != nil)
             } else {
                 // Wording follows the install kind decided
                 // before the task: first install, ordinary
@@ -1965,10 +2202,15 @@ final class SigningCenter: ObservableObject {
                 : (isRenewal && appID != nil
                     ? signCopy("其他应用 \(appID!) 续签", "renewing other app \(appID!)")
                     : signCopy("签名安装", "signing and installing"))
+            let channelFailure = error as? InstallChannelPreflightError
+            let next = channelFailure != nil
+                ? signCopy("请到「应用签名 → 续签中心 → 配对文件管理」检查后重试。",
+                           "Check App Signing → Renewal centre → Pairing file and retry.")
+                : (scheduled
+                    ? signCopy("请按提示检查，自动续签将在重试时间后再尝试。", "Check the issue. Auto-renewal retries after its retry time.")
+                    : signCopy("请按提示检查后手动重试。", "Check the issue and retry manually."))
             var text = signingFailureMessage(
-                stage: stage, error: error,
-                next: signCopy("按原因处理后重试；自动续签会在重试时间后再次尝试",
-                               "address the reason and retry; auto-renewal tries again after its retry time"))
+                stage: stage, reason: channelFailure?.reason ?? signingDescription(error), next: next)
             if let overviewFailure {
                 text += signCopy(" 另外，失败后概览读取也失败，未用旧概览同步提醒或调度：",
                                  " Reading the overview after the failure also failed; reminders and scheduling were not synced from the stale overview: ")
@@ -2076,9 +2318,7 @@ final class SigningCenter: ObservableObject {
             $0 == .free ? signCopy("Free 包（无隧道扩展）", "Free package (no tunnel extension)")
                         : signCopy("Full 包（含隧道扩展）", "Full package (with tunnel extension)")
         } ?? signCopy("未识别安装包形状", "Package shape not recognised")
-        let channel = overview.installChannelPaired
-            ? signCopy("安装通道已配对", "Install channel paired")
-            : signCopy("安装通道未配对", "Install channel not paired")
+        let channel = signCopy("安装通道：", "Install channel: ") + overview.installChannelStatus
         // Each expiry judged on its own source; none stands
         // in for another.
         let installedText = overview.installed.map {
@@ -2103,13 +2343,16 @@ final class SigningCenter: ObservableObject {
                         + $0.formatted(date: .abbreviated, time: .shortened)
                   } ?? signCopy("，到期未读取到", ", expiry could not be read"))
         let blockers = autoRenewalBlockers
-        let summary = signCopy("环境检查成功：", "Environment check succeeded: ")
+        let gaps = !blockers.isEmpty || overview.installPairingRecordPresent != true
+        let summary = (gaps
+            ? signCopy("检查完成，仍有待处理项：", "Check complete, action needed: ")
+            : signCopy("资料检查完成，连接与安装仍需验证：", "Material checked; connection and installation still require verification: "))
             + variantText + " · " + channel + " · " + installedText
             + " · " + certificateText + " · " + profileText
             + (blockers.isEmpty ? "" : signCopy("。自动续签条件缺口：", ". Auto-renewal gaps: ")
                + blockers.joined(separator: signCopy("；", "; ")))
         record(summary)
-        setCheckOutcome(.checkSucceeded, detail: summary)
+        setCheckOutcome(gaps ? .actionNeeded : .checkSucceeded, detail: summary)
     }
 
     func loginAppleID(username: String, password: String, deviceUDID: String, server: String) async -> Bool {

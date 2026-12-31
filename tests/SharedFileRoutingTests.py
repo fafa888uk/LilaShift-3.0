@@ -29,7 +29,8 @@ class SharedFileRoutingTests(unittest.TestCase):
 
     def test_share_extension_dispatches_before_plist_inbox(self):
         source = read("ShareExtension/ShareViewController.swift")
-        self.assertIn("SharedFileKind.classify(name: name", source)
+        self.assertIn("SharedFileKind.resolve(suggestedName: suggestedName", source)
+        self.assertIn("fileName: url.lastPathComponent", source)
         self.assertIn("SharedRoutedInbox.stage(url, kind: kind, name: name)", source)
         self.assertIn("case .unknown:", source)
         self.assertIn("throw SharedRoutedInbox.InboxError.unsupported", source)
@@ -43,16 +44,55 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("guard queuedKind == .mobileGestaltPlist else", source)
         self.assertIn("presentRoutedImports()", source)
 
+    def test_discard_dialog_messages_bind_the_presented_file(self):
+        for path, presented in (("GestaltX/DVTPort/UI/DVTLocationPage.swift", "routeToDiscard"),
+                                ("GestaltX/Signing/SigningView.swift", "pendingDiscard")):
+            with self.subTest(path=path):
+                dialog = read(path).split("presenting: " + presented + ")", 1)[1]
+                actions, message = dialog.split("} message:", 1)
+                self.assertIn("SharedRoutedInbox.discard(entry)", actions)
+                self.assertRegex(message, r"^\s*\{\s*entry in\s*Text\(verbatim: entry\.name\)")
+
+    def test_network_inbox_never_writes_to_the_legacy_literal_and_retries_preparation(self):
+        inbox = read("Shared/SharedNetworkInbox.swift")
+        stage = inbox.split("static func stage(", 1)[1].split("static func oldest(", 1)[0]
+        publish = inbox.split("static func publish(", 1)[1].split("static func stage(", 1)[0]
+        for code in (publish, stage):
+            self.assertIn("for folder in directories", code)
+            self.assertNotIn("readableDirectories", code)
+        self.assertIn("previous == current", inbox)
+        self.assertIn("guard published else", publish)
+        model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
+        self.assertIn("if sharingUnavailable", model)
+        self.assertNotIn("try? await self.vault.prepareShare()", model)
+        self.assertIn("if model.sharingUnavailable", read("GestaltX/NetworkHub/NetworkHubView.swift"))
+        vault = read("GestaltX/NetworkHub/NetworkHubVault.swift")
+        self.assertIn("SharedRoutedInbox.clearPendingNetworks()", vault)
+        erase = inbox.split("static func discardAll()", 1)[1].split("static func open(", 1)[0]
+        self.assertNotIn("readableDirectories", erase)
+        self.assertIn("scan(folder, strict: true)", erase)
+        self.assertIn("try SharedNetworkInbox.discardAll()", vault)
+
     def test_destination_pages_claim_routed_entries(self):
         signing = read("GestaltX/Signing/SigningView.swift")
         self.assertIn("claimRoutedImports()", signing)
-        self.assertIn("handlePick(kind: .profiles, urls: profiles)", signing)
+        self.assertIn("handlePick(kind: .profiles, urls: [file])", signing)
+        self.assertIn("accepted = await center.importIPA(file)", signing)
+        self.assertIn("if accepted && !SharedRoutedInbox.discard(entry)", signing)
+        self.assertIn("shared copy remains", signing)
+        self.assertNotIn("SharedRoutedInbox.claimOldest", signing)
         location = read("GestaltX/DVTPort/UI/DVTLocationPage.swift")
         self.assertIn("claimRoutedGPX()", location)
-        self.assertIn("viewModel.importGPX(from: claimed.file)", location)
+        self.assertIn("viewModel.importGPX(from: file, routedEntry: entry)", location)
+        vm = read("GestaltX/DVTPort/UI/DVTLocationViewModel.swift")
+        self.assertLess(vm.index("self.applyGPX(parsed"), vm.index("SharedRoutedInbox.discard(routedEntry)"))
         model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
         self.assertIn("sharedRoutedConfiguration", model)
         self.assertIn("acceptRoutedConfiguration(routed)", model)
+        routed = model.split("private func acceptRoutedConfiguration(", 1)[1].split("func runDueRefresh", 1)[0]
+        self.assertIn("SharedRoutedInbox.payload(for: entry)", routed)
+        self.assertNotIn("claimOldest", routed)
+        self.assertLess(routed.index("try await self.importSharedPayload"), routed.index("SharedRoutedInbox.discard(entry)"))
 
     def test_document_types_no_longer_claim_everything(self):
         with open(ROOT / "Configuration/App-Info.plist", "rb") as handle:

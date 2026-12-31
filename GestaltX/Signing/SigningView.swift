@@ -69,8 +69,20 @@ struct SigningView: View {
     }
     @State private var teamKey = ""
     @State private var problem = ""
+    @State private var routedEntries: [SharedRoutedInbox.Entry] = []
+    @State private var routedScanID = UUID()
+    @State private var processingRouted = false
+    @State private var pendingDiscard: SharedRoutedInbox.Entry?
     @State private var confirmingErase = false
-    @State private var confirmInstall = false
+    private struct InstallConfirmation {
+        let pending: PendingImport
+        let renameTarget: String?
+        let enhancements: SigningEnhancements
+        let pluginIDs: [String]
+        let pluginWeakDowngrade: Bool
+        let summary: String
+    }
+    @State private var installConfirmation: InstallConfirmation?
     @State private var confirmRenew = false
     @State private var appleUsername = ""
     @State private var applePassword = ""
@@ -79,6 +91,7 @@ struct SigningView: View {
     @State private var twoFactorCode = ""
     @State private var confirmingForgetAppleID = false
     @State private var lastProfileAdded = 0
+    @State private var mismatchedProfileCount = 0
     @State private var confirmRemoveApp: SignedAppRecord?
     @State private var copiedDeviceID = false
     /// Rename-to-bound-identifier confirmation for a manual
@@ -100,6 +113,7 @@ struct SigningView: View {
     }
 
     private var renameTarget: String? {
+        guard center.overview.pendingImport?.isLilaShiftUpdate != true else { return nil }
         let candidates = center.overview.pendingRenameCandidates
         return candidates.contains(renameTargetSelection)
             ? renameTargetSelection : candidates.first
@@ -112,8 +126,8 @@ struct SigningView: View {
     private var enhanceSummary: String {
         let draft = enhanceDraft
         guard !draft.isEmpty else {
-            return signCopy("未开启签名增强，按原包签名。",
-                            "No sign-time enhancements; signing the package as-is.")
+            return signCopy("未选择额外的签名增强。",
+                            "No additional sign-time enhancements selected.")
         }
         var parts: [String] = []
         if draft.enable120Hz { parts.append("120Hz") }
@@ -144,14 +158,109 @@ struct SigningView: View {
             original, target)
     }
 
-    private func renameNote(bundleID: String, target: String) -> String {
-        if renameEnabled {
-            return renameExplanation(original: bundleID, target: target)
+    private func prepareInstall(_ pending: PendingImport) {
+        let target = pending.isLilaShiftUpdate ? nil : confirmedRenameTarget
+        let identity: String
+        if let target {
+            identity = renameExplanation(original: pending.bundleID, target: target)
+                + signCopy("如已安装相同目标包名的应用，可能覆盖该应用。",
+                           " An app already using the target identifier may be replaced.")
+        } else {
+            identity = signCopy("按原包名安装，可能覆盖同包名应用。",
+                                "Install under the original identifier. An existing copy may be replaced.")
         }
-        let diagnosis = center.overview.pendingDiagnosis
-            ?? .identifierMismatch(available: [target])
-        return signingProfileDiagnosisDescription(
-            SigningProfileError(componentID: bundleID, diagnosis: diagnosis))
+        let update = pending.isLilaShiftUpdate
+        let options = update
+            ? signCopy("紫序更新，不应用额外增强或插件。", "LilaShift update, no enhancements or plugins.")
+            : enhanceSummary
+        var details = [identity, options]
+        if !update && !selectedPluginIDs.isEmpty {
+            details.append(signCopy("已选插件：\(selectedPluginIDs.count) 个。",
+                                    "Selected plugins: \(selectedPluginIDs.count)."))
+        }
+        let summary = details.joined(separator: "\n")
+        if update {
+            installConfirmation = InstallConfirmation(
+                pending: pending, renameTarget: nil, enhancements: .none,
+                pluginIDs: [], pluginWeakDowngrade: false, summary: summary)
+        } else {
+            installConfirmation = InstallConfirmation(
+                pending: pending, renameTarget: target, enhancements: enhanceDraft.enhancements,
+                pluginIDs: selectedPluginIDStrings, pluginWeakDowngrade: pluginWeakDowngrade,
+                summary: summary)
+        }
+    }
+
+    @ViewBuilder private func componentChecklist(_ pending: PendingImport) -> some View {
+        let checks = center.overview.componentChecks(for: pending, renameTarget: confirmedRenameTarget)
+        if !checks.isEmpty {
+            VStack(alignment: .leading, spacing: 9) {
+                Label(signCopy("组件与描述文件", "Components & profiles"), systemImage: "square.stack.3d.up")
+                    .font(.headline)
+                ForEach(checks) { item in
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: item.status.blocks ? "exclamationmark.circle" :
+                                (item.status == .matched ? "checkmark.circle" : "questionmark.circle"))
+                            .foregroundStyle(item.status == .matched ? LilaColors.success : LilaColors.warning)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text((item.id == pending.bundleID ? signCopy("主程序", "App") : signCopy("扩展", "Extension"))
+                                 + " · " + item.status.label).font(.footnote.bold())
+                            Text(verbatim: item.target).font(.caption.monospaced()).textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                Text(signCopy("仅预检包名、证书、有效期和已知设备范围。权限及安装结果以系统校验为准。",
+                              "Checks IDs, certificates, expiry and known device coverage. The system verifies entitlements and installation."))
+                    .font(.caption).foregroundStyle(.secondary)
+                if checks.contains(where: { $0.status.blocks }) {
+                    Button(signCopy("选择描述文件（可多选）", "Choose profiles (multiple allowed)")) { pick(.profiles) }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("signing-component-profiles")
+                    if !profiles.isEmpty {
+                        Text(signCopy("已选择 \(profiles.count) 份，需在证书资料中验证并保存后才会生效。",
+                                      "\(profiles.count) selected. Validate and save in Material to apply."))
+                            .font(.footnote)
+                    }
+                }
+            }
+            .padding(.vertical, 6)
+            .accessibilityIdentifier("signing-components")
+        } else if pending.componentIDs == nil {
+            Text(signCopy("旧导入记录没有组件清单。如需逐项预检，请重新导入原 IPA。",
+                          "This legacy import has no component inventory. Import the original IPA again to check each component."))
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private func installControls(_ pending: PendingImport) -> some View {
+        let blocker = center.overviewStale
+            ? signCopy("签名资料尚未重新读取，请先刷新。", "Refresh the signing material first.")
+            : center.overview.manualInstallBlocker(for: pending, renameTarget: confirmedRenameTarget,
+                                                    requiresIncreasedMemory: enhanceDraft.increasedMemory)
+        let needsPairing = center.overview.installPairingRecordPresent != true
+        if let blocker {
+            Text(blocker).font(.footnote).foregroundStyle(.orange)
+                .textSelection(.enabled)
+                .accessibilityIdentifier("signing-install-warning")
+        }
+        if needsPairing && !center.overviewStale {
+            NavigationLink {
+                PairingManagementView()
+            } label: {
+                Label(center.overview.installChannelStatus, systemImage: "link")
+                    .font(.footnote)
+            }
+            .accessibilityIdentifier("signing-install-pairing")
+        }
+        if blocker != nil || needsPairing {
+            Button(signCopy("重新检查安装条件", "Recheck install requirements")) {
+                Task { await center.readOverview(); refillDeviceIfNeeded() }
+            }
+        }
+        Button(signCopy("签名并安装", "Sign and install")) { prepareInstall(pending) }
+            .disabled(center.busy || blocker != nil || needsPairing)
+            .accessibilityIdentifier("signing-install")
     }
 
     private func teamSubtitle(_ team: AppleTeam) -> String {
@@ -181,10 +290,9 @@ struct SigningView: View {
                 Label(signCopy("导入 IPA", "Import IPA"), systemImage: "square.and.arrow.down")
             }
             .accessibilityIdentifier("signing-ipa")
-            if let app = center.overview.extraApp {
-                Text(app).font(.footnote.monospaced()).textSelection(.enabled)
-                if let target = renameTarget,
-                   let pending = center.overview.pendingImport {
+            if let pending = center.overview.pendingImport {
+                Text(pending.displayText).font(.footnote.monospaced()).textSelection(.enabled)
+                if !pending.isLilaShiftUpdate, let target = renameTarget {
                     Toggle(hubText("改包名重签（证书绑定包名与 IPA 不一致时）",
                                    "Rename bundle ID when signing (profile bound to a different identifier)"),
                            isOn: $renameEnabled)
@@ -201,26 +309,25 @@ struct SigningView: View {
                         }
                         .accessibilityIdentifier("signing-rename-target")
                     }
-                    Text(renameNote(bundleID: pending.bundleID, target: target))
-                        .font(.footnote)
-                        .foregroundStyle(renameEnabled ? Color.secondary : Color.orange)
-                        .textSelection(.enabled)
-                        .accessibilityIdentifier("signing-rename-note")
-                } else if let diagnosis = center.overview.pendingDiagnosis,
-                   let pending = center.overview.pendingImport {
-                    Text(signingProfileDiagnosisDescription(
-                        SigningProfileError(componentID: pending.bundleID,
-                                            diagnosis: diagnosis)))
-                        .font(.footnote).foregroundStyle(.orange)
-                        .textSelection(.enabled)
-                        .accessibilityIdentifier("signing-install-warning")
+                    if renameEnabled {
+                        Text(renameExplanation(original: pending.bundleID, target: target))
+                            .font(.footnote).foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .accessibilityIdentifier("signing-rename-note")
+                    }
                 }
-                SigningEnhanceSection(draft: $enhanceDraft)
-                PluginSelectionSection(selectedIDs: $selectedPluginIDs,
-                                       weakDowngrade: $pluginWeakDowngrade)
-                Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
-                    .disabled(center.overview.certificateExpiry == nil || center.busy)
-                    .accessibilityIdentifier("signing-install")
+                if pending.isLilaShiftUpdate {
+                    Text(signCopy("紫序更新仅安装已校验的原包，不应用额外增强或插件。安装后请重新打开核对版本。",
+                                  "LilaShift updates use the verified package without enhancements or plugins. Reopen to check the version."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    if !center.overviewStale { componentChecklist(pending) }
+                    SigningEnhanceSection(draft: $enhanceDraft, memoryGrant: center.overviewStale ? nil :
+                        center.overview.pendingMemoryGrant(for: pending, renameTarget: confirmedRenameTarget))
+                    PluginSelectionSection(selectedIDs: $selectedPluginIDs,
+                                           weakDowngrade: $pluginWeakDowngrade)
+                }
+                installControls(pending)
             }
             // Install progress and its outcome live beside
             // the button that started it. The status
@@ -237,7 +344,7 @@ struct SigningView: View {
                 }
                 .accessibilityIdentifier("signing-install-progress")
             } else if !center.message.isEmpty {
-                Text(center.message)
+                Text(signCopy("上次操作：", "Last operation: ") + center.message)
                     .font(.footnote)
                     .foregroundStyle(center.messageFailed ? Color.red : Color.secondary)
                     .textSelection(.enabled)
@@ -327,6 +434,7 @@ struct SigningView: View {
         // open.
         Group {
         Form {
+            routedInboxSection
             renewalCentre
             if center.busy || !center.message.isEmpty || !center.deliveryWarning.isEmpty || !problem.isEmpty {
                 Section {
@@ -334,7 +442,7 @@ struct SigningView: View {
                     if !center.message.isEmpty {
                         Label(center.message,
                               systemImage: center.messageFailed
-                                  ? "exclamationmark.circle" : "checkmark.circle")
+                                  ? "exclamationmark.circle" : "info.circle")
                             .foregroundStyle(center.messageFailed ? Color.red : Color.primary)
                             .textSelection(.enabled)
                             .accessibilityIdentifier("signing-message")
@@ -352,18 +460,21 @@ struct SigningView: View {
             appleIDSection
             material
             otherAppsSection
-            if center.overview.certificateExpiry != nil || center.overview.profileCount > 0 || center.overview.hasTeam || center.overview.appleIDUsername != nil {
+            if center.overview.materialSaved || center.overview.profileCount > 0 || center.overview.hasTeam || center.overview.appleIDUsername != nil {
                 Button(signCopy("清除本机签名资料", "Remove signing material"), role: .destructive) { confirmingErase = true }
             }
         }
-        .disabled(center.busy)
+        .disabled(center.busy || processingRouted)
         }
         .lilaPageBackground()
         .tint(LilaColors.brand)
         .navigationTitle(signCopy("应用签名", "App Signing"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await center.readOverview(); refillDeviceIfNeeded() }
-        .onChange(of: center.overview.pendingImport?.bundleID) { _, _ in
+        .onChange(of: center.overview.pendingImport) { _, _ in
+            installConfirmation = nil
+            selectedPluginIDs = []
+            pluginWeakDowngrade = false
             // Each newly imported package starts from the
             // default: rename on, first candidate selected.
             renameEnabled = true
@@ -371,11 +482,25 @@ struct SigningView: View {
             enhanceDraft = SigningEnhanceDraft()
         }
         .onAppear { refillDeviceIfNeeded(); claimRoutedImports() }
+        .confirmationDialog(signCopy("丢弃这份共享文件？", "Discard this shared file?"),
+                            isPresented: Binding(get: { pendingDiscard != nil },
+                                                 set: { if !$0 { pendingDiscard = nil } }),
+                            titleVisibility: .visible, presenting: pendingDiscard) { entry in
+            Button(signCopy("丢弃", "Discard"), role: .destructive) {
+                if !SharedRoutedInbox.discard(entry) {
+                    problem = signCopy("共享文件未删除，请稍后重试。", "The shared file was not removed. Try again later.")
+                }
+                claimRoutedImports()
+            }
+        } message: { entry in Text(verbatim: entry.name) }
         .onReceive(NotificationCenter.default.publisher(for: SharedRoutedInbox.notification)) { _ in
             claimRoutedImports()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-            refillDeviceIfNeeded()
+            if !center.busy {
+                Task { await center.readOverview(); refillDeviceIfNeeded() }
+            }
+            Task { await center.refreshInstallPairing() }
         }
     }
 
@@ -475,60 +600,31 @@ struct SigningView: View {
                 }
             }
         }
-        .confirmationDialog(center.overview.extraApp ?? "", isPresented: $confirmInstall, titleVisibility: .visible) {
-            if let target = confirmedRenameTarget,
-               let pending = center.overview.pendingImport {
-                Button(String(format: hubText("改包名为 %@ 并安装",
-                                              "Rename to %@ and install"),
-                              target)) {
-                    Task {
-                        await center.installPending(
-                            pending, renameTarget: target,
-                            enhancements: enhanceDraft.enhancements,
-                            pluginIDs: selectedPluginIDStrings,
-                            pluginWeakDowngrade: pluginWeakDowngrade)
-                    }
-                }
-                .accessibilityIdentifier("signing-install-renamed")
-            } else {
-                Button(signCopy("确认安装或覆盖", "Install or replace")) {
-                    Task {
-                        // Bind the confirmed identity, like the
-                        // rename path; install() re-reading the
-                        // pending import could sign a different
-                        // package than the one just confirmed.
-                        if let pending = center.overview.pendingImport {
-                            await center.installPending(
-                                pending,
-                                enhancements: enhanceDraft.enhancements,
-                                pluginIDs: selectedPluginIDStrings,
-                                pluginWeakDowngrade: pluginWeakDowngrade)
-                        } else {
-                            await center.install(renewSelf: false)
-                        }
-                    }
+        .confirmationDialog(installConfirmation?.pending.displayText ?? "",
+                            isPresented: Binding(get: { installConfirmation != nil },
+                                                 set: { if !$0 { installConfirmation = nil } }),
+                            titleVisibility: .visible, presenting: installConfirmation) { request in
+            let label = request.renameTarget.map { target in
+                String(format: hubText("改包名为 %@ 并安装", "Rename to %@ and install"), target)
+            } ?? signCopy("确认安装或覆盖", "Install or replace")
+            Button(label) {
+                Task {
+                    await center.installPending(
+                        request.pending, renameTarget: request.renameTarget,
+                        enhancements: request.enhancements, pluginIDs: request.pluginIDs,
+                        pluginWeakDowngrade: request.pluginWeakDowngrade)
                 }
             }
+            .accessibilityIdentifier(request.renameTarget == nil
+                                      ? "signing-install-original" : "signing-install-renamed")
             Button(signCopy("取消", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(enhanceSummary)
-            if let target = confirmedRenameTarget,
-               let pending = center.overview.pendingImport {
-                Text(renameExplanation(original: pending.bundleID,
-                                       target: target))
-            } else if let diagnosis = center.overview.pendingDiagnosis,
-               let pending = center.overview.pendingImport {
-                Text(signingProfileDiagnosisDescription(
-                    SigningProfileError(componentID: pending.bundleID,
-                                        diagnosis: diagnosis)))
-            } else {
-                Text(signCopy("将用当前保存的证书与描述文件签名，并通过本机安装通道安装或覆盖。进度与结果会显示在「签名并安装」按钮下方。",
-                              "Signs with the saved certificate and profiles and installs or replaces through the local install channel. Progress and the result appear under the Sign and install button."))
-            }
+        } message: { request in
+            Text(request.summary)
         }
         .confirmationDialog(signCopy("用当前签名资料覆盖安装本机紫序？", "Reinstall this copy of LilaShift?"),
                             isPresented: $confirmRenew, titleVisibility: .visible) {
             Button(signCopy("续签并安装", "Renew and install")) { Task { await center.install(renewSelf: true) } }
+                .disabled(center.selfInstallBlocker != nil)
         }
     }
 
@@ -649,7 +745,8 @@ struct SigningView: View {
                                + (center.checkAt.map {
                                    " · " + $0.formatted(date: .abbreviated, time: .shortened)
                                  } ?? ""))
-                .foregroundStyle(center.checkOutcome.isFailure ? Color.red : Color.primary)
+                .foregroundStyle(center.checkOutcome == .actionNeeded ? Color.orange
+                                 : (center.checkOutcome.isFailure ? Color.red : Color.primary))
                 .accessibilityIdentifier("signing-check-outcome")
             if !center.checkDetail.isEmpty {
                 Text(center.checkDetail).font(.footnote)
@@ -683,11 +780,7 @@ struct SigningView: View {
                                              "No background task submitted (nothing due, or scheduling failed; see the result above)"))
             }
             LabeledContent(signCopy("安装通道", "Install channel"),
-                           value: center.overview.installChannelPaired
-                               ? signCopy("已配对", "Paired")
-                                   + (center.overview.installChannelPeerName.map { " · \($0)" } ?? "")
-                               : signCopy("未配对（续签安装前需先配对并连接回环）",
-                                          "Not paired (pair and connect the loopback before renewal)"))
+                           value: center.overview.installChannelStatus)
             Toggle(signCopy("到期提醒与续签通知", "Expiry and renewal alerts"), isOn: Binding(
                 get: { center.alerts }, set: { value in Task { await center.setAlerts(value) } }))
             Toggle(signCopy("到期前自动续签", "Renew automatically"), isOn: Binding(
@@ -720,10 +813,15 @@ struct SigningView: View {
                 }
             }
             .accessibilityIdentifier("signing-reminder-lead")
+            if let reason = center.selfInstallBlocker,
+               reason != center.overview.installChannelStatus {
+                Text(reason).font(.footnote).foregroundStyle(.orange)
+                    .accessibilityIdentifier("signing-self-install-warning")
+            }
             Button { confirmRenew = true } label: {
                 Label(signCopy("立即续签紫序", "Renew LilaShift now"), systemImage: "arrow.triangle.2.circlepath")
             }
-            .disabled(center.overview.certificateExpiry == nil || center.overview.installed == nil)
+            .disabled(center.selfInstallBlocker != nil)
             .accessibilityIdentifier("signing-renew")
             Button {
                 Task { await center.checkEnvironment() }
@@ -784,48 +882,111 @@ struct SigningView: View {
         }
     }
 
-    /// Files shared or opened into LilaShift (IPA, certificate,
-    /// profile, team key) wait in the routed inbox; claim them into
-    /// the same handlers the file picker uses. Profiles are claimed
-    /// as one batch, matching the multi-select picker.
+    /// File sharing is not permission to replace a pending IPA or a
+    /// certificate. Keep the original entry until the chosen handler succeeds.
     private func claimRoutedImports() {
-        var profiles: [URL] = []
-        var singles: [(SigningIntake, URL)] = []
-        for _ in 0..<24 {
-            let pending = SharedRoutedInbox.pending(
-                kinds: [.ipa, .certificate, .profile, .teamKey])
-            guard let first = pending.first else { break }
-            do {
-                guard let claimed = try SharedRoutedInbox.claimOldest(kind: first.kind) else { break }
-                switch first.kind {
-                case .ipa: singles.append((.app, claimed.file))
-                case .certificate: singles.append((.identity, claimed.file))
-                case .teamKey: singles.append((.team, claimed.file))
-                case .profile: profiles.append(claimed.file)
-                default: break
-                }
-            } catch {
-                problem = signingDescription(error)
-                break
-            }
+        let scan = UUID()
+        routedScanID = scan
+        Task {
+            let entries = await Task.detached(priority: .utility) {
+                SharedRoutedInbox.pending(kinds: [.ipa, .certificate, .profile, .teamKey])
+            }.value
+            guard routedScanID == scan else { return }
+            routedEntries = entries
         }
-        if !profiles.isEmpty { handlePick(kind: .profiles, urls: profiles) }
-        for (kind, url) in singles { handlePick(kind: kind, urls: [url]) }
     }
 
-    private func handlePick(kind: SigningIntake, urls: [URL]) {
+    @ViewBuilder private var routedInboxSection: some View {
+        if !routedEntries.isEmpty {
+            Section {
+                ForEach(routedEntries) { entry in
+                    HStack {
+                        Button { acceptRouted(entry) } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: entry.name).lineLimit(2).truncationMode(.middle)
+                                Text(routedAction(entry))
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        Button(role: .destructive) { pendingDiscard = entry } label: {
+                            Image(systemName: "trash").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel(signCopy("丢弃", "Discard") + " " + entry.name)
+                    }
+                    .buttonStyle(.borderless)
+                }
+                if processingRouted { ProgressView() }
+            } header: {
+                Text(signCopy("共享文件待确认", "Review shared files"))
+            } footer: {
+                Text(signCopy("逐项确认，不会自动安装。未处理文件保留 24 小时。",
+                              "Review each item. No automatic install. Pending files expire after 24 hours."))
+            }
+            .accessibilityIdentifier("signing-routed-inbox")
+        }
+    }
+
+    private func routedAction(_ entry: SharedRoutedInbox.Entry) -> String {
+        switch entry.kind {
+        case .ipa:
+            return center.overview.pendingImport == nil && !center.overviewStale
+                ? signCopy("检查并导入 IPA", "Check and import IPA")
+                : signCopy("检查通过后替换待签 IPA", "Replace pending IPA after successful checks")
+        case .profile: return signCopy("核对描述文件和设备", "Check profile and device")
+        case .teamKey: return signCopy("读取团队密钥", "Read team key")
+        case .certificate:
+            return entry.name.lowercased().hasSuffix(".cer")
+                ? signCopy("查看证书（不含私钥）", "View certificate (no private key)")
+                : signCopy("读取证书包", "Load certificate archive")
+        default: return signCopy("检查文件", "Check file")
+        }
+    }
+
+    private func acceptRouted(_ entry: SharedRoutedInbox.Entry) {
+        guard !processingRouted, !center.busy else { return }
+        processingRouted = true
+        Task {
+            defer { processingRouted = false; claimRoutedImports() }
+            do {
+                let file = try await Task.detached(priority: .userInitiated) {
+                    try SharedRoutedInbox.payload(for: entry)
+                }.value
+                try Task.checkCancellation()
+                let accepted: Bool
+                switch entry.kind {
+                case .ipa: accepted = await center.importIPA(file)
+                case .certificate: accepted = handlePick(kind: .identity, urls: [file])
+                case .teamKey: accepted = handlePick(kind: .team, urls: [file])
+                case .profile: accepted = handlePick(kind: .profiles, urls: [file])
+                default: throw SharedRoutedInbox.InboxError.unsupported
+                }
+                if accepted && !SharedRoutedInbox.discard(entry) {
+                    problem = signCopy("文件已读取，但共享副本未删除。请丢弃副本，无需重复导入。",
+                                       "File read, but the shared copy remains. Discard the copy instead of importing it again.")
+                }
+            } catch {
+                if !(error is CancellationError) { problem = signingDescription(error) }
+            }
+        }
+    }
+
+    @discardableResult
+    private func handlePick(kind: SigningIntake, urls: [URL]) -> Bool {
         do {
             guard let first = urls.first else {
                 problem = signCopy("没有收到文件，请重新选择。", "No file was received. Choose again.")
-                return
+                return false
             }
             guard urls.allSatisfy({ kind.accepts($0) }) else {
                 problem = signCopy("文件类型不符，请按当前导入项重新选择。", "Choose a file matching this import type.")
-                return
+                return false
             }
             switch kind {
             case .identity:
                 let data = try SigningArchive.read(first)
+                if data != archive { password = "" }
                 if SigningIntake.isViewOnlyCertificate(first) {
                     // Bare .cer: display only. It has no
                     // private key and must never be saved as
@@ -835,7 +996,7 @@ struct SigningView: View {
                     identityExpiry = nil
                     problem = signCopy("已读取 .cer 证书（仅查看）：它没有私钥，不能用于签名。请导入 .p12/.pfx 证书包。",
                                        "Read the .cer certificate (view only): it has no private key and cannot sign. Import a .p12/.pfx archive instead.")
-                    return
+                    return true
                 }
                 certificateInfo = nil
                 // A choice is only pending input. Full parsing, expiry and
@@ -861,7 +1022,6 @@ struct SigningView: View {
                 // saves nothing on failure.
                 var accepted: [Data] = []
 
-                var acceptedProfiles: [SigningProfile] = []
                 var acceptedScopes: [SigningPolicy.ProfileScope] = []
                 var rejected = 0
                 var expired = 0
@@ -885,7 +1045,6 @@ struct SigningView: View {
                     }
                     accepted.append(data)
 
-                    acceptedProfiles.append(profile)
                     acceptedScopes.append(profile.scope)
                 }
                 let selectedTeams = Set(profiles.compactMap {
@@ -894,19 +1053,14 @@ struct SigningView: View {
                 let batchTeams = Set(acceptedScopes.map(\.team))
                 if selectedTeams.union(batchTeams).count > 1 {
                     problem = signingDescription(SigningLocalError.profileTeamMismatch)
-                    return
+                    return false
                 }
                 let before = profiles.count
                 profiles = SigningWorker.mergedProfiles(existing: profiles, adding: accepted)
                 lastProfileAdded = max(0, profiles.count - before)
-                // UDID fallback: profiles issued for exactly one
-                // device identify it when pairing has not.
-                if trimmed(device).isEmpty,
-                   let udid = SigningPolicy.singleProvisionedDevice(
-                       acceptedProfiles.map(\.devices)),
-                   DeveloperTeam.isValidDeviceUDID(udid) {
-                    deviceField.edit(udid)
-                }
+                mismatchedProfileCount = wrongDevice
+                // A profile lists permitted devices; it does not identify this phone.
+                // Never let it supply the UDID against which it will be checked.
                 var notes: [String] = []
                 if rejected > 0 {
                     notes.append(signCopy("有 \(rejected) 个文件不是有效的描述文件（为空、超限，或签名/设备授权检查未通过），已忽略。",
@@ -917,27 +1071,30 @@ struct SigningView: View {
                                           "\(expired) profiles have expired and were ignored."))
                 }
                 if wrongDevice > 0 {
-                    notes.append(signCopy("有 \(wrongDevice) 个描述文件未包含本机 UDID，已忽略。",
-                                          "\(wrongDevice) profiles do not include this device and were ignored."))
+                    notes.append(signCopy("\(wrongDevice) 个描述文件未授权本机，未加入选择。请在「签名资料」中复制 UDID，获取新文件后重新选择。",
+                                          "\(wrongDevice) profiles were not added because they do not authorize this device. Copy the UDID under Signing material and request a new profile."))
                 }
                 if knownUDID == nil, acceptedScopes.contains(where: { !$0.provisionsAllDevices }) {
-                    notes.append(signCopy("尚未识别本机 UDID，所选描述文件将在保存时校验是否包含本机；未识别前无法保存。",
-                                          "Device UDID not known yet; selected profiles are checked against this device at save time."))
+                    notes.append(signCopy("请先配对或在上方填写真实设备 UDID，保存时会再次核对描述文件。",
+                                          "Pair or enter this device’s UDID above. Profiles are checked again on save."))
                 }
                 problem = notes.joined(separator: " ")
+                return !accepted.isEmpty
             case .team:
                 let key = try SigningArchive.read(first, limit: 16384)
                 guard let pem = String(data: key, encoding: .utf8),
                       DeveloperTeam.isValidTeamKeyPEM(trimmed(pem)) else {
                     problem = signCopy("所选文件不是有效的团队 API 密钥（.p8），请重新选择。",
                                        "The selected file is not a valid team API key (.p8). Choose again.")
-                    return
+                    return false
                 }
                 teamKey = trimmed(pem)
             case .app: Task { await center.importIPA(first) }
             }
+            return true
         } catch {
             if (error as? CocoaError)?.code != .userCancelled { problem = signingDescription(error) }
+            return false
         }
     }
 
@@ -969,7 +1126,11 @@ struct SigningView: View {
             SecureField(signCopy("Apple ID 密码", "Apple ID password"), text: $applePassword)
                 .textContentType(.password)
             SecureField(signCopy("设备标识 UDID（配对后自动获取）", "Device identifier UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
-            if trimmed(device).isEmpty { pairingHint } else { deviceIDRow }
+            if trimmed(device).isEmpty {
+                pairingHint
+            } else if mismatchedProfileCount == 0 {
+                deviceIDRow
+            }
             Picker(signCopy("anisette 服务器", "Anisette server"), selection: $anisetteServer) {
                 ForEach(AnisetteClient.defaultServers, id: \.self) { server in
                     Text(server.replacingOccurrences(of: "https://", with: "")).tag(server)
@@ -1058,9 +1219,14 @@ struct SigningView: View {
                               "This .cer holds only the public certificate, no private key. It can be viewed but cannot sign and is not saved as signing material."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            SecureField(signCopy("证书密码", "Certificate password"), text: $password)
-                .onChange(of: password) { _, _ in identityExpiry = nil }
-                .onSubmit { validateIdentity() }
+            if archive != nil {
+                LabeledContent(signCopy("证书密码", "Certificate password")) {
+                    SecureField(signCopy("无密码可留空", "Optional"), text: $password)
+                        .multilineTextAlignment(.trailing)
+                        .onChange(of: password) { _, _ in identityExpiry = nil }
+                        .onSubmit { validateIdentity() }
+                }
+            }
             if archive != nil && identityExpiry == nil {
                 Text(signCopy("文件尚未验证。请核对证书密码后点“验证并保存签名资料”。", "File not verified yet. Check the certificate password, then tap Validate and save."))
                     .font(.footnote).foregroundStyle(.secondary)
@@ -1070,7 +1236,22 @@ struct SigningView: View {
                                value: identityExpiry.formatted(date: .abbreviated, time: .omitted))
             }
             Button { pick(.profiles) } label: {
-                Label(signCopy("选择描述文件", "Choose profiles") + " (\(profiles.count))", systemImage: "doc.on.doc")
+                let title = mismatchedProfileCount > 0
+                    ? signCopy("重新选择描述文件", "Choose profiles again")
+                    : signCopy("选择描述文件 · 本次待保存", "Choose profiles · pending save")
+                Label(title + " (\(profiles.count))", systemImage: "doc.on.doc")
+            }
+            if mismatchedProfileCount > 0 {
+                Text(signingDescription(SigningLocalError.profileDeviceMismatch))
+                    .font(.footnote).textSelection(.enabled)
+                    .accessibilityIdentifier("signing-profile-device-guidance")
+                if DeveloperTeam.isValidDeviceUDID(trimmed(device)) { deviceIDRow }
+            }
+            if center.overview.profileCount == 0 && profiles.isEmpty &&
+                center.overview.appleIDUsername == nil && (archive != nil || center.overview.certificateExpiry != nil) {
+                Text(signCopy("当前只有证书。可先保存证书，再补充匹配的描述文件后签名安装。",
+                              "Certificate only. You can save it now and add matching profiles before installation."))
+                    .font(.footnote).foregroundStyle(.orange)
             }
             Toggle(signCopy("通过 Apple 开发者团队申请描述文件", "Request profiles through an Apple Developer team"), isOn: $teamEnabled)
             if teamEnabled {
@@ -1119,7 +1300,7 @@ struct SigningView: View {
     @ViewBuilder private var deviceIDRow: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(signCopy("设备标识", "Device identifier"))
+                Text(signCopy("当前填写的设备标识（请核对）", "Entered device identifier (check before saving)"))
                 Text(maskedDeviceID).font(.footnote.monospaced()).foregroundStyle(.secondary)
             }
             Spacer()
@@ -1145,8 +1326,8 @@ struct SigningView: View {
     /// pairing page instead of leaving the user to find it.
     @ViewBuilder private var pairingHint: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(signCopy("未识别到设备标识（UDID），三种办法：①完成本机配对，返回这里自动填入；②导入只含本机的描述文件，会自动识别填入；③把手机连电脑，在访达/Apple 设备里点序列号切换显示 UDID 后手动填写。申请描述文件必须有 UDID。",
-                          "UDID not detected yet. Pair this device to auto-fill it, import a profile issued for only this device to auto-fill it, or connect to a computer and click the serial number in Finder/Apple Devices to reveal the UDID. Profiles require a UDID."))
+            Text(signCopy("请先完成本机配对，或连接电脑，在访达或 Apple 设备中核对并填写本机 UDID。描述文件中的设备列表只用于核对。",
+                          "Pair this device, or check its UDID in Finder or Apple Devices and enter it here. A profile’s device list is for validation only."))
                 .font(.footnote).foregroundStyle(.secondary)
             NavigationLink {
                 DVTLocationPage()
@@ -1159,14 +1340,16 @@ struct SigningView: View {
     }
 
     private func refillDeviceIfNeeded() {
-        let peer = try? DVTPairingStore().loadPeerDevice()
-        let paired = trimmed(peer?.udid ?? "")
-        // Pairing first, then the UDID saved with the Apple ID
-        // sign-in; manual input is never overwritten.
-        let candidate = DeveloperTeam.isValidDeviceUDID(paired)
-            ? paired : trimmed(center.overview.savedDeviceUDID
-                               ?? center.overview.appleIDDeviceUDID ?? "")
-        deviceField.refresh(validatedPeer: DeveloperTeam.isValidDeviceUDID(candidate) ? candidate : nil)
+        let store = DVTPairingStore()
+        // A device name/UDID may outlive the pairing file. Do not
+        // automatically prefer that orphaned metadata over a saved ID.
+        let paired = (try? store.hasPairingFile()) == true
+            ? (try? store.loadPeerDevice())?.udid : nil
+        let candidate = [paired, center.overview.savedDeviceUDID, center.overview.appleIDDeviceUDID]
+            .compactMap { $0 }
+            .map { trimmed($0) }
+            .first { DeveloperTeam.isValidDeviceUDID($0) }
+        deviceField.refresh(validatedPeer: candidate)
     }
 
     /// Parse the selected certificate as soon as a password is
@@ -1192,6 +1375,12 @@ struct SigningView: View {
     }
 
     private func save() {
+        // A mistyped ID must not silently fall back to an old saved ID.
+        if !trimmed(device).isEmpty && !DeveloperTeam.isValidDeviceUDID(trimmed(device)) {
+            problem = signCopy("设备标识格式不正确，请核对上方 UDID 后重试。",
+                               "Invalid device identifier. Check the UDID above and retry.")
+            return
+        }
         // Profiles-only top-up: merge into the saved certificate
         // without re-importing the .p12.
         guard let archive else {
@@ -1258,6 +1447,7 @@ struct SigningView: View {
         password = ""
         profiles = []
         lastProfileAdded = 0
+        mismatchedProfileCount = 0
         teamKey = ""
         issuer = ""
         keyID = ""
@@ -1291,9 +1481,28 @@ struct SigningCapabilityView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func installedGroupRow(_ title: String, _ peer: InstalledGroupPlan.Peer) -> some View {
+        LabeledContent(title) {
+            if !center.overviewStale, let count = overview.installedGroupCounts[peer] {
+                Text(verbatim: String(count)).monospacedDigit()
+            } else {
+                Text(signCopy("未测得", "Not measured")).foregroundStyle(.secondary)
+            }
+        }
+    }
+
     var body: some View {
         Form {
-            if let capabilities = overview.capabilities, let facts = overview.capabilityFacts {
+            Section {
+                installedGroupRow(signCopy("分享扩展", "Share extension"), .share)
+                installedGroupRow(signCopy("小组件", "Widgets"), .widget)
+                installedGroupRow(signCopy("VPN 隧道", "VPN tunnel"), .tunnel)
+            } header: {
+                Text(signCopy("当前安装 · 可访问的共享容器", "Installed app · reachable shared containers"))
+            } footer: {
+                Text(signCopy("只统计本机主程序与各扩展共同授权、且主程序可访问的容器。此处不代表扩展已完成读写。", "Counts include only containers granted to both components and reachable from the app. Extension read/write still needs verification."))
+            }
+            if !center.overviewStale, let capabilities = overview.capabilities, let facts = overview.capabilityFacts {
                 Section {
                     row(signCopy("应用签名", "App signing"), capabilities.appSigning,
                         capabilities.appSigning
@@ -1305,8 +1514,8 @@ struct SigningCapabilityView: View {
                         capabilities.selfRenewal
                             ? signCopy("描述文件覆盖当前安装包全部组件且能延长有效期（仍需安装通道完成安装并回读确认）。",
                                        "Profiles cover every component of this package and extend expiry (install channel and readback still required).")
-                            : signCopy("描述文件未覆盖当前安装包全部组件，或不能延长有效期。Free 需要主程序与分享扩展，Full 还需要隧道扩展。",
-                                       "Profiles do not cover every component of this package, or do not extend expiry. Free needs app + share; Full also needs the tunnel."))
+                            : signCopy("描述文件未覆盖当前安装包全部组件，或未延长有效期。请分别核对主程序和包内每个扩展的描述文件。",
+                                       "Profiles must extend expiry and separately cover the app and each bundled extension."))
                     row(signCopy("系统 VPN", "System VPN"), capabilities.systemVPN,
                         facts.variant == .free
                             ? signCopy("当前是 Free 包，不含隧道扩展，无法建立系统 VPN。节点与订阅仍可管理；需要内置 VPN 请安装 Full 包并用带 packet-tunnel 权限的资料签名。",
@@ -1318,17 +1527,14 @@ struct SigningCapabilityView: View {
                                            "Profiles do not grant packet-tunnel-provider (wildcard profiles usually do not). Importing a P12 does not imply VPN capability."))
                     row(signCopy("分享扩展", "Share extension"), capabilities.shareExtension,
                         capabilities.shareExtension
-                            ? signCopy("主程序与分享扩展均授予共享 App Group，共享收件箱可用。",
-                                       "App and share extension both grant the shared App Group.")
-                            : signCopy("共享 App Group 未授予，分享收件箱不可用；可改用文件选择器导入。",
-                                       "Shared App Group not granted; the share inbox is unavailable. Use the file picker instead."))
+                            ? signCopy("已存的主程序和分享扩展描述文件有共同共享组。",
+                                       "The saved app and share profiles have a group in common.")
+                            : signCopy("已存资料未确认共同共享组。可使用文件选择器导入。",
+                                       "No group in common confirmed in the saved profiles. The file picker is also available."))
                     row(signCopy("App Groups", "App Groups"), capabilities.appGroups,
-                        (capabilities.appGroups
-                            ? signCopy("主程序描述文件授予共享 App Group。", "The app profile grants the shared App Group.")
-                            : signCopy("主程序描述文件未授予共享 App Group。", "The app profile does not grant the shared App Group."))
-                        + (overview.appGroupContainerReachable
-                            ? signCopy("当前安装的共享容器可达。", " The installed shared container is reachable.")
-                            : signCopy("当前安装的共享容器不可达。", " The installed shared container is not reachable.")))
+                        capabilities.appGroups
+                            ? signCopy("已存主程序描述文件包含共享组。", "The saved app profile contains App Groups.")
+                            : signCopy("已存主程序描述文件中未找到有效共享组。", "No valid App Group found in the saved app profile."))
                     row(signCopy("设备授权", "Device authorization"), capabilities.deviceAuthorized,
                         capabilities.deviceAuthorized
                             ? signCopy("描述文件包含本机 UDID，或为全设备描述文件。",

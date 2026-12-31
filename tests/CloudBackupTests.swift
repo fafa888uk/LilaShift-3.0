@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Security
 import XCTest
 import ZIPFoundation
 @testable import GestaltX
@@ -10,6 +11,241 @@ import ZIPFoundation
 /// records install as verified pairs, originals only for the
 /// matching device ID, and nothing already present is overwritten.
 final class CloudBackupTests: XCTestCase {
+
+    func testOnlyAnExplicitlyAbsentAnchorAllowsInsertion() throws {
+        let record = DeviceAnchor.Record(installID: UUID().uuidString, createdAt: Date(), identityBackup: nil)
+        let stored = try JSONEncoder().encode(record)
+        XCTAssertEqual(DeviceAnchor.interpret(status: errSecItemNotFound, data: nil), .absent)
+        XCTAssertEqual(DeviceAnchor.interpret(status: errSecSuccess, data: stored), .found(record))
+        XCTAssertEqual(DeviceAnchor.interpret(status: errSecSuccess, data: Data()), .unavailable)
+        XCTAssertEqual(DeviceAnchor.interpret(status: errSecInteractionNotAllowed, data: nil), .unavailable)
+        XCTAssertEqual(DeviceAnchor.interpret(status: errSecAuthFailed, data: stored), .unavailable)
+    }
+
+    func testConfirmingOneBindingNeverActsOnAnotherWithTheSameVisibleTail() throws {
+        let tail = String(UUID().uuidString.suffix(4))
+        let a = UUID().uuidString + tail
+        let b = UUID().uuidString + tail
+        let expected = CloudBackupService.identity(a)
+        XCTAssertEqual(try CloudBackupService.confirmedToken(expected, currentToken: a), a)
+        XCTAssertThrowsError(try CloudBackupService.confirmedToken(expected, currentToken: b)) { error in
+            XCTAssertEqual(error as? CloudBackupError, .bindingChanged)
+        }
+        XCTAssertThrowsError(try CloudBackupService.confirmedToken(expected, currentToken: nil)) { error in
+            XCTAssertEqual(error as? CloudBackupError, .notBound)
+        }
+        XCTAssertThrowsError(try CloudBackupService.confirmedToken("", currentToken: a))
+    }
+
+    func testRestoreChoiceIsBoundLocallyAndNotReloadedFromTheWire() throws {
+        let a = "device-a", b = "device-b"
+        let row: [String: Any] = ["version": a.count, "size": Data(b.utf8).count,
+                                  "created_at": Date().timeIntervalSince1970,
+                                  "app_version": "test", "bindingDigest": BackupEngine.sha256Hex(of: Data(a.utf8))]
+        let bytes = try JSONSerialization.data(withJSONObject: row)
+        let remote = try JSONDecoder().decode(CloudBackupService.RemoteVersion.self, from: bytes)
+        XCTAssertFalse(remote.belongs(to: a))
+        let selected = remote.scoped(to: a)
+        XCTAssertTrue(selected.belongs(to: a))
+        XCTAssertFalse(selected.belongs(to: b))
+        XCTAssertNotEqual(remote.scoped(to: b), selected)
+        let encoded = try JSONEncoder().encode(selected)
+        let decoded = try JSONDecoder().decode(CloudBackupService.RemoteVersion.self, from: encoded)
+        XCTAssertFalse(decoded.belongs(to: a))
+        XCTAssertEqual(decoded, remote)
+    }
+
+    func testInterruptedUploadKeepsOnlyDigestEvidenceAndRejectsSameSizeSubstitution() throws {
+        let name = "test.cloud.intent." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let body = Data("synthetic-encrypted-envelope".utf8)
+        let token = UUID().uuidString
+        let intent = try CloudUploadIntent(envelope: body, contentDigest: BackupEngine.sha256Hex(of: body),
+                                           token: token)
+        let raw = try intent.stage(in: defaults)
+        XCTAssertNil(raw.range(of: body))
+        XCTAssertNil(raw.range(of: Data(token.utf8)))
+        XCTAssertNil(defaults.object(forKey: CloudBackupAuto.confirmedUploadKey))
+        XCTAssertThrowsError(try JSONDecoder().decode(CloudUploadReceipt.self, from: raw))
+        let journal = try JSONDecoder().decode(CloudUploadIntent.self, from: raw)
+        XCTAssertEqual(journal, intent)
+        XCTAssertTrue(journal.matches(body, token: token))
+        XCTAssertFalse(journal.matches(body, token: UUID().uuidString))
+        XCTAssertFalse(journal.matches(Data(body.reversed()), token: token))
+        XCTAssertFalse(journal.matches(Data(), token: token))
+        XCTAssertThrowsError(try CloudUploadIntent(envelope: body, contentDigest: "digest", token: ""))
+        XCTAssertThrowsError(try CloudUploadIntent(envelope: Data(), contentDigest: "digest", token: token))
+        XCTAssertFalse(CloudUploadIntent.definitelyUnsent(URLError(.timedOut)))
+        XCTAssertFalse(CloudUploadIntent.definitelyUnsent(URLError(.networkConnectionLost)))
+        XCTAssertFalse(CloudUploadIntent.definitelyUnsent(CancellationError()))
+        XCTAssertTrue(CloudUploadIntent.definitelyUnsent(URLError(.cannotFindHost)))
+    }
+
+    func testOnlyTheCurrentUnsentAttemptMayRestoreOlderEvidence() throws {
+        let name = "test.cloud.undo." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let token = UUID().uuidString
+        let original = try CloudUploadIntent(envelope: Data("first".utf8), contentDigest: "first", token: token)
+        let first = try original.stage(in: defaults)
+        let replacement = try CloudUploadIntent(envelope: Data("second".utf8), contentDigest: "second", token: token)
+        let second = try replacement.stage(in: defaults)
+        XCTAssertThrowsError(try CloudUploadIntent.undoUnsent(first, previous: nil, in: defaults))
+        XCTAssertEqual(defaults.data(forKey: CloudBackupAuto.pendingUploadKey), second)
+        try CloudUploadIntent.undoUnsent(second, previous: first, in: defaults)
+        XCTAssertEqual(defaults.data(forKey: CloudBackupAuto.pendingUploadKey), first)
+        try CloudUploadIntent.undoUnsent(first, previous: nil, in: defaults)
+        XCTAssertNil(defaults.object(forKey: CloudBackupAuto.pendingUploadKey))
+        XCTAssertNil(defaults.object(forKey: CloudBackupAuto.confirmedUploadKey))
+    }
+
+    private func uploadFixture(token: String, key: SymmetricKey) throws -> (Data, CloudUploadIntent) {
+        let pref = try LilaPreferenceBackup.data(for: LilaPreferenceSnapshot(), now: Date())
+        let item = CloudBackupPackage.Item(path: "preferences.json", byteCount: pref.count,
+            sha256: BackupEngine.sha256Hex(of: pref), kind: "preferences")
+        let archive = try zipData(entries: [
+            ("manifest.json", try manifestData(items: [item])),
+            (item.path, pref)
+        ])
+        let digest = try XCTUnwrap(CloudBackupPackage.contentDigest(archive))
+        let body = try CloudBackupCrypto.seal(archive, key: key)
+        return (body, try CloudUploadIntent(envelope: body, contentDigest: digest, token: token))
+    }
+
+    func testReadbackChecksExactUploadBeforeAdvancingMarkers() throws {
+        let name = "test.cloud.readback." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let key = SymmetricKey(size: .bits256)
+        let token = UUID().uuidString
+        let (body, intent) = try uploadFixture(token: token, key: key)
+        var changed = body
+        changed[changed.startIndex] ^= 1
+        let revision = body.count
+        let receipt = try CloudUploadReceipt(version: revision, size: body.count, intent: intent)
+        try receipt.stage(in: defaults)
+        func confirm(_ saved: CloudUploadReceipt, _ bytes: Data) throws {
+            try saved.confirm(bytes, token: token, key: key, in: defaults, isCurrent: { true })
+        }
+        XCTAssertThrowsError(try confirm(receipt, changed))
+        XCTAssertNil(defaults.object(forKey: CloudBackupAuto.confirmedUploadKey))
+        XCTAssertNil(defaults.string(forKey: CloudBackupAuto.digestDefaultsKey))
+        XCTAssertNotNil(defaults.data(forKey: CloudBackupAuto.pendingUploadKey))
+        XCTAssertThrowsError(try confirm(receipt, Data()))
+        let newer = try CloudUploadReceipt(version: revision + 1, size: body.count, intent: intent)
+        try newer.stage(in: defaults)
+        XCTAssertThrowsError(try confirm(receipt, body))
+        try confirm(newer, body)
+        XCTAssertEqual(defaults.string(forKey: CloudBackupAuto.digestDefaultsKey), intent.contentDigest)
+        XCTAssertNotNil(defaults.object(forKey: CloudBackupAuto.confirmedUploadKey))
+        XCTAssertNil(defaults.data(forKey: CloudBackupAuto.pendingUploadKey))
+        XCTAssertThrowsError(try confirm(newer, body))
+        XCTAssertThrowsError(try CloudUploadReceipt(version: revision, size: body.count + 1, intent: intent))
+        XCTAssertThrowsError(try CloudUploadReceipt(version: 0, size: body.count, intent: intent))
+    }
+
+    func testPersistedReceiptChecksAccountKeyAndPayloadAfterRelaunch() throws {
+        let name = "test.cloud.relaunch." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let key = SymmetricKey(size: .bits256)
+        let token = UUID().uuidString
+        let (body, intent) = try uploadFixture(token: token, key: key)
+        let receipt = try CloudUploadReceipt(version: body.count, size: body.count, intent: intent)
+        try receipt.stage(in: defaults)
+        let journal = try XCTUnwrap(defaults.data(forKey: CloudBackupAuto.pendingUploadKey))
+        XCTAssertNil(journal.range(of: Data(token.utf8)))
+        XCTAssertThrowsError(try JSONDecoder().decode(CloudUploadIntent.self, from: journal))
+        let saved = try JSONDecoder().decode(CloudUploadReceipt.self, from: journal)
+        XCTAssertFalse(saved.belongs(to: UUID().uuidString))
+        XCTAssertThrowsError(try saved.confirm(body, token: UUID().uuidString, key: key, in: defaults,
+                                               isCurrent: { true }))
+        XCTAssertThrowsError(try saved.confirm(body, token: token, key: SymmetricKey(size: .bits256),
+                                               in: defaults, isCurrent: { true }))
+        XCTAssertThrowsError(try saved.confirm(body, token: token, key: key, in: defaults,
+                                               isCurrent: { false }))
+        XCTAssertEqual(defaults.data(forKey: CloudBackupAuto.pendingUploadKey), journal)
+        let mismatch = try CloudUploadIntent(envelope: body, contentDigest: "wrong", token: token)
+        let different = try CloudUploadReceipt(version: saved.version, size: body.count, intent: mismatch)
+        try different.stage(in: defaults)
+        XCTAssertThrowsError(try different.confirm(body, token: token, key: key, in: defaults,
+                                                   isCurrent: { true }))
+        XCTAssertNil(defaults.object(forKey: CloudBackupAuto.confirmedUploadKey))
+        XCTAssertNil(defaults.string(forKey: CloudBackupAuto.digestDefaultsKey))
+        XCTAssertNotNil(defaults.data(forKey: CloudBackupAuto.pendingUploadKey))
+    }
+
+    func testLostResponsePreservesIntentAcrossFailedReadbackAndIgnoresStaleRecovery() throws {
+        let name = "test.cloud.lost-response." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let key = SymmetricKey(size: .bits256)
+        let token = UUID().uuidString
+        let (body, intent) = try uploadFixture(token: token, key: key)
+        let journal = try intent.stage(in: defaults)
+        let receipt = try CloudUploadReceipt(version: body.count, size: body.count, intent: intent)
+        XCTAssertThrowsError(try receipt.confirm(body, token: token, key: key, in: defaults,
+                                                 isCurrent: { true }))
+        XCTAssertThrowsError(try receipt.confirm(body, token: token, key: SymmetricKey(size: .bits256),
+                                                 in: defaults, recovering: journal, isCurrent: { true }))
+        XCTAssertEqual(defaults.data(forKey: CloudBackupAuto.pendingUploadKey), journal)
+        let other = try CloudUploadIntent(envelope: body, contentDigest: "newer", token: token)
+        let next = try JSONEncoder().encode(other)
+        XCTAssertThrowsError(try receipt.confirm(body, token: token, key: key, in: defaults,
+                                                 recovering: journal, isCurrent: {
+            defaults.set(next, forKey: CloudBackupAuto.pendingUploadKey)
+            return true
+        }))
+        XCTAssertEqual(defaults.data(forKey: CloudBackupAuto.pendingUploadKey), next)
+        XCTAssertNil(defaults.object(forKey: CloudBackupAuto.confirmedUploadKey))
+        let retry = try intent.stage(in: defaults)
+        try receipt.confirm(body, token: token, key: key, in: defaults, recovering: retry, isCurrent: { true })
+        XCTAssertEqual(defaults.string(forKey: CloudBackupAuto.digestDefaultsKey), intent.contentDigest)
+        XCTAssertNil(defaults.object(forKey: CloudBackupAuto.pendingUploadKey))
+        XCTAssertTrue(CloudBackupAuto.clearEvidence(in: defaults))
+        XCTAssertNil(defaults.string(forKey: CloudBackupAuto.digestDefaultsKey))
+        XCTAssertNil(defaults.object(forKey: CloudBackupAuto.confirmedUploadKey))
+    }
+
+    func testTransferGateSerializesManualAndForegroundOperations() {
+        let gate = CloudBackupAuto.UploadGate()
+        XCTAssertTrue(gate.begin())
+        XCTAssertFalse(gate.begin())
+        gate.end()
+        XCTAssertTrue(gate.begin())
+        gate.end()
+    }
+
+    func testLibraryWriteCollisionRollsBackOnlyFreshFiles() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let payload = root.appendingPathComponent("fixture.plist")
+        let companion = root.appendingPathComponent("fixture.json")
+        let old = Data("original".utf8)
+        try old.write(to: companion)
+        let proposed = Data("new".utf8)
+        XCTAssertThrowsError(try GestaltFileStore.publishCloudLibraryFiles(
+            [(payload, proposed), (companion, proposed)]))
+        XCTAssertEqual(try Data(contentsOf: companion), old)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.path), [companion.lastPathComponent])
+        try fm.removeItem(at: companion)
+        try GestaltFileStore.publishCloudLibraryFiles([(payload, proposed), (companion, proposed)])
+        XCTAssertEqual(try Data(contentsOf: payload), proposed)
+        XCTAssertEqual(try Data(contentsOf: companion), proposed)
+    }
+
+    @MainActor
+    func testExportVerifiesWithoutReplacingAnExistingFile() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let content = Data("fixture".utf8)
+        try CloudBackupView.writeVerifiedExport(content, to: url)
+        XCTAssertThrowsError(try CloudBackupView.writeVerifiedExport(Data("other".utf8), to: url))
+        XCTAssertEqual(try Data(contentsOf: url), content)
+    }
 
     // MARK: Envelope crypto
 
@@ -34,6 +270,31 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertEqual(parsed?["algorithm"] as? String, "AES-256-GCM")
     }
 
+    func testUnsupportedEnvelopeVersionIsRejectedBeforeUse() throws {
+        let key = SymmetricKey(size: .bits256)
+        let envelope = try CloudBackupCrypto.seal(Data("fixture".utf8), key: key)
+        var doc = try XCTUnwrap(JSONSerialization.jsonObject(with: envelope) as? [String: Any])
+        doc["formatVersion"] = 2
+        let data = try JSONSerialization.data(withJSONObject: doc)
+        XCTAssertThrowsError(try CloudBackupCrypto.open(data, key: key)) { error in
+            XCTAssertEqual(error as? CloudBackupError, .invalidPackage)
+        }
+    }
+
+    func testContentDigestDoesNotRotateOnPreferenceExportTimeAlone() throws {
+        func digest(_ time: TimeInterval) throws -> String {
+            let pref = try LilaPreferenceBackup.data(for: LilaPreferenceSnapshot(), now: Date(timeIntervalSince1970: time))
+            let item = CloudBackupPackage.Item(path: "preferences.json", byteCount: pref.count,
+                sha256: BackupEngine.sha256Hex(of: pref), kind: "preferences")
+            let archive = try zipData(entries: [
+                ("manifest.json", try manifestData(items: [item])),
+                ("preferences.json", pref)
+            ])
+            return try XCTUnwrap(CloudBackupPackage.contentDigest(archive))
+        }
+        XCTAssertEqual(try digest(100), try digest(500))
+    }
+
     // MARK: Bind code normalisation & failure mapping
 
     /// The site's code page displays the code grouped with a
@@ -43,6 +304,7 @@ final class CloudBackupTests: XCTestCase {
     func testNormalizedBindCodeStripsGroupingAndCase() {
         XCTAssertEqual(CloudBackupService.normalizedBindCode("AB12-CD34"), "AB12CD34")
         XCTAssertEqual(CloudBackupService.normalizedBindCode("ab12cd34"), "AB12CD34")
+        XCTAssertEqual(CloudBackupService.normalizedBindCode("ＡＢ１２‑ＣＤ３４"), "AB12CD34")
         XCTAssertEqual(CloudBackupService.normalizedBindCode("AB12 CD34"), "AB12CD34")
         XCTAssertEqual(CloudBackupService.normalizedBindCode(" AB12-CD34 "), "AB12CD34")
     }
@@ -91,7 +353,7 @@ final class CloudBackupTests: XCTestCase {
     private func manifestData(items: [CloudBackupPackage.Item]) throws -> Data {
         let manifest = CloudBackupPackage.Manifest(
             format: CloudBackupPackage.formatID, formatVersion: 1,
-            createdAt: Date(), appVersion: "6.4", items: items)
+            createdAt: Date(), appVersion: nil, items: items)
         return try JSONEncoder().encode(manifest)
     }
 
@@ -121,6 +383,25 @@ final class CloudBackupTests: XCTestCase {
         // Content digest is stable for identical item sets.
         XCTAssertEqual(CloudBackupPackage.contentDigest(good),
                        CloudBackupPackage.contentDigest(good))
+    }
+
+    func testManifestMustDescribeTheExactPayloadAndItsKind() throws {
+        let data = Data("{}".utf8)
+        func item(_ path: String, _ kind: String) -> CloudBackupPackage.Item {
+            .init(path: path, byteCount: data.count, sha256: BackupEngine.sha256Hex(of: data), kind: kind)
+        }
+        let good = item("preferences.json", "preferences")
+        for bad in [item("identity.json", "preferences"), item("../preferences.json", "preferences"),
+                    item("gestalt/nested/x.json", "gestalt-record"), item("other", "preferences")] {
+            let zip = try zipData(entries: [("manifest.json", try manifestData(items: [bad])), (bad.path, data)])
+            XCTAssertThrowsError(try CloudBackupPackage.verify(zip))
+        }
+        let extra = try zipData(entries: [("manifest.json", try manifestData(items: [good])),
+                                          (good.path, data), ("unlisted.json", data)])
+        XCTAssertThrowsError(try CloudBackupPackage.verify(extra))
+        let duplicate = try zipData(entries: [("manifest.json", try manifestData(items: [good, good])),
+                                              (good.path, data)])
+        XCTAssertThrowsError(try CloudBackupPackage.verify(duplicate))
     }
 
     // MARK: Store library transfer

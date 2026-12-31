@@ -67,25 +67,11 @@ final class DVTPairingStore: @unchecked Sendable {
 
     // MARK: - Pairing file bytes
 
-    /// Persists pairing-file bytes (overwrites any previous
-    /// record). The bytes are copied into the Keychain item and
-    /// the caller's `DVTSecureBytes` should be wiped right
-    /// after this returns. M7 order: the OLD record is only
-    /// replaced once the NEW bytes are safely stored — this
-    /// method writes the new value first (update-or-add), so a
-    /// failure leaves the old record intact.
+    /// Update-or-add, then require a fresh exact read. A read failure after
+    /// a successful Keychain call means the outcome is unknown, not "saved".
     func savePairingFile(_ bytes: DVTSecureBytes) throws {
-        let data = bytes.copyAsData()
-        defer {
-            // Best-effort wipe of the transient copy. (Data may
-            // have copied again inside Security; the guarantee
-            // is structural: no file, no log.)
-            var mutable = data
-            mutable.withUnsafeMutableBytes { raw in
-                guard let base = raw.baseAddress else { return }
-                memset(base, 0, raw.count)
-            }
-        }
+        var data = bytes.copyAsData()
+        defer { data.resetBytes(in: 0..<data.count) }
         try save(data, account: Self.pairingFileAccount)
     }
 
@@ -194,7 +180,6 @@ final class DVTPairingStore: @unchecked Sendable {
         var query = baseQuery(account: account)
         query[kSecValueData as String] = data
         let addStatus = SecItemAdd(query as CFDictionary, nil)
-        if addStatus == errSecSuccess { return }
         if addStatus == errSecDuplicateItem {
             let updateQuery = baseQuery(account: account)
             let attributes: [String: Any] = [kSecValueData as String: data]
@@ -205,11 +190,22 @@ final class DVTPairingStore: @unchecked Sendable {
                     code: 0, subCode: Int32(updateStatus),
                     message: "Keychain update failed")
             }
-            return
+        } else if addStatus != errSecSuccess {
+            throw DVTError.underlying(
+                code: 0, subCode: Int32(addStatus),
+                message: "Keychain save failed")
         }
-        throw DVTError.underlying(
-            code: 0, subCode: Int32(addStatus),
-            message: "Keychain save failed")
+        try Self.verifyReadback(expected: data) { try load(account: account) }
+    }
+
+    /// Errors are intentionally not collapsed to nil: a locked Keychain
+    /// provides no evidence of deletion. Do not log or interpolate bytes.
+    static func verifyReadback(expected: Data?, read: () throws -> Data?) throws {
+        guard try read() == expected else {
+            throw DVTError.underlying(
+                code: 0, subCode: Int32(errSecDecode),
+                message: "Keychain readback did not match")
+        }
     }
 
     private func load(account: String) throws -> Data? {
@@ -224,7 +220,11 @@ final class DVTPairingStore: @unchecked Sendable {
                 code: 0, subCode: Int32(status),
                 message: "Keychain load failed")
         }
-        return result as? Data
+        guard let data = result as? Data else {
+            throw DVTError.underlying(code: 0, subCode: Int32(errSecDecode),
+                                      message: "Keychain readback returned the wrong type")
+        }
+        return data
     }
 
     private func delete(account: String) throws {
@@ -235,5 +235,6 @@ final class DVTPairingStore: @unchecked Sendable {
                 code: 0, subCode: Int32(status),
                 message: "Keychain delete failed")
         }
+        try Self.verifyReadback(expected: nil) { try load(account: account) }
     }
 }

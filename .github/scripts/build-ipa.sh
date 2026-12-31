@@ -340,7 +340,8 @@ Path(manifest).write_text(json.dumps({
 }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 ADHOC_MANIFEST
     python3 scripts/verify-adhoc-ipa.py "$ipa" \
-      --version "$version" --build "$build" --manifest "$manifest"
+      --version "$version" --build "$build" --manifest "$manifest" \
+      --source "$source_commit"
     echo "==> Primary output is the full ad-hoc pre-signed variant: $ipa"
   fi
 fi

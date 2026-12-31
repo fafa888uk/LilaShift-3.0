@@ -4336,7 +4336,7 @@
   "Key imported. Cloud and exported backups can now be decrypted on this device.": "키를 가져왔습니다. 이제 이 기기에서 클라우드 백업과 내보낸 백업 파일을 복호화할 수 있습니다.",
   "Key missing on this device": "이 기기에 키가 없음",
   "Not now": "나중에",
-  "Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below.": "공식 설치(전용 ID): 완전히 지원됩니다. 다른 서명 방식에서는 재설치 후 키체인 그룹이 달라져 키를 읽지 못할 수 있습니다. 이 페이지는 그 경우를 감지하고 아래의 파일 내보내기 방법을 안내합니다.",
+  "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching.": "다른 서명 ID 또는 키체인 접근 그룹으로 재설치하면 이전 키를 읽지 못할 수 있습니다. 변경하기 전에 암호화된 백업을 내보내고 키 파일을 별도로 보관하세요.",
   "Restore cloud backup?": "클라우드 백업을 복원할까요?",
   "Restore now": "지금 복원",
   "Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device.": "백업 %d개를 백업 목록으로 복원했습니다. 기기에 다시 쓰려면 백업 페이지에서 하나를 선택해 적용하세요.",

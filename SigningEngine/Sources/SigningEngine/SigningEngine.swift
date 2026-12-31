@@ -1034,12 +1034,30 @@ public enum BundleSigner {
         return result
     }
 
+    /// Read only the IDs already validated by the signer's own inventory.
+    /// In particular, do not silently skip unreadable, foreign or duplicate
+    /// extensions, and never truncate the list for a user-facing preflight.
+    public static func componentIdentifiers(in app: URL) throws -> [String] {
+        let all = try inventory(app)
+        guard let main = all.first else { throw SigningFailure.invalidPackage }
+        return [main.id] + all.dropFirst().map(\.id).sorted()
+    }
+
     /// The variant of the package at `app`, read from its
     /// embedded components. Other apps return nil.
     public static func variant(in app: URL) throws -> SigningPolicy.BuildVariant? {
+        guard let ids = try installedComponentIDs(in: app) else { return nil }
+        return SigningPolicy.variant(componentIDs: ids)
+    }
+
+    /// Preserve the exact shape when inspecting existing installations.
+    /// A legacy app is not missing a widget that was never shipped in it.
+    public static func installedComponentIDs(in app: URL) throws -> Set<String>? {
         let components = try inventory(app)
         guard components.first?.id == SigningPolicy.aurora else { return nil }
-        return SigningPolicy.variant(componentIDs: Set(components.map(\.id)))
+        let ids = Set(components.map(\.id))
+        guard SigningPolicy.variant(componentIDs: ids) != nil else { return nil }
+        return ids
     }
 
     public static func embeddedProfiles(in app: URL) throws -> [SigningProfile] {

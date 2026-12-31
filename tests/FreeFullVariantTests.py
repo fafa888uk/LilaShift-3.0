@@ -17,8 +17,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = "com.fafa.lilashift.aurora"
-VERSION = "6.4.4"
-BUILD = "60000041"
 
 
 def load_script(name):
@@ -27,6 +25,12 @@ def load_script(name):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+# Test packages follow the actual Xcode targets; the independent
+# candidate and packaging checks below must agree with those targets.
+VERSION, _project_build = load_script("check-aurora-ota-identity.py").project_identity()
+BUILD = str(_project_build)
 
 
 def make_ipa(path, plugins):

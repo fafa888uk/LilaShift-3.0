@@ -19,6 +19,7 @@ struct AuroraRootView: View {
     /// 6.4 cloud backup: after a reinstall, the first launch that
     /// finds a bound device with cloud versions but an empty local
     /// backup library offers the restore once, here at the root.
+    @State private var cloudRestoreResult: String?
     @State private var cloudRestoreCandidate: CloudBackupService.RemoteVersion?
     @State private var navigation: AuroraProductNavigation
     @ObservedObject private var document: GestaltManager
@@ -81,17 +82,26 @@ struct AuroraRootView: View {
                 cloudRestoreCandidate = await CloudBackupAuto.availableRestore()
             }
         }
+        .alert(L("Cloud Backup"), isPresented: Binding(get: { cloudRestoreResult != nil },
+                                                      set: { if !$0 { cloudRestoreResult = nil } })) {
+            Button(L("OK")) { cloudRestoreResult = nil }
+        } message: { Text(cloudRestoreResult ?? "") }
         .alert(L("Restore cloud backup?"),
                isPresented: Binding(get: { cloudRestoreCandidate != nil },
                                     set: { if !$0 { cloudRestoreCandidate = nil } }),
                presenting: cloudRestoreCandidate) { candidate in
             Button(L("Restore now")) {
                 cloudRestoreCandidate = nil
-                Task { _ = try? await CloudBackupService.restore(version: candidate.version) }
+                Task {
+                    do {
+                        let report = try await CloudBackupService.restore(version: candidate)
+                        cloudRestoreResult = CloudBackupView.restoreMessage(report)
+                    } catch { cloudRestoreResult = error.localizedDescription }
+                }
             }
             Button(L("Not now"), role: .cancel) { cloudRestoreCandidate = nil }
         } message: { candidate in
-            Text(String(format: L("A cloud backup from %@ is available for this device. Restoring adds its backups to the backup list."),
+            Text(String(format: LilaCopy.localized("找到 %@ 的云备份。恢复将合并备份记录，并恢复包内偏好设置。", "Backup from %@. Restore merges records and restores included preferences."),
                         candidate.date.formatted(date: .abbreviated, time: .shortened)))
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in

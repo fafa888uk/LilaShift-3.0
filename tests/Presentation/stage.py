@@ -132,7 +132,6 @@ def stage(dest):
           declaration("LilaIntelligenceCore", "struct SystemDeviceIdentitySource:") +
           declaration("AuroraIntegrationAdapters", "struct AuroraNetworkShortcutDelivery {"))
     write(src / "SharedLocalization.swift", imports +
-          "enum GXEntitlementsReader { static func usableAppGroups() -> [String] { [] } }\n" +
           block(ROOT / "Shared/SharedAppGroups.swift", "enum SharedLocalization {"))
     root = (APP / "AuroraRootView.swift").read_text(encoding="utf-8")
     write(src / "CatalogLinks.swift", imports + root[root.index("struct AuroraCatalogRoute:"):])

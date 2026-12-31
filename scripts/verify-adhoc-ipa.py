@@ -33,8 +33,9 @@ Checks (any failure aborts):
   OpenSSL XCFramework and ZIPFoundation's resource bundle), whose
   own versions are not the project's and are not compared;
 - with ``--manifest``, the sidecar build manifest agrees:
+  project, variant, marketing version, build, optional expected source,
   signature "ad-hoc", packet_tunnel_included true, and the IPA
-  file name and SHA-256 recorded there match the package.
+  file name, size and SHA-256 recorded there match the package.
 """
 
 import argparse
@@ -42,6 +43,7 @@ import hashlib
 import json
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -100,7 +102,30 @@ def check_bundle(bundle, expected_id):
     return entitlements
 
 
-def inspect(ipa, version, build, manifest_path=None):
+def verify_manifest_identity(manifest, version, build, expected_source=None):
+    if not isinstance(manifest, dict):
+        fail("Manifest must be a JSON object")
+    expected = {"app": "LilaShift", "variant": "full",
+                "marketing_version": version, "build": build}
+    for field, value in expected.items():
+        if manifest.get(field) != value:
+            fail(f"Manifest {field} does not match the expected build")
+    source = manifest.get("source_commit")
+    if not isinstance(source, str) or not re.fullmatch(r"[0-9a-f]{40}", source):
+        fail("Manifest source_commit must be a full Git commit ID")
+    if expected_source is not None and source != expected_source:
+        fail("Manifest source_commit differs from --source")
+
+
+def inspect(ipa, version, build, manifest_path=None, expected_source=None):
+    if expected_source is not None and manifest_path is None:
+        fail("--source requires --manifest")
+    if manifest_path is not None:
+        try:
+            manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            fail(f"Could not read manifest: {error}")
+        verify_manifest_identity(manifest, version, build, expected_source)
     if shutil.which("codesign") is None:
         fail("codesign is required to verify an ad-hoc signed IPA")
     expected_name = f"LilaShift_Full_{version}_{build}_resign.ipa"
@@ -164,15 +189,20 @@ def inspect(ipa, version, build, manifest_path=None):
     if tunnel_ent.get("com.apple.developer.networking.networkextension") != ["packet-tunnel-provider"]:
         fail("Packet tunnel networkextension is not [packet-tunnel-provider]")
 
-    digest = hashlib.sha256(ipa.read_bytes()).hexdigest()
+    with ipa.open("rb") as package:
+        hasher = hashlib.sha256()
+        for chunk in iter(lambda: package.read(1024 * 1024), b""):
+            hasher.update(chunk)
+        digest = hasher.hexdigest()
     if manifest_path is not None:
-        manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
         if manifest.get("signature") != "ad-hoc":
             fail("Manifest signature is not \"ad-hoc\"")
         if manifest.get("packet_tunnel_included") is not True:
             fail("Manifest packet_tunnel_included is not true")
         recorded = manifest.get("ipa", {})
-        if recorded.get("file") != ipa.name or recorded.get("sha256") != digest:
+        if (not isinstance(recorded, dict) or recorded.get("file") != ipa.name
+                or recorded.get("size_bytes") != ipa.stat().st_size
+                or recorded.get("sha256") != digest):
             fail("Manifest IPA record does not match the package")
     print(f"Verified ad-hoc Full IPA {ipa.name}; SHA-256 {digest}")
     return digest
@@ -184,10 +214,10 @@ def main():
     parser.add_argument("--version", required=True)
     parser.add_argument("--build", required=True)
     parser.add_argument("--source", default=None,
-                        help="accepted for symmetry with the unsigned verifier")
+                        help="expected source commit ID; requires --manifest")
     parser.add_argument("--manifest", type=Path, default=None)
     args = parser.parse_args()
-    inspect(args.ipa, args.version, args.build, args.manifest)
+    inspect(args.ipa, args.version, args.build, args.manifest, args.source)
 
 
 if __name__ == "__main__":

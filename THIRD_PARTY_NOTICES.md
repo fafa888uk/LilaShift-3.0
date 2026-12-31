@@ -799,6 +799,34 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   reuse the app's existing write paths instead of a second
   implementation.
 
+- **Facet v0.4.6** (bundled code, GPL-3.0) — Copyright (C) 2026 huami.
+  Source: https://github.com/huami1314/Facet/releases/tag/v0.4.6
+  FacetFontSubset.{h,m} updated from the Facet v0.4.9 tag:
+  https://github.com/huami1314/Facet/releases/tag/v0.4.9
+  Local changes: validate input tables and glyph metrics, retain symbol
+  coverage and base advances, check the resulting layout per face, and
+  avoid console output. FontPatcher and name data retain the original
+  v0.4.6 baseline. No system font installation path is included.
+  License: GNU GPL v3; full text:
+  GestaltX/Licenses/GestaltX-GPL-3.0.txt (identical to LICENSE).
+  Font computation layer only, transplanted into GestaltX/Facet/Core/:
+  FacetFontSubset.{h,m} (on-device TrueType subsetter: splits one
+  multi-script font per writing system — latin / han / japanese /
+  korean — and carries the font-editor transforms, glyph scale and
+  line-gap scale) and FontPatcher.{h,m} (adapts an ordinary font to a
+  system font's identity and metrics: fvar/STAT/names, units-per-em
+  scaling). Both are pure computation over in-memory font data. The
+  four system-font name tables HiraginoKakuGothic-names.json,
+  AppleSDGothicNeo-names.json, CJKSymbolsFallback-names.json and
+  PingFangUI-names.json are data extracts of the corresponding iOS
+  system fonts' `name` tables (see
+  GestaltX/Facet/Core/FontNameTables-SOURCE-NOTE.md). GestaltX/Facet/Core/
+  FacetFontEngine.swift is LilaShift's Swift bridge over the two
+  engines. NOT transplanted: SystemFontTool's apply path,
+  SystemFontPorter, FacetKRWFile and the Terminus/RemoteCall write
+  channels — prepared fonts cannot be installed into the system
+  slots from this port, and no surface may claim otherwise.
+
 ## APFS staging vault (2026-12-29)
 
 - **3106 v3.2.14** (mechanism reference, GPL-3.0) — QuinnTangO/3106.

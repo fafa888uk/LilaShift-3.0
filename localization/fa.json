@@ -4336,7 +4336,7 @@
   "Key imported. Cloud and exported backups can now be decrypted on this device.": "کلید وارد شد. حالا نسخه‌های ابری و فایل‌های پشتیبان خروجی‌گرفته روی این دستگاه قابل رمزگشایی‌اند.",
   "Key missing on this device": "کلید در این دستگاه نیست",
   "Not now": "الان نه",
-  "Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below.": "نصب رسمی (شناسهٔ اختصاصی): پشتیبانی کامل. با امضاهای دیگر، نصب مجدد زیر یک گروه Keychain متفاوت ممکن است کلید را ناخوانا کند؛ این صفحه آن را تشخیص می‌دهد و شما را به مسیر خروجی فایل در پایین راهنمایی می‌کند.",
+  "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching.": "اگر پس از نصب مجدد، هویت امضا یا گروه دسترسی به دسته‌کلید عوض شود، ممکن است کلید قبلی دیگر در دسترس نباشد. پیش از تغییر، پشتیبان رمزگذاری‌شده را صادر و فایل کلید را جداگانه نگه‌داری کنید.",
   "Restore cloud backup?": "پشتیبان ابری بازیابی شود؟",
   "Restore now": "همین حالا بازیابی کن",
   "Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device.": "%d نسخه به فهرست پشتیبان‌ها بازیابی شد. برای نوشتن دوباره روی دستگاه، یکی را از صفحهٔ پشتیبان‌ها اعمال کنید.",

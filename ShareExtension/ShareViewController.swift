@@ -169,11 +169,9 @@ final class ShareViewController: UIViewController {
     /// the archive queue, and anything else is refused with a clear
     /// message instead of a MobileGestalt error.
     nonisolated private static func save(_ url: URL, suggestedName: String?, typeIdentifiers: [String], checkCancellation: () throws -> Void) throws -> Receipt {
-        let name = suggestedName ?? url.lastPathComponent
-        var kind = SharedFileKind.classify(name: name, typeIdentifiers: typeIdentifiers)
-        if kind == .unknown {
-            kind = SharedFileKind.classify(name: url.lastPathComponent, typeIdentifiers: typeIdentifiers)
-        }
+        let (kind, name) = SharedFileKind.resolve(suggestedName: suggestedName,
+                                                  fileName: url.lastPathComponent,
+                                                  typeIdentifiers: typeIdentifiers)
         switch kind {
         case .network:
             let data = try SharedPlistInbox.readAttachment(at: url, limit: SharedNetworkInbox.maxBytes)

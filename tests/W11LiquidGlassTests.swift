@@ -110,9 +110,12 @@ final class W11LiquidGlassTests: XCTestCase {
     }
 
     func testCatalogCountsAfterW11() {
-        let counts = Dictionary(grouping: FeatureCatalog.allItems, by: { $0.category })
-            .mapValues { $0.count }
-        XCTAssertEqual(counts[.screenLock], 14)
+        let registered = FeatureCatalog.pageItems.filter { $0.category == .screenLock }.map(\.id)
+        let presets = PresetCatalog.all.filter { FeatureCatalog.category(for: $0) == .screenLock }.map(\.featureID)
+        let visible = FeatureCatalog.allItems.filter { $0.category == .screenLock }.map(\.id)
+        XCTAssertTrue(registered.contains("page.appearance"))
+        XCTAssertTrue(registered.contains("page.brightnessWrite"))
+        XCTAssertEqual(visible.sorted(), (registered + presets).sorted())
     }
 
     // MARK: - Category-scoped and grouped search
@@ -121,8 +124,14 @@ final class W11LiquidGlassTests: XCTestCase {
         let hits = FeatureCatalog.search("亮度", category: .screenLock)
         XCTAssertTrue(hits.contains { $0.id == "page.brightnessWrite" })
         XCTAssertTrue(hits.allSatisfy { $0.category == .screenLock })
-        XCTAssertEqual(FeatureCatalog.search("", category: .screenLock).count, 14)
-        XCTAssertEqual(FeatureCatalog.search("   ", category: .deviceDiagnostics).count, 23)
+        let all = FeatureCatalog.allItems
+        for category in FeatureCatalogCategory.allCases {
+            let expected = all.filter { $0.category == category }.map(\.id)
+            for blank in ["", "   ", "\t\n"] {
+                XCTAssertEqual(FeatureCatalog.search(blank, category: category).map(\.id), expected,
+                               "Blank searches must keep all IDs in order for \(category)")
+            }
+        }
         XCTAssertTrue(FeatureCatalog.search("不存在的功能-zzz", category: .screenLock).isEmpty)
     }
 

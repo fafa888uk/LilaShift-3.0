@@ -143553,66 +143553,66 @@
         }
       }
     },
-    "Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below.": {
+    "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below."
+            "value": "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "官网直装（专属 ID）：完整支持。其他签名方式重装后可能落到不同的钥匙串分组，导致密钥读不到；本页会检测出这种情况，并指引你走下方的导出文件路线。"
+            "value": "重装时若签名身份或钥匙串访问组变化，可能读不到旧密钥。切换前请导出加密备份，并将密钥文件分开保管。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalación oficial (ID dedicado): soporte completo. Con otras firmas, una reinstalación bajo otro grupo de llavero puede hacer la clave ilegible; esta página lo detecta y te dirige a la ruta de exportar archivo de abajo."
+            "value": "Al reinstalar con otra identidad de firma o grupo de acceso al llavero, podrías perder el acceso a tu clave. Exporta la copia cifrada y guarda el archivo de clave por separado antes de cambiar."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "نصب رسمی (شناسهٔ اختصاصی): پشتیبانی کامل. با امضاهای دیگر، نصب مجدد زیر یک گروه Keychain متفاوت ممکن است کلید را ناخوانا کند؛ این صفحه آن را تشخیص می‌دهد و شما را به مسیر خروجی فایل در پایین راهنمایی می‌کند."
+            "value": "اگر پس از نصب مجدد، هویت امضا یا گروه دسترسی به دسته‌کلید عوض شود، ممکن است کلید قبلی دیگر در دسترس نباشد. پیش از تغییر، پشتیبان رمزگذاری‌شده را صادر و فایل کلید را جداگانه نگه‌داری کنید."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "公式インストール（専用ID）：完全対応です。その他の署名では、再インストール後に別のキーチェーングループになり、キーが読めなくなることがあります。このページはそれを検出し、下のファイル書き出しの方法へ案内します。"
+            "value": "再インストールで署名 ID やキーチェーンのアクセスグループが変わると、以前の鍵が読めなくなることがあります。切り替える前に暗号化バックアップをエクスポートし、鍵ファイルは別に保管してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "공식 설치(전용 ID): 완전히 지원됩니다. 다른 서명 방식에서는 재설치 후 키체인 그룹이 달라져 키를 읽지 못할 수 있습니다. 이 페이지는 그 경우를 감지하고 아래의 파일 내보내기 방법을 안내합니다."
+            "value": "다른 서명 ID 또는 키체인 접근 그룹으로 재설치하면 이전 키를 읽지 못할 수 있습니다. 변경하기 전에 암호화된 백업을 내보내고 키 파일을 별도로 보관하세요."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Официальная установка (выделенный ID): полная поддержка. При других подписях переустановка в другой группе связки ключей может сделать ключ нечитаемым; эта страница обнаружит это и направит вас к экспорту файла ниже."
+            "value": "После переустановки с другой подписью или группой доступа к связке ключей старый ключ может оказаться недоступен. Заранее экспортируйте зашифрованную копию и храните файл ключа отдельно."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cài đặt chính thức (ID chuyên dụng): hỗ trợ đầy đủ. Với các cách ký khác, cài đặt lại dưới một nhóm Keychain khác có thể khiến khóa không đọc được; trang này sẽ phát hiện điều đó và hướng bạn tới cách xuất tệp ở dưới."
+            "value": "Nếu cài lại với danh tính ký hoặc nhóm truy cập chuỗi khóa khác, bạn có thể mất quyền đọc khóa cũ. Trước khi chuyển, hãy xuất bản sao lưu đã mã hóa và giữ riêng tệp khóa."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "官網直裝（專屬 ID）：完整支援。其他簽名方式重裝後可能落到不同的鑰匙圈群組，導致金鑰讀不到；本頁會偵測出這種情況，並指引你走下方的匯出文件路線。"
+            "value": "重新安裝時，如簽署身份或鑰匙圈存取群組有變，可能讀不到舊密鑰。切換前請匯出加密備份，並將密鑰檔案分開保管。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "官網直裝（專屬 ID）：完整支援。其他簽名方式重裝後可能落到不同的鑰匙圈群組，導致金鑰讀不到；本頁會偵測出這種情況，並指引你走下方的匯出文件路線。"
+            "value": "重新安裝時，若簽署身分或鑰匙圈存取群組變更，可能讀不到舊金鑰。切換前請匯出加密備份，並將金鑰檔案分開保管。"
           }
         }
       }

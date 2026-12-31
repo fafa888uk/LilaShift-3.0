@@ -4,6 +4,39 @@ import XCTest
 @testable import SigningEngine
 
 final class PolicyTests: XCTestCase {
+    func testPreflightUsesCompleteValidatedInventoryIncludingLastExtension() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let host = dir.appendingPathComponent("Host.app", isDirectory: true)
+        defer { try? fm.removeItem(at: dir) }
+        func component(_ folder: URL, id: String) throws {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            let info = ["CFBundleIdentifier": id, "CFBundleExecutable": "fixture",
+                        "CFBundleShortVersionString": "fixture", "CFBundleVersion": "test"]
+            let data = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+            try data.write(to: folder.appendingPathComponent("Info.plist"))
+            try Data("inventory-only".utf8).write(to: folder.appendingPathComponent("fixture"))
+        }
+        let mainID = "fixture.host"
+        try component(host, id: mainID)
+        let entries = (0..<16).map { "child\($0)" }
+        let plugins = host.appendingPathComponent("PlugIns", isDirectory: true)
+        for entry in entries.reversed() {
+            try component(plugins.appendingPathComponent(entry + ".appex", isDirectory: true),
+                          id: mainID + "." + entry)
+        }
+        let actual = try BundleSigner.componentIdentifiers(in: host)
+        XCTAssertEqual(actual, [mainID] + entries.map { mainID + "." + $0 }.sorted())
+        XCTAssertNil(try BundleSigner.installedComponentIDs(in: host))
+        let extra = plugins.appendingPathComponent("Other.appex", isDirectory: true)
+        try component(extra, id: "other.host.child")
+        XCTAssertThrowsError(try BundleSigner.componentIdentifiers(in: host))
+        try component(extra, id: mainID + "." + entries[0])
+        XCTAssertThrowsError(try BundleSigner.componentIdentifiers(in: host))
+        try fm.removeItem(at: extra.appendingPathComponent("Info.plist"))
+        XCTAssertThrowsError(try BundleSigner.componentIdentifiers(in: host))
+    }
+
     private let team = "TEAM123456"
     private let bundle = SigningPolicy.aurora
     private let group = "com.apple.security.application-groups"

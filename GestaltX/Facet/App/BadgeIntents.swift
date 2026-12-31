@@ -30,20 +30,20 @@ extension Notification.Name {
 }
 
 enum RespringBridge {
-    /// The App Group both the app and its extensions are signed
-    /// with (see GestaltXShare.entitlements / LilaShiftWidgets
-    /// entitlements); the only cross-process channel the respring
-    /// request can take from the widget extension to the app.
-    static let appGroupIdentifier = "group.com.fafa.lilashift.aurora"
-    private static let pendingKey = "LilaShift.respringBridge.pending.v1"
+    // Use only suites common to the host and this installed widget.
+    private static var sharedDefaults: [UserDefaults] {
+        InstalledAppGroups.defaults(for: .widget)
+    }
+    private static var pendingKey: String {
+        "LilaShift.respringBridge.pending.v2." + InstalledAppGroups.hostNamespace
+    }
     /// A request older than this is stale: the user opened the
     /// app for another reason long after tapping the control, and
     /// an unexpected respring then would be a bug, not a feature.
     static let maxAge: TimeInterval = 120
 
     static func request() {
-        UserDefaults(suiteName: appGroupIdentifier)?
-            .set(Date().timeIntervalSince1970, forKey: pendingKey)
+        sharedDefaults.first?.set(Date().timeIntervalSince1970, forKey: pendingKey)
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .facetTriggerRespring, object: nil)
         }
@@ -51,11 +51,15 @@ enum RespringBridge {
 
     /// App-side: returns true exactly once per fresh request.
     static func consumePending(now: Date = Date()) -> Bool {
-        guard let defaults = UserDefaults(suiteName: appGroupIdentifier) else { return false }
-        let stamp = defaults.double(forKey: pendingKey)
-        guard stamp > 0 else { return false }
-        defaults.removeObject(forKey: pendingKey)
-        return now.timeIntervalSince1970 - stamp <= maxAge
+        var fresh = false
+        for defaults in sharedDefaults {
+            let stamp = defaults.double(forKey: pendingKey)
+            guard stamp > 0 else { continue }
+            defaults.removeObject(forKey: pendingKey)
+            let age = now.timeIntervalSince1970 - stamp
+            if age >= 0 && age <= maxAge { fresh = true }
+        }
+        return fresh
     }
 }
 

@@ -58,7 +58,7 @@ enum SharedFileKind: String, CaseIterable, Codable, Sendable {
     }
 
     static func classify(name: String, typeIdentifiers: [String] = []) -> SharedFileKind {
-        let ext = (name as NSString).pathExtension.lowercased()
+        let ext = (name.trimmingCharacters(in: .whitespacesAndNewlines) as NSString).pathExtension.lowercased()
         switch ext {
         case "plist", "xml": return .mobileGestaltPlist
         case "tendies", "tendis", "zip": return .wallpaper
@@ -73,21 +73,64 @@ enum SharedFileKind: String, CaseIterable, Codable, Sendable {
         // No (or an unrecognised) extension: fall back to the declared
         // types. A generic public.data / public.item label proves
         // nothing and stays unknown, never MobileGestalt.
-        for identifier in typeIdentifiers {
-            switch identifier.lowercased() {
-            case "com.apple.property-list": return .mobileGestaltPlist
-            case "com.fafa.lilashift.aurora.wallpaper", "com.huami.gestaltx.wallpaper",
-                 "public.zip-archive": return .wallpaper
-            case "public.yaml", "public.json", "public.plain-text": return .network
+        let declared = typeIdentifiers.map { $0.lowercased() }
+        // An item provider can advertise several representations. A generic
+        // zip, XML or text representation is not a better answer than IPA,
+        // GPX or a configuration declared by the sender.
+        for identifier in declared {
+            switch identifier {
             case "com.fafa.lilashift.ipa", "com.apple.itunes.ipa": return .ipa
-            case "com.fafa.lilashift.pkcs12", "com.rsa.pkcs-12": return .certificate
+            case "com.fafa.lilashift.pkcs12", "com.rsa.pkcs-12",
+                 "com.fafa.lilashift.certificate", "public.x509-certificate": return .certificate
             case "com.fafa.lilashift.mobileprovision", "com.apple.mobileprovision": return .profile
             case "com.fafa.lilashift.teamkey": return .teamKey
             case "com.topografix.gpx", "com.fafa.lilashift.gpx": return .gpx
+            case "com.fafa.lilashift.network-config": return .network
+            case "com.fafa.lilashift.aurora.wallpaper", "com.huami.gestaltx.wallpaper": return .wallpaper
+            default: continue
+            }
+        }
+        for identifier in declared {
+            switch identifier {
+            case "com.apple.property-list": return .mobileGestaltPlist
+            case "public.zip-archive": return .wallpaper
+            case "public.yaml", "public.json", "public.plain-text": return .network
             default: continue
             }
         }
         return .unknown
+    }
+
+    /// Keep a specific filename over a temporary representation name.
+    /// A missing extension is different from an explicit incompatible one.
+    static func resolve(suggestedName: String?, fileName: String,
+                        typeIdentifiers: [String]) -> (kind: SharedFileKind, name: String) {
+        let suggested = suggestedName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let actual = fileName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let names = [suggested, actual].filter { !$0.isEmpty }
+        let declared = classify(name: "", typeIdentifiers: typeIdentifiers)
+        for name in names {
+            let kind = classify(name: name)
+            let ext = (name as NSString).pathExtension.lowercased()
+            if kind != .unknown && !["zip", "xml", "txt"].contains(ext) { return (kind, name) }
+        }
+        let best = names.first ?? "shared"
+        if declared == .ipa && names.contains(where: { ($0 as NSString).pathExtension.lowercased() == "zip" }) {
+            return (.ipa, best)
+        }
+        if declared == .gpx && names.contains(where: { ($0 as NSString).pathExtension.lowercased() == "xml" }) {
+            return (.gpx, best)
+        }
+        for name in names {
+            let kind = classify(name: name)
+            if kind != .unknown { return (kind, name) }
+        }
+        if declared == .certificate && typeIdentifiers.contains(where: {
+            ["com.fafa.lilashift.certificate", "public.x509-certificate"].contains($0.lowercased())
+        }) {
+            return (.certificate, best + ".cer")
+        }
+        return (declared, best)
     }
 }
 
@@ -95,10 +138,9 @@ enum SharedFileKind: String, CaseIterable, Codable, Sendable {
 /// network files opened directly in the app, which have no sealed
 /// share envelope). The share extension writes into the App Group
 /// container; a direct document open writes into the app container.
-/// The destination page claims the oldest entry of its kind, which
-/// copies the payload to an owned temporary file and deletes the
-/// inbox copy, so certificate material does not linger in the shared
-/// container. Entries expire after 24 hours.
+/// Read the exact entry the user selected; acknowledge only after the
+/// destination accepts it. A cancellation or failure leaves it available
+/// for retry. Entries expire after 24 hours.
 enum SharedRoutedInbox {
     static let notification = Notification.Name("LilaShift.sharedRoutedFile")
     private static let retention: TimeInterval = 24 * 3600
@@ -134,9 +176,7 @@ enum SharedRoutedInbox {
 
     /// Containers scanned for pending entries, most specific first.
     private static var roots: [URL] {
-        var result = GXEntitlementsReader.usableAppGroups().compactMap {
-            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
-        }
+        var result = InstalledAppGroups.shareContainers
         if Bundle.main.bundleURL.pathExtension != "appex",
            let support = FileManager.default.urls(for: .applicationSupportDirectory,
                                                   in: .userDomainMask).first {
@@ -180,14 +220,20 @@ enum SharedRoutedInbox {
         try fm.createDirectory(at: staging, withIntermediateDirectories: false,
                                attributes: [.posixPermissions: 0o700])
         do {
-            let ext = (name as NSString).pathExtension.lowercased()
+            let normalized = displayName(name, kind: kind)
+            let ext = (normalized as NSString).pathExtension.lowercased()
             let payload = staging.appendingPathComponent(ext.isEmpty ? "payload" : "payload.\(ext)")
             let count = try copyLimited(source, to: payload, limit: kind.byteLimit)
-            let entry = Entry(id: id, kind: kind, name: displayName(name, kind: kind),
+            let entry = Entry(id: id, kind: kind, name: normalized,
                               created: Date(), byteCount: count, directory: published)
             let metadata = try JSONEncoder().encode(entry)
             try metadata.write(to: staging.appendingPathComponent("entry.json"),
                                options: [.atomic, .completeFileProtection])
+            let saved = try SharedPlistInbox.readAttachment(at: staging.appendingPathComponent("entry.json"),
+                                                           limit: metadata.count)
+            let facts = try payload.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+            guard saved == metadata, facts.fileSize == count,
+                  facts.isRegularFile == true, facts.isSymbolicLink != true else { throw InboxError.unavailable }
             try fm.moveItem(at: staging, to: published)
             return entry
         } catch {
@@ -221,79 +267,161 @@ enum SharedRoutedInbox {
     /// Pending entries of the given kinds, oldest first. Expired
     /// entries are deleted while scanning.
     static func pending(kinds: [SharedFileKind], now: Date = Date()) -> [Entry] {
+        (try? scan(in: roots, kinds: kinds, now: now, requireComplete: false)) ?? []
+    }
+
+    static func clearPendingNetworks() throws {
+        let entries = try scan(in: roots, kinds: [.network], now: Date(), requireComplete: true)
+        guard discardNetworkEntries(entries) else { throw InboxError.unavailable }
+    }
+
+    /// Normal previews can show the other readable items. For explicit
+    /// erasure a failed scan must never be reported as an empty queue.
+    static func scan(in containers: [URL], kinds: [SharedFileKind],
+                     now: Date, requireComplete: Bool) throws -> [Entry] {
         let fm = FileManager.default
         var result: [Entry] = []
-        for root in roots {
+        for root in containers {
             for kind in kinds {
                 let parent = folder(in: root, kind: kind)
-                guard let children = try? fm.contentsOfDirectory(
-                    at: parent, includingPropertiesForKeys: nil,
-                    options: [.skipsHiddenFiles]) else { continue }
+                let children: [URL]
+                do {
+                    let facts = try parent.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                    guard facts.isDirectory == true, facts.isSymbolicLink != true else { throw InboxError.unsupported }
+                    children = try fm.contentsOfDirectory(
+                        at: parent, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+                } catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {
+                    continue
+                } catch {
+                    if requireComplete { throw error }
+                    continue
+                }
                 for child in children {
-                    guard UUID(uuidString: child.lastPathComponent) != nil,
-                          let data = try? Data(contentsOf: child.appendingPathComponent("entry.json")),
+                    guard UUID(uuidString: child.lastPathComponent) != nil else { continue }
+                    guard let folderInfo = try? child.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+                          folderInfo.isDirectory == true, folderInfo.isSymbolicLink != true,
+                          let data = try? SharedPlistInbox.readAttachment(
+                            at: child.appendingPathComponent("entry.json"), limit: 16 * 1024),
                           var entry = try? JSONDecoder().decode(Entry.self, from: data),
                           entry.kind == kind, entry.id.uuidString == child.lastPathComponent
-                    else { continue }
-                    if now.timeIntervalSince(entry.created) > retention {
+                    else {
+                        if requireComplete { throw InboxError.unsupported }
+                        continue
+                    }
+                    if !requireComplete && now.timeIntervalSince(entry.created) > retention {
                         try? fm.removeItem(at: child)
                         continue
                     }
                     entry.directory = child
-                    result.append(entry)
+                    result.append(restoringLegacySuffix(entry))
                 }
             }
         }
-        return result.sorted { $0.created < $1.created }
-    }
-
-    static func hasPending(kinds: [SharedFileKind]) -> Bool {
-        !pending(kinds: kinds).isEmpty
-    }
-
-    /// Claim the oldest entry of a kind: copy its payload to an owned
-    /// temporary file under the original name and delete the inbox
-    /// copy. Returns nil when nothing is waiting.
-    static func claimOldest(kind: SharedFileKind) throws -> (entry: Entry, file: URL)? {
-        guard let entry = pending(kinds: [kind]).first, let directory = entry.directory else {
-            return nil
+        return result.sorted {
+            $0.created == $1.created ? $0.id.uuidString < $1.id.uuidString : $0.created < $1.created
         }
+    }
+
+    /// Older builds kept only the first 200 characters of the display
+    /// name but stored the file under its original suffix. Recover that
+    /// suffix in memory only for an unambiguous, same-kind payload. All
+    /// size, directory and symlink checks still run in payload(for:).
+    static func restoringLegacySuffix(_ entry: Entry) -> Entry {
+        guard entry.name.count == 200, entry.kind.usesRoutedInbox,
+              (entry.name as NSString).lastPathComponent == entry.name,
+              let directory = entry.directory,
+              directory.lastPathComponent == entry.id.uuidString,
+              directory.deletingLastPathComponent().lastPathComponent == entry.kind.rawValue,
+              let items = try? FileManager.default.contentsOfDirectory(atPath: directory.path)
+        else { return entry }
+        let payloads = items.filter { $0 == "payload" || $0.hasPrefix("payload.") }
+        guard payloads.count == 1, let file = payloads.first,
+              SharedFileKind.classify(name: file) == entry.kind else { return entry }
+        let ext = (file as NSString).pathExtension.lowercased()
+        guard file == "payload." + ext, (entry.name as NSString).pathExtension.lowercased() != ext
+        else { return entry }
+        return Entry(id: entry.id, kind: entry.kind,
+                     name: displayName(entry.name + "." + ext, kind: entry.kind),
+                     created: entry.created, byteCount: entry.byteCount, directory: directory)
+    }
+
+    /// Staged payloads are immutable. Passing their URL directly to the
+    /// destination avoids an extra temporary copy (up to 2 GiB per IPA).
+    static func payload(for entry: Entry) throws -> URL {
+        guard let directory = entry.directory,
+              entry.kind.usesRoutedInbox,
+              directory.lastPathComponent == entry.id.uuidString,
+              directory.deletingLastPathComponent().lastPathComponent == entry.kind.rawValue,
+              entry.byteCount > 0, entry.byteCount <= entry.kind.byteLimit,
+              (entry.name as NSString).lastPathComponent == entry.name,
+              entry.name != ".", entry.name != ".." else { throw InboxError.unsupported }
+        let parent = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard parent.isDirectory == true, parent.isSymbolicLink != true else { throw InboxError.unsupported }
         let ext = (entry.name as NSString).pathExtension.lowercased()
-        let payload = directory.appendingPathComponent(ext.isEmpty ? "payload" : "payload.\(ext)")
-        let owned = FileManager.default.temporaryDirectory
-            .appendingPathComponent("RoutedImport-\(entry.id.uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: owned, withIntermediateDirectories: true,
-                                                attributes: [.posixPermissions: 0o700])
-        let file = owned.appendingPathComponent(entry.name)
+        let file = directory.appendingPathComponent(ext.isEmpty ? "payload" : "payload.\(ext)")
+        let values = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard values.isRegularFile == true, values.isSymbolicLink != true,
+              values.fileSize == entry.byteCount else { throw InboxError.unsupported }
+        return file
+    }
+
+    /// Idempotent acknowledgement. A failed removal is not an import
+    /// failure: callers must keep the entry visible and explain the retry.
+    @discardableResult
+    static func discard(_ entry: Entry) -> Bool {
+        guard entry.kind.usesRoutedInbox, let directory = entry.directory,
+              directory.lastPathComponent == entry.id.uuidString,
+              directory.deletingLastPathComponent().lastPathComponent == entry.kind.rawValue else { return false }
         do {
-            _ = try copyLimited(payload, to: file, limit: kind.byteLimit)
+            let facts = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard facts.isDirectory == true, facts.isSymbolicLink != true else { return false }
+            try FileManager.default.removeItem(at: directory)
+            return true
+        } catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {
+            return true
         } catch {
-            try? FileManager.default.removeItem(at: owned)
-            throw error
-        }
-        try? FileManager.default.removeItem(at: directory)
-        return (entry, file)
-    }
-
-    static func discard(_ entry: Entry) {
-        if let directory = entry.directory {
-            try? FileManager.default.removeItem(at: directory)
+            return false
         }
     }
 
-    private static func displayName(_ name: String, kind: SharedFileKind) -> String {
+    /// Erasing the network library includes all queued network files, not
+    /// only the first visible card. Never touch signing or location entries.
+    static func discardNetworkEntries(_ entries: [Entry]) -> Bool {
+        var removed = true
+        for entry in entries where entry.kind == .network {
+            if !discard(entry) { removed = false }
+        }
+        return removed
+    }
+
+    /// File providers may omit a suffix or supply hundreds of multibyte
+    /// characters. Bound the *stem* in UTF-8, never the recognized suffix.
+    static func displayName(_ name: String, kind: SharedFileKind) -> String {
         let leaf = (name as NSString).lastPathComponent
-            .filter { !$0.isNewline && !$0.unicodeScalars.contains { $0.value < 32 || $0.value == 127 } }
-        let trimmed = String(leaf.prefix(200))
-        if !trimmed.isEmpty { return trimmed }
-        switch kind {
-        case .ipa: return "shared.ipa"
-        case .certificate: return "shared.p12"
-        case .profile: return "shared.mobileprovision"
-        case .teamKey: return "shared.p8"
-        case .gpx: return "shared.gpx"
-        case .network: return "shared.yaml"
-        default: return "shared"
+            .components(separatedBy: .controlCharacters).joined()
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let ext: String
+        if SharedFileKind.classify(name: leaf) == kind, kind.usesRoutedInbox {
+            ext = (leaf as NSString).pathExtension.lowercased()
+        } else {
+            switch kind {
+            case .ipa: ext = "ipa"
+            case .certificate: ext = "p12"
+            case .profile: ext = "mobileprovision"
+            case .teamKey: ext = "p8"
+            case .gpx: ext = "gpx"
+            case .network: ext = "yaml"
+            default: return "shared"
+            }
         }
+        let base = (leaf as NSString).deletingPathExtension.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        var stem = ""
+        var remaining = 200 - ext.utf8.count - 1
+        for c in base {
+            remaining -= String(c).utf8.count
+            if remaining < 0 { break }
+            stem.append(c)
+        }
+        return (stem.isEmpty ? "shared" : stem) + "." + ext
     }
 }

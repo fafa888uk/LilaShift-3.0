@@ -37,6 +37,7 @@ struct SigningEnhanceDraft {
 struct SigningEnhanceSection: View {
     @ObservedObject private var center = SigningCenter.shared
     @Binding var draft: SigningEnhanceDraft
+    let memoryGrant: Bool?
     @State private var infoPlist: [String: Any]?
     @State private var showingEditor = false
     @State private var photoItem: PhotosPickerItem?
@@ -68,7 +69,7 @@ struct SigningEnhanceSection: View {
                 Text(memoryNote)
                     .font(.footnote)
                     .foregroundStyle(
-                        center.overview.pendingGrantsIncreasedMemory == false
+                        memoryGrant == false
                             ? Color.orange : Color.secondary)
                     .textSelection(.enabled)
                     .accessibilityIdentifier("signing-enhance-memory-note")
@@ -153,14 +154,17 @@ struct SigningEnhanceSection: View {
                           "Enhancements are written before signing and covered by the signature: 120 Hz sets CADisableMinimumFrameDurationOnPhone and only helps where the app renders at high refresh on a ProMotion display; increased memory needs the profile to grant increased-memory-limit and fails clearly without it, never silently; renaming clears localised name overrides; the icon replaces the primary icon. Renewal keeps these changes. Open the app after install to verify."))
                 .font(.footnote).foregroundStyle(.secondary)
         }
-        .task(id: center.overview.pendingImport.map {
-            "\($0.bundleID)-\($0.version)-\($0.build)"
-        }) {
-            infoPlist = await center.pendingInfoPlist()
+        .task(id: center.overview.pendingImport) {
+            let pending = center.overview.pendingImport
+            infoPlist = nil
+            guard pending != nil else { return }
+            let fresh = await center.pendingInfoPlist()
+            guard !Task.isCancelled, pending == center.overview.pendingImport else { return }
+            infoPlist = fresh
         }
-        .onChange(of: photoItem) { _, item in
-            guard let item else { return }
-            Task { await loadIcon(item) }
+        .task(id: photoItem) {
+            guard let item = photoItem else { return }
+            await loadIcon(item)
         }
         .sheet(isPresented: $showingEditor) {
             if let infoPlist {
@@ -171,7 +175,7 @@ struct SigningEnhanceSection: View {
     }
 
     private var memoryNote: String {
-        switch center.overview.pendingGrantsIncreasedMemory {
+        switch memoryGrant {
         case .some(true):
             return signCopy("当前描述文件已授予 increased-memory-limit，签名时会注入大内存权限（扩展不注入）。",
                             "The current profile grants increased-memory-limit; it will be injected for the main app only.")
@@ -185,10 +189,12 @@ struct SigningEnhanceSection: View {
     }
 
     private func loadIcon(_ item: PhotosPickerItem) async {
+        guard let pending = center.overview.pendingImport else { return }
         problem = ""
         do {
-            guard let data = try await item.loadTransferable(type: Data.self),
-                  let png = Self.squareIconPNG(from: data) else {
+            let selected = try await item.loadTransferable(type: Data.self)
+            guard !Task.isCancelled, item == photoItem, pending == center.overview.pendingImport else { return }
+            guard let data = selected, let png = Self.squareIconPNG(from: data) else {
                 problem = signCopy("这张图片读不出来或无法转成图标，请换一张。",
                                    "That image could not be read as an icon; choose another.")
                 return
@@ -196,6 +202,7 @@ struct SigningEnhanceSection: View {
             try SigningEnhancements(iconPNG: png).validate()
             draft.iconPNG = png
         } catch {
+            guard !Task.isCancelled, item == photoItem, pending == center.overview.pendingImport else { return }
             problem = signingDescription(error)
         }
     }
@@ -584,12 +591,21 @@ struct SigningBatchView: View {
                 Text(signCopy("统一增强", "Unified enhancements"))
             }
             Section {
+                Text(signCopy("仅按原包名处理。需要更改包名或批次内包名重复的后续项目会跳过，请单独确认。",
+                              "Original identifiers only. Items needing a rename and later duplicates are skipped for individual review."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                if center.overview.installPairingRecordPresent != true {
+                    NavigationLink { PairingManagementView() } label: {
+                        Text(center.overview.installChannelStatus)
+                    }
+                }
                 Button(signCopy("开始批量签名并安装",
                                 "Start batch sign and install")) {
                     start()
                 }
-                .disabled(urls.isEmpty || running || center.busy
-                          || center.overview.certificateExpiry == nil)
+                .disabled(urls.isEmpty || running || center.busy || center.overviewStale
+                          || center.overview.installPairingRecordPresent != true
+                          || (center.overview.certificateExpiry ?? .distantPast) <= Date())
                 .accessibilityIdentifier("signing-batch-start")
                 if running || center.busy {
                     HStack(spacing: 8) {
@@ -616,6 +632,7 @@ struct SigningBatchView: View {
                 }
             }
         }
+        .task { await center.readOverview() }
         .navigationTitle(signCopy("批量改名改图标签名",
                                   "Batch rename, re-icon and sign"))
         .navigationBarTitleDisplayMode(.inline)

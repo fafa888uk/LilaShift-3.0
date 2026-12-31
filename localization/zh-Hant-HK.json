@@ -4336,7 +4336,7 @@
   "Key imported. Cloud and exported backups can now be decrypted on this device.": "密鑰已匯入。雲端備份和匯出的備份文件現在可以在這台裝置上解密了。",
   "Key missing on this device": "本機缺少金鑰",
   "Not now": "暫不",
-  "Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below.": "官網直裝（專屬 ID）：完整支援。其他簽名方式重裝後可能落到不同的鑰匙圈群組，導致金鑰讀不到；本頁會偵測出這種情況，並指引你走下方的匯出文件路線。",
+  "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching.": "重新安裝時，如簽署身份或鑰匙圈存取群組有變，可能讀不到舊密鑰。切換前請匯出加密備份，並將密鑰檔案分開保管。",
   "Restore cloud backup?": "還原雲端備份？",
   "Restore now": "立即還原",
   "Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device.": "已把 %d 份備份還原進備份清單。到備份頁選一份套用，才會真正寫回裝置。",

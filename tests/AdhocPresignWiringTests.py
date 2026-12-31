@@ -8,6 +8,8 @@ core assertions so the primary output cannot silently fall back
 to the bare unsigned package.
 """
 
+import json
+import runpy
 import unittest
 from pathlib import Path
 
@@ -16,6 +18,47 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def read(relative):
     return (ROOT / relative).read_text(encoding="utf-8")
+
+
+class AdhocManifestTests(unittest.TestCase):
+    def setUp(self):
+        self.verifier = runpy.run_path(str(ROOT / "scripts/verify-adhoc-ipa.py"))
+        self.source = "a" * 40
+        identity = json.loads(read("Configuration/AuroraCandidate.json"))
+        self.version, self.build = identity["version"], identity["build"]
+        self.manifest = dict(app="LilaShift", variant="full", marketing_version=self.version,
+                             build=self.build, source_commit=self.source)
+
+    def verify(self, manifest):
+        self.verifier["verify_manifest_identity"](manifest, self.version, self.build, self.source)
+
+    def test_valid_identity(self):
+        self.verify(self.manifest)
+
+    def test_rejects_mixed_build_inputs(self):
+        for field, bad in (("app", "Other"), ("variant", "free"),
+                           ("marketing_version", "1" + self.version),
+                           ("build", str(int(self.build) + 1)),
+                           ("source_commit", "b" * 40), ("source_commit", "a" * 7)):
+            with self.subTest(field=field, value=bad), self.assertRaisesRegex(SystemExit, field):
+                self.verify(dict(self.manifest, **{field: bad}))
+
+    def test_missing_source_and_non_object_fail_closed(self):
+        for bad in (dict(self.manifest, source_commit=None), [], None):
+            with self.subTest(value=bad), self.assertRaises(SystemExit):
+                self.verify(bad)
+
+    def test_source_never_ignored_without_manifest(self):
+        with self.assertRaisesRegex(SystemExit, "--source requires --manifest"):
+            self.verifier["inspect"](Path("unused"), self.version, self.build,
+                                     expected_source=self.source)
+
+    def test_build_wires_expected_source_at_final_check(self):
+        final = read(".github/scripts/build-ipa.sh").split("scripts/verify-adhoc-ipa.py", 1)[1]
+        self.assertIn('--source "$source_commit"', final)
+        self.assertIn('--manifest "$manifest"', final)
+        early = read(".github/scripts/package-adhoc-variant.sh").split("python3 scripts/verify-adhoc-ipa.py", 1)[1]
+        self.assertNotIn("--source", early)
 
 
 class AdhocPresignWiringTests(unittest.TestCase):

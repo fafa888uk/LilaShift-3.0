@@ -380,16 +380,7 @@ final class NetworkHubTunnelController {
     /// resolves (a re-signed install), so the record survives
     /// either way; reads take the newest generation across stores.
     private static var intentContainerURLs: [URL] {
-        let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
-        var seen = Set<String>()
-        var containers: [URL] = []
-        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
-               seen.insert(container.path).inserted {
-                containers.append(container)
-            }
-        }
-        return containers
+        InstalledAppGroups.tunnelContainers
     }
 
     private func loadConnectionIntent() -> HubConnectionIntent? {
@@ -613,7 +604,7 @@ final class NetworkHubTunnelController {
         publication = published
         guard gate.isCurrent(token) else {
             SharedTunnelConfiguration.rollback(published)
-            publication = nil
+            if publication?.manifest.generation == published?.manifest.generation { publication = nil }
             updateStatus()
             return
         }
@@ -632,12 +623,12 @@ final class NetworkHubTunnelController {
             // final action wins and the switch must not reconnect.
             guard gate.isCurrent(token) else {
                 SharedTunnelConfiguration.rollback(published)
-                publication = nil
+                if publication?.manifest.generation == published?.manifest.generation { publication = nil }
                 return
             }
             guard [NEVPNStatus.disconnected, .invalid].contains(existing.connection.status) else {
                 SharedTunnelConfiguration.rollback(published)
-                publication = nil
+                if publication?.manifest.generation == published?.manifest.generation { publication = nil }
                 error = hubText("旧连接未能及时断开，未切换节点。请先断开后重试。",
                                 "The previous connection did not stop in time, so the node was not switched. Disconnect and try again.")
                 return
@@ -700,9 +691,23 @@ final class NetworkHubTunnelController {
             do {
                 try await manager.saveToPreferences()
                 try await manager.loadFromPreferences()
+                guard let saved = manager.protocolConfiguration as? NETunnelProviderProtocol,
+                      saved.providerBundleIdentifier == identifier,
+                      let restored = saved.providerConfiguration,
+                      restored[HubConnectionOrigin.providerConfigurationKey] as? String == origin.rawValue,
+                      manager.isEnabled else { throw HubError.storageFailure }
+                if delivery == .inline {
+                    guard restored["LilaShift.configuration"] as? Data == configuration,
+                          restored["LilaShift.configurationManifest"] == nil else { throw HubError.storageFailure }
+                } else {
+                    guard let published, restored["LilaShift.configuration"] == nil,
+                          HubTunnelConfigurationManifest.decoded(
+                              from: restored["LilaShift.configurationManifest"] as? Data
+                          ) == published.manifest else { throw HubError.storageFailure }
+                }
             } catch {
                 let rolledBack = SharedTunnelConfiguration.rollback(published)
-                publication = nil
+                if publication?.manifest.generation == published?.manifest.generation { publication = nil }
                 lastAttemptFailed = true
                 managerPresent = self.manager != nil
                 updateStatus()
@@ -716,7 +721,7 @@ final class NetworkHubTunnelController {
             activeOrigin = origin
             guard gate.isCurrent(token) else {
                 SharedTunnelConfiguration.rollback(published)
-                publication = nil
+                if publication?.manifest.generation == published?.manifest.generation { publication = nil }
                 updateStatus()
                 return
             }
@@ -734,11 +739,8 @@ final class NetworkHubTunnelController {
             // failure path below records the stop as well.
             recordConnectionIntent(
                 wanted: origin == .networkHub, profileGeneration: persistenceGeneration)
-            // Credentials travel in the start message or the shared
-            // container. The system preferences hold only the
-            // provider identifier and connection label. Configurations
-            // over the inline limit travel by manifest, never by
-            // truncating the configuration to fit.
+            // Use the same delivery shape just verified in preferences;
+            // an oversized configuration travels by manifest, never truncated.
             if delivery == .inline {
                 try session.startTunnel(options: [
                     "LilaShift.configuration": configuration as NSData,
@@ -759,7 +761,7 @@ final class NetworkHubTunnelController {
             await waitForOutcome(token: token)
         } catch {
             let rolledBack = SharedTunnelConfiguration.rollback(published)
-            publication = nil
+            if publication?.manifest.generation == published?.manifest.generation { publication = nil }
             recordConnectionIntent(wanted: false)
             activeSettings = nil
             lastAttemptFailed = true
@@ -820,18 +822,13 @@ final class NetworkHubTunnelController {
             do {
                 try await manager.saveToPreferences()
                 try await manager.loadFromPreferences()
-                guard self.lifecycleEpoch == epoch else { return }
+                guard self.lifecycleEpoch == epoch, self.persistenceGeneration == generation else { return }
                 autoReconnectEnabled = manager.isOnDemandEnabled
                 if autoReconnectEnabled {
                     autoReconnectAttemptGeneration = nil
                     autoReconnectAttemptCount = 0
-                    // Only a connection this process published has
-                    // a publication to commit. A re-armed restored
-                    // profile must not run commit with a nil
-                    // publication: that sweeps every generation
-                    // file, including the live one the saved
-                    // profile's manifest points at.
-                    if let publication {
+                    // A restored profile has no publication in this process.
+                    if let publication, publication.manifest.generation == generation {
                         SharedTunnelConfiguration.commit(publication)
                     }
                     HubTunnelDiagnostics.record(
@@ -1916,13 +1913,7 @@ enum HubTunnelDiagnostics {
     }
 
     private static var storeDirectory: URL? {
-        let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
-        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
-                return container
-            }
-        }
-        return nil
+        InstalledAppGroups.tunnelContainers.first
     }
 
     /// Pure trimming shared with the tests: drop expired lines, then
@@ -1981,6 +1972,8 @@ enum SharedTunnelConfiguration {
         let manifest: HubTunnelConfigurationManifest
         /// Pointer contents before this publication, for rollback.
         let previousPointer: Data?
+        /// Exact bytes, not a second encoding with potentially reordered JSON keys.
+        let pointer: Data
         /// The container this publication actually landed in.
         let container: URL
     }
@@ -1993,153 +1986,182 @@ enum SharedTunnelConfiguration {
     /// write + verify succeeds, and the extension scans the same
     /// list when reviving.
     private static var candidateContainers: [URL] {
-        let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
-        var seen = Set<String>()
-        var containers: [URL] = []
-        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
-               seen.insert(container.path).inserted {
-                containers.append(container)
-            }
-        }
-        return containers
+        InstalledAppGroups.tunnelContainers
     }
 
     static var isContainerAvailable: Bool { !candidateContainers.isEmpty }
 
-    /// Write with the strongest options first, then degrade: the
-    /// complete-file-protection option is refused by some group
-    /// containers on re-signed installs, and a plainer write that
-    /// lands beats a protected write that never happens (the file
-    /// holds routing configuration, not secrets).
+    // Only this app publishes. The extension reads immutable generations.
+    // Serialise publication and cleanup with the controller's actor; a callback
+    // for an older generation must not modify a later start, even in another group.
+    @MainActor private static var latestGeneration: String?
+
     private static func write(_ data: Data, to url: URL) throws {
         do {
             try data.write(to: url, options: [.atomic, .completeFileProtection])
         } catch {
-            do {
-                try data.write(to: url, options: [.atomic])
-            } catch {
-                try data.write(to: url)
-            }
+            // A restart may need access after first unlock. Never fall back
+            // to a torn in-place write or explicitly unprotected storage.
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         }
     }
 
-    /// Write `data` as a new generation and publish its manifest.
-    /// Throws without touching the previous pointer when the
-    /// container is unavailable or any write/verify step fails.
-    static func publish(_ data: Data) throws -> Publication {
-        let candidates = candidateContainers
+    /// Absence is distinct from a locked, unreadable or replaced pointer.
+    private static func pointer(at url: URL) throws -> Data? {
+        let metadata: [FileAttributeKey: Any]
+        do {
+            metadata = try FileManager.default.attributesOfItem(atPath: url.path)
+        } catch let error as NSError where error.domain == NSCocoaErrorDomain
+                && (error.code == NSFileReadNoSuchFileError || error.code == NSFileNoSuchFileError) {
+            return nil
+        }
+        guard metadata[.type] as? FileAttributeType == .typeRegular,
+              let size = metadata[.size] as? NSNumber, (1...4_096).contains(size.intValue) else {
+            throw HubError.storageFailure
+        }
+        let raw = try Data(contentsOf: url)
+        guard raw.count == size.intValue,
+              HubTunnelConfigurationManifest.decoded(from: raw) != nil else { throw HubError.storageFailure }
+        return raw
+    }
+
+    @MainActor static func publish(_ data: Data) throws -> Publication {
+        try publish(data, in: candidateContainers)
+    }
+
+    @MainActor static func publish(_ data: Data, in candidates: [URL]) throws -> Publication {
         guard !candidates.isEmpty else { throw HubError.storageFailure }
         guard (1...HubTunnelTransport.generatedByteLimit).contains(data.count) else {
             throw HubError.tooLarge
         }
-        let manifest = HubTunnelConfigurationManifest(
-            generation: UUID().uuidString, byteCount: data.count)
-        guard let manifestData = manifest.encoded() else { throw HubError.storageFailure }
         var lastError: Error = HubError.storageFailure
         for containerURL in candidates {
+            // A rejected container must never leave a file with the next
+            // candidate's generation name: the extension scans all routes.
+            let manifest = HubTunnelConfigurationManifest(
+                generation: UUID().uuidString, byteCount: data.count)
+            guard let manifestData = manifest.encoded() else { throw HubError.storageFailure }
             let fileURL = containerURL.appendingPathComponent(manifest.fileName)
             let pointerURL = containerURL.appendingPathComponent(
                 HubTunnelConfigurationManifest.pointerFileName)
-            let previousPointer = try? Data(contentsOf: pointerURL)
+            let previousPointer: Data?
             do {
-                try write(data, to: fileURL)
-                // Read back and verify size before publishing the pointer:
-                // the extension will reject a mismatch, so fail here
-                // while the previous configuration is still intact.
-                let written = try Data(contentsOf: fileURL)
-                guard manifest.accepts(written) else { throw HubError.storageFailure }
-                try write(manifestData, to: pointerURL)
-                return Publication(manifest: manifest, previousPointer: previousPointer,
-                                   container: containerURL)
+                previousPointer = try pointer(at: pointerURL)
             } catch {
                 lastError = error
-                try? FileManager.default.removeItem(at: fileURL)
                 continue
+            }
+            let pending = Publication(manifest: manifest, previousPointer: previousPointer,
+                                      pointer: manifestData, container: containerURL)
+            var attemptedPointer = false
+            do {
+                try write(data, to: fileURL)
+                let written = try Data(contentsOf: fileURL)
+                guard manifest.accepts(written), written == data,
+                      try pointer(at: pointerURL) == previousPointer else { throw HubError.storageFailure }
+                attemptedPointer = true
+                try write(manifestData, to: pointerURL)
+                guard try pointer(at: pointerURL) == manifestData else { throw HubError.storageFailure }
+                latestGeneration = manifest.generation
+                return pending
+            } catch {
+                lastError = error
+                if attemptedPointer {
+                    // A failed read-back is not proof that replacement failed.
+                    // Never unlink a file that could still be referenced.
+                    let actual = try pointer(at: pointerURL)
+                    if actual == manifestData {
+                        try restorePointer(pending, at: pointerURL)
+                    } else if actual != previousPointer {
+                        throw HubError.storageFailure
+                    }
+                }
+                try? removeFile(fileURL)
             }
         }
         throw lastError
     }
 
-    /// Restore the pointer that preceded a failed start and remove
-    /// the failed generation file. Returns whether every step
-    /// landed: a rollback that itself fails leaves the container
-    /// between two configurations, which must never stay silent
-    /// (audit P2-15) — failures are logged here, and callers on
-    /// an error-surfacing path append the unconfirmed-rollback
-    /// note to what the user is told.
-    @discardableResult
+    /// Cleanup is confined to plain files with our exact names. Metadata
+    /// failures are not successful deletions and a directory is never recursed.
+    private static func removeFile(_ url: URL) throws {
+        let fm = FileManager.default
+        do {
+            let attrs = try fm.attributesOfItem(atPath: url.path)
+            guard attrs[.type] as? FileAttributeType == .typeRegular else { throw HubError.storageFailure }
+            try fm.removeItem(at: url)
+            _ = try fm.attributesOfItem(atPath: url.path)
+            throw HubError.storageFailure
+        } catch let error as NSError where error.domain == NSCocoaErrorDomain
+                && (error.code == NSFileReadNoSuchFileError || error.code == NSFileNoSuchFileError) {
+            return
+        }
+    }
+
+    private static func restorePointer(_ publication: Publication, at url: URL) throws {
+        guard try pointer(at: url) == publication.pointer else { throw HubError.storageFailure }
+        if let previous = publication.previousPointer {
+            try write(previous, to: url)
+        } else {
+            try removeFile(url)
+        }
+        guard try pointer(at: url) == publication.previousPointer else { throw HubError.storageFailure }
+    }
+
+    /// A stale callback, unreadable pointer or unconfirmed restore keeps all
+    /// potentially active files and reports uncertainty to the controller.
+    @MainActor @discardableResult
     static func rollback(_ publication: Publication?) -> Bool {
         guard let publication else { return true }
+        guard latestGeneration == publication.manifest.generation else { return false }
         let containerURL = publication.container
         let pointerURL = containerURL.appendingPathComponent(
             HubTunnelConfigurationManifest.pointerFileName)
-        var landed = true
-        if let previous = publication.previousPointer {
-            do { try write(previous, to: pointerURL) }
-            catch {
-                landed = false
-                LilaLog.io.error("tunnel rollback: restoring the previous configuration pointer failed: \(error.localizedDescription, privacy: .public)")
-            }
-        } else {
-            do { try FileManager.default.removeItem(at: pointerURL) }
-            catch let error as NSError where error.domain == NSCocoaErrorDomain
-                && error.code == NSFileNoSuchFileError {
-                // No pointer existed before this publication and
-                // none exists now: the pre-start state is reached.
-            } catch {
-                landed = false
-                LilaLog.io.error("tunnel rollback: removing the configuration pointer failed: \(error.localizedDescription, privacy: .public)")
-            }
-        }
         do {
-            try FileManager.default.removeItem(
-                at: containerURL.appendingPathComponent(publication.manifest.fileName))
-        } catch let error as NSError where error.domain == NSCocoaErrorDomain
-            && error.code == NSFileNoSuchFileError {
-            // The generation file never landed; nothing to remove.
+            try restorePointer(publication, at: pointerURL)
+            latestGeneration = nil
+            let failedFile = containerURL.appendingPathComponent(publication.manifest.fileName)
+            try removeFile(failedFile)
+            return true
         } catch {
-            landed = false
-            LilaLog.io.error("tunnel rollback: removing the failed generation file failed: \(error.localizedDescription, privacy: .public)")
+            LilaLog.io.error("tunnel rollback: shared configuration restoration was not confirmed")
+            return false
         }
-        return landed
     }
 
-    /// After a successful start, remove generation files the current
-    /// pointer does not name (including the legacy single file).
-    static func commit(_ publication: Publication?) {
-        let keep = publication?.manifest.fileName
-        for containerURL in candidateContainers {
-            guard let entries = try? FileManager.default.contentsOfDirectory(
-                at: containerURL, includingPropertiesForKeys: nil) else { continue }
-            for entry in entries {
-                let name = entry.lastPathComponent
-                let isGeneration = name.hasPrefix("lilashift-tunnel-configuration-")
-                    && name.hasSuffix(".json")
-                    && name != HubTunnelConfigurationManifest.pointerFileName
-                // Only the container the publication landed in keeps
-                // its current generation; generations anywhere else
-                // are stale by definition.
-                let isKept = publication != nil && containerURL == publication!.container && name == keep
-                if (isGeneration && !isKept)
-                    || name == HubTunnelConfigurationManifest.legacyFileName {
-                    try? FileManager.default.removeItem(at: entry)
-                }
-            }
+    /// Never sweep unrelated routes, pending generations or an externally
+    /// replaced pointer. Only the verified predecessor is obsolete here.
+    @MainActor static func commit(_ publication: Publication?) {
+        guard let publication, latestGeneration == publication.manifest.generation else { return }
+        let folder = publication.container
+        let url = folder.appendingPathComponent(HubTunnelConfigurationManifest.pointerFileName)
+        guard (try? pointer(at: url)) == publication.pointer else { return }
+        latestGeneration = nil
+        if let old = HubTunnelConfigurationManifest.decoded(from: publication.previousPointer),
+           old.fileName != publication.manifest.fileName {
+            try? removeFile(folder.appendingPathComponent(old.fileName))
         }
+        try? removeFile(folder.appendingPathComponent(HubTunnelConfigurationManifest.legacyFileName))
     }
 
     /// Remove the pointer and every generation file. False when
     /// anything could not be removed, so the caller can warn that a
     /// system revive might still find a configuration.
     @discardableResult
-    static func clear() -> Bool {
+    @MainActor static func clear() -> Bool {
+        latestGeneration = nil
         var cleared = true
         for containerURL in candidateContainers {
             guard let entries = try? FileManager.default.contentsOfDirectory(
                 at: containerURL, includingPropertiesForKeys: nil) else { cleared = false; continue }
-            for entry in entries where entry.lastPathComponent.hasPrefix("lilashift-tunnel-configuration") {
-                do { try FileManager.default.removeItem(at: entry) }
+            let prefix = "lilashift-tunnel-configuration-"
+            for entry in entries {
+                let name = entry.lastPathComponent
+                let isGeneration = name.hasPrefix(prefix) && name.hasSuffix(".json")
+                    && UUID(uuidString: String(name.dropFirst(prefix.count).dropLast(5))) != nil
+                guard isGeneration || name == HubTunnelConfigurationManifest.pointerFileName
+                        || name == HubTunnelConfigurationManifest.legacyFileName else { continue }
+                do { try removeFile(entry) }
                 catch { cleared = false }
             }
         }

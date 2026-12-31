@@ -101,6 +101,7 @@ public struct HubTunnelConfigurationManifest: Codable, Equatable, Sendable {
         version == Self.currentVersion
             && (1...HubTunnelTransport.generatedByteLimit).contains(byteCount)
             && !generation.isEmpty && generation.utf8.count <= 64
+            && generation.lowercased() != "manifest"
             && generation.utf8.allSatisfy {
                 (48...57).contains($0) || (65...90).contains($0)
                     || (97...122).contains($0) || $0 == 45
@@ -119,7 +120,7 @@ public struct HubTunnelConfigurationManifest: Codable, Equatable, Sendable {
         return manifest
     }
 
-    /// The bytes read from the container match this manifest exactly.
+    /// Validates framing only. A publisher also compares the original bytes.
     public func accepts(_ data: Data) -> Bool {
         isValid && data.count == byteCount
     }

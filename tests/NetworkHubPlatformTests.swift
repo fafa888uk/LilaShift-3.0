@@ -7,6 +7,73 @@ import XCTest
 @testable import GestaltX
 
 final class NetworkHubPlatformTests: XCTestCase {
+    @MainActor
+    func testTunnelRollbackAndCommitRespectTheLatestGeneration() async throws {
+        let fm = FileManager.default
+        let directory = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: directory) }
+        let pointer = directory.appendingPathComponent(HubTunnelConfigurationManifest.pointerFileName)
+        let first = try SharedTunnelConfiguration.publish(Data("one".utf8), in: [directory])
+        let second = try SharedTunnelConfiguration.publish(Data("two".utf8), in: [directory])
+        let oldRestored = SharedTunnelConfiguration.rollback(first)
+        XCTAssertFalse(oldRestored)
+        SharedTunnelConfiguration.commit(first)
+        XCTAssertEqual(try Data(contentsOf: pointer), second.pointer)
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(second.manifest.fileName)),
+                       Data("two".utf8))
+
+        let restored = SharedTunnelConfiguration.rollback(second)
+        XCTAssertTrue(restored)
+        XCTAssertEqual(try Data(contentsOf: pointer), first.pointer)
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(first.manifest.fileName)),
+                       Data("one".utf8))
+        XCTAssertFalse(fm.fileExists(atPath: directory.appendingPathComponent(second.manifest.fileName).path))
+        let outside = directory.appendingPathComponent(
+            HubTunnelConfigurationManifest.fileName(generation: UUID().uuidString))
+        try Data("untouched".utf8).write(to: outside)
+        let last = try SharedTunnelConfiguration.publish(Data("end".utf8), in: [directory])
+        SharedTunnelConfiguration.commit(last)
+        XCTAssertEqual(try Data(contentsOf: pointer), last.pointer)
+        XCTAssertEqual(try Data(contentsOf: outside), Data("untouched".utf8))
+        XCTAssertFalse(fm.fileExists(atPath: directory.appendingPathComponent(first.manifest.fileName).path))
+        let lateRollback = SharedTunnelConfiguration.rollback(last)
+        XCTAssertFalse(lateRollback)
+        XCTAssertEqual(try Data(contentsOf: pointer), last.pointer)
+    }
+
+    @MainActor
+    func testTunnelPublicationSkipsUnreadablePointerAndRejectsReplacedOwner() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let blocked = root.appendingPathComponent("blocked", isDirectory: true)
+        let other = root.appendingPathComponent("eligible", isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let pointerName = HubTunnelConfigurationManifest.pointerFileName
+        let blockedPointer = blocked.appendingPathComponent(pointerName, isDirectory: true)
+        try fm.createDirectory(at: blockedPointer, withIntermediateDirectories: true)
+        try fm.createDirectory(at: other, withIntermediateDirectories: true)
+        let marker = blockedPointer.appendingPathComponent("keep")
+        try Data("safe".utf8).write(to: marker)
+        let active = try SharedTunnelConfiguration.publish(Data("cfg".utf8), in: [blocked, other])
+        XCTAssertEqual(active.container, other)
+        XCTAssertEqual(try Data(contentsOf: marker), Data("safe".utf8))
+        let pointer = other.appendingPathComponent(pointerName)
+        let replacement = try XCTUnwrap(HubTunnelConfigurationManifest(
+            generation: UUID().uuidString, byteCount: 3).encoded())
+        try replacement.write(to: pointer, options: .atomic)
+        let reverted = SharedTunnelConfiguration.rollback(active)
+        XCTAssertFalse(reverted)
+        SharedTunnelConfiguration.commit(active)
+        XCTAssertEqual(try Data(contentsOf: pointer), replacement)
+        XCTAssertEqual(try Data(contentsOf: other.appendingPathComponent(active.manifest.fileName)),
+                       Data("cfg".utf8))
+        try active.pointer.write(to: pointer, options: .atomic)
+        let rolledBack = SharedTunnelConfiguration.rollback(active)
+        XCTAssertTrue(rolledBack)
+        XCTAssertFalse(fm.fileExists(atPath: pointer.path))
+    }
+
     func testVaultEncryptsAndAuthenticatesBackup() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let service = "LilaShift.NetworkHub.tests." + UUID().uuidString
