@@ -150,8 +150,8 @@ enum AuroraHomeCore {
                                "page.funWiFiShare"]),
             Section(id: "system",
                     title: LilaCopy.localized("系统与适配", "System & Adaptation"),
-                    entryIDs: ["page.systemAdjust", "page.duoAdaptation", "page.systemTweaks",
-                               "page.funSpringBoard", "page.facetRespring"]),
+                    entryIDs: ["page.systemAdjust", "page.duoAdaptation", "page.funSpringBoard",
+                               "page.facetRespring", "page.systemTweaks"]),
             Section(id: "automation",
                     title: LilaCopy.localized("自动化与 Siri", "Automation & Siri"),
                     entryIDs: ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"]),
@@ -343,6 +343,9 @@ struct AuroraHomeView: View {
             .padding(.bottom, NativeDesign.panelGap + NativeDesign.searchCapsuleClearance)
             .lilaContentWidth()
         }
+        // Attach to the scroller, not to the composite view. Otherwise
+        // SwiftUI propagates the root ID into every safe-area header control.
+        .accessibilityIdentifier("aurora-screen-home")
         .sheet(isPresented: $editingEssentials) {
             NavigationStack {
                 List {

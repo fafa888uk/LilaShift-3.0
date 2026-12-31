@@ -5,14 +5,16 @@ import SwiftUI
 /// Directory membership is independent of the destination's tab. One ordered
 /// list per task drives both the picker and the default order within a group.
 enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
-    case system, backup, signing, network, device, automation, apps
-    case personalization, creative, files, diagnostics, experimental, more
+    case system, backup, signing, network, device, display, automation, apps
+    case personalization, creative, files, maintenance, diagnostics, experimental, more
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .system: return LilaCopy.localized("系统与适配", "System & Adaptation")
+        case .system: return LilaCopy.localized("智能与地区", "Intelligence & Region")
+        case .display: return LilaCopy.localized("屏幕与系统体验", "Display & Interaction")
+        case .maintenance: return LilaCopy.localized("系统管理", "System Management")
         case .backup: return LilaCopy.localized("备份与还原", "Backup & Restore")
         case .signing: return LilaCopy.localized("签名与安装", "Signing & Install")
         case .network: return LilaCopy.localized("网络与定位", "Network & Location")
@@ -28,41 +30,49 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// A stable visual cue, not a capability or a severity indicator.
+    var accent: Color {
+        switch self {
+        case .system, .signing, .more: LilaColors.brand
+        case .device, .network, .diagnostics: .teal
+        case .display, .files, .backup: .blue
+        case .personalization, .creative, .apps: .pink
+        case .maintenance, .automation, .experimental: .indigo
+        }
+    }
+
     var orderedIDs: [String] {
         switch self {
         case .system:
             return ["dash.aiOnly", "dash.esimRegion", "page.esimWizard", "page.carrier5G", "dash.unlock",
-                    "page.systemAdjust", "page.globalRefresh", "page.customResolution", "page.duoAdaptation",
-                    "page.stageManager",
-                    "dash.siriAIMode", "page.lilaIntelligence", "dash.presets",
-                    "page.systemTweaks", "page.funSpringBoard", "page.facetRespring",
-                    "page.brightnessWrite", "classic.fields",
-                    "page.profilesTool", "page.otaBlock", "page.screenTime", "page.airDrop",
-                    "page.watchPairing", "page.keyCatalog", "page.keyCatalogSettingsPhone",
-                    "page.uiKitKeys", "page.systemApps", "page.xInAppGlass"]
+                    "dash.siriAIMode", "page.lilaIntelligence", "dash.presets"]
         case .backup:
             return ["page.backups", "page.facetBackups", "page.oneClickRestore", "page.modifiedValues",
                     "page.restoreIntelligence", "dash.restore"]
         case .signing:
-            return ["page.appSourceStore", "home.signing", "page.signingHealth",
+            return ["home.signing", "page.signingHealth", "page.appSourceStore",
                     "page.pluginInject", "page.ipaAudit", "page.sideloadUpdates"]
         case .network:
             return ["page.networkProbe", "extra.networkHub", "page.networkCheck",
                     "page.egressProbe", "page.dvtLocation"]
         case .device:
-            return ["page.deviceDiagnostics", "page.healthCenter", "page.batteryPower",
+            return ["page.deviceDiagnostics", "page.healthCenter", "page.watchPairing", "page.batteryPower",
                     "page.healthScore", "page.deviceFingerprint", "page.resourceMonitor",
                     "page.liveCharts", "page.intelligenceReport"]
+        case .display:
+            return ["page.systemAdjust", "page.globalRefresh", "page.customResolution", "page.brightnessWrite",
+                    "page.stageManager", "page.duoAdaptation", "page.funSpringBoard", "page.facetRespring"]
         case .automation:
             return ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"]
         case .apps:
-            return ["page.appGlass", "page.wechatLab", "page.adLock", "page.funCallTone", "page.funRingtone"]
+            return ["page.appGlass", "page.xInAppGlass", "page.wechatLab", "page.adLock",
+                    "page.appSounds", "page.funCallTone", "page.funRingtone"]
         case .personalization:
             return ["page.beautify", "page.liquidGlassCustom", "page.facetStatusBar",
                     "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
                     "page.passcodeTheme", "page.dialerTheme", "page.homePreset",
                     "page.iconThemeRepo", "page.funHomeLayout", "page.funFontInstaller",
-                    "page.homeOrganizer", "page.appSounds", "page.controlCenterLayout"]
+                    "page.homeOrganizer", "page.controlCenterLayout"]
         case .creative:
             return ["page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork", "page.carPlayWallpaper",
                     "page.camloMorph", "page.camloParallax", "page.camloCutout", "page.camloParticles",
@@ -74,6 +84,9 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
                     "page.funDuplicates", "page.funDataMigration", "page.funWiFiShare",
                     "page.systemOverwrite",
                     "page.plistWorkspace"]
+        case .maintenance:
+            return ["page.systemTweaks", "page.profilesTool", "page.otaBlock", "page.screenTime", "page.airDrop",
+                    "page.systemApps", "classic.fields", "page.keyCatalog", "page.keyCatalogSettingsPhone", "page.uiKitKeys"]
         case .diagnostics:
             return ["dash.diagnostics", "page.faultDiagnosis", "page.faultTranslator",
                     "page.diagnosticsExpansion", "page.accessProbe", "page.reportLens", "page.dependencyAnalyzer",
@@ -300,7 +313,8 @@ struct AuroraToolsView: View {
             guard !networkOnly else { return }
             filter = listingCache.listing(order: updated, hidden: hidden).afterReordering(filter)
         }
-        .lilaPageBackground()
+        .scrollContentBackground(.hidden)
+        .background(LilaBrandCanvas())
         .navigationTitle(networkOnly ? AL("Network Tools Catalog") : LilaCategory.tools.title)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: AL("Search Features"))
         .toolbar {
@@ -340,9 +354,17 @@ struct AuroraToolsView: View {
             if listing.flat.isEmpty { empty }
             ForEach(listing.groups) { group in
                 if let members = listing.members[group] {
-                    LilaSectionHeader(title: group.title)
-                        .padding(.top, LilaSpacing.small)
-                        .accessibilityIdentifier("aurora-tool-section.\(group.id)")
+                    HStack(spacing: 8) {
+                        LilaSectionHeader(title: group.title)
+                        Text(members.count.formatted())
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(LilaColors.selectedInk)
+                            .padding(.horizontal, 9).padding(.vertical, 4)
+                            .background(LilaColors.brand.opacity(0.09), in: Capsule())
+                    }
+                    .padding(.top, LilaSpacing.small)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("aurora-tool-section.\(group.id)")
                     rows(members)
                 }
             }
@@ -395,57 +417,78 @@ struct AuroraToolsView: View {
         if features.isEmpty { empty } else { rows(features) }
     }
 
-    @ViewBuilder
     private func rows(_ features: [LilaFeature]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium, alignment: .top),
-                                 count: LilaLayout.rowColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)),
-                  spacing: LilaSpacing.medium) {
-        ForEach(features) { feature in
-            AuroraFeatureLink(feature: feature) {
-                VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                    // One row style for every entry: mixing cards
-                    // and plain rows inside a group read as
-                    // scrambled ordering on device.
-                    HStack(spacing: LilaSpacing.small) {
-                        Image(systemName: feature.systemImage.replacingOccurrences(of: ".fill", with: ""))
-                            .foregroundStyle(LilaColors.indigo).frame(width: 26)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(feature.displayName).foregroundStyle(LilaColors.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(feature.summary).font(.footnote)
-                                .foregroundStyle(LilaColors.muted).lineLimit(1)
-                            // Item 9: the capability annotation's
-                            // short line, from the static/registry
-                            // resolver only (this directory has no
-                            // device-read signals). Undetermined
-                            // annotations show nothing here.
-                            if let shortLine = FeatureCapabilityAnnotationResolver.annotation(
-                                featureID: feature.id, signals: .empty,
-                                registryStatus: feature.status,
-                                staticNote: feature.compatibility ?? feature.summary).shortLine {
-                                Text(shortLine).font(.caption.weight(.semibold))
-                                    .foregroundStyle(LilaColors.brand).lineLimit(1)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(LilaColors.muted)
-                    }
-                    .padding(.trailing, 36)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
-                    if professional {
-                        Text(verbatim: feature.id)
-                            .font(.caption)
-                            .foregroundStyle(LilaColors.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.leading, LilaSpacing.small)
+        let columns = LilaLayout.rowColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top),
+                                        count: columns), spacing: 0) {
+            ForEach(Array(features.enumerated()), id: \.element.id) { index, feature in
+                AuroraFeatureLink(feature: feature) {
+                    directoryItem(feature)
+                }
+                .accessibilityIdentifier("aurora-catalog-feature.\(feature.id)")
+                .accessibilityHint(LilaCopy.localized("长按可收藏或查看详情", "Touch and hold to save or see details"))
+                .overlay(alignment: .bottom) {
+                    if index + columns < features.count {
+                        Divider().padding(.leading, 58).padding(.trailing, 12)
+                            .allowsHitTesting(false)
                     }
                 }
             }
-            .accessibilityIdentifier("aurora-catalog-feature.\(feature.id)")
-            .accessibilityHint(LilaCopy.localized("长按可收藏或查看详情", "Touch and hold to save or see details"))
         }
+        .padding(.vertical, 2)
+        .background(Color(uiColor: .secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private func directoryItem(_ feature: LilaFeature) -> some View {
+        let group = LilaToolGroup.group(for: feature)
+        let note = FeatureCapabilityAnnotationResolver.annotation(
+            featureID: feature.id, signals: .empty, registryStatus: feature.status,
+            staticNote: feature.compatibility ?? feature.summary).shortLine
+        return HStack(spacing: 11) {
+            if !textSize.isAccessibilitySize {
+                Image(systemName: feature.systemImage)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(group.accent)
+                    .frame(width: 34, height: 34)
+                    .background(group.accent.opacity(0.11),
+                                in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(feature.displayName)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(LilaColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !feature.summary.isEmpty {
+                    Text(feature.summary).font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                        .lineLimit(textSize.isAccessibilitySize || searching ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let shortLine = note {
+                    Text(shortLine).font(.caption.weight(.semibold))
+                        .foregroundStyle(LilaColors.selectedInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if professional {
+                    Text(verbatim: feature.id)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(LilaColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.forward")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
         }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

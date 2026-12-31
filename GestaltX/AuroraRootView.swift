@@ -262,7 +262,6 @@ struct AuroraProductTabs: View {
                     if category == .tools { navigation.openAllTools() }
                     else { navigation.selectCategory(category) }
                 })
-                    .accessibilityIdentifier("aurora-screen-home")
             }
             .tabItem { Label(LilaCategory.home.title, systemImage: LilaCategory.home.systemImage) }
             .tag(LilaCategory.home)

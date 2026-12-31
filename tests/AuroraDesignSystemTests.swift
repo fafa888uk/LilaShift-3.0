@@ -328,8 +328,8 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     func testToolGroupsKeepFixedOrderWithoutEmptyCategories() {
         XCTAssertEqual(LilaToolGroup.allCases,
-                       [.system, .backup, .signing, .network, .device, .automation, .apps,
-                        .personalization, .creative, .files, .diagnostics, .experimental, .more])
+                       [.system, .backup, .signing, .network, .device, .display, .automation, .apps,
+                        .personalization, .creative, .files, .maintenance, .diagnostics, .experimental, .more])
         let listing = LilaToolDirectory.Listing(order: "", hidden: "")
         XCTAssertEqual(listing.groups, LilaToolGroup.allCases)
         let curated = LilaToolGroup.allCases.flatMap(\.orderedIDs)
@@ -392,6 +392,25 @@ final class AuroraDesignSystemTests: XCTestCase {
             }
             XCTAssertEqual(LilaToolGroup.group(for: legacy), LilaToolGroup.group(for: target), legacy.id)
         }
+    }
+
+    func testTaskGroupsKeepHardwareAndMaintenanceSeparateAndPreserveOldOrder() throws {
+        let homes: [(String, LilaToolGroup)] = [
+            ("dash.aiOnly", .system), ("dash.esimRegion", .system), ("page.watchPairing", .device),
+            ("page.globalRefresh", .display), ("page.customResolution", .display),
+            ("page.profilesTool", .maintenance), ("page.keyCatalog", .maintenance),
+            ("page.appSounds", .apps), ("page.xInAppGlass", .apps), ("home.signing", .signing)
+        ]
+        for (id, expected) in homes {
+            let feature = try XCTUnwrap(LilaFeatureRegistry.feature(id: id), id)
+            XCTAssertEqual(LilaToolGroup.group(for: feature), expected, id)
+        }
+        let userIDs = ["page.systemTweaks", "page.watchPairing", "page.globalRefresh", "page.appSounds"]
+        let directory = LilaToolDirectory.Listing(order: userIDs.joined(separator: ","), hidden: "")
+        XCTAssertEqual(directory.flat.prefix(userIDs.count).map(\.id), userIDs)
+        XCTAssertTrue(directory.allowsCustom)
+        XCTAssertEqual(directory.afterReordering(.all), .custom)
+        XCTAssertEqual(directory.members[.signing]?.first?.id, AuroraHomeCore.signingID)
     }
 
     func testDirectoryDropsExhaustedGroupsAndRecoversTheActiveFilter() {

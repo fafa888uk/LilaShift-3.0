@@ -226,8 +226,13 @@ class HomeToolsWiringTests(unittest.TestCase):
         sections = re.findall(r'Section\(id: "(\w+)".*?entryIDs: \[([^\]]+)\]', home, re.S)
         groups = directory_groups()
         self.assertEqual(list(groups), ["system", "backup", "signing", "network", "device",
-                                        "automation", "apps", "personalization", "creative",
-                                        "files", "diagnostics", "experimental", "more"])
+                                        "display", "automation", "apps", "personalization", "creative",
+                                        "files", "maintenance", "diagnostics", "experimental", "more"])
+        self.assertIn("page.watchPairing", groups["device"])
+        self.assertIn("page.profilesTool", groups["maintenance"])
+        self.assertIn("page.globalRefresh", groups["display"])
+        self.assertIn("page.appSounds", groups["apps"])
+        self.assertEqual(groups["signing"][:2], ["home.signing", "page.signingHealth"])
         # 58000062: Home is grouped by user scenario, so a section
         # may draw from several directory categories. Each section
         # pins its exact membership here; sections stay mutually
@@ -248,8 +253,8 @@ class HomeToolsWiringTests(unittest.TestCase):
             "files": ["page.funCacheClean", "page.adLock", "page.fileBrowser",
                       "page.funContainers", "page.funDuplicates",
                       "page.funDataMigration", "page.funWiFiShare"],
-            "system": ["page.systemAdjust", "page.duoAdaptation", "page.systemTweaks",
-                       "page.funSpringBoard", "page.facetRespring"],
+            "system": ["page.systemAdjust", "page.duoAdaptation", "page.funSpringBoard",
+                       "page.facetRespring", "page.systemTweaks"],
             "automation": ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"],
             "enhance": ["page.wechatLab", "page.funCallTone", "page.funRingtone"],
             "experimental": ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
@@ -268,7 +273,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         network_group = [item for item in groups["network"]
                          if item in expected["network"]]
         self.assertEqual(network_group, expected["network"])
-        system_group = [item for item in groups["system"]
+        system_group = [item for item in groups["display"] + groups["maintenance"]
                         if item in expected["system"]]
         self.assertEqual(system_group, expected["system"])
 

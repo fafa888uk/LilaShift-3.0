@@ -45,6 +45,15 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         self.assertIn("scrolledUnderHeader", read("AuroraHomeView.swift"))
         self.assertIn("signingAction(", read("Signing/SigningView.swift"))
 
+    def test_scroll_identifier_does_not_overwrite_safe_area_children(self):
+        marker = '.accessibilityIdentifier("aurora-screen-home")'
+        self.assertNotIn(marker, read("AuroraRootView.swift"))
+        home = read("AuroraHomeView.swift")
+        self.assertEqual(home.count(marker), 1)
+        self.assertLess(home.index(marker), home.index(".safeAreaInset(edge: .top"))
+        for label in ("wordmark", "open-search", "settings", "search-field", "search-close"):
+            self.assertEqual(home.count('.accessibilityIdentifier("aurora-home-' + label + '")'), 1)
+
     def test_single_watch_session_and_system_handled_watch_faces(self):
         self.assertIn("WatchGestaltView {", read("AuroraClassicPageHost.swift"))
         watch = read("WatchGestalt/WatchGestaltView.swift")

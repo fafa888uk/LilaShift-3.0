@@ -589,7 +589,11 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(title.label.contains("LilaShift"))
         let settings = any["aurora-home-settings"].firstMatch
         XCTAssertTrue(settings.isHittable)
-        XCTAssertTrue(app.buttons["aurora-home-open-search"].firstMatch.isHittable)
+        let search = app.buttons["aurora-home-open-search"].firstMatch
+        XCTAssertTrue(search.isHittable)
+        XCTAssertFalse(search.frame.intersects(title.frame))
+        XCTAssertFalse(search.frame.intersects(settings.frame))
+        XCTAssertEqual(app.buttons.matching(identifier: "aurora-screen-home").count, 0)
         attachBrandScreen(app, name: "home")
         open(2, in: app, round: 1)
         let route = any["network-vpn-controls"].firstMatch
