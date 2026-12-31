@@ -1653,3 +1653,36 @@ The Bark Push page (GestaltX/BarkPush/BarkPush.swift) implements the
 public Bark HTTP push protocol (POST /push and the GET call format)
 as LilaShift's own code; no Bark code is copied. The device key is
 user-supplied and stored in the keychain.
+
+## Experimental kernel channel (2027-01-01)
+
+18. Terminus (bundled code, GPL v3)
+Author: Revealer-team
+Source: https://github.com/Revealer-team/Terminus
+License: GNU GPL v3; full text: Terminus-GPL-3.0.txt (the vendored
+tree also carries its own copy of the GPL v3 text).
+The kernel read/write backend of the experimental kernel channel
+(GestaltX/KernelChannel/Vendor/Backend/) is bundled unmodified from
+upstream commit ab98ffe002422df52f26d3480f6e839ac982f51f, taken via
+the Facet project's vendored copy, which adds upstream's KASLR
+memory-pressure fix (413245e) and the local carrier-safety patches
+recorded in the tree's VENDORED.md. The SpringBoard remote-call
+engine beside it (GestaltX/KernelChannel/Vendor/RemoteCall/) is the
+same upstream project's demo remote-call sources, likewise bundled
+unmodified via Facet. Per-file provenance: GestaltX/KernelChannel/
+Vendor/VENDORED-MANIFEST.md. The channel glue, profile gate, undo
+journal and lab page are LilaShift's own code. Two components
+inside the backend tree keep their own MIT licenses, bundled in
+the tree and in the license list: libgrabkernel2 by alfiecg24
+(libgrabkernel2-MIT.txt) and partial by dhinakg (partial-MIT.txt).
+
+19. Cyanide (adapted recipe, AGPL-3.0)
+Author: kolbicz
+Source: https://github.com/kolbicz/Cyanide
+License: GNU AGPL v3; full text: Cyanide-AGPL-3.0.txt.
+The kernel channel's backlight-fade payload
+(GestaltX/KernelChannel/KernelBackend.m) adapts the wake-animation
+settings recipe — the SBScreenWakeAnimationController per-source
+settings objects and their _backlightFadeDuration ivar — from the
+Cyanide home ports. The implementation is written against the
+remote-call API of entry 18; no Cyanide code is bundled.

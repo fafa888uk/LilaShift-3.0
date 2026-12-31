@@ -468,3 +468,8 @@ Yams 6.2.2 and its LibYAML code implement bounded subscription parsing (MIT). Th
 
 - **HermesEnabler**（复用数据，MIT）：https://github.com/pookjw/HermesEnabler —— 作者 Jinwoo Kim（pookjw）。watchOS Gestalt 键与构建布局事实据其研究改编，无代码复制；完整声明见 `THIRD_PARTY_NOTICES.md` 与 `GestaltX/Licenses/HermesEnabler-MIT.txt`。
 - **IPA Watch**（设计参考，MIT）：https://github.com/ahalotaibi/IPA-Watch —— 侧载应用更新跟踪的设计参考（对照上游 v1.3.8，2026-12-26 核对）；渠道过滤、版本比较、徽标与通知状态机均以原创 Swift 重新实现，无上游代码打包；完整声明（含上游 MIT 全文）见 `THIRD_PARTY_NOTICES.md`。
+
+## LilaShift 实验内核通道 — 新增来源（2027-01-01）
+
+- **Terminus**（打包代码，GPL v3）：https://github.com/Revealer-team/Terminus —— iOS 27.0–27.2.1 内核读写后端与 SpringBoard 远程调用引擎，自上游提交 ab98ffe 经 Facet 的 vendored 副本整树引入（`GestaltX/KernelChannel/Vendor/`，逐文件清单见同目录 `VENDORED-MANIFEST.md`）；通道胶水层、画像门控、undo journal 与实验页为紫序自有代码。树内第三方组件 libgrabkernel2（alfiecg24，MIT）与 partial（dhinakg，MIT）各自许可证随树与许可页保留。完整声明见 `THIRD_PARTY_NOTICES.md` 第 18 条。
+- **Cyanide**（改编配方，AGPL-3.0）：https://github.com/kolbicz/Cyanide —— 内核通道首载荷（关闭背光渐变）对唤醒动画设置对象与 `_backlightFadeDuration` 的定位配方改编自其 Home 移植研究；实现以第 18 条的远程调用 API 自行编写，无 Cyanide 代码打包。完整声明见 `THIRD_PARTY_NOTICES.md` 第 19 条。
