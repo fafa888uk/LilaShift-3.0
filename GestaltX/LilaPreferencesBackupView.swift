@@ -136,8 +136,8 @@ struct LilaPreferencesBackupView: View {
             actionRow(LilaCopy.localized("导出当前偏好", "Export preferences"), "square.and.arrow.up") { start(.export(nil)) }
             actionRow(LilaCopy.localized("从文件导入", "Import from Files"), "doc.badge.plus") { start(.pick) }
         } header: {
-            Text(LilaCopy.localized("收藏、最近使用、首页常用工具排序、快捷入口与网格、工具排序与隐藏、专业模式、流量提醒、自动检查更新和仅用 Wi-Fi 下载",
-                                    "Favorites, recents, Home essentials order, shortcuts and grid, tool order and visibility, professional mode, quota reminders, automatic update checks and Wi-Fi-only downloads"))
+            Text(LilaCopy.localized("收藏、最近使用、首页常用工具排序、快捷入口与网格、工具排序与隐藏、应用外观、专业模式、流量提醒、自动检查更新和仅用 Wi-Fi 下载",
+                                    "Favorites, recents, Home essentials order, shortcuts and grid, tool order and visibility, app appearance, professional mode, quota reminders, automatic update checks and Wi-Fi-only downloads"))
                 .textCase(nil)
         } footer: {
             Text(LilaCopy.localized("JSON 文件未加密，包含最近使用记录。不包含语言、更新通道、订阅、节点、账号、凭据、应用锁或设备信息。",
@@ -267,8 +267,8 @@ struct LilaPreferencesBackupView: View {
                 }
             }
         } footer: {
-            Text(LilaCopy.localized("仅支持紫序偏好格式 v1。校验通过不能证明文件来源可信。",
-                                    "Supports LilaShift Preferences v1. A matching checksum does not authenticate the source."))
+            Text(LilaCopy.localized("支持紫序偏好 v1–v\(LilaPreferenceBackup.supportedVersions.upperBound)。校验通过不代表文件来源可信。",
+                                    "Supports LilaShift Preferences v1–v\(LilaPreferenceBackup.supportedVersions.upperBound). A matching checksum does not authenticate the source."))
         }
         .listRowBackground(LilaColors.surface)
         Section {
@@ -317,6 +317,7 @@ struct LilaPreferencesBackupView: View {
         case .professional: return LilaCopy.localized("专业模式", "Professional mode")
         case .toolOrder: return LilaCopy.localized("工具排序", "Tool order")
         case .essentialsOrder: return LilaCopy.localized("首页常用工具排序", "Home essentials order")
+        case .appearance: return LilaCopy.localized("应用外观", "App appearance")
         case .hiddenTools: return LilaCopy.localized("隐藏工具", "Hidden tools")
         case .quotaReminders: return LilaCopy.localized("订阅流量提醒", "Subscription quota reminders")
         case .automaticUpdates: return LilaCopy.localized("自动检查更新", "Automatically check for updates")
@@ -328,6 +329,7 @@ struct LilaPreferencesBackupView: View {
         switch value {
         case .unset: return LilaCopy.localized("默认 · ", "Default · ") + describe(field.fallback, field)
         case .toggle(let enabled): return enabled ? LilaCopy.localized("开", "On") : LilaCopy.localized("关", "Off")
+        case .appearance(let mode): return mode.appearanceChoice.title
         case .ids(let ids):
             let shown = field == .essentialsOrder
                 ? AuroraHomeCore.orderedEssentials(LilaUsageStore.encode(ids)) : ids
@@ -546,7 +548,7 @@ struct LilaPreferencesBackupView: View {
         case .empty: notice = LilaCopy.localized("文件为空，请重新选择备份。", "The file is empty. Choose another backup.")
         case .oversized: notice = LilaCopy.localized("偏好文件不能超过 128 KB。", "Preference files must be 128 KB or smaller.")
         case .invalid: notice = LilaCopy.localized("文件格式不正确或包含不支持的偏好。", "Invalid file or unsupported preferences.")
-        case .incompatible: notice = LilaCopy.localized("不支持此格式版本。请选择紫序偏好 v1 文件。", "Unsupported format. Choose a LilaShift Preferences v1 file.")
+        case .incompatible: notice = LilaCopy.localized("不支持此格式版本。请选择紫序偏好 v1–v\(LilaPreferenceBackup.supportedVersions.upperBound) 文件。", "Unsupported format. Choose a LilaShift Preferences v1–v\(LilaPreferenceBackup.supportedVersions.upperBound) file.")
         case .invalidCurrent(let field):
             notice = title(field) + LilaCopy.localized("含无效数据，请先检查此项设置。", " contains invalid data. Check this setting first.")
         case .checksum: notice = LilaCopy.localized("文件摘要不匹配，未恢复。", "Checksum mismatch. Nothing was restored.")

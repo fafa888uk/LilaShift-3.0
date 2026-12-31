@@ -14,7 +14,7 @@ enum LilaPreferenceError: Error, Equatable {
 enum LilaPreferenceField: String, CaseIterable, Codable, Sendable {
     case favorites, recent, shortcuts, grid, professional, toolOrder, hiddenTools
     case quotaReminders, automaticUpdates, wifiOnly
-    case essentialsOrder
+    case essentialsOrder, appearance
 
     var key: String {
         switch self {
@@ -25,6 +25,7 @@ enum LilaPreferenceField: String, CaseIterable, Codable, Sendable {
         case .professional: return LilaUsageStore.professionalModeKey
         case .toolOrder: return LilaUsageStore.toolsOrderKey
         case .essentialsOrder: return LilaUsageStore.essentialsOrderKey
+        case .appearance: return LilaThemeMode.storageKey
         case .hiddenTools: return LilaUsageStore.toolsHiddenKey
         case .quotaReminders: return "LilaShift.NetworkHub.QuotaRemindersEnabled"
         case .automaticUpdates: return "ota.autoCheckEnabled"
@@ -37,6 +38,7 @@ enum LilaPreferenceField: String, CaseIterable, Codable, Sendable {
         case .favorites, .recent, .toolOrder, .hiddenTools, .essentialsOrder: return .ids([])
         case .shortcuts: return .ids(LilaUsageStore.decode(LilaUsageStore.recommended))
         case .grid: return .toggle(LilaUsageStore.defaultGridEnabled)
+        case .appearance: return .appearance(.system)
         case .automaticUpdates: return .toggle(true)
         case .professional, .quotaReminders, .wifiOnly: return .toggle(false)
         }
@@ -44,7 +46,7 @@ enum LilaPreferenceField: String, CaseIterable, Codable, Sendable {
 
     func validate(_ value: LilaPreferenceValue) throws {
         switch (value, fallback) {
-        case (.unset, _), (.toggle, .toggle): return
+        case (.unset, _), (.toggle, .toggle), (.appearance, .appearance): return
         case let (.ids(ids), .ids):
             guard ids.count <= LilaFeatureRegistry.all.count,
                   Set(ids).count == ids.count,
@@ -79,6 +81,7 @@ enum LilaPreferenceValue: Codable, Equatable, Sendable {
     case unset
     case ids([String])
     case toggle(Bool)
+    case appearance(LilaThemeMode)
 
     var migrated: Self {
         if case let .ids(ids) = self { return .ids(LilaFeatureRegistry.canonicalIDs(ids)) }
@@ -131,23 +134,38 @@ struct LilaPreferenceBackup: Codable, Sendable {
     }
 
     // Older apps require exactly the original ten fields in this order.
-    // Keep emitting v1 until a user actually edits Home. Rollback copies of
-    // a v2 change must also be able to encode an explicitly *unset* order.
+    // Use the oldest format that can express this snapshot. The rollback
+    // copy must also express an explicitly removed setting, so an interrupted
+    // restore can undo the first-ever choice of a scheme or an order.
     private static let v1Fields: [Field] = [
         .favorites, .recent, .shortcuts, .grid, .professional, .toolOrder, .hiddenTools,
         .quotaReminders, .automaticUpdates, .wifiOnly
     ]
     private static let v2Fields: [Field] = v1Fields + [.essentialsOrder]
 
+    private static let v3Fields: [Field] = v2Fields + [.appearance]
+    static let supportedVersions = 1...3
+
+    private static func fields(for version: Int) throws -> [Field] {
+        switch version {
+        case 1: return v1Fields
+        case 2: return v2Fields
+        case 3: return v3Fields
+        default: throw LilaPreferenceError.incompatible
+        }
+    }
+
     static func data(for snapshot: LilaPreferenceSnapshot, now: Date = Date(),
-                     includeHomeOrder: Bool = false) throws -> Data {
-        let hasOrder = includeHomeOrder || snapshot[.essentialsOrder] != .unset
+                     minimumVersion: Int = 1) throws -> Data {
+        let required = snapshot[.appearance] != .unset ? 3 : (snapshot[.essentialsOrder] != .unset ? 2 : 1)
+        let version = max(minimumVersion, required)
+        let fields = try fields(for: version)
         let payload = Payload(
-            format: "LilaShift.Preferences", version: hasOrder ? 2 : 1,
+            format: "LilaShift.Preferences", version: version,
             appVersion: LilaResources.marketingVersion ?? "0",
             build: LilaResources.buildNumber ?? "0",
             created: Int64(now.timeIntervalSince1970),
-            entries: (hasOrder ? v2Fields : v1Fields).map { Entry(field: $0, value: snapshot[$0]) }
+            entries: fields.map { Entry(field: $0, value: snapshot[$0]) }
         )
         let digest = BackupEngine.sha256Hex(of: try canonicalData(payload))
         let data = try canonicalData(Self(payload: payload, sha256: digest))
@@ -161,12 +179,7 @@ struct LilaPreferenceBackup: Codable, Sendable {
         guard let archive = try? JSONDecoder().decode(Self.self, from: data),
               archive.payload.format == "LilaShift.Preferences" else { throw LilaPreferenceError.invalid }
         let payload = archive.payload
-        let fields: [Field]
-        switch payload.version {
-        case 1: fields = v1Fields
-        case 2: fields = v2Fields
-        default: throw LilaPreferenceError.incompatible
-        }
+        let fields = try Self.fields(for: payload.version)
         guard archive.sha256 == BackupEngine.sha256Hex(of: try canonicalData(payload))
         else { throw LilaPreferenceError.checksum }
         // Reject extra/duplicate keys and records, even where a decoder
@@ -201,10 +214,10 @@ struct LilaPreferencePreview: Sendable {
         self.localCopy = localCopy
     }
     var after: LilaPreferenceSnapshot {
-        var target = archive.snapshot
-        // A v1 copy has no opinion about the newer home grid. Restoring an
-        // unrelated older backup must not silently undo the user's ordering.
-        if archive.payload.version == 1 { target[.essentialsOrder] = before[.essentialsOrder] }
+        // Only overwrite fields explicitly represented in this format.
+        // v1 predates Home ordering; both v1 and v2 predate appearance.
+        var target = before
+        for entry in archive.payload.entries { target[entry.field] = entry.value.migrated }
         return target
     }
     var changes: [LilaPreferenceField] {
@@ -348,9 +361,9 @@ actor LilaPreferenceFiles {
 
     // Keep JSON validation and hashing off the main actor. A canceled
     // picker/preview must not present stale data on a later appearance.
-    func export(_ snapshot: LilaPreferenceSnapshot, includeHomeOrder: Bool = false) throws -> Data {
+    func export(_ snapshot: LilaPreferenceSnapshot, minimumVersion: Int = 1) throws -> Data {
         try Task.checkCancellation()
-        return try LilaPreferenceBackup.data(for: snapshot, includeHomeOrder: includeHomeOrder)
+        return try LilaPreferenceBackup.data(for: snapshot, minimumVersion: minimumVersion)
     }
 
     func validate(_ data: Data) throws -> LilaPreferenceBackup {
@@ -359,8 +372,8 @@ actor LilaPreferenceFiles {
     }
 
     @discardableResult
-    func save(_ snapshot: LilaPreferenceSnapshot, includeHomeOrder: Bool = false) throws -> LocalCopy {
-        let bytes = try export(snapshot, includeHomeOrder: includeHomeOrder)
+    func save(_ snapshot: LilaPreferenceSnapshot, minimumVersion: Int = 1) throws -> LocalCopy {
+        let bytes = try export(snapshot, minimumVersion: minimumVersion)
         do {
             try ensureDirectory()
             let id = UUID()
@@ -433,14 +446,14 @@ actor LilaPreferenceFiles {
                 throw LilaPreferenceError.sourceChanged
             }
         }
-        let includeHomeOrder = plan.archive.payload.version == 2
-        try save(plan.before, includeHomeOrder: includeHomeOrder)
+        let minimumVersion = plan.archive.payload.version
+        try save(plan.before, minimumVersion: minimumVersion)
         // Journal the in-flight restore before any preference is
         // written. If the app dies mid-restore, the next launch can
         // show exactly what was interrupted and offer the
         // pre-restore state; a journal that cannot be written stops
         // the restore here, before anything changes.
-        let journal = RestoreJournal(before: try export(plan.before, includeHomeOrder: includeHomeOrder),
+        let journal = RestoreJournal(before: try export(plan.before, minimumVersion: minimumVersion),
                                      targetDigest: plan.archive.sha256,
                                      created: Int64(Date().timeIntervalSince1970))
         do {
@@ -623,7 +636,9 @@ final class LilaPreferenceStore {
     private func current(_ field: Field) throws -> Value {
         guard let raw = defaults.object(forKey: field.key) else { return .unset }
         let value: Value
-        if let string = raw as? String {
+        if field == .appearance, let string = raw as? String, let mode = LilaThemeMode(rawValue: string) {
+            value = .appearance(mode)
+        } else if let string = raw as? String {
             let ids = LilaUsageStore.decode(string)
             guard LilaUsageStore.encode(ids) == string else { throw LilaPreferenceError.invalidCurrent(field) }
             value = .ids(ids)
@@ -679,6 +694,7 @@ final class LilaPreferenceStore {
         case .unset: defaults.removeObject(forKey: field.key)
         case .ids(let ids): defaults.set(LilaUsageStore.encode(ids), forKey: field.key)
         case .toggle(let enabled): defaults.set(enabled, forKey: field.key)
+        case .appearance(let mode): defaults.set(mode.rawValue, forKey: field.key)
         }
     }
 

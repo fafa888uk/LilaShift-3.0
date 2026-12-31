@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 from pathlib import Path
+import plistlib
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1] / "GestaltX"
@@ -7,6 +8,16 @@ def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
 
 class BrandNativeIntegrationTests(unittest.TestCase):
+    def test_theme_reaches_native_window_not_just_the_snapshot_host(self):
+        info = plistlib.loads((ROOT.parent / "Configuration/App-Info.plist").read_bytes())
+        self.assertEqual(info.get("UIUserInterfaceStyle", "Automatic"), "Automatic")
+        source = read("AuroraRootView.swift")
+        self.assertIn(".preferredColorScheme(theme.mode.preferredScheme)", source)
+        self.assertIn('accessibilityIdentifier("aurora-appearance")', source)
+        self.assertIn("LilaThemeMode.appearanceChoices", source)
+        self.assertIn("@AppStorage(LilaThemeMode.storageKey)", source)
+        self.assertNotIn('Text(L("Native"))', source)
+
     def test_version_labels_explicitly_import_the_variant_module(self):
         # Xcode 27 member import visibility: importing SigningCenter transitively
         # is not enough for enum cases declared in the package.

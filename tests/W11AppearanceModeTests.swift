@@ -4,6 +4,19 @@ import XCTest
 @testable import GestaltX
 
 final class W11AppearanceModeTests: XCTestCase {
+    func testAppAcceptsBothSystemAppearancesAndMapsEverySavedMode() {
+        // A dark SwiftUI fixture passed even when the installed app forced
+        // Light in its plist. Assert the actual XCTest host's configuration.
+        let style = Bundle.main.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String
+        XCTAssertEqual(style ?? "Automatic", "Automatic")
+        XCTAssertEqual(LilaThemeMode.appearanceChoices, [.system, .light, .dark])
+        for legacy in LilaThemeMode.allCases {
+            let choice = legacy.appearanceChoice
+            XCTAssertTrue(LilaThemeMode.appearanceChoices.contains(choice))
+            XCTAssertEqual(choice.preferredScheme, legacy.preferredScheme)
+        }
+    }
+
     func testAuroraAdoptsAnOlderExplicitThemeWithoutOverwritingItsOwn() throws {
         let key = "AuroraAppearanceMigration." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: key))

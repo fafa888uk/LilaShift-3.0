@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Shared colors, typography, spacing and controls for the five tabs.
 // All values map onto the Native tokens in NativeDesignTokens.swift
-// (see DESIGN.md): warm-white canvas, mist + glow atmosphere,
-// floating frosted-glass panels, one soft amber tint.
+// and the violet LilaShift brand canvas.
 import Foundation
 import Observation
 import SwiftUI
@@ -24,7 +23,7 @@ func AL(_ key: String) -> String {
 /// Keep the full v5.5.2 vocabulary for migration and backup import.
 /// Every mode renders the Native palette; the mode only picks the
 /// appearance family, and `.custom` keeps the user's accent.
-enum LilaThemeMode: String, CaseIterable, Identifiable, Sendable {
+enum LilaThemeMode: String, CaseIterable, Identifiable, Sendable, Codable {
     case system
     case light
     case dark
@@ -76,6 +75,18 @@ enum LilaThemeMode: String, CaseIterable, Identifiable, Sendable {
     }
 
     var isDarkFamily: Bool { preferredScheme == .dark }
+
+    // Product settings expose three real appearances. Changing a different
+    // preference must never rewrite a legacy mode or its custom tint.
+    static let appearanceChoices: [Self] = [.system, .light, .dark]
+
+    var appearanceChoice: Self {
+        switch self {
+        case .system, .custom: return .system
+        case .light, .lavender: return .light
+        case .dark, .aurora, .oled: return .dark
+        }
+    }
 }
 
 /// The resolved Aurora theme handed down the environment: the mode
@@ -87,7 +98,7 @@ struct LilaTheme: Equatable, Sendable {
     static let storageKey = LilaThemeMode.storageKey
 
     /// The accent color in force: the custom accent in custom mode,
-    /// the Native amber tint otherwise.
+    /// the adaptive brand tint otherwise.
     var accent: Color {
         guard mode == .custom, !customAccentRejected,
               let color = Color(lilaHex: customAccentHex) else { return LilaColors.brand }
@@ -126,15 +137,12 @@ extension EnvironmentValues {
 
 // MARK: - Colors
 
-/// Legacy color names mapped onto the Native tokens. Small
-/// amber text uses the deepened tintInk, never the tint itself.
+/// Legacy color names mapped onto the adaptive Native tokens.
 enum LilaColors {
-    /// Native amber tint (#B4791F / #E9B45C): selected tab, the
-    /// current row, small marks. Never body text.
+    /// Selected tab, the current row and small brand marks.
     static let brand = NativeDesign.tint
     static let brandLarge = NativeDesign.tint
-    /// Amber deepened for small text (#8A5A12 light: 5.46:1 on
-    /// canvas, 4.99:1 on well; #E9B45C dark: 10.44:1 on canvas).
+    /// Contrast-checked brand ink for small text.
     static let selectedInk = NativeDesign.tintInk
     static let ink = NativeDesign.ink
     static let muted = NativeDesign.ink2

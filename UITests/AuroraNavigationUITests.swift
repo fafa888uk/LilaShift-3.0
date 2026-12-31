@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import UIKit
 import XCTest
 
 @MainActor
@@ -8,14 +9,15 @@ final class AuroraNavigationUITests: XCTestCase {
         "aurora-screen-studio", "aurora-screen-profile"
     ]
 
-    private func launch(grid: Bool = false, defaultDirectory: Bool = false) -> XCUIApplication {
+    private func launch(grid: Bool = false, defaultDirectory: Bool = false,
+                        useSavedAppearance: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-GestaltX.acceptedWelcome.v1", "YES",
                                 "-GestaltX.sharedImportNotice.v1", "YES",
                                 "-LilaShift.NetworkHub.LockEnabled", "NO",
                                 "-LilaShift.UITesting", "YES",
-                                "-LilaShift.aurora.themeMode.v1", "system",
                                 "-AppleLanguages", "(zh-Hans)"]
+        if !useSavedAppearance { app.launchArguments += ["-LilaShift.aurora.themeMode.v1", "system"] }
         if grid { app.launchArguments += ["-LilaShift.aurora.home.grid.v1", "YES"] }
         if defaultDirectory {
             app.launchArguments += ["-LilaShift.aurora.tools.order.v1", "",
@@ -684,14 +686,67 @@ final class AuroraNavigationUITests: XCTestCase {
         attachBrandScreen(app, name: "video-studio")
     }
 
-    func testCaptureFiveTabs() {
+    // Check the actual window rather than just the simulator preference:
+    // a Light-only Info.plist defeated the previous dark screenshot job.
+    // A coarse brightness majority is independent of language and live data.
+    private func assertAppearance(_ screenshot: XCUIScreenshot, dark: Bool, page: String,
+                                  file: StaticString = #filePath, line: UInt = #line) throws {
+        let image = try XCTUnwrap(screenshot.image.cgImage, file: file, line: line)
+        let width = 32, height = 64
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue),
+            file: file, line: line)
+        context.interpolationQuality = .medium
+        context.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
+        let bytes = try XCTUnwrap(context.data, file: file, line: line)
+        let pixels = UnsafeBufferPointer(start: bytes.assumingMemoryBound(to: UInt8.self), count: width * height)
+        let darkCount = pixels.reduce(0) { $0 + ($1 < 128 ? 1 : 0) }
+        let darkShare = Double(darkCount) / Double(pixels.count)
+        let label = "\(page) wanted \(dark ? "dark" : "light"), dark area \(darkShare)"
+        if dark {
+            XCTAssertGreaterThan(darkShare, 0.62, label, file: file, line: line)
+        } else {
+            XCTAssertLessThan(darkShare, 0.38, label, file: file, line: line)
+        }
+    }
+
+    func testCaptureFiveTabs() throws {
+        let systemDark = XCUIDevice.shared.appearance == .dark
         let app = launch(grid: true)
         for index in roots.indices {
             open(index, in: app, round: 1)
-            let attachment = XCTAttachment(screenshot: app.screenshot())
+            let frame = app.screenshot()
+            let attachment = XCTAttachment(screenshot: frame)
             attachment.name = roots[index]
             attachment.lifetime = .keepAlways
             add(attachment)
+            try assertAppearance(frame, dark: systemDark, page: roots[index])
+        }
+    }
+
+    func testNativeThemeSwitchRetainsNavigationAndRepaintsSettings() throws {
+        // No launch-domain override here: a real user choice must take effect.
+        let app = launch(useSavedAppearance: true)
+        open(4, in: app, round: 1)
+        let link = app.descendants(matching: .any)["aurora-profile-link.page.appearance"].firstMatch
+        XCTAssertTrue(link.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        link.tap()
+        let picker = app.segmentedControls.firstMatch
+        let title = app.navigationBars["设置"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 6))
+        for (choice, dark) in [("深色", true), ("浅色", false), ("跟随系统", XCUIDevice.shared.appearance == .dark)] {
+            let button = picker.buttons[choice]
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 5), choice)
+            button.tap()
+            XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 5), choice)
+            XCTAssertTrue(title.exists)
+            let frame = app.screenshot()
+            let attachment = XCTAttachment(screenshot: frame)
+            attachment.name = "settings-appearance-\(choice)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            try assertAppearance(frame, dark: dark, page: choice)
         }
     }
 

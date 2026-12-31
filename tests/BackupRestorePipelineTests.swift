@@ -532,7 +532,8 @@ extension BackupRestorePipelineTests {
             let bytes = try await store.files.export(store.snapshot())
             let archive = try LilaPreferenceBackup.decode(bytes)
             XCTAssertEqual(archive.payload.version, 2)
-            XCTAssertEqual(archive.payload.entries.map(\.field), LilaPreferenceField.allCases)
+            XCTAssertEqual(archive.payload.entries.map(\.field),
+                           LilaPreferenceField.allCases.filter { $0 != .appearance })
             defaults.removeObject(forKey: key)
             let plan = try await store.preview(bytes)
             XCTAssertEqual(plan.changes, [.essentialsOrder])
@@ -540,6 +541,65 @@ extension BackupRestorePipelineTests {
             let restored = try XCTUnwrap(defaults.string(forKey: key))
             XCTAssertEqual(Array(AuroraHomeCore.orderedEssentials(restored).prefix(ids.count)), ids)
             XCTAssertEqual(Set(AuroraHomeCore.orderedEssentials(restored)), Set(AuroraHomeCore.essentialIDs))
+        }
+    }
+
+    @MainActor
+    func testAppearanceSurvivesOlderImportsAndRoundTripsWithoutPrivateDefaults() async throws {
+        try await withPreferenceStore { defaults, store, _ in
+            let key = LilaThemeMode.storageKey
+            let v1 = try LilaPreferenceBackup.data(for: LilaPreferenceSnapshot())
+            var previous = LilaPreferenceSnapshot()
+            previous[.essentialsOrder] = .ids(["home.signing"])
+            let v2 = try LilaPreferenceBackup.data(for: previous)
+            defaults.set("oled", forKey: key)
+            defaults.set("not-a-portable-value", forKey: LilaThemeMode.customAccentStorageKey)
+            for bytes in [v1, v2] {
+                let plan = try await store.preview(bytes)
+                XCTAssertEqual(plan.after[.appearance], .appearance(.oled))
+                XCTAssertFalse(plan.changes.contains(.appearance))
+                try await store.restore(plan)
+                XCTAssertEqual(defaults.string(forKey: key), "oled")
+            }
+            for mode in LilaThemeMode.allCases {
+                defaults.set(mode.rawValue, forKey: key)
+                let bytes = try await store.files.export(store.snapshot())
+                XCTAssertFalse(String(decoding: bytes, as: UTF8.self).contains("not-a-portable-value"))
+                let decoded = try LilaPreferenceBackup.decode(bytes)
+                XCTAssertEqual(decoded.payload.version, 3)
+                XCTAssertEqual(decoded.payload.entries.map(\.field), LilaPreferenceField.allCases)
+                XCTAssertEqual(decoded.snapshot[.appearance], .appearance(mode))
+                defaults.removeObject(forKey: key)
+                let plan = try await store.preview(bytes)
+                XCTAssertEqual(plan.changes, [.appearance])
+                try await store.restore(plan)
+                XCTAssertEqual(defaults.string(forKey: key), mode.rawValue)
+            }
+        }
+    }
+
+    @MainActor
+    func testAppearanceJournalCanUndoFirstSelectionAndRejectsWrongValueKinds() async throws {
+        try await withPreferenceStore { defaults, store, _ in
+            var state = LilaPreferenceSnapshot()
+            state[.appearance] = .toggle(true)
+            XCTAssertThrowsError(try LilaPreferenceBackup.data(for: state))
+            state[.appearance] = .appearance(.dark)
+            state[.professional] = .appearance(.light)
+            XCTAssertThrowsError(try LilaPreferenceBackup.data(for: state))
+            state[.professional] = .unset
+            let plan = try await store.preview(LilaPreferenceBackup.data(for: state))
+            try await store.files.prepareRestore(plan)
+            let pending = try await store.files.pendingRestore()
+            let journal = try XCTUnwrap(pending)
+            XCTAssertEqual(try LilaPreferenceBackup.decode(journal.beforeData).payload.version, 3)
+            defaults.set("dark", forKey: LilaThemeMode.storageKey)
+            let undo = try await store.preview(journal.beforeData)
+            XCTAssertEqual(undo.changes, [.appearance])
+            try await store.restore(undo)
+            XCTAssertNil(defaults.object(forKey: LilaThemeMode.storageKey))
+            let cleared = try await store.files.pendingRestore()
+            XCTAssertNil(cleared)
         }
     }
 

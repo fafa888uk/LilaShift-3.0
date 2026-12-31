@@ -245,7 +245,11 @@ private struct AuroraTabInsets: ViewModifier {
 struct AuroraProductTabs: View {
     @Binding var navigation: AuroraProductNavigation
     let homeInputs: AuroraHomeSnapshotInputs?
-    private let theme = LilaTheme()
+    @AppStorage(LilaThemeMode.storageKey) private var savedTheme = LilaThemeMode.defaultMode.rawValue
+    @AppStorage(LilaThemeMode.customAccentStorageKey) private var savedAccent = ""
+    private var theme: LilaTheme {
+        LilaTheme(mode: .stored(savedTheme), customAccentHex: savedAccent)
+    }
 
     init(navigation: Binding<AuroraProductNavigation>, homeInputs: AuroraHomeSnapshotInputs? = nil) {
         _navigation = navigation
@@ -254,7 +258,7 @@ struct AuroraProductTabs: View {
 
     var body: some View {
         // Native floating glass capsule tab bar (iOS 26 system
-        // chrome): amber selected glyph + label over the glass,
+        // chrome): tinted selected glyph + label over the glass,
         // content scrolls beneath it. A custom bar would have to
         // re-create selection, badges and accessibility.
         TabView(selection: $navigation.selectedTab) {
@@ -297,6 +301,9 @@ struct AuroraProductTabs: View {
         .background(LilaAuroraBackground())
         .scrollContentBackground(.hidden)
         .tint(theme.accent)
+        // Set the window preference (not just a SwiftUI environment value)
+        // so navigation, presentations and UIKit colors all follow suit.
+        .preferredColorScheme(theme.mode.preferredScheme)
     }
 
     private func stack<Content: View>(tab: LilaCategory, @ViewBuilder content: () -> Content) -> some View {
@@ -704,17 +711,30 @@ struct AuroraProfileView: View {
 
 /// The one Aurora settings destination shared by Home, Profile and search.
 struct AuroraSettingsView: View {
+    @AppStorage(LilaThemeMode.storageKey) private var savedTheme = LilaThemeMode.defaultMode.rawValue
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var appearancePicker: some View {
+        Picker(AL("Theme"), selection: Binding(
+            get: { LilaThemeMode.stored(savedTheme).appearanceChoice },
+            set: { savedTheme = $0.rawValue }
+        )) {
+            ForEach(LilaThemeMode.appearanceChoices) { mode in
+                Text(mode.title).tag(mode)
+            }
+        }
+        .accessibilityIdentifier("aurora-appearance")
+    }
+
     @AppStorage(LilaUsageStore.professionalModeKey) private var professionalMode = false
 
     var body: some View {
         List {
             Section {
-                LabeledContent(AL("Theme")) {
-                    HStack(spacing: LilaSpacing.small) {
-                        Circle().fill(LilaColors.brand).frame(width: 14, height: 14).accessibilityHidden(true)
-                        Text(L("Native")).foregroundStyle(LilaColors.ink)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
+                if typeSize >= .xxLarge {
+                    appearancePicker.pickerStyle(.menu)
+                } else {
+                    appearancePicker.pickerStyle(.segmented)
                 }
                 Toggle(AL("Professional Mode"), isOn: $professionalMode)
             } header: {

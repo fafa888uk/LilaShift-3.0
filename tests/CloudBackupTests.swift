@@ -46,10 +46,12 @@ final class CloudBackupTests: XCTestCase {
     }
 
     func testContentDigestDoesNotRotateOnPreferenceExportTimeAlone() throws {
-        func digest(_ time: TimeInterval, grid: Bool = true, home: [String]? = nil) throws -> String {
+        func digest(_ time: TimeInterval, grid: Bool = true, home: [String]? = nil,
+                    appearance: LilaThemeMode? = nil) throws -> String {
             var sample = LilaPreferenceSnapshot()
             sample[.grid] = .toggle(grid)
             if let home { sample[.essentialsOrder] = .ids(home) }
+            if let appearance { sample[.appearance] = .appearance(appearance) }
             let pref = try LilaPreferenceBackup.data(for: sample, now: Date(timeIntervalSince1970: time))
             let item = CloudBackupPackage.Item(path: "preferences.json", byteCount: pref.count,
                 sha256: BackupEngine.sha256Hex(of: pref), kind: "preferences")
@@ -60,6 +62,8 @@ final class CloudBackupTests: XCTestCase {
             return try XCTUnwrap(CloudBackupPackage.contentDigest(archive))
         }
         XCTAssertEqual(try digest(100), try digest(500))
+        XCTAssertEqual(try digest(100, appearance: .dark), try digest(500, appearance: .dark))
+        XCTAssertNotEqual(try digest(100, appearance: .dark), try digest(100, appearance: .light))
         XCTAssertNotEqual(try digest(100), try digest(100, grid: false))
         let order = ["home.signing", "page.networkProbe"]
         XCTAssertEqual(try digest(100, home: order), try digest(500, home: order))
