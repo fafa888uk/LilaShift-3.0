@@ -96,12 +96,32 @@ enum CloudBackupSigningScope {
         "group.com.yifansun.aurora",
     ]
 
+    /// One partner-line group family measured end to end on a
+    /// real partner-signed install (all four components carried
+    /// the same five groups). Other partner certificates use
+    /// different random prefixes, which the shape check below
+    /// covers; this family is pinned explicitly because it is
+    /// the measured ground truth for the current fleet.
+    static let measuredPartnerFamily: Set<String> = [
+        "group.3f16bf4124bff8d5.1",
+        "group.3f16bf4124bff8d5.2",
+        "group.3f16bf4124bff8d5.3",
+        "group.3f16bf4124bff8d5.4",
+        "group.3f16bf4124bff8d5.5",
+    ]
+
     static var isOurs: Bool {
         isOurs(signedGroups: GXEntitlementsReader.signedAppGroups())
     }
 
     static func isOurs(signedGroups: [String]) -> Bool {
         if signedGroups.contains(where: { ownGroups.contains($0) }) {
+            return true
+        }
+        // The measured install carried all five on the main
+        // app; accept the family at the same 4-of-5 threshold
+        // the shape check uses.
+        if measuredPartnerFamily.intersection(signedGroups).count >= 4 {
             return true
         }
         return matchesPartnerGroupShape(signedGroups)
@@ -112,6 +132,15 @@ enum CloudBackupSigningScope {
     /// prefix across that many slots does not occur in ordinary
     /// profiles, which carry the app's declared groups instead.
     static func matchesPartnerGroupShape(_ signedGroups: [String]) -> Bool {
+        partnerFamilyPrefix(signedGroups: signedGroups) != nil
+    }
+
+    /// The shared prefix of a recognized partner group family
+    /// (at least four of its five slots granted), or nil. The
+    /// permission overview uses this to judge a device against
+    /// its own signing line's family instead of demanding one
+    /// fixed group name from every line.
+    static func partnerFamilyPrefix(signedGroups: [String]) -> String? {
         var slotsByPrefix: [String: Set<Int>] = [:]
         for group in signedGroups {
             guard group.hasPrefix("group.") else { continue }
@@ -124,6 +153,6 @@ enum CloudBackupSigningScope {
             else { continue }
             slotsByPrefix[String(parts[0]), default: []].insert(slot)
         }
-        return slotsByPrefix.values.contains { $0.count >= 4 }
+        return slotsByPrefix.first(where: { $0.value.count >= 4 })?.key
     }
 }

@@ -646,6 +646,24 @@ final class CloudBackupTests: XCTestCase {
              "group.5250084a880b035b.3", "group.5250084a880b035b.1"]))
     }
 
+    func testSigningScopePinsTheMeasuredPartnerFamily() {
+        // The family measured on the reference device's
+        // partner-signed install (all four components agreed)
+        // is pinned by name, and the family classifier the
+        // permission overview uses reports its prefix.
+        let air = (1...5).map { "group.3f16bf4124bff8d5.\($0)" }
+        XCTAssertEqual(CloudBackupSigningScope.measuredPartnerFamily, Set(air))
+        XCTAssertTrue(CloudBackupSigningScope.isOurs(signedGroups: air))
+        XCTAssertEqual(CloudBackupSigningScope.partnerFamilyPrefix(signedGroups: air),
+                       "3f16bf4124bff8d5")
+        // Three of five is below the family threshold on both
+        // the pinned path and the shape path.
+        XCTAssertFalse(CloudBackupSigningScope.isOurs(
+            signedGroups: Array(air.prefix(3))))
+        XCTAssertNil(CloudBackupSigningScope.partnerFamilyPrefix(
+            signedGroups: ["group.com.example.other"]))
+    }
+
     func testSigningScopeRejectsForeignAndEmptySignatures() {
         XCTAssertFalse(CloudBackupSigningScope.isOurs(signedGroups: []))
         XCTAssertFalse(CloudBackupSigningScope.isOurs(

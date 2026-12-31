@@ -374,6 +374,13 @@ class CloudBackupSigningScopeTests(unittest.TestCase):
         body = function_body(self.KEY, "static var isOurs")
         self.assertIn("isOurs(signedGroups:", body)
 
+    def test_measured_partner_family_is_pinned(self):
+        for slot in range(1, 6):
+            self.assertIn(f'"group.3f16bf4124bff8d5.{slot}"', self.KEY)
+        self.assertIn("static let measuredPartnerFamily", self.KEY)
+        # The family classifier the permission overview shares.
+        self.assertIn("partnerFamilyPrefix(signedGroups:", self.KEY)
+
     def test_both_consumers_use_the_same_scope(self):
         self.assertIn("CloudBackupSigningScope.isOurs", CORE)
         self.assertIn("CloudBackupSigningScope.isOurs", VIEW)
