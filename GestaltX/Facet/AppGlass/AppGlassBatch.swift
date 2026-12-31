@@ -61,28 +61,62 @@ enum AppGlassStatusPresentation {
 }
 
 /// A timed-out system read may still be unwinding in a worker. Keep its
-/// slot until it actually returns. Never wait for a lock held during I/O.
+/// slot until it actually returns — but not forever: the deadline gate
+/// has already discarded that read's result, so a worker wedged in
+/// uninterruptible I/O must not poison every later check in this
+/// process. Slots therefore carry a lease; once it lapses the slot can
+/// be claimed again, and the wedged worker's late finish() cannot
+/// release a slot it no longer owns (claims are tokenised). Never wait
+/// for a lock held during I/O.
 final class AppGlassReadSlots: @unchecked Sendable {
     private let lock = NSLock()
-    private var active = Set<String>()
+    private var active: [String: (claimedAt: Date, token: UUID)] = [:]
     private var exclusive = false
+    /// Longest a read may hold its slot. Reads are deadline-bound at
+    /// 8 s at most, so 30 s only ever expires for wedged workers.
+    private let lease: TimeInterval
+
+    init(lease: TimeInterval = 30) {
+        self.lease = lease
+    }
+
+    private func purgeExpiredLocked() {
+        let now = Date()
+        active = active.filter { now.timeIntervalSince($0.value.claimedAt) < lease }
+    }
 
     func claim(_ id: String) -> Bool {
+        claimToken(id) != nil
+    }
+
+    func claimToken(_ id: String) -> UUID? {
         lock.lock()
         defer { lock.unlock() }
-        guard !exclusive, active.count < 3 else { return false }
-        return active.insert(id).inserted
+        purgeExpiredLocked()
+        guard !exclusive, active.count < 3, active[id] == nil else { return nil }
+        let token = UUID()
+        active[id] = (Date(), token)
+        return token
     }
 
     func finish(_ id: String) {
         lock.lock()
-        active.remove(id)
+        active.removeValue(forKey: id)
+        lock.unlock()
+    }
+
+    func finish(_ id: String, token: UUID) {
+        lock.lock()
+        if active[id]?.token == token {
+            active.removeValue(forKey: id)
+        }
         lock.unlock()
     }
 
     func beginExclusive() -> Bool {
         lock.lock()
         defer { lock.unlock() }
+        purgeExpiredLocked()
         guard !exclusive, active.isEmpty else { return false }
         exclusive = true
         return true
@@ -113,10 +147,10 @@ enum AppGlassBatch {
                           inspect: @escaping @Sendable (AppGlassTarget) throws -> AppGlassStatus = { try AppGlassBatch.status(for: $0) })
         async -> AppGlassBatchEntry {
         let result: Result<AppGlassStatus, Error> = await WorkDeadline.run(stage: L(target.name), seconds: seconds) {
-            guard limiter.claim(target.id) else {
+            guard let claim = limiter.claimToken(target.id) else {
                 throw AppGlassError.underlying(LilaCopy.localized("此前的读取尚未返回，请稍后单项重试。", "Previous reads are still running. Retry this item later."))
             }
-            defer { limiter.finish(target.id) }
+            defer { limiter.finish(target.id, token: claim) }
             try Task.checkCancellation()
             return try inspect(target)
         }

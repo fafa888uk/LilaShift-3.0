@@ -120,6 +120,29 @@ final class AppGlassBatchTests: XCTestCase {
         XCTAssertNil(results[5].status)
     }
 
+    func testWedgedReadSlotsExpireSoLaterChecksRecover() async {
+        let gate = AppGlassReadSlots(lease: 0.2)
+        XCTAssertNotNil(gate.claimToken("stuck"))
+        XCTAssertNotNil(gate.claimToken("two"))
+        XCTAssertNotNil(gate.claimToken("three"))
+        XCTAssertNil(gate.claimToken("four"))
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertNotNil(gate.claimToken("four"))
+    }
+
+    func testLateFinishCannotReleaseReclaimedSlot() async {
+        let gate = AppGlassReadSlots(lease: 0.05)
+        let first = gate.claimToken("app")
+        XCTAssertNotNil(first)
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        let second = gate.claimToken("app")
+        XCTAssertNotNil(second)
+        gate.finish("app", token: first ?? UUID())
+        XCTAssertNil(gate.claimToken("app"))
+        gate.finish("app", token: second ?? UUID())
+        XCTAssertNotNil(gate.claimToken("app"))
+    }
+
     func testBatchTargetsExcludeUnavailableDouyin() {
         // Since 60000033 Douyin is .unavailable (its tab-bar glass
         // is assigned per account by Douyin's servers; local writes

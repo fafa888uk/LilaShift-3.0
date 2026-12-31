@@ -73,21 +73,44 @@ final class AppGlassModel: ObservableObject {
         batchReport = nil
         if !retryFailures { failedIDs.removeAll() }
         scan = Task { [weak self] in
-            var entries: [AppGlassBatchEntry] = []
-            for target in targets {
-                guard !Task.isCancelled, let self, self.batchToken == token else { return }
-                self.scanningName = L(target.name)
-                let entry = await AppGlassBatch.readEntry(target)
-                guard !Task.isCancelled, self.batchToken == token else { return }
-                entries.append(entry)
-                self.statuses[target.id] = entry.status
-                if entry.failed { self.failedIDs.insert(target.id) }
-                else { self.failedIDs.remove(target.id) }
-                self.completed = entries.count
+            // Up to three reads in flight (the read-slot limit): one
+            // slow app used to hold up every row behind it in list
+            // order, which read as a hang around the middle of the
+            // list. Progress now lands as each read finishes; the
+            // summary keeps the original target order.
+            var byIndex: [Int: AppGlassBatchEntry] = [:]
+            var next = 0
+            await withTaskGroup(of: (Int, AppGlassBatchEntry).self) { group in
+                while next < targets.count, next < 3 {
+                    let index = next
+                    next += 1
+                    let target = targets[index]
+                    self?.scanningName = L(target.name)
+                    group.addTask { (index, await AppGlassBatch.readEntry(target)) }
+                }
+                for await (index, entry) in group {
+                    guard !Task.isCancelled, let self, self.batchToken == token else {
+                        group.cancelAll()
+                        return
+                    }
+                    byIndex[index] = entry
+                    let target = targets[index]
+                    self.statuses[target.id] = entry.status
+                    if entry.failed { self.failedIDs.insert(target.id) }
+                    else { self.failedIDs.remove(target.id) }
+                    self.completed = byIndex.count
+                    if next < targets.count {
+                        let launch = next
+                        next += 1
+                        let target = targets[launch]
+                        self.scanningName = L(target.name)
+                        group.addTask { (launch, await AppGlassBatch.readEntry(target)) }
+                    }
+                }
             }
             guard !Task.isCancelled, let self, self.batchToken == token else { return }
             self.scan = nil
-            self.finishBatch(entries, restore: false)
+            self.finishBatch(targets.indices.compactMap { byIndex[$0] }, restore: false)
         }
     }
 
