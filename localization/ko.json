@@ -4356,5 +4356,7 @@
   "When on, changes are uploaded (encrypted) the next time you return to the app.": "켜면 변경 사항이 있을 때 다음에 앱으로 돌아오면 (암호화되어) 업로드됩니다.",
   "App memory": "앱 메모리",
   "Memory pressure events": "메모리 부하 이벤트",
-  "SpringBoard": "홈 화면"
+  "SpringBoard": "홈 화면",
+  "Bark Push": "Bark 푸시",
+  "Send pushes to a Bark-compatible server (public service or self-hosted) and keep the call format for your own scripts. The key stays in the keychain; receiving stays with the Bark app.": "Bark 호환 서버(공식 서비스 또는 직접 구축)에 푸시를 보내고 호출 형식을 내 스크립트용으로 보관합니다. 키는 키체인에 저장되고 수신은 Bark 앱이 담당합니다."
 }

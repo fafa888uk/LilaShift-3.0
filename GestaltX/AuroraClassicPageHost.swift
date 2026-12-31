@@ -201,6 +201,7 @@ struct AuroraFeatureRouteView: View {
         case .funCallTone: FacetToolHost(title: L("Call Recording Tone")) { FunCallToneView() }
         case .funSpringBoard: FacetToolHost(title: L("SpringBoard Tweaks")) { FunSpringBoardView() }
         case .funHomeLayout: FacetToolHost(title: L("Home Screen Layout Backup")) { FunHomeLayoutView() }
+        case .barkPush: BarkPushView()
         case .funFontInstaller: FunFontInstallerView()
         case .systemOverwrite: SystemOverwriteView()
         case .duoAdaptation: FacetToolHost(title: L("Duo Full-Screen Adaptation")) { DuoAdaptationView() }

@@ -275,6 +275,7 @@ enum LilaFeatureRegistry {
         case "page.batteryPower": return ["电池功率诊断", "充电速率", "电池功率", "充电功率", "真瓦数", "ChargeSpeed", "功率诊断", "PD", "USB-PD", "充电器", "瓦", "MiniWatts", "battery power", "dcgl"]
         case "page.wallpaperCatalog": return ["壁纸目录", "已装壁纸", "动态壁纸目录", "tendies", "Placard", "wallpaper catalog", "bzml"]
         case "page.funRingtone": return ["铃声", "系统铃声", "ringtone", "ls"]
+        case "page.barkPush": return ["Bark", "推送", "Bark推送", "服务器推送", "通知推送", "bark", "ts"]
         case "page.funContainers": return ["容器", "应用容器", "container", "yrq"]
         case "page.funCacheClean": return ["缓存", "清缓存", "真清缓存", "cache", "qhc"]
         case "page.funCameraPro": return ["相机", "相机调整", "相机专业", "直方图", "长焦画中画", "倒计时单拍", "星芒", "C2PA", "camera", "xjtz", "xj"]

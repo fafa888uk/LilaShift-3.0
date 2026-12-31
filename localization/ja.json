@@ -4356,5 +4356,7 @@
   "When on, changes are uploaded (encrypted) the next time you return to the app.": "オンにすると、変更があった場合に次にアプリへ戻ったとき（暗号化して）アップロードされます。",
   "App memory": "アプリのメモリ",
   "Memory pressure events": "メモリ負荷のイベント",
-  "SpringBoard": "ホーム画面"
+  "SpringBoard": "ホーム画面",
+  "Bark Push": "Barkプッシュ",
+  "Send pushes to a Bark-compatible server (public service or self-hosted) and keep the call format for your own scripts. The key stays in the keychain; receiving stays with the Bark app.": "Bark互換サーバー（公式サービスまたは自前）へプッシュを送り、呼び出し形式を自分のスクリプト用に保存します。キーはキーチェーンに保管され、受信はBarkアプリが行います。"
 }

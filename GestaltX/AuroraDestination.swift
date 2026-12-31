@@ -79,6 +79,8 @@ enum AuroraOfficialPage: String, Equatable {
     case funSpringBoard
     case funHomeLayout
     case funFontInstaller
+    // Bark push sender (Finb/Bark protocol, MIT).
+    case barkPush
     case systemOverwrite
     // Duo full-screen adaptation (hotd0g): per-app SDK tag.
     case duoAdaptation

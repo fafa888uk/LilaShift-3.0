@@ -29761,6 +29761,70 @@
         }
       }
     },
+    "Bark Push": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bark Push"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bark 推送"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bark Push"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bark Push"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barkプッシュ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bark 푸시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bark Push"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bark Push"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bark 推送"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bark 推送"
+          }
+        }
+      }
+    },
     "Bars": {
       "localizations": {
         "en": {
@@ -188989,6 +189053,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "傳送失敗（錯誤碼"
+          }
+        }
+      }
+    },
+    "Send pushes to a Bark-compatible server (public service or self-hosted) and keep the call format for your own scripts. The key stays in the keychain; receiving stays with the Bark app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send pushes to a Bark-compatible server (public service or self-hosted) and keep the call format for your own scripts. The key stays in the keychain; receiving stays with the Bark app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向 Bark 兼容服务器（官方服务或自建）发送推送，并保留调用格式供自己的脚本使用。Key 存放在钥匙串中；接收仍由 Bark 应用完成。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar notificaciones a un servidor compatible con Bark (servicio público o propio) y guardar el formato de llamada para tus scripts. La clave queda en el llavero; la recepción sigue en la app Bark."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارسال پوش به یک سرور سازگار با Bark (سرویس عمومی یا سرور شخصی) و نگه‌داشتن قالب فراخوانی برای اسکریپت‌های شما. کلید در کی‌چین می‌ماند؛ دریافت با خود برنامه Bark است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bark互換サーバー（公式サービスまたは自前）へプッシュを送り、呼び出し形式を自分のスクリプト用に保存します。キーはキーチェーンに保管され、受信はBarkアプリが行います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bark 호환 서버(공식 서비스 또는 직접 구축)에 푸시를 보내고 호출 형식을 내 스크립트용으로 보관합니다. 키는 키체인에 저장되고 수신은 Bark 앱이 담당합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправка пушей на сервер, совместимый с Bark (публичный сервис или свой), и сохранение формата вызова для ваших скриптов. Ключ хранится в связке ключей; приём остаётся за приложением Bark."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi thông báo đẩy tới máy chủ tương thích Bark (dịch vụ công cộng hoặc tự host) và lưu định dạng gọi cho script của bạn. Khóa nằm trong keychain; việc nhận vẫn do app Bark đảm nhiệm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向 Bark 相容伺服器（官方服務或自建）發送推送，並保留調用格式供自己的腳本使用。Key 存放於鑰匙圈；接收仍由 Bark 應用完成。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向 Bark 相容伺服器（官方服務或自建）發送推送，並保留調用格式供自己的腳本使用。Key 存放於鑰匙圈；接收仍由 Bark 應用完成。"
           }
         }
       }

@@ -4356,5 +4356,7 @@
   "When on, changes are uploaded (encrypted) the next time you return to the app.": "Khi bật, các thay đổi sẽ được tải lên (đã mã hóa) vào lần tới bạn quay lại ứng dụng.",
   "App memory": "Bộ nhớ ứng dụng",
   "Memory pressure events": "Sự kiện áp lực bộ nhớ",
-  "SpringBoard": "Màn hình chính"
+  "SpringBoard": "Màn hình chính",
+  "Bark Push": "Bark Push",
+  "Send pushes to a Bark-compatible server (public service or self-hosted) and keep the call format for your own scripts. The key stays in the keychain; receiving stays with the Bark app.": "Gửi thông báo đẩy tới máy chủ tương thích Bark (dịch vụ công cộng hoặc tự host) và lưu định dạng gọi cho script của bạn. Khóa nằm trong keychain; việc nhận vẫn do app Bark đảm nhiệm."
 }

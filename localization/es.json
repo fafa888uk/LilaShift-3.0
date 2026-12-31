@@ -4356,5 +4356,7 @@
   "When on, changes are uploaded (encrypted) the next time you return to the app.": "Cuando está activado, los cambios se suben (cifrados) la próxima vez que vuelvas a la app.",
   "App memory": "Memoria de la app",
   "Memory pressure events": "Eventos de presión de memoria",
-  "SpringBoard": "Pantalla de inicio"
+  "SpringBoard": "Pantalla de inicio",
+  "Bark Push": "Bark Push",
+  "Send pushes to a Bark-compatible server (public service or self-hosted) and keep the call format for your own scripts. The key stays in the keychain; receiving stays with the Bark app.": "Enviar notificaciones a un servidor compatible con Bark (servicio público o propio) y guardar el formato de llamada para tus scripts. La clave queda en el llavero; la recepción sigue en la app Bark."
 }

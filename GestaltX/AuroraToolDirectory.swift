@@ -54,7 +54,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
                     "page.pluginInject", "page.ipaAudit", "page.sideloadUpdates"]
         case .network:
             return ["page.networkProbe", "extra.networkHub", "page.networkCheck",
-                    "page.egressProbe", "page.dvtLocation"]
+                    "page.egressProbe", "page.dvtLocation", "page.barkPush"]
         case .device:
             return ["page.deviceDiagnostics", "page.healthCenter", "page.watchPairing", "page.batteryPower",
                     "page.healthScore", "page.deviceFingerprint", "page.resourceMonitor",

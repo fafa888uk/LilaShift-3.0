@@ -4356,5 +4356,7 @@
   "When on, changes are uploaded (encrypted) the next time you return to the app.": "開啟後，有變更時會在你下次回到 App 時（加密）上傳。",
   "App memory": "應用程式記憶體",
   "Memory pressure events": "記憶體壓力事件",
-  "SpringBoard": "系統主畫面"
+  "SpringBoard": "系統主畫面",
+  "Bark Push": "Bark 推送",
+  "Send pushes to a Bark-compatible server (public service or self-hosted) and keep the call format for your own scripts. The key stays in the keychain; receiving stays with the Bark app.": "向 Bark 相容伺服器（官方服務或自建）發送推送，並保留調用格式供自己的腳本使用。Key 存放於鑰匙圈；接收仍由 Bark 應用完成。"
 }

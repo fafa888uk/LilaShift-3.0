@@ -2796,6 +2796,8 @@ Read-back verification failed; the original files were restored.	回读校验失
 WeChat/QQ local experiment switch	微信/QQ 本地实验开关
 Use Restore on the tool page to put the original switch state back.	在工具页点「还原」，即可恢复原始开关状态。
 System Ringtone Import	系统铃声导入
+Bark Push	Bark 推送
+Send pushes to a Bark-compatible server (public service or self-hosted) and keep the call format for your own scripts. The key stays in the keychain; receiving stays with the Bark app.	向 Bark 兼容服务器（官方服务或自建）发送推送，并保留调用格式供自己的脚本使用。Key 存放在钥匙串中；接收仍由 Bark 应用完成。
 Import audio as a ringtone file, verify it, and manage imported tones. Needs the token access channel; appearance in Settings is not guaranteed.	导入音频为铃声文件并校验，可管理已导入铃声。需要 令牌通道；不保证在「设置」中出现。
 App Container Manager	应用容器管理
 Browse verified app data containers, measure cache, and clear only cache folders with confirmation.	浏览已核实的应用数据容器，测量缓存，确认后只清理缓存目录。

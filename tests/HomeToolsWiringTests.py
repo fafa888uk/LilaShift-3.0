@@ -47,6 +47,7 @@ LEAVES = {
         "funDuplicates": "FunDuplicatesView", "funWiFiShare": "FunWiFiShareView",
         "funCallTone": "FunCallToneView", "funSpringBoard": "FunSpringBoardView",
         "funHomeLayout": "FunHomeLayoutView", "funFontInstaller": "FunFontInstallerView",
+        "barkPush": "BarkPushView",
         "systemOverwrite": "SystemOverwriteView",
         "duoAdaptation": "DuoAdaptationView", "carrier5G": "Carrier5GView",
         "globalRefresh": "GlobalRefreshView",

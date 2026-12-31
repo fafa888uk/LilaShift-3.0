@@ -1644,3 +1644,12 @@ copied.
   app sources in GestaltX/AppStore/AppSourceCenter.swift; only
   the public source URL is bundled, no catalog content is copied
   into the app.
+
+17. Bark push protocol (protocol reference, MIT)
+Author: Finb
+Source: https://github.com/Finb/Bark
+License: MIT License; full text: Bark-MIT.txt.
+The Bark Push page (GestaltX/BarkPush/BarkPush.swift) implements the
+public Bark HTTP push protocol (POST /push and the GET call format)
+as LilaShift's own code; no Bark code is copied. The device key is
+user-supplied and stored in the keychain.

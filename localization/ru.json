@@ -4356,5 +4356,7 @@
   "When on, changes are uploaded (encrypted) the next time you return to the app.": "Когда включено, изменения загружаются (в зашифрованном виде) при следующем возвращении в приложение.",
   "App memory": "Память приложения",
   "Memory pressure events": "События нехватки памяти",
-  "SpringBoard": "Экран «Домой»"
+  "SpringBoard": "Экран «Домой»",
+  "Bark Push": "Bark Push",
+  "Send pushes to a Bark-compatible server (public service or self-hosted) and keep the call format for your own scripts. The key stays in the keychain; receiving stays with the Bark app.": "Отправка пушей на сервер, совместимый с Bark (публичный сервис или свой), и сохранение формата вызова для ваших скриптов. Ключ хранится в связке ключей; приём остаётся за приложением Bark."
 }
