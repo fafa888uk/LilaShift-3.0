@@ -14,6 +14,77 @@ import XCTest
 @testable import GestaltX
 
 final class W5NetworkProbeTests: XCTestCase {
+    func testStableWiFiAndRepeatedNotificationsDoNotInvalidateActiveProbe() throws {
+        var gate = W5PathGate()
+        var ticket = ProbeRunTicket()
+        let wifi = W5ProbePath(route: W5ProbeRoute(link: .wifi))
+        let run = ticket.begin()
+        gate.observe(wifi)
+        for i in 0..<100 {
+            gate.observe(W5ProbePath(route: wifi.route, constrained: i.isMultiple(of: 2), expensive: i.isMultiple(of: 3)))
+        }
+        XCTAssertNil(gate.token)
+        XCTAssertEqual(gate.reading.revision, 0)
+        gate.observe(W5ProbePath(route: W5ProbeRoute(link: .offline)))
+        let transient = try XCTUnwrap(gate.token)
+        gate.observe(wifi)
+        gate.confirm(transient)
+        XCTAssertEqual(gate.reading.path, wifi)
+        XCTAssertEqual(gate.reading.revision, 0)
+        XCTAssertTrue(ticket.accepts(run))
+    }
+
+    func testOnlyLatestSettledNetworkWinsAndDoesNotStarve() throws {
+        var gate = W5PathGate()
+        let wifi = W5ProbePath(route: W5ProbeRoute(link: .wifi))
+        gate.observe(wifi)
+        gate.observe(W5ProbePath(route: W5ProbeRoute(link: .cellular), expensive: true))
+        let old = try XCTUnwrap(gate.token)
+        let tunnel = W5ProbePath(route: W5ProbeRoute(link: .wifi, tunnel: true))
+        gate.observe(tunnel)
+        let current = try XCTUnwrap(gate.token)
+        gate.observe(tunnel)
+        XCTAssertEqual(gate.token, current)
+        gate.confirm(old)
+        XCTAssertEqual(gate.reading.path, wifi)
+        gate.confirm(current)
+        gate.confirm(current)
+        XCTAssertEqual(gate.reading.revision, 1)
+        XCTAssertEqual(gate.reading.path, tunnel)
+        gate.observe(W5ProbePath(route: W5ProbeRoute(link: .offline)))
+        gate.confirm(try XCTUnwrap(gate.token))
+        XCTAssertEqual(gate.reading.revision, 2)
+    }
+
+    func testOneRetryOnlyForExplicitDefaultPingOnUnmeteredRoute() {
+        XCTAssertTrue(W5PingRetry.allows(target: "1.1.1.1", running: true, alreadyRetried: false, permitsRetry: true))
+        XCTAssertFalse(W5PingRetry.allows(target: "1.1.1.1", running: false, alreadyRetried: false, permitsRetry: true))
+        XCTAssertFalse(W5PingRetry.allows(target: "1.1.1.1", running: true, alreadyRetried: true, permitsRetry: true))
+        XCTAssertFalse(W5PingRetry.allows(target: "1.1.1.1", running: true, alreadyRetried: false, permitsRetry: false))
+        XCTAssertFalse(W5PingRetry.allows(target: "router.local", running: true, alreadyRetried: false, permitsRetry: true))
+    }
+
+    func testEgressTimeoutKeepsValidPartialObservationOnly() async throws {
+        let result = try await W5DiagnosticEgress.read(full: { throw URLError(.timedOut) }, addressOnly: { "8.8.8.8" })
+        XCTAssertEqual(result.publicIP, "8.8.8.8")
+        XCTAssertTrue(result.origins.isEmpty)
+        XCTAssertNil(result.prefix)
+        do {
+            _ = try await W5DiagnosticEgress.read(full: { throw W5NetError.ripeStatHTTP(status: 503) },
+                                                  addressOnly: { "192.168.0.3" })
+            XCTFail("Private address accepted as a public observation")
+        } catch W5NetError.ripeStatMalformed {}
+        do {
+            _ = try await W5DiagnosticEgress.read(full: { throw CancellationError() }, addressOnly: { "8.8.8.8" })
+            XCTFail("Cancellation must not create a second lookup")
+        } catch is CancellationError {}
+        do {
+            _ = try await W5DiagnosticEgress.read(full: { throw W5NetError.ripeStatHTTP(status: 429) },
+                                                  addressOnly: { "8.8.8.8" })
+            XCTFail("Back off when rate limited")
+        } catch W5NetError.ripeStatHTTP(status: 429) {}
+    }
+
     private final class EgressFixtureProtocol: URLProtocol, @unchecked Sendable {
         static let counts = EgressFixtureCounter()
 

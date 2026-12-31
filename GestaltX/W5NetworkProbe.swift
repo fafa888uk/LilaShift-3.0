@@ -1216,6 +1216,35 @@ struct W5EgressInfo: Equatable, Sendable, Hashable, Codable {
     let fetchedAt: Date
 }
 
+/// A slow ASN endpoint shouldn't turn a successful HTTPS observation into
+/// "offline". One bounded retry, to the same public-IP service, on transient
+/// transport failures only. No stale address, automatic provider switch or score.
+enum W5DiagnosticEgress {
+    static func read(
+        full: @escaping @Sendable () async throws -> W5EgressInfo = { try await W5RIPEstatClient().egressInfo() },
+        addressOnly: @escaping @Sendable () async throws -> String = { try await W5RIPEstatClient().publicIP() }
+    ) async throws -> W5EgressInfo {
+        do {
+            let info = try await AsyncWorkDeadline.run(seconds: 8, full)
+            try Task.checkCancellation()
+            guard W5IPAddress(info.publicIP)?.isPubliclyRoutable == true else { throw W5NetError.ripeStatMalformed }
+            return info
+        } catch {
+            try Task.checkCancellation()
+            switch error {
+            case let url as URLError where [.timedOut, .networkConnectionLost].contains(url.code): break
+            case W5NetError.ripeStatOffline: break
+            case W5NetError.ripeStatHTTP(let status) where (500...599).contains(status): break
+            default: throw error
+            }
+            let raw = try await AsyncWorkDeadline.run(seconds: 4, addressOnly)
+            try Task.checkCancellation()
+            guard let address = W5IPAddress(raw), address.isPubliclyRoutable else { throw W5NetError.ripeStatMalformed }
+            return W5EgressInfo(publicIP: address.description, prefix: nil, origins: [], fetchedAt: Date())
+        }
+    }
+}
+
 /// The RIPEstat network-info response for one IP: the announced
 /// prefix and its origin AS numbers.
 struct W5NetworkInfo: Equatable, Sendable, Hashable {

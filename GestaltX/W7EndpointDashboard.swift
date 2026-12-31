@@ -44,6 +44,7 @@ struct W7EndpointDashboard: View {
         .padding(.bottom, 20)
         .onAppear { path.start() }
         .onChange(of: path.pathRevision) { _, _ in
+            guard path.hasChecked, scenePhase == .active else { return }
             changed = running || snapshot.completed > 0
             FeatureReadings.shared.clear("page.egressProbe")
             reset()
@@ -56,6 +57,7 @@ struct W7EndpointDashboard: View {
     }
 
     private var headline: String {
+        if path.hasChecked && !path.isOnline { return LilaCopy.localized("等待网络", "Waiting for network") }
         if changed { return LilaCopy.localized("网络已切换", "Network changed") }
         if stopped { return LilaCopy.localized("已停止", "Stopped") }
         if running { return "\(snapshot.completed) / \(jobs.count)" }
@@ -64,6 +66,7 @@ struct W7EndpointDashboard: View {
     }
 
     private var summary: String {
+        if path.hasChecked && !path.isOnline { return LilaCopy.localized("连接 Wi-Fi 或蜂窝网络后再开始。", "Connect to Wi-Fi or cellular data first.") }
         if changed { return LilaCopy.localized("旧结果已清除，请重新检测。", "Previous results cleared. Run the check again.") }
         if snapshot.completed == 0 && !running {
             return LilaCopy.localized("出口、QUIC 握手与 HTTPS 证书 · 共 \(jobs.count) 项",
@@ -101,6 +104,7 @@ struct W7EndpointDashboard: View {
                         .frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.borderedProminent)
+                .disabled(!running && path.hasChecked && !path.isOnline)
                 .accessibilityIdentifier("endpoint-run")
                 if snapshot.completed > 0 {
                     Toggle(LilaCopy.localized("显示出口地址", "Show addresses"), isOn: $revealAddresses)

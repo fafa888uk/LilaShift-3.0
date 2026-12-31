@@ -94,11 +94,7 @@ final class W5SharedEgress: @unchecked Sendable {
     private struct State {
         var generation: UInt64 = 0
         var background = false
-        var pathSeen = false
-        var pathStatus: Network.NWPath.Status?
-        var pathInterfaces: Set<NWInterface.InterfaceType>?
-        var pathExpensive: Bool?
-        var pathConstrained: Bool?
+        var route: W5ProbeRoute?
         var vpnStatus: NEVPNStatus?
         var signals: Signals?
         var session: URLSession?
@@ -151,32 +147,16 @@ final class W5SharedEgress: @unchecked Sendable {
         monitor.start(queue: DispatchQueue(label: "LilaShift.RIPEstat.Path"))
     }
 
-    /// NWPathMonitor also fires for changes that leave the actual
-    /// route untouched (a second tunnel interface appearing, a
-    /// capability flag settling). Invalidate only when the route
-    /// materially changes: the status gets worse than satisfied, the
-    /// interface-type set changes, or the expensive/constrained
-    /// traits flip.
+    /// Match the diagnostic screen's route identity. Keep VPN, proxy, network
+    /// lock and lifecycle invalidation independent and immediate.
     private func pathChanged(to path: Network.NWPath) {
-        let interfaces = Set(path.availableInterfaces.map { $0.type })
+        let active = W5ProbeRoute(path)
         invalidate(when: { state in
-            defer {
-                state.pathSeen = true
-                state.pathStatus = path.status
-                state.pathInterfaces = interfaces
-                state.pathExpensive = path.isExpensive
-                state.pathConstrained = path.isConstrained
-            }
-            guard state.pathSeen else {
-                // First observation: only a bad path discards the
-                // session created before the monitor started.
-                return path.status != .satisfied
-            }
-            let statusWorsened = state.pathStatus == .satisfied && path.status != .satisfied
-            let interfacesChanged = state.pathInterfaces != interfaces
-            let traitsChanged = state.pathExpensive != path.isExpensive
-                || state.pathConstrained != path.isConstrained
-            return statusWorsened || interfacesChanged || traitsChanged
+            defer { state.route = active }
+            // Immediately fence cached data on real route changes. Cost, radio
+            // availability and low-data metadata do not identify a new egress.
+            guard let previous = state.route else { return active.link == .offline }
+            return previous != active
         })
     }
 

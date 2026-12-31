@@ -20,67 +20,140 @@ import SwiftUI
 import Combine
 import Network
 
-/// Reachability from `NWPathMonitor`: drives the online/offline
-/// badge of the ASN section. It reports the path state only —
-/// it never claims a measurement succeeded.
+/// An NWPath carries estimates and a changing list of *available* interfaces. Only
+/// a change to the transport in use should invalidate a measurement. Gateways are
+/// compared locally as an unordered set; their values are never displayed or logged.
+struct W5ProbeRoute: Equatable, Sendable {
+    enum Link: Equatable, Sendable { case offline, wifi, cellular, wired, other }
+    let link: Link
+    let tunnel: Bool
+    let ipv4: Bool
+    let ipv6: Bool
+    let gateways: Set<NWEndpoint>
+
+    init(link: Link, tunnel: Bool = false, ipv4: Bool = true, ipv6: Bool = true,
+         gateways: Set<NWEndpoint> = []) {
+        self.link = link
+        self.tunnel = link != .offline && tunnel
+        self.ipv4 = link != .offline && ipv4
+        self.ipv6 = link != .offline && ipv6
+        self.gateways = link == .offline ? [] : gateways
+    }
+
+    init(_ path: Network.NWPath) {
+        let link: Link
+        if path.status != .satisfied { link = .offline }
+        else if path.usesInterfaceType(.wiredEthernet) { link = .wired }
+        else if path.usesInterfaceType(.wifi) { link = .wifi }
+        else if path.usesInterfaceType(.cellular) { link = .cellular }
+        else { link = .other }
+        self.init(link: link, tunnel: path.usesInterfaceType(.other), ipv4: path.supportsIPv4,
+                  ipv6: path.supportsIPv6, gateways: Set(path.gateways))
+    }
+
+    var title: String {
+        switch link {
+        case .offline: return LilaCopy.localized("暂无可用路径", "No available path")
+        case .wifi: return "Wi-Fi"
+        case .cellular: return LilaCopy.localized("蜂窝网络", "Cellular")
+        case .wired: return LilaCopy.localized("有线网络", "Ethernet")
+        case .other: return LilaCopy.localized("其他网络路径", "Other network path")
+        }
+    }
+}
+
+struct W5ProbePath: Equatable, Sendable {
+    let route: W5ProbeRoute
+    var constrained = false
+    var expensive = false
+}
+
+struct W5PathGate {
+    struct Reading: Equatable {
+        var path: W5ProbePath?
+        var revision: UInt = 0
+    }
+    private(set) var reading = Reading()
+    private(set) var pending: W5ProbePath?
+    private(set) var token: UUID?
+
+    /// Repeated callbacks must not keep extending a pending transition. A→B→A
+    /// before the settling period is a transient observation, not a user stop.
+    mutating func observe(_ path: W5ProbePath) {
+        if let previous = reading.path?.route, previous != path.route {
+            if pending?.route != path.route { token = UUID() }
+            pending = path
+        } else {
+            pending = nil
+            token = nil
+            reading.path = path
+        }
+    }
+
+    mutating func confirm(_ id: UUID) {
+        guard token == id, let pending else { return }
+        reading = Reading(path: pending, revision: reading.revision &+ 1)
+        self.pending = nil
+        token = nil
+    }
+}
+
+@MainActor
 final class W5ReachabilityMonitor: ObservableObject {
-    @Published private(set) var isOnline = false
-    @Published private(set) var hasChecked = false
-    @Published private(set) var pathRevision: UInt = 0
-    @Published private(set) var interfaceName = "—"
-    @Published private(set) var constrained = false
-    private var lastPath: NWPath?
+    @Published private var current = W5PathGate.Reading()
+    private var gate = W5PathGate()
     private var monitor: NWPathMonitor?
+    private var settle: Task<Void, Never>?
     private let queue = DispatchQueue(label: "com.lilashift.w5-reachability")
 
-    /// Starts monitoring. Safe to call again after `stop()`: a
-    /// cancelled `NWPathMonitor` cannot be restarted, so a fresh
-    /// one is created when the previous one was stopped.
+    var isOnline: Bool { current.path.map { $0.route.link != .offline } ?? false }
+    var hasChecked: Bool { current.path != nil }
+    var pathRevision: UInt { current.revision }
+    var interfaceName: String { current.path?.route.title ?? "—" }
+    var constrained: Bool { current.path?.constrained ?? false }
+    var permitsRetry: Bool { isOnline && !constrained && current.path?.expensive == false }
+
     func start() {
         guard monitor == nil else { return }
         let created = NWPathMonitor()
         created.pathUpdateHandler = { [weak self, weak created] path in
+            let value = W5ProbePath(route: W5ProbeRoute(path), constrained: path.isConstrained, expensive: path.isExpensive)
             DispatchQueue.main.async { [weak self, weak created] in
                 guard let self, let created, self.monitor === created else { return }
-                // A Wi-Fi to cellular handover (or tunnel change) may stay
-                // satisfied throughout. Ignore the first baseline and repeats.
-                if let previous = self.lastPath, previous != path {
-                    self.pathRevision &+= 1
-                }
-                self.lastPath = path
-                self.isOnline = path.status == .satisfied
-                if path.status != .satisfied {
-                    self.interfaceName = LilaCopy.localized("暂无可用路径", "No available path")
-                } else if path.usesInterfaceType(.wifi) {
-                    self.interfaceName = "Wi-Fi"
-                } else if path.usesInterfaceType(.cellular) {
-                    self.interfaceName = LilaCopy.localized("蜂窝网络", "Cellular")
-                } else if path.usesInterfaceType(.wiredEthernet) {
-                    self.interfaceName = LilaCopy.localized("有线网络", "Ethernet")
-                } else {
-                    self.interfaceName = LilaCopy.localized("其他网络路径", "Other network path")
-                }
-                self.constrained = path.status == .satisfied && path.isConstrained
-                self.hasChecked = true
+                self.observe(value)
             }
         }
         monitor = created
         created.start(queue: queue)
     }
 
+    private func observe(_ path: W5ProbePath) {
+        let previousToken = gate.token
+        gate.observe(path)
+        if current != gate.reading { current = gate.reading }
+        guard gate.token != previousToken else { return }
+        settle?.cancel()
+        settle = nil
+        guard let token = gate.token else { return }
+        settle = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .milliseconds(850)) } catch { return }
+            guard let self, self.gate.token == token, self.monitor != nil else { return }
+            self.gate.confirm(token)
+            self.current = self.gate.reading
+            self.settle = nil
+        }
+    }
+
     func stop() {
+        settle?.cancel()
+        settle = nil
         monitor?.cancel()
         monitor = nil
-        lastPath = nil
-        hasChecked = false
-        interfaceName = "—"
-        constrained = false
-        isOnline = false
+        gate = W5PathGate()
+        if current != gate.reading { current = gate.reading }
     }
 }
 
-/// One traceroute hop as accumulated for display: the TTL and
-/// the per-probe results keyed by probe index.
 struct W5TraceHopRow: Identifiable {
     let ttl: Int
     var results: [Int: W5ProbeResult]
@@ -95,6 +168,13 @@ struct W5TraceHopRow: Identifiable {
 
     var reachedDestination: Bool {
         results.values.contains { $0.reachedDestination }
+    }
+}
+
+enum W5PingRetry {
+    static func allows(target: String, running: Bool, alreadyRetried: Bool, permitsRetry: Bool) -> Bool {
+        // Never replay a custom or LAN target on a different network.
+        running && !alreadyRetried && permitsRetry && target == "1.1.1.1"
     }
 }
 
@@ -131,6 +211,8 @@ struct NetworkProbeCard: View {
     @State private var pingError: String?
     @State private var pingRun = ProbeRunTicket()
     @State private var pingCancelled = false
+    @State private var routeNotice = false
+    @State private var retriedDefault = false
     private var pingRunning: Bool { pingRun.isRunning }
     @State private var pingTask: Task<Void, Never>?
 
@@ -164,6 +246,7 @@ struct NetworkProbeCard: View {
         if !reachability.isOnline { return LilaCopy.localized("等待网络", "Waiting for network") }
         if pingRunning { return "\(pingSamples.count) / \(pingCount)" }
         if let quality { return "\(quality.score) / 100" }
+        if routeNotice { return LilaCopy.localized("网络已切换", "Network switched") }
         if pingCancelled { return LilaCopy.localized("检测已停止", "Test stopped") }
         if pingError != nil || !pingSamples.isEmpty { return LilaCopy.localized("样本不足", "Insufficient data") }
         return LilaCopy.localized("网络已接入", "Network available")
@@ -173,7 +256,12 @@ struct NetworkProbeCard: View {
         if !reachability.hasChecked || !reachability.isOnline {
             return LilaCopy.localized("检查 Wi-Fi 或蜂窝数据，再测量实际连接。", "Check Wi-Fi or cellular service, then measure the connection.")
         }
+        if pingRunning && retriedDefault {
+            return LilaCopy.localized("连接已稳定，正在新路径上重新测量。", "Connection settled. Retesting on the new path.")
+        }
         if pingRunning { return LilaCopy.localized("正在测量往返延迟与回包率。", "Measuring round trips and replies.") }
+        if routeNotice { return LilaCopy.localized("已清除上一网络的结果，点「开始」重新测量。", "Old results cleared. Start a new measurement.") }
+        if pingCancelled { return LilaCopy.localized("你已停止测量。点「开始」即可复测。", "You stopped the test. Tap Start to retry.") }
         if let quality {
             let target = String(pingTarget.prefix(64))
             let summary: String
@@ -196,6 +284,7 @@ struct NetworkProbeCard: View {
             LilaGlassCard {
                 NetworkEnvironmentSection()
                     .environment(\.lilaProbePathRevision, reachability.pathRevision)
+                    .environment(\.lilaProbeOffline, reachability.hasChecked && !reachability.isOnline)
             }
             LilaGlassCard { traceSection }
             LilaGlassCard { egressSection }
@@ -220,8 +309,17 @@ struct NetworkProbeCard: View {
             reachability.stop()
         }
         .onChange(of: reachability.pathRevision) { _, _ in
+            guard reachability.hasChecked, scenePhase == .active else { return }
+            let hadPing = pingRunning || !pingSamples.isEmpty || pingError != nil
+            let retry = W5PingRetry.allows(target: pingTarget, running: pingRunning,
+                                          alreadyRetried: retriedDefault, permitsRetry: reachability.permitsRetry)
             FeatureReadings.shared.clear("page.networkProbe")
             invalidatePathResults()
+            if retry {
+                startPing(retrying: true)
+            } else {
+                routeNotice = hadPing
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { FeatureReadings.shared.clear("page.networkProbe"); invalidatePathResults() }
@@ -399,11 +497,14 @@ struct NetworkProbeCard: View {
         pingSamples = []
         pingError = nil
         pingCancelled = false
+        routeNotice = false
+        retriedDefault = false
     }
 
-    private func startPing() {
+    private func startPing(retrying: Bool = false) {
         FeatureReadings.shared.clear("page.networkProbe")
         resetPing()
+        retriedDefault = retrying
         let ticket = pingRun.begin()
         let host = pingTarget
         let count = pingCount
@@ -610,7 +711,7 @@ struct NetworkProbeCard: View {
                     egressRow(label: L("Announced Prefix"), value: prefix, monospaced: true)
                 }
                 if info.origins.isEmpty {
-                    Text(L("No origin ASN reported for this IP."))
+                    Text(LilaCopy.localized("已收到 HTTPS 出口响应，ASN 暂未确认。", "HTTPS egress responded. ASN not yet confirmed."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 } else {
@@ -650,7 +751,7 @@ struct NetworkProbeCard: View {
 
     private var egressOnlineLabel: String {
         guard reachability.hasChecked else { return L("Checking…") }
-        return reachability.isOnline ? L("Online") : L("Offline")
+        return reachability.isOnline ? LilaCopy.localized("已接入", "Path available") : L("Offline")
     }
 
     private func egressRow(label: String, value: String, monospaced: Bool) -> some View {
@@ -674,9 +775,7 @@ struct NetworkProbeCard: View {
         egressTask = Task {
             defer { if egressRun.finish(ticket) { egressTask = nil } }
             do {
-                let info = try await AsyncWorkDeadline.run(seconds: 12) {
-                    try await W5RIPEstatClient().egressInfo()
-                }
+                let info = try await W5DiagnosticEgress.read()
                 guard !Task.isCancelled, egressRun.accepts(ticket) else { return }
                 egressInfo = info
             } catch {
@@ -695,6 +794,10 @@ struct NetworkProbeCard: View {
 
     private func invalidatePathResults() {
         stopProbes()
+        routeNotice = false
+        pingCancelled = false
+        traceCancelled = false
+        egressCancelled = false
         // Keep the chosen targets and counts, not results from a different
         // network. A new path never silently starts a user-initiated probe.
         pingSamples = []

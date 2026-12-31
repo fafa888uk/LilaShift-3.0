@@ -296,9 +296,7 @@ enum NetworkEnvironmentCheck {
     }
 
     static func runCore(onEgress: @MainActor @Sendable () -> Void = {}) async throws -> CoreResult {
-        let egress = try await AsyncWorkDeadline.run(seconds: 12) {
-            try await W5RIPEstatClient().egressInfo()
-        }
+        let egress = try await W5DiagnosticEgress.read()
         try Task.checkCancellation()
         await onEgress()
         let ip = egress.publicIP
@@ -361,6 +359,7 @@ enum NetworkEnvironmentCheck {
         // Anything inconclusive is listed in incompleteChecks and
         // contributes no points either way.
         var incompleteChecks: [String] = []
+        if origin == nil { incompleteChecks.append(LilaCopy.localized("出口 ASN", "Egress ASN")) }
         if type == .unknown { incompleteChecks.append(LilaCopy.localized("出口类型", "Egress type")) }
         if isNative == nil { incompleteChecks.append(LilaCopy.localized("注册地比对", "Registration comparison")) }
 
@@ -1161,6 +1160,7 @@ final class NetEnvRunGuard: @unchecked Sendable {
 
 extension EnvironmentValues {
     @Entry var lilaProbePathRevision: UInt = 0
+    @Entry var lilaProbeOffline: Bool = false
 }
 
 /// Keep stale, failed and measured states mutually exclusive. A failed
@@ -1190,6 +1190,7 @@ struct NetworkEnvironmentSection: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.lilaProbePathRevision) private var pathRevision
+    @Environment(\.lilaProbeOffline) private var offline
     @State private var display = NetEnvPresentation.idle
     @State private var hasEgress = false
     @State private var expandedLeaks = false
@@ -1221,6 +1222,7 @@ struct NetworkEnvironmentSection: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
+                .disabled(offline && !running)
                 .accessibilityIdentifier("environment-refresh")
             }
             switch display {
@@ -1280,7 +1282,7 @@ struct NetworkEnvironmentSection: View {
                 Label(message, systemImage: "exclamationmark.triangle")
                     .font(.footnote).foregroundStyle(LilaColors.error)
             case .pathChanged:
-                Label(LilaCopy.localized("网络路径已变化，请重新检测。", "Network changed. Check again for a current reading."),
+                Label(LilaCopy.localized("网络已切换，旧出口信息已清除。点上方「重新检测」获取新结果。", "Network switched. Previous egress information cleared. Tap Re-check for new results."),
                       systemImage: "arrow.triangle.2.circlepath")
                     .font(.subheadline).foregroundStyle(.secondary)
             case .interrupted:
@@ -1300,11 +1302,20 @@ struct NetworkEnvironmentSection: View {
     }
 
     private func invalidate(_ next: NetEnvPresentation) {
+        // A route event is not a failed user check. Do not create an error
+        // for an untouched card or resurrect an explicitly stopped operation.
+        if case .pathChanged = next, !running, display.result == nil {
+            if case .failed = display { display = .idle }
+            return
+        }
+        if case .interrupted = next, case .idle = display { return }
         runGuard.invalidate()
         runTask?.cancel()
         leaksTask?.cancel()
         runTask = nil
         leaksTask = nil
+        hasEgress = false
+        expandedLeaks = false
         display = next
     }
 
