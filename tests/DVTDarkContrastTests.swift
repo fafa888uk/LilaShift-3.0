@@ -112,6 +112,18 @@ final class DVTDarkContrastTests: XCTestCase {
         }
     }
 
+    func testStudioImportAndProminentActionContrastAcrossAppearances() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let surface = components(of: NativeDesign.prominentFill, style: style)
+            XCTAssertGreaterThanOrEqual(
+                contrastRatio(components(of: NativeDesign.onTint, style: style),
+                              components(of: LilaColors.brand, style: style)), 4.5)
+            XCTAssertGreaterThanOrEqual(
+                contrastRatio(components(of: .white, style: style), surface), 4.5)
+            XCTAssertGreaterThanOrEqual(contrastRatio(surface, cardBackground(style: style)), 3.0)
+        }
+    }
+
     func testInkLabelOnGlowMeetsAA() {
         // Primary button: glow fill, ink label in both appearances.
         for style in [UIUserInterfaceStyle.light, .dark] {

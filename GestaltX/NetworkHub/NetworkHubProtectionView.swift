@@ -77,6 +77,7 @@ struct NetworkHubProtectedRoot: View {
                     } actions: {
                         Button(hubText("解锁", "Unlock")) { Task { await unlock() } }
                             .buttonStyle(.borderedProminent)
+                            .tint(NativeDesign.prominentFill)
                             .disabled(authentication != nil)
                     }
                     .navigationTitle(hubText("网络中心", "Network Hub"))

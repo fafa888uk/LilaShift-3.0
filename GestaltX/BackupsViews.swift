@@ -291,7 +291,10 @@ struct BackupsView: View {
         } label: {
             Label(LilaCopy.localized("恢复到设备", "Restore to Device"), systemImage: "iphone.and.arrow.forward")
                 .frame(maxWidth: .infinity, minHeight: 32)
-        }.buttonStyle(.borderedProminent).disabled(blocked != nil)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(NativeDesign.prominentFill)
+        .disabled(blocked != nil)
         if let blocked {
             Text(blocked).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }

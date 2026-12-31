@@ -225,6 +225,7 @@ struct SigningView: View {
                 .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
         }
             .buttonStyle(.borderedProminent)
+            .tint(NativeDesign.prominentFill)
             .disabled(center.busy || blocker != nil || needsPairing)
             .accessibilityIdentifier("signing-install")
     }
@@ -526,6 +527,7 @@ struct SigningView: View {
             }
         }
         .buttonStyle(.borderedProminent)
+        .tint(NativeDesign.prominentFill)
         .disabled(center.busy)
     }
 

@@ -724,7 +724,7 @@ struct WallpaperLibraryView: View {
             } label: {
                 Label(LilaCopy.localized("导入", "Import"), systemImage: "plus")
                     .font(.headline)
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(NativeDesign.onTint)
                     .padding(.horizontal, LilaSpacing.large)
                     .frame(minHeight: LilaSpacing.minTapTarget)
                     .background(LilaColors.brand, in: Capsule())

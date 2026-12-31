@@ -26,7 +26,7 @@ struct NetworkHubSubscriptionsView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(LilaColors.brand)
+                        .tint(NativeDesign.prominentFill)
                         .disabled(model.busy)
                         .accessibilityIdentifier("network-empty-add")
                     }

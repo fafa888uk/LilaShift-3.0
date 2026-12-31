@@ -34,6 +34,9 @@ enum NativeDesign {
     /// The one tint: selected tab, the current row, small marks.
     static let tint = adaptive(light: 0x6544CA, dark: 0xBCA7FF)
     static let onTint = adaptive(light: 0xFFFFFF, dark: 0x1A1232)
+    /// UIKit prominent controls supply a white label; unlike a selected
+    /// glyph, their fill must stay saturated even in dark appearance.
+    static let prominentFill = adaptive(light: 0x6544CA, dark: 0x7B59D8)
     /// Tint as light only: glows, area fills, the primary button.
     static let glow = adaptive(light: 0xCFB8FF, dark: 0xBBA0FF)
     static let mist = adaptive(light: 0xDDDFFF, dark: 0x202247)

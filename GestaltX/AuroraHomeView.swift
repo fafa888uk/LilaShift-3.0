@@ -865,6 +865,7 @@ struct AuroraHomeView: View {
                     Task { await refreshHomeDevice() }
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(NativeDesign.prominentFill)
                 .controlSize(.large)
                 .disabled(model.isBusy || model.readGatePending)
             }

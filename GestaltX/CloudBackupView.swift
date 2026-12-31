@@ -199,6 +199,7 @@ struct CloudBackupView: View {
                         .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(NativeDesign.prominentFill)
                 .disabled(isWorking || !display.permitsUpload)
                 .accessibilityIdentifier("cloud-backup-upload")
             } else {
@@ -239,6 +240,7 @@ struct CloudBackupView: View {
                         .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(NativeDesign.prominentFill)
                 .disabled(isWorking || bindingUnreadable || !CloudBackupService.isValidBindCode(normalizedBindCode))
                 .accessibilityIdentifier("cloud-bind-device")
                 if isBinding {

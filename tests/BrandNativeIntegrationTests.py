@@ -26,6 +26,19 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         self.assertIn(".foregroundStyle(NativeDesign.onTint)", pairing)
         self.assertIn(".background(Color.gestaltAccent, in: Circle())", pairing)
 
+    def test_studio_import_and_core_primary_actions_have_readable_contrast_pairs(self):
+        studio = read("WallpaperLibraryViews.swift").split("private var galleryHeading:", 1)[1].split('accessibilityIdentifier("studio-import")', 1)[0]
+        self.assertIn(".foregroundStyle(NativeDesign.onTint)", studio)
+        self.assertIn(".background(LilaColors.brand", studio)
+        for filename in ("AuroraHomeView.swift", "Signing/SigningView.swift", "CloudBackupView.swift",
+                         "NetworkHub/NetworkHubSubscriptionsView.swift", "NetworkHub/NetworkHubProtectionView.swift",
+                         "BackupsViews.swift"):
+            with self.subTest(file=filename):
+                body = read(filename)
+                count = body.count(".buttonStyle(.borderedProminent)")
+                self.assertGreater(count, 0)
+                self.assertEqual(count, body.count(".tint(NativeDesign.prominentFill)"))
+
     def test_install_checks_record_and_inventory_before_starting_work(self):
         worker = read("Signing/SigningWorker.swift")
         install = worker.split("func signAndInstall(task:", 1)[1]
