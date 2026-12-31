@@ -368,7 +368,7 @@ class HomeToolsWiringTests(unittest.TestCase):
                            "personalization": "整理工具"}.items():
             self.assertIn(f'case "page.{key}": ("{title}",', registry)
         self.assertIn("item.chineseName, item.englishTitle", registry)
-        for name in ("AuroraHomeView", "AuroraRootView", "AuroraToolDirectory"):
+        for name in ("LilaShiftHomeView", "LilaShiftRootView", "LilaShiftToolDirectory"):
             self.assertIn("LilaToolDirectory.search(query, order:", read("LilaShift/" + name + ".swift"))
         self.assertIn("return exact + related", registry)
 
@@ -388,7 +388,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertIn(r"control.wait(for: \.isEnabled, toEqual: true, timeout: 4)", ui)
         self.assertIn("evidence.lifetime = .keepAlways", ui)
         self.assertNotIn("cache-status", ui)
-        for name, file in [("passcode.choose-photo", "W10AirCardViews"),
+        for name, file in [("passcode.choose-photo", "LilaShiftCardPreviewViews"),
                            ("dialer.refresh", "LowPortViews"),
                            ("preset.name", "SamaeBeauty/SamaeBeautyViews"),
                            ("icon-repo.load", "SamaeBeauty/SamaeBeautyViews")]:

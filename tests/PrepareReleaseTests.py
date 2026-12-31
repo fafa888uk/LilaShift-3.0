@@ -49,7 +49,7 @@ class VersionParsingTests(unittest.TestCase):
             pr.parse_version("6.3", "60000036"), ("6.3", 60000036))
 
     def test_parse_rejects_malformed_marketing_version(self):
-        for bad in ("1", "1.0.8.1", "01.0.8", "01.0", "1.0.x", "",
+        for bad in ("1", "2026.12.31.1000", "01.0.8", "01.0", "1.0.x", "",
                     "1..8", "1.0.8 ", " 1.0.8", "v1.0.8", "6."):
             with self.subTest(value=bad):
                 self.assertIsNone(pr.parse_version(bad, "11130113"))
@@ -256,7 +256,7 @@ class ProjectVersionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             config = root / "Configuration/AuroraCandidate.json"
-            project = root / "GestaltX.xcodeproj/project.pbxproj"
+            project = root / "LilaShift.xcodeproj/project.pbxproj"
             config.parent.mkdir()
             project.parent.mkdir()
             config.write_text(json.dumps(cfg), encoding="utf-8")

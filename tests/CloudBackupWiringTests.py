@@ -22,6 +22,8 @@ merge must not silently drop:
 - the page carries the honest copy (key loss, signing shapes)
   and the Backups page links to it.
 """
+import hashlib
+import re
 import unittest
 from pathlib import Path
 
@@ -46,8 +48,19 @@ def function_body(source, signature):
     raise AssertionError("unbalanced braces after " + signature)
 
 
-CORE = read("GestaltX/CloudBackup.swift")
-VIEW = read("GestaltX/CloudBackupView.swift")
+def cloud_source():
+    source = read("LilaShift/CloudBackup.swift")
+    service = function_body(source, "enum CloudBackupService")
+    origins = re.findall(
+        r'^\s*static let baseURL\s*=\s*URL\(string:\s*"([^"\s]+)"\)!\s*$',
+        service, re.M)
+    # Keep private origins out of the test source and assertion diagnostics.
+    fingerprints = [hashlib.sha256(url.encode("utf-8")).hexdigest() for url in origins]
+    return re.sub(r'https?://[^\s"]+', '<origin>', source), fingerprints
+
+
+CORE, ORIGIN_FINGERPRINTS = cloud_source()
+VIEW = read("LilaShift/CloudBackupView.swift")
 
 
 class CloudBackupContractTests(unittest.TestCase):
@@ -59,7 +72,11 @@ class CloudBackupContractTests(unittest.TestCase):
         self.assertIn("SymmetricKey(size: .bits256)", CORE)
 
     def test_server_endpoints_are_the_install_site_api(self):
-        self.assertIn("https://install.fafa888.uk", CORE)
+        # An arbitrary HTTPS endpoint must not satisfy the install-site contract.
+        self.assertEqual(ORIGIN_FINGERPRINTS, [
+            "d2c4c45243bba21a8b38aa1a4b55a22ab0f0bc9d21889b9f8eeef3003a661732"
+        ])
+        self.assertIn("send(url: baseURL.appendingPathComponent(path)", CORE)
         for path in ("api/cloud-backup/bind", "api/cloud-backup/list",
                      "api/cloud-backup/upload", "api/cloud-backup/download",
                      "api/cloud-backup/revoke"):
@@ -151,7 +168,7 @@ class CloudBackupContractTests(unittest.TestCase):
         self.assertNotIn("dedicated ID): full support.", VIEW)
 
     def test_library_and_export_success_follow_readback(self):
-        doc = read("GestaltX/GestaltDocument.swift")
+        doc = read("LilaShift/GestaltDocument.swift")
         commit = function_body(doc, "func publishCloudLibraryFiles(")
         self.assertLess(commit.index("contentsOf: temp"), commit.index("try fm.moveItem"))
         self.assertIn("contentsOf: item.destination", commit)
@@ -199,7 +216,7 @@ class CloudBackupContractTests(unittest.TestCase):
                    "CloudBackupPackage.apply")
         positions = [body.index(item) for item in markers]
         self.assertEqual(positions, sorted(positions))
-        root = (ROOT / "GestaltX/LilaShiftRootView.swift").read_text(encoding="utf-8")
+        root = (ROOT / "LilaShift/LilaShiftRootView.swift").read_text(encoding="utf-8")
         self.assertNotIn("try? await CloudBackupService.restore", root)
         self.assertIn("CloudBackupService.restore(version: candidate)", root)
         self.assertIn("CloudBackupView.restoreMessage(report)", root)
@@ -232,7 +249,7 @@ class CloudBackupPayloadTests(unittest.TestCase):
         self.assertIn("recoverMirrorIfNeeded", body)
 
     def test_store_installer_verifies_pairs_and_gates_originals(self):
-        store = read("GestaltX/GestaltDocument.swift")
+        store = read("LilaShift/GestaltDocument.swift")
         body = function_body(store, "func installCloudBackupLibraryFiles")
         self.assertIn("backupDigest(payload)", body)
         self.assertIn("GestaltDocument(data: payload)", body)
@@ -246,14 +263,14 @@ class CloudBackupPayloadTests(unittest.TestCase):
         self.assertIn("DeviceAnchor.preserveOrInsertMirror(record)", body)
         self.assertNotIn("DeviceAnchor.mirrorIdentityBackup(record)", body)
         self.assertIn("R2IdentityBackupStore.load() == record", body)
-        anchor = read("GestaltX/DeviceAnchor.swift")
+        anchor = read("LilaShift/DeviceAnchor.swift")
         self.assertIn("if current.identityBackup == nil", anchor)
         self.assertIn("case .unavailable: return false", anchor)
         self.assertIn("return lookupUnlocked() == .absent", anchor)
 
     def test_partial_restore_and_manifest_failure_are_reported(self):
         body = function_body(CORE, "static func apply(_ zipData: Data)")
-        page = read("GestaltX/CloudBackupView.swift")
+        page = read("LilaShift/CloudBackupView.swift")
         for field in ("preferenceRestoreIncomplete", "identityUnconfirmed", "recognitionUnconfirmed"):
             self.assertIn("report." + field, body)
             self.assertIn("if report." + field, page)
@@ -263,7 +280,7 @@ class CloudBackupPayloadTests(unittest.TestCase):
 
 class CloudBackupAutoTests(unittest.TestCase):
     def test_auto_backup_rides_foreground_coordinator(self):
-        coordinator = read("GestaltX/ForegroundChecksCoordinator.swift")
+        coordinator = read("LilaShift/ForegroundChecksCoordinator.swift")
         self.assertIn("CloudBackupAuto.uploadIfChanged()", coordinator)
 
     def test_new_binding_requires_opt_in_and_unseen_versions_pause_automatic_upload(self):
@@ -274,7 +291,7 @@ class CloudBackupAutoTests(unittest.TestCase):
         self.assertIn("guard existing.isEmpty else { return .reviewRemote }", review)
         self.assertNotIn("local.isEmpty", review)
         self.assertIn("scope == CloudBackupScope.current()", auto)
-        self.assertIn("await CloudBackupAuto.uploadIfChanged()", read("GestaltX/BackupsViews.swift"))
+        self.assertIn("await CloudBackupAuto.uploadIfChanged()", read("LilaShift/BackupsViews.swift"))
 
     def test_existing_binding_keeps_legacy_setting_and_digest_gate(self):
         self.assertIn('as? Bool ?? true', CORE)
@@ -327,7 +344,7 @@ class CloudBackupAutoTests(unittest.TestCase):
         self.assertIn(".scoped(to: token)", function_body(CORE, "static func list()"))
         self.assertIn("copy.bindingID = CloudBackupService.identity(token)", function_body(CORE, "func scoped(to token:"))
         self.assertIn("CloudBackupService.restore(version: version)", VIEW)
-        self.assertIn("CloudBackupService.restore(version: candidate)", read("GestaltX/LilaShiftRootView.swift"))
+        self.assertIn("CloudBackupService.restore(version: candidate)", read("LilaShift/LilaShiftRootView.swift"))
         self.assertIn("presenting: pendingUnbind", VIEW)
         self.assertLess(VIEW.index("presenting: pendingUnbind"), VIEW.index("CloudBackupService.revoke("))
         self.assertIn("expectedBindingID: expected", VIEW)
@@ -348,13 +365,13 @@ class CloudBackupAutoTests(unittest.TestCase):
     def test_reinstall_restore_offer_requires_empty_library(self):
         body = function_body(CORE, "static func availableRestore()")
         self.assertIn("records.isEmpty", body)
-        root = read("GestaltX/LilaShiftRootView.swift")
+        root = read("LilaShift/LilaShiftRootView.swift")
         self.assertIn("CloudBackupAuto.availableRestore()", root)
 
 
 class CloudBackupPageTests(unittest.TestCase):
     def test_backups_page_links_cloud_backup(self):
-        backups = read("GestaltX/BackupsViews.swift")
+        backups = read("LilaShift/BackupsViews.swift")
         self.assertIn("CloudBackupView()", backups)
         self.assertIn('L("Cloud Backup")', backups)
 

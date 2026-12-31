@@ -207,24 +207,39 @@ class KeyCatalogTargetMembershipTests(unittest.TestCase):
         import subprocess
 
         project = read(ROOT / "LilaShift.xcodeproj" / "project.pbxproj")
-        # Synchronized root groups: object id -> folder path.
-        sync_paths = dict(re.findall(
-            r"(\w+) /\* [^*]* \*/ = \{\s*isa = "
-            r"PBXFileSystemSynchronizedRootGroup;\s*path = ([^;]+);",
-            project))
-        # The GestaltX native target block.
-        target = re.search(
-            r"/\* GestaltX \*/ = \{\s*isa = PBXNativeTarget;(.*?)\n\t\t\};",
-            project, re.S).group(1)
+
+        # Synchronized roots can have target-specific exclusions before path.
+        def objects(kind):
+            pattern = (r"^\t\t(\w+) /\* [^*]* \*/ = \{\s*isa = " +
+                       re.escape(kind) + r";(.*?)^\t\t\};")
+            return dict(re.findall(pattern, project, re.M | re.S))
+
+        roots = objects("PBXFileSystemSynchronizedRootGroup")
+        exceptions = objects("PBXFileSystemSynchronizedBuildFileExceptionSet")
+        target_id, target = re.search(
+            r"(\w+) /\* GestaltX \*/ = \{\s*isa = PBXNativeTarget;(.*?)\n\t\t\};",
+            project, re.S).groups()
         sync_ids = re.findall(
             r"(\w+) /\*", re.search(
                 r"fileSystemSynchronizedGroups = \((.*?)\);",
                 target, re.S).group(1))
         members = set()
         for gid in sync_ids:
-            base = (ROOT / sync_paths[gid]).resolve()
+            group = roots[gid]
+            folder = re.search(r"^\s*path = ([^;]+);", group, re.M).group(1)
+            base = (ROOT / folder.strip('"')).resolve()
+            excluded = set()
+            refs = re.search(r"exceptions = \((.*?)\);", group, re.S)
+            if refs:
+                for eid in re.findall(r"^\s*(\w+)", refs.group(1), re.M):
+                    entry = exceptions[eid]
+                    if re.search(r"\btarget = (\w+)", entry).group(1) != target_id:
+                        continue
+                    files = re.search(r"membershipExceptions = \((.*?)\);", entry, re.S)
+                    if files:
+                        excluded.update(v.strip().strip('"') for v in files.group(1).split(",") if v.strip())
             for path in base.rglob("*"):
-                if path.is_file():
+                if path.is_file() and path.relative_to(base).as_posix() not in excluded:
                     members.add(path.relative_to(ROOT.resolve()).as_posix())
         # Explicit Sources phase entries, resolved build file ->
         # file reference -> path (bare file names resolved by name).
@@ -261,6 +276,8 @@ class KeyCatalogTargetMembershipTests(unittest.TestCase):
                 self.assertIn(rel, self.members)
 
     def test_referencing_files_in_gestaltx_target_sources(self):
+        # The legacy copy is tracked for path-based tests, not compiled.
+        self.assertNotIn("AuroraClassicPageHost.swift", self.member_names)
         for rel in self.REFERENCING_FILES:
             with self.subTest(file=rel):
                 self.assertIn(rel, self.members)

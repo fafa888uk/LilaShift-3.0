@@ -44,7 +44,6 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-STORE_DEMO_KEY = "aadL+4GFBDe6DdsUD2HGGw"
 
 
 def read(rel):
@@ -52,35 +51,46 @@ def read(rel):
 
 
 class StoreDemoDataTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Cross-check the seed and both localized rows against the name table.
+        table = read("LilaShift/AppleWikiKeyTable.swift")
+        keys = re.findall(r'^\s*"([^"]+)":\s*"StoreDemoMode",\s*$', table, re.M)
+        if len(keys) != 1:
+            raise AssertionError("expected one StoreDemoMode name mapping")
+        cls.store_demo_key = keys[0]
+
     def test_chinese_names_cover_store_demo_key(self):
-        src = read("GestaltX/MGKeyChineseNames.swift")
-        self.assertEqual(src.count(f'"{STORE_DEMO_KEY}"'), 2,
+        src = read("LilaShift/MGKeyChineseNames.swift")
+        self.assertEqual(src.count(f'"{self.store_demo_key}"'), 2,
                          "name and description rows for the store demo key")
 
     def test_seed_has_store_demo_record_and_83_records(self):
-        src = read("GestaltX/MGDatabaseSeed.swift")
-        self.assertIn('keyID: "StoreDemoMode"', src)
-        self.assertIn(f'obfuscatedName: "{STORE_DEMO_KEY}"', src)
+        src = read("LilaShift/MGDatabaseSeed.swift")
+        record = re.search(
+            r'MGKeyRecord\(\s*keyID:\s*"StoreDemoMode",[^)]*?obfuscatedName:\s*"([^"]+)"', src)
+        self.assertIsNotNone(record, "missing StoreDemoMode seed record")
+        self.assertEqual(record.group(1), self.store_demo_key)
         self.assertEqual(src.count("MGKeyRecord("), 83)
 
     def test_preset_catalog_has_store_demo_content(self):
-        src = read("GestaltX/PresetCatalog.swift")
+        src = read("LilaShift/PresetCatalog.swift")
         self.assertIn('"storeDemo": PresetContent(', src)
 
     def test_store_demo_grouped_in_internal_features(self):
-        src = read("GestaltX/ContentView.swift")
+        src = read("LilaShift/ContentView.swift")
         self.assertIn('"internalSettings", "storeDemo"', src)
 
 
 class SHA256ConvergenceTests(unittest.TestCase):
     def test_posterboard_backup_delegates(self):
-        src = read("GestaltX/PosterBoardDataBackup.swift")
+        src = read("LilaShift/PosterBoardDataBackup.swift")
         self.assertIn("BackupEngine.sha256Hex(of: data)", src)
         self.assertNotIn("SHA256", src)
         self.assertNotIn("import CryptoKit", src)
 
     def test_apfs_vault_delegates_streaming(self):
-        src = read("GestaltX/APFSStagingVault.swift")
+        src = read("LilaShift/APFSStagingVault.swift")
         self.assertIn("BackupEngine.sha256Hex", src)
         self.assertNotIn("SHA256(", src)
         self.assertNotIn("SHA256.hash", src)
@@ -89,13 +99,13 @@ class SHA256ConvergenceTests(unittest.TestCase):
 
 class PosterBoardNamingTests(unittest.TestCase):
     def test_backup_names_are_unique(self):
-        src = read("GestaltX/PosterBoardDataBackup.swift")
+        src = read("LilaShift/PosterBoardDataBackup.swift")
         self.assertIn("UUID().uuidString.prefix(8)", src)
 
 
 class WallpaperPackURLTests(unittest.TestCase):
     def test_non_https_absolute_urls_are_dropped(self):
-        src = read("GestaltX/WallpaperCatalogIncrement.swift")
+        src = read("LilaShift/WallpaperCatalogIncrement.swift")
         body = src[src.index("func packURL(for reference: String)"):]
         body = body[:body.index("static func decodeIndex")]
         self.assertIn('guard scheme == "https"', body)
@@ -103,7 +113,7 @@ class WallpaperPackURLTests(unittest.TestCase):
 
 class W6SectionsOrderTests(unittest.TestCase):
     def test_sections_follow_entry_order(self):
-        src = read("GestaltX/W6FileOrganization.swift")
+        src = read("LilaShift/W6FileOrganization.swift")
         body = src[src.index("static func sections(_ entries:"):]
         body = body[:body.index("static func sectionKey")]
         self.assertIn("order.append(key)", body)
@@ -112,7 +122,7 @@ class W6SectionsOrderTests(unittest.TestCase):
 
 class OTAVariantFixtureTests(unittest.TestCase):
     def test_variant_component_sets_keep_widgets(self):
-        src = read("GestaltX/OTA/OTAModels.swift")
+        src = read("LilaShift/OTA/OTAModels.swift")
         self.assertIn('aurora + ".ShareExtension", aurora + ".Widgets"]', src)
         self.assertIn('aurora + ".Widgets", aurora + ".PacketTunnel"]', src)
 
@@ -126,7 +136,7 @@ class OTAVariantFixtureTests(unittest.TestCase):
 
 class CatalogGrowthTests(unittest.TestCase):
     def test_seven_integration_pages_registered(self):
-        src = read("GestaltX/FeatureCatalog.swift")
+        src = read("LilaShift/FeatureCatalog.swift")
         for page_id in ("page.accessProbe", "page.keyCatalog",
                         "page.keyCatalogSettingsPhone", "page.systemOverwrite",
                         "page.installedWallpapers", "page.controlCenterLayout",
@@ -135,7 +145,7 @@ class CatalogGrowthTests(unittest.TestCase):
         ids = re.findall(r'page\(id: "(page\.\w+)"', src)
         self.assertEqual(len(ids), len(set(ids)))
         self.assertNotIn("page.watchGestalt", ids)
-        self.assertNotIn("case .watchGestalt:", read("GestaltX/AuroraClassicPageHost.swift"))
+        self.assertNotIn("case .watchGestalt:", read("LilaShift/AuroraClassicPageHost.swift"))
 
 
 class RegionPersistenceAlignmentTests(unittest.TestCase):
