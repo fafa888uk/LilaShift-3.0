@@ -2,6 +2,16 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.4.9] - Build 60000046 · Development candidate
+
+- Home is a first-screen showcase now: five headline features (AI unlock, eSIM writing, virtual location, ID signing, beautify) plus a "Why LilaShift" panel. Everything else lives on the Tools page, grouped and fully expanded.
+- Cloud backup: certificate-signed installs can bind automatically — the device proves itself with a key kept in its own Keychain, uploads are confirmed against the server's receipt hash and a read-back check, and packages signed with other certificates stay local-only with the reason shown on the page.
+- Glass batch checks no longer stall after a timed-out read; the batch runs three at a time and reports progress as entries land.
+- The built-in routing rules are the v9 split-routing set (7,999 rules), locked against export or editing; imported configurations keep working exactly as before.
+- Bark push notifications join the tool directory. The font engine gains CJK punctuation spacing. A main-thread stall watchdog records jank on-device, and Release links a startup order file.
+- On iOS 27.3+, the MobileGestalt token route can use the SystemGroup container path when the signature grants it.
+- Device acceptance pending.
+
 ## [6.4.8] - Build 60000045 · Development candidate
 
 - Retry a transient IPA download failure once. Eligible public downloads can use the same release asset after verifying its identity, size and digest.
