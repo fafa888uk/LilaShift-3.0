@@ -577,6 +577,70 @@
         }
       }
     },
+    "%@ splash cache · score %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ splash cache · score %d"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 开屏缓存 · 评分 %d"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caché de apertura de %@ · puntuación %d"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کش شروع %@ · امتیاز %d"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の開屏キャッシュ · スコア %d"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 스플래시 캐시 · 점수 %d"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кэш заставки %@ · оценка %d"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm màn hình chờ của %@ · điểm %d"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 開屏快取 · 評分 %d"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 開屏快取 · 評分 %d"
+          }
+        }
+      }
+    },
     "%@ · score %d · %@": {
       "localizations": {
         "en": {
@@ -2877,6 +2941,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "有 %d 項已記錄的修改尚未驗證是否已還原。"
+          }
+        }
+      }
+    },
+    "%d registry entries were dropped: their targets no longer exist (the app was updated or removed), so nothing was locked there any more.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d registry entries were dropped: their targets no longer exist (the app was updated or removed), so nothing was locked there any more."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 条登记已移除：它们的目标已不存在（应用已更新或删除），那里已经没有锁定了。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se eliminaron %d entradas del registro: sus destinos ya no existen (la app se actualizó o se eliminó), así que ya no había nada bloqueado allí."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d ورودی ثبت حذف شد: اهداف آن‌ها دیگر وجود ندارند (برنامه به‌روزرسانی یا حذف شده است)، بنابراین دیگر چیزی در آنجا قفل نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 件の登録を削除しました：対象がすでに存在しない（アプリが更新または削除された）ため、そこにはもうロックはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "등록 %d개가 제거되었습니다: 대상이 더 이상 존재하지 않아(앱이 업데이트되거나 삭제됨) 그곳에는 잠긴 것이 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалено записей реестра: %d — их цели больше не существуют (приложение обновлено или удалено), поэтому блокировки там уже нет."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã loại bỏ %d mục đăng ký: đích của chúng không còn tồn tại (ứng dụng đã được cập nhật hoặc gỡ bỏ), nên ở đó không còn gì bị khóa nữa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 條登記已移除：它們的目標已不存在（應用已更新或刪除），那裡已經沒有鎖定了。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 條登記已移除：它們的目標已不存在（應用已更新或刪除），那裡已經沒有鎖定了。"
           }
         }
       }
@@ -10433,6 +10561,70 @@
         }
       }
     },
+    "Across all apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Across all apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跨全部应用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En todas las apps"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در همه برنامه‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのアプリ横断"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 앱에 걸쳐"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По всем приложениям"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên mọi ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跨全部應用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跨全部應用"
+          }
+        }
+      }
+    },
     "Across the selected set": {
       "localizations": {
         "en": {
@@ -15297,6 +15489,70 @@
         }
       }
     },
+    "Already locked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already locked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已锁定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya bloqueado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "از قبل قفل شده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 잠김"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уже заблокировано"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已鎖定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已鎖定"
+          }
+        }
+      }
+    },
     "Already on from the factory — no change needed.": {
       "localizations": {
         "en": {
@@ -16829,6 +17085,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "某個 App 或守護行程異常崩潰。"
+          }
+        }
+      }
+    },
+    "An app that cannot be checked is never counted as having no splash ads.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An app that cannot be checked is never counted as having no splash ads."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法检查的应用不会被算作没有开屏广告。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una app que no se puede comprobar nunca se cuenta como si no tuviera anuncios de apertura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برنامه‌ای که قابل بررسی نیست هرگز به‌عنوان برنامه بدون تبلیغ شروع محسوب نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認できないアプリを「開屏広告なし」と数えることは決してありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인할 수 없는 앱을 스플래시 광고가 없는 것으로 세지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение, которое нельзя проверить, никогда не считается приложением без заставочной рекламы."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng không kiểm tra được không bao giờ bị tính là không có quảng cáo mở màn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法檢查的應用不會被算作沒有開屏廣告。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法檢查的應用不會被算作沒有開屏廣告。"
           }
         }
       }
@@ -52417,6 +52737,70 @@
         }
       }
     },
+    "Could not be checked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not be checked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法检查"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo comprobar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قابل بررسی نبود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認できませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인할 수 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось проверить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không kiểm tra được"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法檢查"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法檢查"
+          }
+        }
+      }
+    },
     "Could not create the query handle.": {
       "localizations": {
         "en": {
@@ -58429,6 +58813,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "目前 iOS 版本不能用自訂分辨率。"
+          }
+        }
+      }
+    },
+    "Custom rule": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom rule"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义规则"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regla personalizada"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قاعده سفارشی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタムルール"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용자 지정 규칙"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пользовательское правило"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quy tắc tùy chỉnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂規則"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂規則"
           }
         }
       }
@@ -73089,6 +73537,70 @@
         }
       }
     },
+    "Each target is verified by read-back after locking; failures are reported one by one and never stop the rest.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each target is verified by read-back after locking; failures are reported one by one and never stop the rest."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个目标锁定后都会回读验证；失败逐项报告，不会中断其余项。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada destino se verifica releyéndolo tras el bloqueo; los fallos se informan uno a uno y nunca detienen al resto."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر هدف پس از قفل با بازخوانی راستی‌آزمایی می‌شود؛ خطاها یکی‌یکی گزارش می‌شوند و هرگز بقیه را متوقف نمی‌کنند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各対象はロック後に読み戻して検証します。失敗は1件ずつ報告され、残りを止めることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "각 대상은 잠금 후 다시 읽어 검증합니다. 실패는 항목별로 보고되며 나머지를 중단시키지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждая цель после блокировки проверяется повторным чтением; сбои сообщаются по одному и никогда не останавливают остальные."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi đích đều được kiểm chứng bằng cách đọc lại sau khi khóa; lỗi được báo cáo từng mục và không bao giờ làm dừng phần còn lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個目標鎖定後都會回讀驗證；失敗逐項報告，不會中斷其餘項。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個目標鎖定後都會回讀驗證；失敗逐項報告，不會中斷其餘項。"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "en": {
@@ -86145,6 +86657,70 @@
         }
       }
     },
+    "Feature sniff": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feature sniff"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "特征嗅探"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detección por características"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ردیابی ویژگی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "特徴スニッフィング"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "특징 탐지"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск по признакам"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dò theo đặc trưng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "特徵嗅探"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "特徵嗅探"
+          }
+        }
+      }
+    },
     "Feedback": {
       "localizations": {
         "en": {
@@ -92289,6 +92865,70 @@
         }
       }
     },
+    "Full-device scan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full-device scan"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全机扫描"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escaneo de todo el dispositivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکن کل دستگاه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイス全体のスキャン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 전체 검사"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканирование всего устройства"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét toàn bộ thiết bị"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全機掃描"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全機掃描"
+          }
+        }
+      }
+    },
     "Fully quit the app first": {
       "localizations": {
         "en": {
@@ -92801,6 +93441,134 @@
         }
       }
     },
+    "Generic ad SDK name — purpose unconfirmed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generic ad SDK name — purpose unconfirmed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用广告 SDK 名称 — 用途未确认"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre genérico de SDK de anuncios — finalidad sin confirmar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نام عمومی SDK تبلیغات — کاربرد تأیید نشده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "汎用広告SDK名 — 用途は未確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일반 광고 SDK 이름 — 용도 미확인"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общее имя рекламного SDK — назначение не подтверждено"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên SDK quảng cáo chung — chưa xác nhận mục đích"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用廣告 SDK 名稱 — 用途未確認"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用廣告 SDK 名稱 — 用途未確認"
+          }
+        }
+      }
+    },
+    "Generic names and lower sniff scores can belong to features other than splash ads. They stay unselected until you check them yourself.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generic names and lower sniff scores can belong to features other than splash ads. They stay unselected until you check them yourself."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用名称和较低的嗅探分数可能属于开屏广告以外的功能。它们默认不勾选，等你自己确认。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los nombres genéricos y las puntuaciones bajas pueden pertenecer a funciones distintas de los anuncios de apertura. Permanecen sin seleccionar hasta que los compruebes tú mismo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نام‌های عمومی و امتیازهای پایین‌تر ممکن است متعلق به قابلیت‌هایی غیر از تبلیغات شروع باشند. تا وقتی خودتان بررسی نکنید، انتخاب‌نشده می‌مانند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "汎用名や低スコアは、開屏広告以外の機能のものである場合があります。自分で確認するまで選択されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일반적인 이름과 낮은 탐지 점수는 스플래시 광고가 아닌 기능의 것일 수 있습니다. 직접 확인할 때까지 선택되지 않은 상태로 유지됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общие имена и низкие оценки могут относиться к функциям, не связанным с заставочной рекламой. Они остаются невыбранными, пока вы сами их не проверите."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên chung và điểm dò thấp có thể thuộc về các tính năng khác ngoài quảng cáo mở màn. Chúng sẽ không được chọn cho đến khi bạn tự kiểm tra."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用名稱和較低的嗅探分數可能屬於開屏廣告以外的功能。它們預設不勾選，等你自己確認。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用名稱和較低的嗅探分數可能屬於開屏廣告以外的功能。它們預設不勾選，等你自己確認。"
+          }
+        }
+      }
+    },
     "Generic non-public-network profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart. Community experience often prefers it on Qualcomm-baseband models.": {
       "localizations": {
         "en": {
@@ -92861,6 +93629,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "通用非公用網路設定。其自身設定帶有獨立 5G 與 VoNR 開關，重新啟動後出現。社群經驗在高通基帶型號上常優先選它。"
+          }
+        }
+      }
+    },
+    "Generic signature": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generic signature"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用特征"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firma genérica"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانه عمومی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "汎用シグネチャ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일반 특징"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общий признак"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặc trưng chung"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用特徵"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用特徵"
           }
         }
       }
@@ -113857,6 +114689,70 @@
         }
       }
     },
+    "Likely splash-ad caches": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Likely splash-ad caches"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疑似开屏广告缓存"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probables cachés de anuncios de apertura"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کش‌های احتمالی تبلیغ شروع"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開屏広告キャッシュの可能性が高いもの"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스플래시 광고 캐시로 보이는 항목"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вероятные кэши заставочной рекламы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm quảng cáo mở màn khả nghi"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疑似開屏廣告快取"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疑似開屏廣告快取"
+          }
+        }
+      }
+    },
     "Lila Intelligence": {
       "localizations": {
         "en": {
@@ -118081,6 +118977,134 @@
         }
       }
     },
+    "Lock %d selected targets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock %d selected targets"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定所选 %d 个目标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear los %d destinos seleccionados"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل کردن %d هدف انتخاب‌شده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択した %d 件をロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 대상 %d개 잠그기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать выбранные цели: %d"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa %d đích đã chọn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定所選 %d 個目標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定所選 %d 個目標"
+          }
+        }
+      }
+    },
+    "Lock %d targets across %d apps?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock %d targets across %d apps?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定 %d 个目标（分布在 %d 个应用）？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Bloquear %d destinos en %d apps?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل کردن %d هدف در %d برنامه؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 件の対象（%d 個のアプリ）をロックしますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상 %d개를 %d개 앱에 걸쳐 잠글까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать целей: %d в приложениях: %d?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa %d đích trên %d ứng dụng?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定 %d 個目標（分佈在 %d 個應用）？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定 %d 個目標（分佈在 %d 個應用）？"
+          }
+        }
+      }
+    },
     "Lock BundleLinks": {
       "localizations": {
         "en": {
@@ -119041,6 +120065,70 @@
         }
       }
     },
+    "Lock results": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock results"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定结果"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resultados del bloqueo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نتایج قفل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック結果"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 결과"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Результаты блокировки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết quả khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定結果"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定結果"
+          }
+        }
+      }
+    },
     "Lock screen display, screen brightness and display effects.": {
       "localizations": {
         "en": {
@@ -119229,6 +120317,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "目前通道支援鎖定"
+          }
+        }
+      }
+    },
+    "Lock them": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock them"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquearlos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل کن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロックする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠그기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa chúng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定"
           }
         }
       }
@@ -119745,6 +120897,70 @@
         }
       }
     },
+    "Locked through LilaShift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked through LilaShift"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "经紫序锁定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado mediante LilaShift"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل‌شده از طریق LilaShift"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift でロック済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift로 잠김"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировано через LilaShift"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khóa qua LilaShift"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經紫序鎖定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經紫序鎖定"
+          }
+        }
+      }
+    },
     "Locked: contents cleared, placeholder in place, directory read back as 0555.": {
       "localizations": {
         "en": {
@@ -119933,6 +121149,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "鎖死會清空一個開屏廣告快取目標，放入一個唯讀佔位符，並把資料夾鎖住，讓廣告 SDK 沒法再重建它。只能攔住本機快取的開屏廣告；純網路即時載入的廣告仍可能出現——建議再配合代理去廣告規則，兩邊一起用。"
+          }
+        }
+      }
+    },
+    "Locking clears each directory first and then seals it read-only; a mixed-use directory would lose its contents. Check low-confidence rows before including them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locking clears each directory first and then seals it read-only; a mixed-use directory would lose its contents. Check low-confidence rows before including them."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定会先清空目录再封为只读；混用的目录会丢失其中内容。勾选低置信项前请先核对。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El bloqueo primero vacía cada directorio y luego lo sella como solo lectura; un directorio de uso mixto perdería su contenido. Revisa las filas de baja confianza antes de incluirlas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل کردن ابتدا هر پوشه را خالی و سپس آن را فقط‌خواندنی می‌کند؛ پوشه‌ای با کاربرد مختلط محتوایش را از دست می‌دهد. پیش از افزودن ردیف‌های کم‌اطمینان، آن‌ها را بررسی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロックすると各ディレクトリはまず空になり、読み取り専用に封じられます。混在用途のディレクトリは中身を失います。低信頼の行は含める前に確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠그면 각 디렉터리를 먼저 비운 뒤 읽기 전용으로 봉인합니다. 용도가 섞인 디렉터리는 내용이 사라집니다. 신뢰도가 낮은 항목은 포함하기 전에 확인하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировка сначала очищает каждый каталог, а затем запечатывает его только для чтения; каталог смешанного назначения потеряет содержимое. Проверяйте строки с низкой уверенностью перед включением."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa sẽ xóa sạch mỗi thư mục trước rồi niêm phong ở chế độ chỉ đọc; thư mục dùng chung cho nhiều mục đích sẽ mất nội dung. Hãy kiểm tra các hàng có độ tin cậy thấp trước khi đưa vào."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定會先清空目錄再封為唯讀；混用的目錄會遺失其中內容。勾選低置信項前請先核對。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定會先清空目錄再封為唯讀；混用的目錄會遺失其中內容。勾選低置信項前請先核對。"
           }
         }
       }
@@ -120893,6 +122173,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "低風險"
+          }
+        }
+      }
+    },
+    "Low-confidence hits (off by default)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low-confidence hits (off by default)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低置信命中（默认不勾）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coincidencias de baja confianza (sin seleccionar por defecto)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یافته‌های کم‌اطمینان (به‌طور پیش‌فرض انتخاب‌نشده)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低信頼のヒット（デフォルトでは未選択）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "신뢰도 낮은 결과 (기본적으로 선택 안 됨)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Совпадения с низкой уверенностью (по умолчанию не выбраны)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết quả độ tin cậy thấp (mặc định không chọn)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低置信命中（預設不勾）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低置信命中（預設不勾）"
           }
         }
       }
@@ -145281,6 +146625,70 @@
         }
       }
     },
+    "One scan across every installed app — path table, generic names and the feature sniffer — with evidence and confidence on every row, one cross-app lock run, and a registry with one-tap restore-all.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One scan across every installed app — path table, generic names and the feature sniffer — with evidence and confidence on every row, one cross-app lock run, and a registry with one-tap restore-all."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次扫完所有已装应用——内置路径表、通用名称与容器特征嗅探——每行带证据与置信分级，跨应用一键锁定，并有可一键全部还原的本机登记。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un solo escaneo de todas las apps instaladas —tabla de rutas, nombres genéricos y detector de características— con evidencia y confianza en cada fila, un bloqueo entre apps y un registro con restauración total en un toque."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک اسکن در همه برنامه‌های نصب‌شده — جدول مسیر، نام‌های عمومی و ردیاب ویژگی — با شواهد و سطح اطمینان در هر ردیف، یک قفل میان‌برنامه‌ای و ثبتی با بازیابی کامل با یک لمس."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストール済みの全アプリを1回でスキャン —パス表、汎用名、特徴スニッフィング— 各行に根拠と信頼度を表示し、アプリ横断で一括ロック、ワンタップで全復元できる登録簿付き。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설치된 모든 앱을 한 번에 검사합니다 — 경로 표, 일반 이름, 특징 탐지 — 각 행에 근거와 신뢰도를 표시하고, 앱을 넘나드는 일괄 잠금과 한 번의 탭으로 모두 복원하는 등록부를 제공합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одно сканирование всех установленных приложений — таблица путей, общие имена и поиск по признакам — с доказательствами и уверенностью в каждой строке, межпрограммной блокировкой и реестром с восстановлением всего в одно касание."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một lần quét mọi ứng dụng đã cài — bảng đường dẫn, tên chung và dò đặc trưng — với bằng chứng và độ tin cậy trên từng hàng, khóa liên ứng dụng trong một lần chạy và sổ đăng ký khôi phục tất cả bằng một chạm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次掃完所有已裝應用——內置路徑表、通用名稱與容器特徵嗅探——每行帶證據與置信分級，跨應用一鍵鎖定，並有可一鍵全部還原的本機登記。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次掃完所有已裝應用——內置路徑表、通用名稱與容器特徵嗅探——每行帶證據與置信分級，跨應用一鍵鎖定，並有可一鍵全部還原的本機登記。"
+          }
+        }
+      }
+    },
     "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": {
       "localizations": {
         "en": {
@@ -154237,6 +155645,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Path copied."
+          }
+        }
+      }
+    },
+    "Path table": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Path table"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路径表"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabla de rutas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جدول مسیر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パス表"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "경로 표"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица путей"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bảng đường dẫn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路徑表"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路徑表"
           }
         }
       }
@@ -170113,6 +171585,70 @@
         }
       }
     },
+    "Registry & restore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registry & restore"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登记与还原"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro y restauración"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ثبت و بازیابی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録と復元"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "등록 및 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Реестр и восстановление"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng ký & khôi phục"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登記與還原"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登記與還原"
+          }
+        }
+      }
+    },
     "Regular File": {
       "localizations": {
         "en": {
@@ -176317,6 +177853,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部還原"
+          }
+        }
+      }
+    },
+    "Restore everything locked through LilaShift?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore everything locked through LilaShift?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还原所有经紫序锁定的目标？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Restaurar todo lo bloqueado mediante LilaShift?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه قفل‌شده‌ها از طریق LilaShift بازیابی شوند؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift でロックしたものをすべて復元しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift로 잠근 모든 항목을 복원할까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить всё, заблокированное через LilaShift?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục mọi thứ đã khóa qua LilaShift?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原所有經紫序鎖定的目標？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原所有經紫序鎖定的目標？"
           }
         }
       }
@@ -184897,6 +186497,134 @@
         }
       }
     },
+    "Scan all apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan all apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描全部应用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear todas las apps"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکن همه برنامه‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全アプリをスキャン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 앱 검사"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать все приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét mọi ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描全部應用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描全部應用"
+          }
+        }
+      }
+    },
+    "Scan all apps & lock in one go": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan all apps & lock in one go"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描全部应用并一键锁定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear todas las apps y bloquear de una vez"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکن همه برنامه‌ها و قفل یکجا"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全アプリをスキャンして一括ロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 앱 검사 후 한 번에 잠그기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать все приложения и заблокировать разом"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét mọi ứng dụng và khóa trong một lần"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描全部應用並一鍵鎖定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描全部應用並一鍵鎖定"
+          }
+        }
+      }
+    },
     "Scan app caches": {
       "localizations": {
         "en": {
@@ -185537,6 +187265,70 @@
         }
       }
     },
+    "Scanned %d of %d apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanned %d of %d apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已扫描 %d / %d 个应用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escaneadas %d de %d apps"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکن‌شده: %d از %d برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d / %d 個のアプリをスキャン済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d / %d개 앱 검사 완료"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Просканировано приложений: %d из %d"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã quét %d trên %d ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已掃描 %d / %d 個應用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已掃描 %d / %d 個應用"
+          }
+        }
+      }
+    },
     "Scanned %d of %d apps.": {
       "localizations": {
         "en": {
@@ -186173,6 +187965,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "按 SDK 資料夾名與無副檔名媒體檔案的魔數，掃描應用容器中尚未收錄進路徑表的開屏廣告 SDK 資料夾。掃描唯讀；候選只有在你添加後才會成為規則。"
+          }
+        }
+      }
+    },
+    "Scans every installed app once: the built-in path table, the generic SDK names and the container feature sniffer together. A hit means an ad SDK or splash-cache signature was found — not a promise that the app shows a splash ad today. Locking only touches locally cached splash material; ads fetched live over the network still need proxy rules.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scans every installed app once: the built-in path table, the generic SDK names and the container feature sniffer together. A hit means an ad SDK or splash-cache signature was found — not a promise that the app shows a splash ad today. Locking only touches locally cached splash material; ads fetched live over the network still need proxy rules."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次扫完每个已装应用：内置路径表、通用 SDK 名称与容器特征嗅探一起上。命中只代表发现了广告 SDK 或开屏缓存特征，不保证该应用今天一定会弹开屏广告。锁定只处理本地已缓存的开屏素材；实时联网拉取的开屏广告仍需配合代理规则。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea cada app instalada una vez: la tabla de rutas integrada, los nombres genéricos de SDK y el detector de características del contenedor, juntos. Un acierto significa que se encontró un SDK de anuncios o una firma de caché de apertura — no es una promesa de que la app muestre hoy un anuncio de apertura. El bloqueo solo toca el material de apertura almacenado localmente; los anuncios obtenidos en vivo por la red siguen necesitando reglas de proxy."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر برنامه نصب‌شده را یک‌بار اسکن می‌کند: جدول مسیر داخلی، نام‌های عمومی SDK و ردیاب ویژگی کانتینر با هم. یافته یعنی یک SDK تبلیغات یا نشانه کش شروع پیدا شده است — نه قولی که برنامه امروز حتماً تبلیغ شروع نشان دهد. قفل فقط مواد شروعی را که محلی کش شده‌اند لمس می‌کند؛ تبلیغاتی که زنده از شبکه گرفته می‌شوند همچنان به قواعد پروکسی نیاز دارند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストール済みの各アプリを1回スキャンします：内蔵パス表、汎用SDK名、コンテナ特徴スニッフィングを併用します。ヒットは広告SDKまたは開屏キャッシュの特徴が見つかったことを意味し、そのアプリが今日必ず開屏広告を表示するという約束ではありません。ロックはローカルにキャッシュされた開屏素材だけが対象で、ネットワークからリアルタイムに取得される広告にはプロキシルールが別途必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설치된 각 앱을 한 번씩 검사합니다: 내장 경로 표, 일반 SDK 이름, 컨테이너 특징 탐지를 함께 사용합니다. 결과가 있다는 것은 광고 SDK나 스플래시 캐시 특징이 발견되었다는 뜻이며, 그 앱이 오늘 반드시 스플래시 광고를 표시한다는 약속은 아닙니다. 잠금은 로컬에 캐시된 스플래시 소재만 건드리며, 네트워크에서 실시간으로 가져오는 광고는 여전히 프록시 규칙이 필요합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканирует каждое установленное приложение один раз: встроенная таблица путей, общие имена SDK и поиск по признакам контейнера вместе. Совпадение означает, что найден рекламный SDK или признак кэша заставки, — а не обещание, что приложение сегодня покажет заставочную рекламу. Блокировка затрагивает только локально кэшированные материалы заставки; реклама, получаемая по сети в реальном времени, по-прежнему требует правил прокси."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét mỗi ứng dụng đã cài một lần: bảng đường dẫn tích hợp, tên SDK chung và trình dò đặc trưng của vùng chứa cùng lúc. Một kết quả khớp có nghĩa là đã tìm thấy SDK quảng cáo hoặc dấu vết bộ nhớ đệm màn hình chờ — không phải lời hứa rằng ứng dụng hôm nay sẽ hiển thị quảng cáo mở màn. Khóa chỉ chạm vào tư liệu mở màn đã lưu đệm cục bộ; quảng cáo được tải trực tiếp qua mạng vẫn cần quy tắc proxy."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次掃完每個已裝應用：內置路徑表、通用 SDK 名稱與容器特徵嗅探一起上。命中只代表發現了廣告 SDK 或開屏快取特徵，不保證該應用今天一定會彈開屏廣告。鎖定只處理本地已快取的開屏素材；即時聯網拉取的開屏廣告仍需配合代理規則。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次掃完每個已裝應用：內置路徑表、通用 SDK 名稱與容器特徵嗅探一起上。命中只代表發現了廣告 SDK 或開屏快取特徵，不保證該應用今天一定會彈開屏廣告。鎖定只處理本地已快取的開屏素材；即時聯網拉取的開屏廣告仍需配合代理規則。"
           }
         }
       }
@@ -203329,6 +205185,70 @@
         }
       }
     },
+    "Splash Ads: Scan & Lock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splash Ads: Scan & Lock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开屏广告：扫描与锁定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anuncios de apertura: escanear y bloquear"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبلیغات شروع: اسکن و قفل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開屏広告：スキャンとロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스플래시 광고: 검사 및 잠금"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заставочная реклама: сканирование и блокировка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quảng cáo mở màn: Quét & Khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開屏廣告：掃描與鎖定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開屏廣告：掃描與鎖定"
+          }
+        }
+      }
+    },
     "Splash ad locking is unavailable on this iOS version.": {
       "localizations": {
         "en": {
@@ -217409,6 +219329,70 @@
         }
       }
     },
+    "The access channel could not open this container.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The access channel could not open this container."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "访问通道打不开这个容器。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El canal de acceso no pudo abrir este contenedor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانال دسترسی نتوانست این کانتینر را باز کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスチャネルがこのコンテナを開けませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "접근 채널이 이 컨테이너를 열 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Канал доступа не смог открыть этот контейнер."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kênh truy cập không mở được vùng chứa này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存取通道打不開這個容器。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存取通道打不開這個容器。"
+          }
+        }
+      }
+    },
     "The access channel reported a grant, but the container still could not be opened.": {
       "localizations": {
         "en": {
@@ -221437,6 +223421,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "連接未能建立，已保持中斷。請檢查節點可用性與簽名權限後再試。"
+          }
+        }
+      }
+    },
+    "The container for this app could not be located on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The container for this app could not be located on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备上定位不到这个应用的容器。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo localizar el contenedor de esta app en este dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانتینر این برنامه در این دستگاه پیدا نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスではこのアプリのコンテナを特定できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서 이 앱의 컨테이너를 찾을 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контейнер этого приложения не удалось найти на этом устройстве."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không xác định được vùng chứa của ứng dụng này trên thiết bị này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置上定位不到這個應用的容器。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置上定位不到這個應用的容器。"
           }
         }
       }
@@ -230909,6 +232957,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "地區代碼隨國行 eSIM 突破組合一起還原，不支援單項還原。"
+          }
+        }
+      }
+    },
+    "The registry is only an index — restore checks each target's live state first. Restore re-opens permissions and removes the placeholder; cache contents already cleared are rebuilt by the app itself.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The registry is only an index — restore checks each target's live state first. Restore re-opens permissions and removes the placeholder; cache contents already cleared are rebuilt by the app itself."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登记只是索引——还原前会先核对每个目标的实时状态。还原会恢复权限并删除占位文件；已被清空的缓存内容由应用自己重建。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El registro es solo un índice: la restauración comprueba primero el estado real de cada destino. Restaurar reabre los permisos y elimina el marcador; el contenido de caché ya borrado lo reconstruye la propia app."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ثبت فقط یک نمایه است — بازیابی ابتدا وضعیت زنده هر هدف را بررسی می‌کند. بازیابی مجوزها را دوباره باز می‌کند و فایل جایگزین را حذف می‌کند؛ محتوای کش پاک‌شده را خود برنامه بازسازی می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録は索引にすぎません。復元はまず各対象の実際の状態を確認します。復元すると権限が再び開かれ、プレースホルダが削除されます。すでに消去されたキャッシュ内容はアプリ自身が再構築します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "등록부는 색인일 뿐입니다 — 복원은 먼저 각 대상의 실제 상태를 확인합니다. 복원하면 권한이 다시 열리고 자리 표시자가 제거되며, 이미 지워진 캐시 내용은 앱이 스스로 다시 만듭니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Реестр — лишь индекс: восстановление сначала проверяет фактическое состояние каждой цели. Восстановление вновь открывает разрешения и удаляет заглушку; уже очищенное содержимое кэша приложение перестраивает само."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sổ đăng ký chỉ là mục lục — khôi phục sẽ kiểm tra trạng thái thực tế của từng đích trước. Khôi phục mở lại quyền và xóa tệp giữ chỗ; nội dung bộ nhớ đệm đã bị xóa sẽ do chính ứng dụng xây dựng lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登記只是索引——還原前會先核對每個目標的即時狀態。還原會恢復權限並刪除佔位檔案；已被清空的快取內容由應用自己重建。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登記只是索引——還原前會先核對每個目標的即時狀態。還原會恢復權限並刪除佔位檔案；已被清空的快取內容由應用自己重建。"
           }
         }
       }
@@ -276221,6 +278333,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "worse_query 沙盒逃逸原語"
+          }
+        }
+      }
+    },
+    "· %d media files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %d media files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %d 个媒体文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %d archivos multimedia"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %d فایل رسانه‌ای"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· メディアファイル %d 件"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 미디어 파일 %d개"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· медиафайлов: %d"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %d tệp phương tiện"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %d 個媒體檔案"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %d 個媒體檔案"
           }
         }
       }

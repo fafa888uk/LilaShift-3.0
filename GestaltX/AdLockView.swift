@@ -81,6 +81,17 @@ struct AdLockView: View {
             }
             Section {
                 NavigationLink {
+                    AdLockScanAllView()
+                } label: {
+                    Label(L("Scan all apps & lock in one go"), systemImage: "checklist")
+                }
+                Text(L("One scan across every installed app — path table, generic names and the feature sniffer — with evidence and confidence on every row, one cross-app lock run, and a registry with one-tap restore-all."))
+                    .font(.caption).foregroundStyle(.secondary)
+            } header: {
+                Text(L("Across all apps"))
+            }
+            Section {
+                NavigationLink {
                     AdSnifferView()
                 } label: {
                     Label(L("Ad SDK Sniffer"), systemImage: "waveform.path.ecg")

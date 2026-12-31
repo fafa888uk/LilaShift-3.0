@@ -4365,6 +4365,40 @@ When on, changes are uploaded (encrypted) the next time you return to the app.	�
 App memory	应用内存
 Memory pressure events	内存压力事件
 SpringBoard	系统桌面
+· %d media files	· %d 个媒体文件
+%@ splash cache · score %d	%@ 开屏缓存 · 评分 %d
+%d registry entries were dropped: their targets no longer exist (the app was updated or removed), so nothing was locked there any more.	%d 条登记已移除：它们的目标已不存在（应用已更新或删除），那里已经没有锁定了。
+Across all apps	跨全部应用
+Already locked	已锁定
+An app that cannot be checked is never counted as having no splash ads.	无法检查的应用不会被算作没有开屏广告。
+Could not be checked	无法检查
+Custom rule	自定义规则
+Each target is verified by read-back after locking; failures are reported one by one and never stop the rest.	每个目标锁定后都会回读验证；失败逐项报告，不会中断其余项。
+Feature sniff	特征嗅探
+Full-device scan	全机扫描
+Generic ad SDK name — purpose unconfirmed	通用广告 SDK 名称 — 用途未确认
+Generic names and lower sniff scores can belong to features other than splash ads. They stay unselected until you check them yourself.	通用名称和较低的嗅探分数可能属于开屏广告以外的功能。它们默认不勾选，等你自己确认。
+Generic signature	通用特征
+Likely splash-ad caches	疑似开屏广告缓存
+Lock %d selected targets	锁定所选 %d 个目标
+Lock %d targets across %d apps?	锁定 %d 个目标（分布在 %d 个应用）？
+Lock results	锁定结果
+Lock them	锁定
+Locked through LilaShift	经紫序锁定
+Locking clears each directory first and then seals it read-only; a mixed-use directory would lose its contents. Check low-confidence rows before including them.	锁定会先清空目录再封为只读；混用的目录会丢失其中内容。勾选低置信项前请先核对。
+Low-confidence hits (off by default)	低置信命中（默认不勾）
+One scan across every installed app — path table, generic names and the feature sniffer — with evidence and confidence on every row, one cross-app lock run, and a registry with one-tap restore-all.	一次扫完所有已装应用——内置路径表、通用名称与容器特征嗅探——每行带证据与置信分级，跨应用一键锁定，并有可一键全部还原的本机登记。
+Path table	路径表
+Registry & restore	登记与还原
+Restore everything locked through LilaShift?	还原所有经紫序锁定的目标？
+Scan all apps & lock in one go	扫描全部应用并一键锁定
+Scan all apps	扫描全部应用
+Scanned %d of %d apps	已扫描 %d / %d 个应用
+Scans every installed app once: the built-in path table, the generic SDK names and the container feature sniffer together. A hit means an ad SDK or splash-cache signature was found — not a promise that the app shows a splash ad today. Locking only touches locally cached splash material; ads fetched live over the network still need proxy rules.	一次扫完每个已装应用：内置路径表、通用 SDK 名称与容器特征嗅探一起上。命中只代表发现了广告 SDK 或开屏缓存特征，不保证该应用今天一定会弹开屏广告。锁定只处理本地已缓存的开屏素材；实时联网拉取的开屏广告仍需配合代理规则。
+Splash Ads: Scan & Lock	开屏广告：扫描与锁定
+The access channel could not open this container.	访问通道打不开这个容器。
+The container for this app could not be located on this device.	这台设备上定位不到这个应用的容器。
+The registry is only an index — restore checks each target's live state first. Restore re-opens permissions and removes the placeholder; cache contents already cleared are rebuilt by the app itself.	登记只是索引——还原前会先核对每个目标的实时状态。还原会恢复权限并删除占位文件；已被清空的缓存内容由应用自己重建。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
