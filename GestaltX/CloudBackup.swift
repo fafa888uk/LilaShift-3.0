@@ -40,6 +40,7 @@ enum CloudBackupError: Equatable, LocalizedError {
     case unbindPending
     case transferBusy
     case uploadUnverified
+    case pendingNotOnServer
     case exportUnverified
     case encryptionFailed
     case decryptionFailed
@@ -70,6 +71,9 @@ enum CloudBackupError: Equatable, LocalizedError {
         case .uploadUnverified:
             return LilaCopy.localized("云端备份尚未回读核实。请先保留本机备份，本次未记为成功。",
                                       "Cloud readback is unconfirmed. Keep your local backup. This upload is not marked as verified.")
+        case .pendingNotOnServer:
+            return LilaCopy.localized("上次上传没有到达云端，已清除待核实记录，请重新备份。",
+                                      "The last upload never reached the cloud. Its pending record was cleared — please back up again.")
         case .exportUnverified:
             return LilaCopy.localized("导出文件回读未通过，请检查可用空间后重试。",
                                       "The exported file did not verify. Check free space and retry.")
@@ -683,7 +687,19 @@ struct CloudUploadIntent: Codable, Equatable, Sendable {
 
     /// Only outcomes known not to have sent the body may clear the intent.
     /// A timeout or cancellation is ambiguous, even if no response was received.
+    /// Local failures raised by `send` before it reaches the network call
+    /// (missing key, changed or missing binding, unbuildable request) are
+    /// just as certain: the request was never put on the wire, so keeping
+    /// the intent would journal a ghost upload that can never be confirmed.
     static func definitelyUnsent(_ error: Error) -> Bool {
+        if let failure = error as? CloudBackupError {
+            switch failure {
+            case .keyUnavailable, .bindingChanged, .notBound, .invalidPackage:
+                return true
+            default:
+                return false
+            }
+        }
         guard let transport = error as? URLError else { return false }
         switch transport.code {
         case .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost, .notConnectedToInternet:
@@ -1096,7 +1112,11 @@ enum CloudBackupService {
             }
             return prior
         }
-        throw CloudBackupError.uploadUnverified
+        // The server's own list is authoritative: no listed version carries
+        // this intent's bytes, so there is nothing left to verify against.
+        // Callers may drop the pending record and upload afresh instead of
+        // wedging every retry on an upload that never landed.
+        throw CloudBackupError.pendingNotOnServer
     }
 
     static func confirm(_ receipt: CloudUploadReceipt, token: String, key: SymmetricKey) async throws {
@@ -1160,8 +1180,16 @@ enum CloudBackupService {
         let payload = try await CloudBackupPackage.buildPayload()
         guard let digest = CloudBackupPackage.contentDigest(payload) else { throw CloudBackupError.invalidPackage }
         if !allowNewVersion, let data = UserDefaults.standard.data(forKey: CloudBackupAuto.pendingUploadKey) {
-            let prior = try await confirm(pending: data, token: token, key: key)
-            if prior.contentDigest == digest { return prior.version }
+            do {
+                let prior = try await confirm(pending: data, token: token, key: key)
+                if prior.contentDigest == digest { return prior.version }
+            } catch CloudBackupError.pendingNotOnServer {
+                // The pending upload is provably absent from the server,
+                // so there is nothing to verify. Drop only that record
+                // and continue with this backup instead of failing every
+                // retry at the same gate.
+                guard CloudBackupAuto.clearPending() else { throw CloudBackupError.uploadUnverified }
+            }
         }
         try Task.checkCancellation()
         try verifyBinding(expectedBindingID, currentToken: CloudBackupKeyStore.loadToken()?.token)
@@ -1247,6 +1275,15 @@ enum CloudBackupAuto {
         return keys.allSatisfy { defaults.object(forKey: $0) == nil }
     }
 
+    /// Clears only the pending-upload record. The verified-upload markers
+    /// and the binding stay untouched: this is the escape hatch for a
+    /// pending upload the server proves it never received.
+    @discardableResult
+    static func clearPending(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.removeObject(forKey: pendingUploadKey)
+        return defaults.object(forKey: pendingUploadKey) == nil
+    }
+
     /// Existing bindings keep their previous setting. New bindings
     /// explicitly start off until the owner enables automatic backup.
     static var isEnabled: Bool {
@@ -1328,6 +1365,12 @@ enum CloudBackupAuto {
         if let pending = UserDefaults.standard.data(forKey: pendingUploadKey) {
             do {
                 _ = try await CloudBackupService.confirm(pending: pending, token: binding.token, key: key)
+            } catch CloudBackupError.pendingNotOnServer {
+                // Same wedge as the manual path: the server proves the
+                // pending upload never landed, so clear it and let this
+                // pass upload normally instead of returning .unconfirmed
+                // forever.
+                guard CloudBackupAuto.clearPending() else { return .unconfirmed }
             } catch { return .unconfirmed }
         }
         do {

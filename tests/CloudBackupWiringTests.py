@@ -408,5 +408,72 @@ class CloudBackupPageTests(unittest.TestCase):
             self.assertIn(key, VIEW)
 
 
+class CloudBackupPendingRecoveryTests(unittest.TestCase):
+    """The 6.4.10 wedge: a pending intent the server never received must
+    not block every later backup. These checks pin the escape route:
+    a distinct error, a pending-only clear, both callers continuing to
+    a fresh upload, pre-send local failures rolling the intent back,
+    and an explicit page action for the stuck state."""
+
+    def test_pending_not_on_server_is_a_distinct_error_with_own_copy(self):
+        self.assertIn("case pendingNotOnServer", CORE)
+        self.assertIn("case .pendingNotOnServer:", CORE)
+        self.assertIn("上次上传没有到达云端，已清除待核实记录，请重新备份。", CORE)
+        # The readback-mismatch copy stays reserved for real mismatches.
+        self.assertIn("云端备份尚未回读核实。请先保留本机备份，本次未记为成功。", CORE)
+
+    def test_confirm_pending_throws_pending_not_on_server_after_trying_matches(self):
+        pending = function_body(CORE, "static func confirm(pending:")
+        self.assertIn("throw CloudBackupError.pendingNotOnServer", pending)
+        self.assertGreater(pending.index("throw CloudBackupError.pendingNotOnServer"),
+                           pending.index("intent.matches(downloaded, token: token)"))
+        # Corrupt or foreign pending data still fails as unverified,
+        # before the server-list verdict is reached.
+        self.assertLess(pending.index("throw CloudBackupError.uploadUnverified"),
+                        pending.index("throw CloudBackupError.pendingNotOnServer"))
+
+    def test_clear_pending_removes_only_the_pending_record(self):
+        clear = function_body(CORE, "static func clearPending(")
+        self.assertIn("removeObject(forKey: pendingUploadKey)", clear)
+        self.assertIn("defaults.object(forKey: pendingUploadKey) == nil", clear)
+        for marker in ("digestDefaultsKey", "confirmedUploadKey", "confirmedVersionKey"):
+            self.assertNotIn(marker, clear)
+
+    def test_back_up_now_clears_pending_not_on_server_and_continues(self):
+        body = function_body(CORE, "static func backUpNow(")
+        gate = body[body.index("confirm(pending: data"):body.index("await upload(")]
+        self.assertIn("catch CloudBackupError.pendingNotOnServer", gate)
+        self.assertIn("CloudBackupAuto.clearPending()", gate)
+        self.assertLess(gate.index("catch CloudBackupError.pendingNotOnServer"),
+                        gate.index("CloudBackupAuto.clearPending()"))
+
+    def test_auto_upload_clears_pending_not_on_server_and_continues(self):
+        body = function_body(CORE, "static func uploadIfChanged()")
+        gate = body[body.index("confirm(pending: pending"):body.index("await CloudBackupService.upload(")]
+        self.assertIn("catch CloudBackupError.pendingNotOnServer", gate)
+        self.assertIn("CloudBackupAuto.clearPending()", gate)
+        # Clearing falls through to the normal payload/upload flow.
+        self.assertIn("buildPayload()", gate)
+        self.assertIn("catch { return .unconfirmed }", gate)
+
+    def test_preflight_local_errors_count_as_definitely_unsent(self):
+        unsent = function_body(CORE, "static func definitelyUnsent(")
+        self.assertIn("error as? CloudBackupError", unsent)
+        for case in (".keyUnavailable", ".bindingChanged", ".notBound", ".invalidPackage"):
+            self.assertIn(case, unsent)
+        upload = function_body(CORE, "static func upload(envelope:")
+        self.assertIn("CloudUploadIntent.definitelyUnsent(error)", upload)
+        self.assertIn("CloudUploadIntent.undoUnsent(pending, previous: previous, in: .standard)", upload)
+
+    def test_page_offers_discard_pending_and_back_up_again(self):
+        self.assertIn("放弃待核实记录并重新备份", VIEW)
+        self.assertIn("presenting: pendingDiscard", VIEW)
+        self.assertIn("不会删除任何云端版本", VIEW)
+        self.assertIn("discardPendingAndBackUp(expected)", VIEW)
+        action = function_body(VIEW, "private func discardPendingAndBackUp(")
+        self.assertLess(action.index("CloudBackupAuto.clearPending()"),
+                        action.index("CloudBackupService.backUpNow("))
+
+
 if __name__ == "__main__":
     unittest.main()

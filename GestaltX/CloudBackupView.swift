@@ -90,6 +90,7 @@ struct CloudBackupView: View {
     @State private var pendingKey: KeyReplacement?
     @AppStorage(CloudBackupAuto.pendingUploadKey) private var pendingReceipt: Data?
     @State private var pendingNewVersion: String?
+    @State private var pendingDiscard: String?
     @State private var bindingUnreadable = false
     @State private var bindCode = ""
     @State private var autoEnabled = CloudBackupAuto.isEnabled
@@ -222,6 +223,23 @@ struct CloudBackupView: View {
                             backUp(expected, allowNewVersion: true)
                         }
                         Button(L("Cancel"), role: .cancel) { pendingNewVersion = nil }
+                    }
+                    Button(LilaCopy.localized("放弃待核实记录并重新备份…", "Discard the pending record and back up again…")) {
+                        pendingDiscard = bindingID
+                    }
+                    .disabled(isWorking || !display.permitsUpload || bindingForeign)
+                    .confirmationDialog(
+                        LilaCopy.localized("这条待核实记录对应的备份在云端不存在，放弃它不会删除任何云端版本。放弃后会立即重新备份，仍要继续吗？",
+                                           "The backup behind this pending record does not exist in the cloud. Discarding it deletes no cloud version. A new backup starts right after. Continue?"),
+                        isPresented: Binding(get: { pendingDiscard != nil },
+                                             set: { if !$0 { pendingDiscard = nil } }),
+                        titleVisibility: .visible, presenting: pendingDiscard
+                    ) { expected in
+                        Button(LilaCopy.localized("放弃并重新备份", "Discard and back up again"), role: .destructive) {
+                            pendingDiscard = nil
+                            discardPendingAndBackUp(expected)
+                        }
+                        Button(L("Cancel"), role: .cancel) { pendingDiscard = nil }
                     }
                 }
                 Button { backUp(bindingID, allowNewVersion: false) } label: {
@@ -548,6 +566,7 @@ struct CloudBackupView: View {
     private func discardExports() {
         pendingKey = nil
         pendingNewVersion = nil
+        pendingDiscard = nil
         pendingRestore = nil
         pendingUnbind = nil
         pendingFileRestore = nil
@@ -579,6 +598,23 @@ struct CloudBackupView: View {
         } else {
             message = LilaCopy.localized("密钥保存未核实。请解锁后重新检查本机密钥。",
                                         "Key storage was not verified. Unlock and check the current key again.")
+        }
+    }
+
+    private func discardPendingAndBackUp(_ expected: String) {
+        guard !bindingForeign else {
+            message = LilaCopy.localized("这份绑定属于另一台设备，已停止上传。解除绑定后，用本机安装页的绑定码重新绑定。",
+                                         "This binding belongs to another device, so uploads are stopped. Unbind, then bind this device with a code from its own install page.")
+            return
+        }
+        guard display.permitsUpload, bindingID == expected else {
+            message = CloudBackupError.bindingChanged.localizedDescription
+            return
+        }
+        run {
+            guard CloudBackupAuto.clearPending() else { throw CloudBackupError.uploadUnverified }
+            let version = try await CloudBackupService.backUpNow(expectedBindingID: expected, allowNewVersion: false)
+            return LilaCopy.localized("已放弃待核实记录，云端备份 v\(version) 已回读核实。", "Pending record discarded. Cloud backup v\(version) verified by readback.")
         }
     }
 
@@ -660,7 +696,7 @@ struct CloudBackupView: View {
         let identity = binding.map { CloudBackupService.identity($0.token) }
         if identity != bindingID {
             versions = []; pendingRestore = nil; keyMissing = false
-            pendingUnbind = nil; pendingNewVersion = nil; pendingKey = nil
+            pendingUnbind = nil; pendingNewVersion = nil; pendingKey = nil; pendingDiscard = nil
             bindingID = identity
         }
         deviceTail = tail

@@ -80,6 +80,32 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertFalse(CloudUploadIntent.definitelyUnsent(URLError(.networkConnectionLost)))
         XCTAssertFalse(CloudUploadIntent.definitelyUnsent(CancellationError()))
         XCTAssertTrue(CloudUploadIntent.definitelyUnsent(URLError(.cannotFindHost)))
+        // Local failures raised before the request reaches the network
+        // are equally certain nothing was sent; server verdicts and the
+        // unverified marker itself are not.
+        XCTAssertTrue(CloudUploadIntent.definitelyUnsent(CloudBackupError.keyUnavailable))
+        XCTAssertTrue(CloudUploadIntent.definitelyUnsent(CloudBackupError.bindingChanged))
+        XCTAssertTrue(CloudUploadIntent.definitelyUnsent(CloudBackupError.notBound))
+        XCTAssertTrue(CloudUploadIntent.definitelyUnsent(CloudBackupError.invalidPackage))
+        XCTAssertFalse(CloudUploadIntent.definitelyUnsent(CloudBackupError.unauthorized))
+        XCTAssertFalse(CloudUploadIntent.definitelyUnsent(CloudBackupError.server(status: 500)))
+        XCTAssertFalse(CloudUploadIntent.definitelyUnsent(CloudBackupError.uploadUnverified))
+        XCTAssertFalse(CloudUploadIntent.definitelyUnsent(CloudBackupError.pendingNotOnServer))
+    }
+
+    func testClearPendingRemovesOnlyThePendingRecord() throws {
+        let name = "test.cloud.clearpending." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("digest", forKey: CloudBackupAuto.digestDefaultsKey)
+        defaults.set(123.0, forKey: CloudBackupAuto.confirmedUploadKey)
+        defaults.set(7, forKey: CloudBackupAuto.confirmedVersionKey)
+        defaults.set(Data("pending".utf8), forKey: CloudBackupAuto.pendingUploadKey)
+        XCTAssertTrue(CloudBackupAuto.clearPending(in: defaults))
+        XCTAssertNil(defaults.object(forKey: CloudBackupAuto.pendingUploadKey))
+        XCTAssertEqual(defaults.string(forKey: CloudBackupAuto.digestDefaultsKey), "digest")
+        XCTAssertEqual(defaults.double(forKey: CloudBackupAuto.confirmedUploadKey), 123.0)
+        XCTAssertEqual(defaults.integer(forKey: CloudBackupAuto.confirmedVersionKey), 7)
     }
 
     func testOnlyTheCurrentUnsentAttemptMayRestoreOlderEvidence() throws {
