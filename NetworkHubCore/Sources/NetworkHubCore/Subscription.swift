@@ -60,7 +60,42 @@ public struct HubNode: Codable, Identifiable, Sendable {
     // A provider ID is scoped to one feed; never use it as the UUID of a local node.
     var sip008ServerID: UUID?
 
-    public var displayName: String { customName ?? name }
+    public var displayName: String {
+        // customName 是用户手填的名字，原样显示，永不解码；只有导入入库的
+        // name 做兜底解码，治旧版本存入的字面 %20 等存量坏名。
+        if let customName { return customName }
+        return Self.decodedPercentEncodedName(name)
+    }
+
+    /// 条件百分号解码：仅当字符串含至少一个合法的 %XX 序列、且其中
+    /// 每一个 % 后都跟两位十六进制数字时才解码；无 %XX、含非法 %
+    /// 序列（如 %ZZ、末尾孤 %）或解码失败时一律保留原文，永不崩溃。
+    /// 注意这是单次解码：字面含 %XX 的真实名称会被解一次，这是
+    /// 报告 PHASE1-FINDINGS-20270101 第 2 节写明的取舍（概率极低）。
+    static func decodedPercentEncodedName(_ value: String) -> String {
+        guard value.contains("%") else { return value }
+        func isASCIIHexDigit(_ character: Character) -> Bool {
+            guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first else { return false }
+            return (48...57).contains(scalar.value) || (65...70).contains(scalar.value) || (97...102).contains(scalar.value)
+        }
+        let characters = Array(value)
+        var sawEncodedSequence = false
+        var index = 0
+        while index < characters.count {
+            if characters[index] == "%" {
+                guard index + 2 < characters.count,
+                      isASCIIHexDigit(characters[index + 1]),
+                      isASCIIHexDigit(characters[index + 2]) else { return value }
+                sawEncodedSequence = true
+                index += 3
+            } else {
+                index += 1
+            }
+        }
+        guard sawEncodedSequence, let decoded = value.removingPercentEncoding else { return value }
+        return decoded
+    }
+
     public var export: String {
         switch format {
         case .uri: configuration + "\n"
@@ -234,11 +269,17 @@ public enum HubSubscriptionParser {
 
     static func makeNode(
         _ name: String?, _ scheme: String, _ host: String?, _ port: Int?,
-        _ format: HubNodeFormat, _ configuration: String
+        _ format: HubNodeFormat, _ configuration: String,
+        nameIsPercentEncoded: Bool = false
     ) throws -> HubNode {
         guard schemes.contains(scheme), let host, validHost(host),
               let port, let number = UInt16(exactly: port), number > 0 else { throw HubError.invalidNode }
-        let label = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        // 严格版：只有结构化格式（vmess ps、sing-box tag/name、SIP008
+        // remarks、Clash name）的调用点传 true 才在此解码；URI 路径的
+        // 名称已在链接层解过一轮，传 false，避免 % 本身被二次解码。
+        // 解码失败（含非法 % 序列）保留原文，不丢节点。
+        let decodedName = nameIsPercentEncoded ? name.map(HubNode.decodedPercentEncodedName) : name
+        let label = decodedName?.trimmingCharacters(in: .whitespacesAndNewlines)
         let endpoint = host.hasPrefix("[") && host.hasSuffix("]") ? String(host.dropFirst().dropLast()) : host
         return HubNode(name: String((label.flatMap { $0.isEmpty ? nil : $0 } ?? endpoint).prefix(180)),
                        scheme: scheme, host: endpoint, port: number, format: format, configuration: configuration)

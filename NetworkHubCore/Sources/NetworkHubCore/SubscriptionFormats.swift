@@ -18,7 +18,7 @@ extension HubSubscriptionParser {
             guard let info = try JSONSerialization.jsonObject(with: decoded) as? [String: Any],
                   let uuid = info["id"] as? String, UUID(uuidString: uuid) != nil else { throw HubError.invalidNode }
             return try makeNode(info["ps"] as? String, scheme, info["add"] as? String,
-                                port(info["port"]), .uri, uri)
+                                port(info["port"]), .uri, uri, nameIsPercentEncoded: true)
         }
         // v2rayN / Shadowrocket encoded-authority links carry
         // base64([method:]uuid@host:port) instead of a plain authority.
@@ -301,7 +301,8 @@ extension HubSubscriptionParser {
                 "password": password, "tag": label.isEmpty ? host : label
             ]
             let data = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys, .withoutEscapingSlashes])
-            var node = try makeNode(label, "shadowsocks", host, number, .singBox, String(decoding: data, as: UTF8.self))
+            var node = try makeNode(label, "shadowsocks", host, number, .singBox, String(decoding: data, as: UTF8.self),
+                                    nameIsPercentEncoded: true)
             node.sip008ServerID = id
             seen.insert(id)
             return node
@@ -368,7 +369,7 @@ extension HubSubscriptionParser {
             return try makeNode((record["tag"] ?? record["name"]) as? String, scheme,
                                 (record["server"] ?? record["address"] ?? peer?["address"]) as? String,
                                 port(record["server_port"] ?? record["port"] ?? peer?["port"]),
-                                .singBox, String(decoding: raw, as: UTF8.self))
+                                .singBox, String(decoding: raw, as: UTF8.self), nameIsPercentEncoded: true)
         }
     }
 
@@ -454,7 +455,8 @@ extension HubSubscriptionParser {
                                                  options: [.sortedKeys, .withoutEscapingSlashes])
             let scheme = kind == "http" && record["tls"] as? Bool == true ? "https" : kind
             return try makeNode(record["name"] as? String, scheme, record["server"] as? String,
-                                port(record["port"]), .clash, String(decoding: raw, as: UTF8.self))
+                                port(record["port"]), .clash, String(decoding: raw, as: UTF8.self),
+                                nameIsPercentEncoded: true)
         }
     }
 

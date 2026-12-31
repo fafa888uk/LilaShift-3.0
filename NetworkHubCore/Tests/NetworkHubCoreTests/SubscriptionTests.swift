@@ -513,6 +513,61 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(result.nodes.first?.name, "100%直连")
     }
 
+    // MARK: - Percent-encoded names in structured formats (PHASE1 §2)
+
+    func testVMessPSPercentEncodedNameDecodes() throws {
+        let info = Data(#"{"ps":"洛杉矶%20双ISP%20节点","add":"example.test","port":"443","id":"a4f0665f-8f72-4f9b-b278-f61a2e85e567"}"#.utf8)
+        let node = try XCTUnwrap(parse("vmess://" + info.base64EncodedString()).nodes.first)
+        XCTAssertEqual(node.name, "洛杉矶 双ISP 节点")
+        XCTAssertEqual(node.displayName, "洛杉矶 双ISP 节点")
+    }
+
+    func testSingBoxTagPercentEncodedNameDecodes() throws {
+        let json = #"{"outbounds":[{"type":"socks","tag":"洛杉矶%20双ISP%20207.67.129.219%20①","server":"example.test","server_port":1080}]}"#
+        let node = try XCTUnwrap(parse(json).nodes.first)
+        XCTAssertEqual(node.name, "洛杉矶 双ISP 207.67.129.219 ①")
+        XCTAssertEqual(node.displayName, "洛杉矶 双ISP 207.67.129.219 ①")
+    }
+
+    func testSIP008RemarksPercentEncodedNameDecodes() throws {
+        let input = """
+        {"version":1,"servers":[{"id":"\(id)","remarks":"洛杉矶%20双ISP","server":"one.test","server_port":8388,
+        "method":"aes-128-gcm","password":"test"}]}
+        """
+        let node = try XCTUnwrap(parse(input).nodes.first)
+        XCTAssertEqual(node.name, "洛杉矶 双ISP")
+        XCTAssertEqual(node.displayName, "洛杉矶 双ISP")
+    }
+
+    func testClashNamePercentEncodedNameDecodes() throws {
+        let yaml = """
+        proxies:
+          - {name: "洛杉矶%20双ISP", type: socks5, server: example.test, port: 1080}
+        """
+        let node = try XCTUnwrap(parse(yaml).nodes.first)
+        XCTAssertEqual(node.name, "洛杉矶 双ISP")
+        XCTAssertEqual(node.displayName, "洛杉矶 双ISP")
+    }
+
+    func testPercentDecodingPreservesIllegalSequencesAndCustomName() throws {
+        // 非法 % 序列：节点保留、名称原文保留、不崩溃。
+        let json = #"{"outbounds":[{"type":"socks","tag":"坏名%ZZ%20节点","server":"example.test","server_port":1080},{"type":"socks","tag":"尾%2","server":"example.org","server_port":1080}]}"#
+        let result = try parse(json)
+        XCTAssertEqual(result.nodes.count, 2)
+        XCTAssertEqual(result.nodes.map(\.name), ["坏名%ZZ%20节点", "尾%2"])
+        XCTAssertEqual(result.nodes.map(\.displayName), ["坏名%ZZ%20节点", "尾%2"])
+        // 存量坏名靠 displayName 兜底解码，无需迁移数据。
+        var stored = HubNode(name: "洛杉矶%20双ISP%20207.67.129.219%20①", scheme: "socks",
+                             host: "example.test", port: 1080, format: .singBox, configuration: "{}")
+        XCTAssertEqual(stored.displayName, "洛杉矶 双ISP 207.67.129.219 ①")
+        // 用户自设的 customName 不解码。
+        stored.customName = "自设%20名"
+        XCTAssertEqual(stored.displayName, "自设%20名")
+        // URI 路径导入端不二次解码：%2520 在链接层解一轮后字面 %20 入库。
+        let uriNode = try XCTUnwrap(parse("trojan://fixture@example.test:443#Literal%2520Name").nodes.first)
+        XCTAssertEqual(uriNode.name, "Literal%20Name")
+    }
+
     // MARK: - Export (copy link)
 
     func testShareLinkExport() throws {
