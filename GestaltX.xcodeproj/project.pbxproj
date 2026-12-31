@@ -15,6 +15,10 @@
 		E10300000000000000000005 /* GXEntitlementsReader.m in Sources */ = {isa = PBXBuildFile; fileRef = D4B26403D3B2CF0AF602120A; };
 		E10300000000000000000006 /* GXEntitlementsReader.m in Sources */ = {isa = PBXBuildFile; fileRef = D4B26403D3B2CF0AF602120A; };
 		A57000000000000000000005 /* SigningArchiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57000000000000000000004 /* SigningArchiveTests.swift */; };
+		CEDFC9FC1072BFED62C497F2 /* AccountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3198DAC83C6F279808D23A3E /* AccountTests.swift */; };
+		4CC36FD8F39E22533ED153E9 /* AppleIDTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B12F6C8077F2736A4802CDC /* AppleIDTests.swift */; };
+		80F50D49205E2BA882CB87AA /* EnhancementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9717DC76BB26D416E2AAA840 /* EnhancementTests.swift */; };
+		AE9F349B69885606C074B1FC /* PolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D48D8CB60FA874EE15FC814 /* PolicyTests.swift */; };
 		A57000000000000000000009 /* WiFiSharingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57000000000000000000008 /* WiFiSharingTests.swift */; };
 		A57000000000000000000007 /* NextFeaturesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57000000000000000000006 /* NextFeaturesTests.swift */; };
 		A57000000000000000000001 /* SigningEngine in Frameworks */ = {isa = PBXBuildFile; productRef = A57000000000000000000003 /* SigningEngine */; };
@@ -277,6 +281,10 @@
 		E10300000000000000000007 /* InstalledGroupPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledGroupPlanTests.swift; sourceTree = "<group>"; };
 		E10300000000000000000000 /* InstalledAppGroups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledAppGroups.swift; sourceTree = "<group>"; };
 		A57000000000000000000004 /* SigningArchiveTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SigningArchiveTests.swift; sourceTree = "<group>"; };
+		3198DAC83C6F279808D23A3E /* AccountTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountTests.swift; sourceTree = "<group>"; };
+		7B12F6C8077F2736A4802CDC /* AppleIDTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleIDTests.swift; sourceTree = "<group>"; };
+		9717DC76BB26D416E2AAA840 /* EnhancementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnhancementTests.swift; sourceTree = "<group>"; };
+		2D48D8CB60FA874EE15FC814 /* PolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PolicyTests.swift; sourceTree = "<group>"; };
 		A57000000000000000000008 /* WiFiSharingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WiFiSharingTests.swift; sourceTree = "<group>"; };
 		A57000000000000000000006 /* NextFeaturesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NextFeaturesTests.swift; sourceTree = "<group>"; };
 		B4744A96043D22FABB760004 /* AuroraNavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraNavigationUITests.swift; sourceTree = "<group>"; };
@@ -541,6 +549,18 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		4235432AF121CE15AA80FE79 /* SigningEngineTests */ = {
+			isa = PBXGroup;
+			children = (
+				3198DAC83C6F279808D23A3E /* AccountTests.swift */,
+				7B12F6C8077F2736A4802CDC /* AppleIDTests.swift */,
+				9717DC76BB26D416E2AAA840 /* EnhancementTests.swift */,
+				2D48D8CB60FA874EE15FC814 /* PolicyTests.swift */,
+			);
+			name = SigningEngineTests;
+			path = "SigningEngine/Tests/SigningEngineTests";
+			sourceTree = SOURCE_ROOT;
+		};
 		B4744A96043D22FABB760003 /* UITests */ = {isa = PBXGroup; children = (B4744A96043D22FABB760004, ); path = UITests; sourceTree = "<group>"; };
 		B52000000000000000000008 = {isa = PBXGroup; children = (B52000000000000000000006, B52000000000000000000031, B52000000000000000000007, ); path = NetworkHubPacketTunnel; sourceTree = "<group>"; };
 		C62000000000000000000020 /* LilaShiftWidgets */ = {
@@ -839,6 +859,7 @@
 				DD78421510B9FAF71B282E41 /* LocationSharedCoreTests.swift */,
 				DEDAD99F24174EB19B06EDDC /* DVTPortCoreTests.swift */,
 				A57000000000000000000004 /* SigningArchiveTests.swift */,
+				4235432AF121CE15AA80FE79 /* SigningEngineTests */,
 				A57000000000000000000008 /* WiFiSharingTests.swift */,
 				A57000000000000000000006 /* NextFeaturesTests.swift */,
 				EA42494581CE49F09906B493 /* DVTDarkContrastTests.swift */,
@@ -1262,6 +1283,10 @@
 				BCCEC8C42A5F8594358F9449 /* LocationSharedCoreTests.swift in Sources */,
 				776A5BF88E524322BF870EC4 /* DVTPortCoreTests.swift in Sources */,
 				A57000000000000000000005 /* SigningArchiveTests.swift in Sources */,
+				CEDFC9FC1072BFED62C497F2 /* AccountTests.swift in Sources */,
+				4CC36FD8F39E22533ED153E9 /* AppleIDTests.swift in Sources */,
+				80F50D49205E2BA882CB87AA /* EnhancementTests.swift in Sources */,
+				AE9F349B69885606C074B1FC /* PolicyTests.swift in Sources */,
 				A57000000000000000000009 /* WiFiSharingTests.swift in Sources */,
 				A57000000000000000000007 /* NextFeaturesTests.swift in Sources */,
 				69E03E9150E14F51A653EBC9 /* DVTDarkContrastTests.swift in Sources */,

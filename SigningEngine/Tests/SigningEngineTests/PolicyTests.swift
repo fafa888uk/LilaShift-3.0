@@ -37,7 +37,16 @@ final class PolicyTests: XCTestCase {
             XCTAssertEqual(rights[group] as? [String], ["group." + bundle])
             XCTAssertEqual(rights["keychain-access-groups"] as? [String], [team + "." + id])
             XCTAssertNil(rights["unused"])
-            XCTAssertEqual(rights[network] as? [String], id.hasSuffix(".ShareExtension") ? nil : ["packet-tunnel-provider"])
+            // Share and Widgets only use the shared container. Neither
+            // becomes a VPN provider when a broad profile includes it.
+            switch id {
+            case bundle, SigningPolicy.tunnelID:
+                XCTAssertEqual(rights[network] as? [String], ["packet-tunnel-provider"], id)
+            case SigningPolicy.shareID, SigningPolicy.widgetsID:
+                XCTAssertNil(rights[network], id)
+            default:
+                XCTFail("Unreviewed component: \(id)")
+            }
             source[group] = ["group.other"]
             XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: source, team: team, id: id))
         }
@@ -330,6 +339,37 @@ final class FreeFullVariantTests: XCTestCase {
         XCTAssertThrowsError(try SigningPolicy.entitlements(
             allowed: allowed(bundle + ".PacketTunnel"), team: team,
             id: bundle + ".PacketTunnel", variant: .free))
+    }
+
+    func testTunnelScopeForCurrentAndLegacyComponentSets() throws {
+        let cases: [(SigningPolicy.BuildVariant, Set<String>)] = [
+            (.full, [bundle, SigningPolicy.shareID, SigningPolicy.widgetsID, SigningPolicy.tunnelID]),
+            (.free, [bundle, SigningPolicy.shareID, SigningPolicy.widgetsID]),
+            (.full, [bundle, SigningPolicy.shareID, SigningPolicy.tunnelID]),
+            (.free, [bundle, SigningPolicy.shareID])
+        ]
+        for (variant, ids) in cases {
+            XCTAssertEqual(SigningPolicy.variant(componentIDs: ids), variant)
+            for id in ids {
+                let requiresTunnel = variant == .full && (id == bundle || id == SigningPolicy.tunnelID)
+                for granted in [false, true] {
+                    let source = allowed(id, tunnel: granted)
+                    if requiresTunnel && !granted {
+                        XCTAssertThrowsError(try SigningPolicy.entitlements(
+                            allowed: source, team: team, id: id, variant: variant), id)
+                    } else {
+                        let rights = try SigningPolicy.entitlements(
+                            allowed: source, team: team, id: id, variant: variant)
+                        if requiresTunnel {
+                            XCTAssertEqual(rights[network] as? [String], ["packet-tunnel-provider"], id)
+                        } else {
+                            XCTAssertNil(rights[network], id)
+                        }
+                        XCTAssertEqual(rights[group] as? [String], ["group." + bundle], id)
+                    }
+                }
+            }
+        }
     }
 
     func testFullEntitlementsStayStrict() throws {
@@ -689,18 +729,24 @@ final class FreeFullVariantTests: XCTestCase {
                 containsCertificate: cert)
         }
         let glass = "com.zhosix.glass"
-        XCTAssertEqual(
-            SigningPolicy.renameCandidates(
-                mainID: glass,
-                profiles: [facts("com.random9x.app"), facts("com.random9x.app"),
-                           // Extension profile of the candidate:
-                           // not itself a main-app rename target.
-                           facts("com.random9x.app.Widget"),
-                           facts("com.other.app", cert: false),
-                           facts("com.expired.app", expired: true),
-                           facts("com.wild.*"), facts("*")],
-                now: now),
-            ["com.random9x.app"])
+        let candidates = [
+            facts("com.random9x.app"), facts("com.random9x.app"),
+            // The child profile must never become a separate main target.
+            facts("com.random9x.app.Widget"),
+            facts("com.other.app", cert: false),
+            facts("com.expired.app", expired: true),
+            facts("com.wild.*")
+        ]
+        // A usable global wildcard matches the original app too. Exercise
+        // that exact combination separately from the no-match case.
+        XCTAssertEqual(SigningPolicy.renameCandidates(
+            mainID: glass, profiles: candidates + [facts("*")], now: now), [])
+        XCTAssertEqual(SigningPolicy.renameCandidates(
+            mainID: glass, profiles: candidates, now: now), ["com.random9x.app"])
+        for unusable in [facts("*", cert: false), facts("*", expired: true)] {
+            XCTAssertEqual(SigningPolicy.renameCandidates(
+                mainID: glass, profiles: candidates + [unusable], now: now), ["com.random9x.app"])
+        }
         // A usable matching or wildcard profile signs as-is:
         // no rename is offered.
         XCTAssertEqual(
