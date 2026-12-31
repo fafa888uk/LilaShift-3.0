@@ -47,47 +47,19 @@ struct W7AppleLensCard: View {
     @State private var translations: [W7FaultTranslation]?
     @State private var showingSample = false
 
-    // MARK: - Probe state
-
-    @State private var egressInfo: W5EgressInfo?
-    @State private var egressError: String?
-    @State private var traceLanes: [W7TraceLaneResult] = []
-    @State private var quicResults: [W7QUICResult] = []
-    @State private var tlsResults: [W7TLSResult] = []
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var probeRun = ProbeRunTicket()
-    @State private var probeCancelled = false
-    @State private var probeTask: Task<Void, Never>?
-    private var probeRunning: Bool { probeRun.isRunning }
-
     var body: some View {
-        GlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
-            VStack(alignment: .leading, spacing: GlassTokens.cardSpacing) {
-                if tool == .all || tool == .report {
-                    HStack(spacing: GlassTokens.rowSpacing) {
-                        GlassIconPedestal(systemImage: "doc.text.magnifyingglass", tint: .gestaltAccent, size: GlassTokens.iconSize)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L("Transparent report decoder"))
-                                .font(.headline)
-                                .foregroundStyle(.primary)
-                            Text(L("Import a report or log file to decode it on this device. Nothing is uploaded."))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
+        VStack(alignment: .leading, spacing: 14) {
+            if tool == .all || tool == .report {
+                LilaGlassCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(L("Import a report or log file to decode it on this device. Nothing is uploaded."))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        reportSection
                     }
-                    reportSection
-                }
-                if tool == .all { Divider() }
-                if tool == .all || tool == .translator { translatorSection }
-                if tool == .all { Divider() }
-                if tool == .all || tool == .probe {
-                    probeSection
-                    Divider()
-                    Text(L("The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
             }
+            if tool == .all || tool == .translator { LilaGlassCard { translatorSection } }
+            if tool == .all || tool == .probe { W7EndpointDashboard() }
         }
         .fileImporter(
             isPresented: $choosingFile,
@@ -130,10 +102,6 @@ struct W7AppleLensCard: View {
                 reportTranslations = nil
                 reportError = L("Could not read this file.")
             }
-        }
-        .onDisappear { stopProbe() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .background { stopProbe() }
         }
     }
 
@@ -245,192 +213,6 @@ struct W7AppleLensCard: View {
         }
     }
 
-    // MARK: - Egress / QUIC / TLS probe
-
-    private var probeSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L("Egress, QUIC and TLS probe"))
-                .font(.headline)
-                .foregroundStyle(.primary)
-            HStack(spacing: 12) {
-                Button(probeRunning ? L("Loading…") : L("Run the probe")) {
-                    startProbe()
-                }
-                .font(.subheadline)
-                .disabled(probeRunning)
-                if probeRunning {
-                    ProgressView()
-                    Button(L("Stop")) { stopProbe() }
-                }
-            }
-            if probeCancelled {
-                Text(AL("Probe cancelled")).font(.caption).foregroundStyle(.secondary)
-            }
-            if let info = egressInfo {
-                HStack(spacing: 8) {
-                    Text(L("Public IP") + ":")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text(info.publicIP)
-                        .font(.subheadline.monospaced())
-                        .foregroundStyle(.primary)
-                }
-                if let prefix = info.prefix {
-                    HStack(spacing: 8) {
-                        Text(L("Announced Prefix") + ":")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Text(prefix)
-                            .font(.subheadline.monospaced())
-                            .foregroundStyle(.primary)
-                    }
-                }
-                ForEach(info.origins, id: \.asn) { origin in
-                    let asnLabel = "AS" + String(origin.asn)
-                    HStack(spacing: 8) {
-                        Text(asnLabel)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        Text(origin.holder ?? L("Holder unknown"))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            } else if let error = egressError {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-            }
-            if !traceLanes.isEmpty {
-                Text(AL("HTTPS exit observations, not route hops")).font(.caption).foregroundStyle(.secondary)
-            }
-            ForEach(traceLanes, id: \.host) { lane in
-                HStack(spacing: 8) {
-                    Text(lane.host)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                    if let ip = lane.ip {
-                        Text(ip)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.primary)
-                    }
-                    if let country = lane.country {
-                        Text(country)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    if let error = lane.error {
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                    }
-                }
-            }
-            if !quicResults.isEmpty {
-                Text(AL("QUIC handshake")).font(.caption).foregroundStyle(.secondary)
-            }
-            ForEach(quicResults, id: \.host) { (result: W7QUICResult) in
-                HStack(spacing: 8) {
-                    Text(result.host)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                    Text(quicOutcomeText(result.outcome))
-                        .font(.subheadline)
-                        .foregroundStyle(result.outcome == .connected || result.outcome == .cancelled ? Color.secondary : Color.red)
-                    if let elapsed = result.elapsed {
-                        Text(W5NetworkProbeFormatting.milliseconds(elapsed))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-            if !tlsResults.isEmpty {
-                Text(AL("HTTPS and TLS trust")).font(.caption).foregroundStyle(.secondary)
-            }
-            ForEach(tlsResults, id: \.host) { result in
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 8) {
-                        Text(result.host)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
-                        if let status = result.statusCode {
-                            Text(String(status))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        if result.possibleMitM {
-                            Text(L("Possible proxy intercept"))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.red)
-                        }
-                    }
-                    if let leaf = result.certificates.first {
-                        Text(leaf.subject + " · " + (leaf.issuer ?? L("Unknown")))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    if let error = result.error, result.certificates.isEmpty {
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                    }
-                }
-            }
-        }
-    }
-
-    private func quicOutcomeText(_ outcome: W7QUICOutcome) -> String {
-        switch outcome {
-        case .connected:
-            return L("Connected")
-        case .timeout:
-            return L("Timeout")
-        case .cancelled:
-            return AL("Probe cancelled")
-        case .failed(let error):
-            return L("Failed") + ": " + error
-        }
-    }
-
-    private func startProbe() {
-        stopProbe()
-        probeCancelled = false
-        egressInfo = nil
-        egressError = nil
-        traceLanes = []
-        quicResults = []
-        tlsResults = []
-        let ticket = probeRun.begin()
-        probeTask = Task {
-            defer { if probeRun.finish(ticket) { probeTask = nil } }
-            do {
-                let result = try await W5RIPEstatClient().egressInfo()
-                guard !Task.isCancelled, probeRun.accepts(ticket) else { return }
-                egressInfo = result
-            } catch {
-                guard !Task.isCancelled, probeRun.accepts(ticket) else { return }
-                egressError = error.localizedDescription
-            }
-            let exit = await W7EgressProbe.traceLanes()
-            guard !Task.isCancelled, probeRun.accepts(ticket) else { return }
-            traceLanes = exit
-
-            let quic = await W7EgressProbe.probeAllQUIC()
-            guard !Task.isCancelled, probeRun.accepts(ticket) else { return }
-            quicResults = quic
-
-            let tls = await W7EgressProbe.probeAllTLS()
-            guard !Task.isCancelled, probeRun.accepts(ticket) else { return }
-            tlsResults = tls
-        }
-    }
-
-    private func stopProbe() {
-        if probeRun.isRunning { probeCancelled = true }
-        probeRun.cancel()
-        probeTask?.cancel()
-        probeTask = nil
-    }
 }
 
 /// The shared rendering of translator results, used by the

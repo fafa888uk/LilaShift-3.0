@@ -182,6 +182,76 @@ final class W7AppleLensTests: XCTestCase {
 
     // MARK: - cdn-cgi/trace parsing
 
+    func testEndpointTrustIsSeparateFromHTTPAndUnconfirmedNeverPasses() {
+        func result(_ status: Int?, _ trusted: Bool?, _ warning: Bool = false, error: String? = nil) -> W7Observation {
+            .tls(W7TLSResult(host: "example.test", statusCode: status, trusted: trusted,
+                             certificates: [], possibleMitM: warning, error: error, elapsed: nil))
+        }
+        XCTAssertTrue(result(405, true).confirmed)
+        XCTAssertFalse(result(204, nil).confirmed)
+        XCTAssertFalse(result(204, true, true).confirmed)
+        XCTAssertFalse(result(nil, true, error: "timeout").confirmed)
+        XCTAssertFalse(result(200, false).confirmed)
+        XCTAssertFalse(W7Observation.quic(.init(host: "example.test", outcome: .timeout, elapsed: nil)).confirmed)
+    }
+
+    func testObservationBatchHasUniqueProtocolJobsAndCountsDistinctExits() {
+        XCTAssertEqual(Set(W7Endpoint.jobs).count, W7Endpoint.jobs.count)
+        var snapshot = W7ProbeSnapshot()
+        snapshot.observations[.egress] = .egress(.init(publicIP: "2001:db8::1", prefix: nil, origins: [], fetchedAt: Date()))
+        let host = W7EgressProbe.traceHosts[0]
+        snapshot.observations[.trace(host)] = .trace(.init(host: host, ip: "2001:0db8::1", country: nil, error: nil))
+        XCTAssertEqual(snapshot.distinctExits, 1)
+        snapshot.observations[.trace(host)] = .trace(.init(host: host, ip: "192.0.2.3", country: nil, error: nil))
+        XCTAssertEqual(snapshot.distinctExits, 2)
+        snapshot.observations[.trace(host)] = .issue("retry")
+        XCTAssertEqual(snapshot.confirmed, 1)
+        XCTAssertEqual(snapshot.completed, 2)
+        XCTAssertEqual(snapshot.pendingOrUnconfirmed.count, W7Endpoint.jobs.count - 1)
+        XCTAssertNil(W7EgressProbe.parseTrace("ip=192.0.2.1\nip=192.0.2.2\n").ip)
+        XCTAssertNil(W7EgressProbe.parseTrace("ip=192.0.2.1\nloc=unexpected\n").country)
+    }
+
+    private actor MockEndpointBatch {
+        private var active = 0
+        private(set) var peak = 0
+        private(set) var started = 0
+        func probe(_ endpoint: W7Endpoint) async -> W7Observation {
+            started += 1
+            active += 1
+            peak = max(peak, active)
+            defer { active -= 1 }
+            try? await Task.sleep(for: .milliseconds(5))
+            return .issue("fixture")
+        }
+    }
+
+    @MainActor private final class EndpointCollector {
+        var items = [W7Endpoint]()
+    }
+
+    @MainActor
+    func testEndpointBatchLimitsRequestsAndDoesNotStartCancelledWork() async {
+        let probe = MockEndpointBatch()
+        let collector = EndpointCollector()
+        let jobs = W7Endpoint.jobs
+        await W7ProbeBatch.run(jobs: jobs, probe: { await probe.probe($0) },
+                               publish: { job, _ in collector.items.append(job) })
+        let peak = await probe.peak
+        XCTAssertLessThanOrEqual(peak, 4)
+        XCTAssertEqual(collector.items.count, jobs.count)
+        XCTAssertEqual(Set(collector.items), Set(jobs))
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            await W7ProbeBatch.run(jobs: jobs, probe: { await probe.probe($0) },
+                                   publish: { job, _ in collector.items.append(job) })
+        }
+        await task.value
+        let started = await probe.started
+        XCTAssertEqual(started, jobs.count)
+        XCTAssertEqual(collector.items.count, jobs.count)
+    }
+
     func testTraceParseExtractsIPAndCountry() {
         let parsed = W7EgressProbe.parseTrace("fl=1f\nip=1.2.3.4\nloc=US\ntls=TLSv1.3\n")
         XCTAssertEqual(parsed.ip, "1.2.3.4")

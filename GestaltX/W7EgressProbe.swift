@@ -133,9 +133,12 @@ enum W7EgressProbe {
             guard parts.count == 2 else { continue }
             switch parts[0] {
             case "ip":
-                if W5IPAddress(parts[1]) != nil { ip = parts[1] }
+                guard !parts[1].contains("%"), !parts[1].utf8.contains(0), let candidate = W5IPAddress(parts[1]),
+                      ip == nil || ip == candidate.description else { return (nil, nil) }
+                ip = candidate.description
             case "loc":
-                if !parts[1].isEmpty { country = parts[1] }
+                let region = parts[1].uppercased()
+                if region.utf8.count == 2, region.utf8.allSatisfy({ (65...90).contains($0) }) { country = region }
             default:
                 break
             }
@@ -143,32 +146,37 @@ enum W7EgressProbe {
         return (ip, country)
     }
 
-    /// Fetches one trace lane. The session is injected so tests
-    /// can substitute a stub; production uses `.shared`.
-    static func traceLane(
-        host: String, session: URLSession = .shared
-    ) async -> W7TraceLaneResult {
-        guard let url = URL(string: "https://\(host)/cdn-cgi/trace") else {
-            return W7TraceLaneResult(host: host, ip: nil, country: nil, error: "Invalid trace URL")
-        }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = requestTimeout
+    static func traceLane(host: String) async -> W7TraceLaneResult {
         do {
-            let (data, _) = try await session.data(for: request)
+            guard let url = URL(string: "https://\(host)/cdn-cgi/trace") else { throw URLError(.badURL) }
+            let session = URLSession(configuration: probeConfiguration())
+            defer { session.invalidateAndCancel() }
+            let (bytes, response) = try await session.bytes(for: URLRequest(url: url), delegate: W7TLSDelegate())
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200, http.url?.host == host,
+                  response.expectedContentLength <= 16_384 else { throw URLError(.badServerResponse) }
+            var data = Data()
+            for try await byte in bytes {
+                try Task.checkCancellation()
+                guard data.count < 16_384 else { throw URLError(.dataLengthExceedsMaximum) }
+                data.append(byte)
+            }
             let parsed = parseTrace(String(decoding: data, as: UTF8.self))
-            return W7TraceLaneResult(host: host, ip: parsed.ip, country: parsed.country, error: nil)
+            guard let ip = parsed.ip else { throw URLError(.cannotParseResponse) }
+            return W7TraceLaneResult(host: host, ip: ip, country: parsed.country, error: nil)
         } catch {
             return W7TraceLaneResult(host: host, ip: nil, country: nil, error: error.localizedDescription)
         }
     }
 
-    /// Fetches both trace lanes, in order.
-    static func traceLanes(session: URLSession = .shared) async -> [W7TraceLaneResult] {
-        var results: [W7TraceLaneResult] = []
-        for host in traceHosts {
-            results.append(await traceLane(host: host, session: session))
-        }
-        return results
+    private static func probeConfiguration() -> URLSessionConfiguration {
+        let settings = URLSessionConfiguration.ephemeral
+        settings.timeoutIntervalForRequest = requestTimeout
+        settings.timeoutIntervalForResource = requestTimeout
+        settings.httpShouldSetCookies = false
+        settings.httpCookieStorage = nil
+        settings.urlCache = nil
+        settings.urlCredentialStorage = nil
+        return settings
     }
 
     // MARK: - QUIC handshake
@@ -183,18 +191,6 @@ enum W7EgressProbe {
             await withCheckedContinuation { session.start($0) }
         } onCancel: {
             session.cancel()
-        }
-    }
-
-    /// Probes all QUIC hosts concurrently.
-    static func probeAllQUIC(timeout: TimeInterval = quicTimeout) async -> [W7QUICResult] {
-        await withTaskGroup(of: W7QUICResult.self) { group in
-            for host in quicHosts {
-                group.addTask { await probeQUIC(host: host, timeout: timeout) }
-            }
-            var results: [W7QUICResult] = []
-            for await result in group { results.append(result) }
-            return results.sorted { left, right in left.host < right.host }
         }
     }
 
@@ -225,7 +221,8 @@ enum W7EgressProbe {
         var request = URLRequest(url: url)
         request.timeoutInterval = requestTimeout
         let delegate = W7TLSDelegate()
-        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        request.httpMethod = "HEAD"
+        let session = URLSession(configuration: probeConfiguration(), delegate: delegate, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         var statusCode: Int?
         var requestError: String?
@@ -236,21 +233,15 @@ enum W7EgressProbe {
             requestError = error.localizedDescription
         }
         let elapsed = w7Seconds(of: ContinuousClock.now - start)
-        guard let trust = delegate.trust else {
+        guard !Task.isCancelled, let trust = delegate.trust else {
             return W7TLSResult(
                 host: host, statusCode: statusCode, trusted: nil, certificates: [],
                 possibleMitM: false, error: requestError, elapsed: elapsed)
         }
         var trustError: CFError?
         let trusted = SecTrustEvaluateWithError(trust, &trustError)
-        let count = SecTrustGetCertificateCount(trust)
-        var subjects: [String] = []
-        for index in 0..<count {
-            if let certificate = SecTrustGetCertificateAtIndex(trust, index),
-               let summary = SecCertificateCopySubjectSummary(certificate) as String? {
-                subjects.append(summary)
-            }
-        }
+        let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate] ?? []
+        let subjects = chain.map { SecCertificateCopySubjectSummary($0) as String? ?? L("Unknown") }
         let certificates = subjects.enumerated().map { index, subject in
             W7TLSCertificate(subject: subject, issuer: subjects[safe: index + 1])
         }
@@ -261,14 +252,104 @@ enum W7EgressProbe {
             error: requestError, elapsed: elapsed)
     }
 
-    /// Probes all TLS endpoints, in order (one session per host,
-    /// so each chain is captured separately).
-    static func probeAllTLS() async -> [W7TLSResult] {
-        var results: [W7TLSResult] = []
-        for host in tlsHosts {
-            results.append(await probeTLS(host: host))
+}
+
+enum W7Endpoint: Hashable, Sendable {
+    case egress
+    case trace(String)
+    case quic(String)
+    case tls(String)
+
+    static var jobs: [W7Endpoint] {
+        [.egress] + W7EgressProbe.traceHosts.map(Self.trace)
+            + W7EgressProbe.quicHosts.map(Self.quic) + W7EgressProbe.tlsHosts.map(Self.tls)
+    }
+
+    var timeout: TimeInterval {
+        switch self {
+        case .egress: return 12
+        case .quic: return W7EgressProbe.quicTimeout + 1
+        default: return W7EgressProbe.requestTimeout + 1
         }
-        return results
+    }
+
+    func measure() async -> W7Observation {
+        do {
+            return try await AsyncWorkDeadline.run(seconds: timeout) {
+                switch self {
+                case .egress: return .egress(try await W5RIPEstatClient().egressInfo())
+                case .trace(let host): return .trace(await W7EgressProbe.traceLane(host: host))
+                case .quic(let host): return .quic(await W7EgressProbe.probeQUIC(host: host))
+                case .tls(let host): return .tls(await W7EgressProbe.probeTLS(host: host))
+                }
+            }
+        } catch { return .issue(error.localizedDescription) }
+    }
+}
+
+enum W7Observation: Sendable, Equatable {
+    case egress(W5EgressInfo)
+    case trace(W7TraceLaneResult)
+    case quic(W7QUICResult)
+    case tls(W7TLSResult)
+    case issue(String)
+
+    var confirmed: Bool {
+        switch self {
+        case .egress(let value): return W5IPAddress(value.publicIP) != nil
+        case .trace(let result): return result.error == nil && result.ip.flatMap { W5IPAddress($0) } != nil
+        case .quic(let result): return result.outcome == .connected
+        case .tls(let result):
+            // HTTP refusal (including HEAD 405) is a response, not a TLS failure.
+            return result.trusted == true && !result.possibleMitM && result.error == nil && result.statusCode != nil
+        case .issue: return false
+        }
+    }
+}
+
+struct W7ProbeSnapshot: Sendable {
+    var observations: [W7Endpoint: W7Observation] = [:]
+
+    var completed: Int { observations.count }
+    var confirmed: Int { observations.values.filter(\.confirmed).count }
+    var pendingOrUnconfirmed: [W7Endpoint] {
+        W7Endpoint.jobs.filter { observations[$0]?.confirmed != true }
+    }
+    var distinctExits: Int {
+        let addresses = observations.values.compactMap { result -> W5IPAddress? in
+            guard result.confirmed else { return nil }
+            switch result {
+            case .egress(let info): return W5IPAddress(info.publicIP)
+            case .trace(let row): return row.ip.flatMap { W5IPAddress($0) }
+            default: return nil
+            }
+        }
+        return Set(addresses).count
+    }
+}
+
+enum W7ProbeBatch {
+    /// Stable rows, at most four requests, publish each completion right
+    /// away. Neither the first slow exit nor the last TLS host gates others.
+    static func run(
+        jobs: [W7Endpoint],
+        probe: @escaping @Sendable (W7Endpoint) async -> W7Observation = { await $0.measure() },
+        publish: @escaping @MainActor @Sendable (W7Endpoint, W7Observation) -> Void
+    ) async {
+        await withTaskGroup(of: (W7Endpoint, W7Observation).self) { group in
+            var next = jobs.makeIterator()
+            for _ in 0..<4 {
+                guard !Task.isCancelled, let job = next.next() else { break }
+                group.addTask { (job, await probe(job)) }
+            }
+            while let (job, result) = await group.next() {
+                if Task.isCancelled { group.cancelAll(); return }
+                await publish(job, result)
+                if !Task.isCancelled, let other = next.next() {
+                    group.addTask { (other, await probe(other)) }
+                }
+            }
+        }
     }
 }
 
@@ -305,7 +386,8 @@ private final class W7QUICProbeSession: @unchecked Sendable {
             // Cancellation can win before the continuation is installed.
             if let outcome { return outcome }
             self.continuation = continuation
-            connection.stateUpdateHandler = { state in
+            connection.stateUpdateHandler = { [weak self] state in
+                guard let self else { return }
                 switch state {
                 case .ready: self.finish(.connected)
                 case .failed(let error): self.finish(.failed(String(describing: error)))
@@ -326,7 +408,7 @@ private final class W7QUICProbeSession: @unchecked Sendable {
     func cancel() { finish(.cancelled) }
 
     private func finish(_ status: W7QUICOutcome) {
-        let elapsed: TimeInterval? = status == .cancelled ? nil : w7Seconds(of: ContinuousClock.now - startedAt)
+        let elapsed: TimeInterval? = status == .connected ? w7Seconds(of: ContinuousClock.now - startedAt) : nil
         let result = W7QUICResult(host: host, outcome: status, elapsed: elapsed)
         let completed = lock.withLock { () -> (CheckedContinuation<W7QUICResult, Never>?, Task<Void, Never>?) in
             guard outcome == nil else { return (nil, nil) }
@@ -345,7 +427,14 @@ private final class W7QUICProbeSession: @unchecked Sendable {
 
 /// Captures the server trust object presented during a TLS
 /// handshake. One delegate per probe, so no cross-host sharing.
-private final class W7TLSDelegate: NSObject, URLSessionDelegate {
+private final class W7TLSDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    // A different host's certificate is not evidence about this endpoint.
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+
     private let lock = NSLock()
     private var capturedTrust: SecTrust?
 
