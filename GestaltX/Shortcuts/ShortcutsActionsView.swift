@@ -20,8 +20,8 @@ struct ShortcutsActionsView: View {
                     symbol: "mappin.circle.fill",
                     title: LilaCopy.localized("设定虚拟定位", "Set Virtual Location"),
                     detail: LilaCopy.localized(
-                        "选一个收藏地点，或填纬度经度，经 DVT 通道设定虚拟定位。须先连接 LocalDevVPN 并完成配对；通道未连接时会如实报错，不会假装成功。",
-                        "Pick a favorite place or type coordinates; sets the virtual location over the DVT channel. LocalDevVPN must be connected and pairing finished; a down tunnel is reported, never faked as success."))
+                        "选一个收藏地点，或填纬度经度，经 DVT 通道设定虚拟定位。须先连接本机回环并完成配对；通道未连接时会如实报错，不会假装成功。",
+                        "Pick a favorite place or type coordinates; sets the virtual location over the DVT channel. A local loopback and verified pairing are required; a down tunnel is reported, never faked as success."))
                 actionRow(
                     symbol: "location.slash.fill",
                     title: LilaCopy.localized("停止虚拟定位", "Stop Virtual Location"),
@@ -99,8 +99,8 @@ struct ShortcutsActionsView: View {
 
             Section {
                 Text(LilaCopy.localized(
-                    "配合「解锁后自动恢复」：在「快捷指令 → 自动化」里建个人自动化，触发选「打开紫序」或充电器连接等时机，动作依次加「刷新全部侧载应用」和「设定虚拟定位」，即可在重启恢复序列之外补上续签与定位恢复。iOS 不允许解锁后静默自启，自动化仍须由打开应用等系统时机触发；设定虚拟定位前 LocalDevVPN 须已连接。",
-                    "Pairing with Auto Restore After Unlock: in Shortcuts → Automation, create a personal automation triggered by opening LilaShift or connecting a charger, then add Refresh All Sideloaded Apps and Set Virtual Location to cover renewal and location restore beside the reboot sequence. iOS does not allow silent auto-launch after unlock, so a system trigger is still required; LocalDevVPN must be connected before setting the location."))
+                    "配合「解锁后自动恢复」：在「快捷指令 → 自动化」里建个人自动化，触发选「打开紫序」或充电器连接等时机，动作依次加「刷新全部侧载应用」和「设定虚拟定位」，即可在重启恢复序列之外补上续签与定位恢复。iOS 不允许解锁后静默自启，自动化仍须由打开应用等系统时机触发；设定虚拟定位前须先连接本机回环。",
+                    "Pairing with Auto Restore After Unlock: in Shortcuts → Automation, create a personal automation triggered by opening LilaShift or connecting a charger, then add Refresh All Sideloaded Apps and Set Virtual Location to cover renewal and location restore beside the reboot sequence. iOS does not allow silent auto-launch after unlock, so a system trigger is still required; connect the local loopback before setting the location."))
                     .font(.subheadline)
             } header: {
                 Text(LilaCopy.localized("自动化配方", "Automation recipe"))

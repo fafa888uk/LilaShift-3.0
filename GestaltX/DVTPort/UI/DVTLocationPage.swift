@@ -10,6 +10,7 @@
 // never "all apps follow". The page shows only token colours
 // (no fixed reds/whites/dark draws).
 import SwiftUI
+import NetworkExtension
 import UIKit
 
 /// The DVT destination page: VPN gate, pairing, map pin,
@@ -64,11 +65,14 @@ struct DVTLocationPage: View {
         .onAppear {
             claimRoutedGPX()
             viewModel.refreshAll()
-            viewModel.maybeShowLaunchPrompt()
-            if !viewModel.loopbackStarting, !viewModel.sessionPhase.isBusy,
-               viewModel.vpnState == .unknown || viewModel.tunnelApp == .builtIn {
-                Task { await viewModel.checkVPN() }
-            }
+        }
+        .task {
+            guard !viewModel.loopbackStarting, !viewModel.sessionPhase.isBusy, !viewModel.sessionPhase.isLive else { return }
+            await viewModel.checkVPN()
+            if !Task.isCancelled { viewModel.maybeShowLaunchPrompt() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange)) { _ in
+            if scenePhase == .active { viewModel.observeLoopbackChange() }
         }
         .onReceive(NotificationCenter.default.publisher(for: SharedRoutedInbox.notification)) { _ in
             claimRoutedGPX()
@@ -204,7 +208,7 @@ struct DVTLocationPage: View {
                 HStack(spacing: 8) {
                     Button(viewModel.tunnelApp == .builtIn
                            ? LilaCopy.localized("启动内置回环", "Start loopback")
-                           : L("dvt.vpn.open_button")) {
+                           : LilaCopy.localized("检查所选通道", "Check selected channel")) {
                         viewModel.showVPNPrompt = false
                         // Follow the effective tunnel provider:
                         // built-in starts LilaShift's own loopback,
@@ -224,11 +228,48 @@ struct DVTLocationPage: View {
         }
     }
 
+    private var channelActionTitle: String {
+        if viewModel.vpnChecking || viewModel.loopbackStarting {
+            return LilaCopy.localized("检查通道中…", "Checking channel…")
+        }
+        if viewModel.tunnelApp == .builtIn && viewModel.loopbackStatus == .disconnected {
+            return LilaCopy.localized("启动内置回环", "Start loopback")
+        }
+        if viewModel.vpnState == .connected && viewModel.pairingState == .none { return L("dvt.pairing.start_button") }
+        return LilaCopy.localized("重新检查通道和配对", "Recheck channel and pairing")
+    }
+
+    private var connectionSteps: some View {
+        let tunnel = viewModel.loopbackStatus == .connected
+        let service = viewModel.vpnState == .connected
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { channelSteps(tunnel, service) }.fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 8) { channelSteps(tunnel, service) }
+        }
+        .font(.subheadline.weight(.medium)).padding(.vertical, 4)
+        .accessibilityIdentifier("location-channel-steps")
+    }
+
+    @ViewBuilder private func channelSteps(_ tunnel: Bool, _ service: Bool) -> some View {
+        channelStep(LilaCopy.localized("内置回环", "Loopback"), passed: tunnel)
+        channelStep(LilaCopy.localized("本机服务", "Service"), passed: tunnel && service)
+        channelStep(LilaCopy.localized("配对验证", "Pairing"), passed: viewModel.channelReady)
+    }
+
+    private func channelStep(_ name: String, passed: Bool) -> some View {
+        Label(name, systemImage: passed ? "checkmark.circle.fill" : "circle")
+            .foregroundStyle(passed ? GlassTokens.successColor : Color.secondary)
+            .accessibilityValue(passed ? LilaCopy.localized("通过", "Passed") : LilaCopy.localized("待核对", "Pending"))
+    }
+
     private var vpnCard: some View {
         GlassCard(cornerRadius: GlassTokens.cardRadius) {
             VStack(alignment: .leading, spacing: 10) {
-                Label(L("dvt.vpn.title"), systemImage: "location.viewfinder")
+                Label(LilaCopy.localized("本机连接", "Local connection"), systemImage: "location.viewfinder")
                     .font(GlassTokens.cardTitleFont)
+                if viewModel.tunnelApp == .builtIn {
+                    connectionSteps
+                }
                 if viewModel.loopbackStarting {
                     ProgressView(LilaCopy.localized("正在准备回环并验证通道…", "Preparing and verifying loopback…"))
                 } else {
@@ -239,7 +280,8 @@ struct DVTLocationPage: View {
                             Text(checked, style: .time).monospacedDigit()
                         }.font(.caption).foregroundStyle(.secondary)
                     }
-                    vpnActionRow.disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
+                    vpnActionRow.disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy
+                                          || viewModel.vpnChecking || viewModel.pairingActive)
                     if viewModel.tunnelApp == .builtIn && viewModel.localTunnelActive {
                         Button(LilaCopy.localized("断开内置回环", "Disconnect loopback"), role: .destructive) {
                             Task { await viewModel.closeBuiltInLoopback() }
@@ -248,8 +290,10 @@ struct DVTLocationPage: View {
                     }
                 }
                 if viewModel.tunnelApp == .builtIn {
-                    Label(LilaCopy.localized("回环仅用于本机通信，不代理上网。启动前请先断开日常 VPN。",
-                                             "Loopback is local only. Disconnect the regular VPN first."),
+                    Label(viewModel.localTunnelActive
+                          ? LilaCopy.localized("回环只连接本机服务，不代理上网。无需同时启动其他 VPN。",
+                                               "Local services only. No regular traffic or second VPN is needed.")
+                          : LilaCopy.localized("回环只连接本机服务。若日常 VPN 已连接，请先断开。", "Disconnect your regular VPN before starting loopback."),
                           systemImage: "info.circle")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
@@ -261,7 +305,7 @@ struct DVTLocationPage: View {
                 Divider()
                 DisclosureGroup(LilaCopy.localized("更换隧道提供方", "Change tunnel provider")) {
                     vpnProviderList
-                        .disabled(viewModel.loopbackStarting || viewModel.vpnChecking ||
+                        .disabled(viewModel.loopbackStarting || viewModel.vpnChecking || viewModel.pairingActive ||
                                   viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
                     Text(viewModel.tunnelApp.guidance)
                         .font(.footnote).foregroundStyle(.secondary)
@@ -319,11 +363,13 @@ struct DVTLocationPage: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(GlassTokens.successColor)
             case .notConnected(.noInterface):
-                Label(L("dvt.vpn.not_connected"), systemImage: "wifi.exclamationmark")
+                Label(viewModel.tunnelApp == .builtIn ? viewModel.evidence.title : L("dvt.vpn.not_connected"),
+                      systemImage: "wifi.exclamationmark")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(GlassTokens.warningColor)
             case .notConnected(.interfaceOnly):
-                Label(L("dvt.vpn.interface_only"), systemImage: "wifi.exclamationmark")
+                Label(viewModel.tunnelApp == .builtIn ? viewModel.evidence.title : L("dvt.vpn.interface_only"),
+                      systemImage: "wifi.exclamationmark")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(GlassTokens.warningColor)
             case .notConnected(.connected):
@@ -377,7 +423,14 @@ struct DVTLocationPage: View {
             }
             .buttonStyle(GlassSecondaryButtonStyle())
         case .notConnected:
-            vpnOpenRow
+            if viewModel.tunnelApp == .builtIn && viewModel.localTunnelActive {
+                Button(LilaCopy.localized("重新检查本机服务", "Recheck local service")) {
+                    Task { await viewModel.checkVPN() }
+                }
+                .buttonStyle(GlassPrimaryButtonStyle())
+            } else {
+                vpnOpenRow
+            }
         case .notInstalled:
             HStack(spacing: 8) {
                 Button(L("dvt.vpn.appstore_button")) {
@@ -403,8 +456,7 @@ struct DVTLocationPage: View {
                 if index > 0 { Divider() }
                 Button {
                     guard viewModel.tunnelApp != app else { return }
-                    viewModel.tunnelAppRaw = app.rawValue
-                    Task { await viewModel.checkVPN() }
+                    viewModel.selectTunnel(app)
                 } label: {
                     HStack(spacing: 8) {
                         Text(app.displayName)
@@ -618,7 +670,7 @@ struct DVTLocationPage: View {
     private var canStart: Bool {
         !viewModel.gpxBusy
             && viewModel.validMotion
-            && viewModel.vpnState == .connected
+            && viewModel.channelReady
             && (viewModel.sessionPhase == .idle
                 || viewModel.sessionPhase == .failed
                 || viewModel.sessionPhase == .disconnected)
@@ -630,7 +682,12 @@ struct DVTLocationPage: View {
         }
         if viewModel.selectedCoordinate == nil { return L("dvt.session.no_coordinate") }
         if !viewModel.validMotion { return AL("route.invalid") }
-        if viewModel.vpnState != .connected { return L("dvt.session.vpn_required") }
+        if !viewModel.channelReady {
+            if viewModel.vpnState == .connected, let error = viewModel.lastError {
+                return L(error.recoveryKey)
+            }
+            return viewModel.recoveryHint
+        }
         return nil
     }
 
@@ -646,8 +703,13 @@ struct DVTLocationPage: View {
         case .disconnected: return L(DVTStrings.Status.disconnected)
         case .recovering: return L(DVTStrings.Status.recovering)
         case .failed:
-            return viewModel.lastError.map { L($0.messageKey) }
-                ?? L(DVTStrings.Status.disconnected)
+            if viewModel.lastError == .vpnUnreachable && viewModel.tunnelApp == .builtIn {
+                return viewModel.evidence.title
+            }
+            if viewModel.channelReady && viewModel.lastError == nil {
+                return LilaCopy.localized("通道已恢复 · 可重建会话", "Channel restored · ready to reconnect")
+            }
+            return viewModel.lastError.map { L($0.messageKey) } ?? L(DVTStrings.Status.disconnected)
         }
     }
 
@@ -689,11 +751,9 @@ struct DVTLocationPage: View {
                         .disabled(viewModel.confirmation == .pending)
                 }
                 if let error = viewModel.lastError,
+                   error != .vpnUnreachable,
                    viewModel.sessionPhase == .failed || viewModel.sessionPhase == .disconnected
                     || viewModel.sessionPhase == .recovering {
-                    Text(L(error.messageKey))
-                        .font(.footnote)
-                        .foregroundStyle(GlassTokens.dangerColor)
                     Text(L(error.recoveryKey))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -715,12 +775,23 @@ struct DVTLocationPage: View {
                             Task { await viewModel.stopSimulation() }
                         }
                         .buttonStyle(GlassPrimaryButtonStyle())
-                    } else if viewModel.sessionPhase == .disconnected
-                                || viewModel.sessionPhase == .failed {
+                    } else if !viewModel.channelReady {
+                        Button(channelActionTitle) {
+                            if viewModel.tunnelApp == .builtIn && viewModel.loopbackStatus == .disconnected {
+                                viewModel.openTunnelApp()
+                            } else if viewModel.vpnState == .connected && viewModel.pairingState == .none {
+                                viewModel.pairingSheetShown = true
+                            } else {
+                                Task { await viewModel.checkVPN() }
+                            }
+                        }.buttonStyle(GlassPrimaryButtonStyle())
+                        .disabled(viewModel.vpnChecking || viewModel.loopbackStarting || viewModel.pairingActive || viewModel.sessionPhase.isBusy)
+                    } else if viewModel.sessionPhase == .disconnected || viewModel.sessionPhase == .failed {
                         Button(L("dvt.session.rebuild")) {
-                            Task { if !(await viewModel.rebuildSimulation()), !viewModel.sessionPhase.isBusy { await viewModel.startSimulation() } }
+                            Task { await viewModel.recoverSimulation() }
                         }
                         .buttonStyle(GlassPrimaryButtonStyle())
+                        .disabled(!canStart)
                     } else {
                         Button(L("dvt.session.start")) {
                             Task { await viewModel.startSimulation() }
@@ -759,14 +830,18 @@ struct DVTLocationPage: View {
             Image(systemName: mechanismIcon(status.outcome))
                 .foregroundStyle(mechanismColor(status.outcome))
             VStack(alignment: .leading, spacing: 2) {
-                Text(status.mechanism.rawValue)
+                let local = status.mechanism == .m12VPNReturnRecheck && viewModel.tunnelApp == .builtIn
+                Text(status.mechanism == .m12VPNReturnRecheck
+                     ? LilaCopy.localized("本机服务", "Local service")
+                     : status.mechanism == .m6PairVerify
+                       ? LilaCopy.localized("配对验证", "Pairing verification") : status.mechanism.rawValue)
                     .font(.subheadline.weight(.semibold))
-                Text(L(status.messageKey))
-                    .font(.footnote)
-                    .foregroundStyle(.primary)
-                Text(L(status.recoveryKey))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text(local && status.outcome == .failed ? viewModel.evidence.title : L(status.messageKey))
+                    .font(.footnote).foregroundStyle(.primary)
+                if status.outcome != .success && status.recoveryKey != status.messageKey {
+                    Text(local ? viewModel.recoveryHint : L(status.recoveryKey))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
         }
     }
@@ -794,9 +869,10 @@ struct DVTLocationPage: View {
     private var launchToggle: some View {
         GlassCard(cornerRadius: GlassTokens.cardRadius) {
             VStack(alignment: .leading, spacing: 6) {
-                Toggle(L("dvt.vpn.launch_prompt_toggle"),
+                Toggle(LilaCopy.localized("启动时提醒检查通道", "Check channel on launch"),
                        isOn: $viewModel.promptVPNOnLaunch)
-                Text(L("dvt.vpn.launch_prompt_hint"))
+                Text(LilaCopy.localized("仅在通道未就绪时提示。紫序会先核对连接，不会自动切换 VPN。",
+                                        "Shown only if needed. Checks status without switching VPNs."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

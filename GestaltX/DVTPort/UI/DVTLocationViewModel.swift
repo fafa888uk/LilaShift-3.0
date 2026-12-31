@@ -92,6 +92,70 @@ final class DVTLocationViewModel: ObservableObject {
             hasTunnelExtension: Self.packageHasTunnelExtension)
     }
     @Published private(set) var tunnelMessage: String?
+    @Published private(set) var loopbackStatus: NEVPNStatus?
+    private var verifiedProvider: DVTTunnelApp?
+    private var recheckAfterTransition = false
+    private var observedLoopbackChange: Task<Void, Never>?
+
+    var evidence: DVTChannelEvidence {
+        DVTChannelEvidence.status(system: tunnelApp == .builtIn ? (loopbackStatus ?? .invalid) : nil,
+                                  service: vpnState == .connected,
+                                  verified: pairingConfirmedAt != nil && verifiedProvider == tunnelApp)
+    }
+    var channelReady: Bool {
+        evidence == .ready && pairingState == .paired && !vpnChecking && !loopbackStarting && !pairingActive
+    }
+
+    var recoveryHint: String {
+        guard tunnelApp == .builtIn else {
+            return LilaCopy.localized("核对所选通道「\(tunnelApp.displayName)」，再点重新检查。",
+                                      "Check the selected tunnel (\(tunnelApp.displayName)) and retry.")
+        }
+        if let tunnelMessage { return tunnelMessage }
+        if vpnChecking || loopbackStarting { return LilaCopy.localized("正在验证内置回环和配对…", "Verifying loopback and pairing…") }
+        switch evidence {
+        case .off: return LilaCopy.localized("在本页启动紫序内置回环，再检查本机服务。", "Start built-in loopback here and check the local service.")
+        case .changing: return LilaCopy.localized("请等待系统确认回环连接，再检查本机服务。", "Wait for iOS to finish connecting, then recheck.")
+        case .needsService: return LilaCopy.localized("解锁设备，核对本地网络权限，点「重新检查」。无需再打开其他 VPN。",
+                                                      "Unlock, check Local Network permission and recheck. No second VPN is needed.")
+        case .needsPairing:
+            if let lastError, lastError != .vpnUnreachable { return L(lastError.recoveryKey) }
+            return LilaCopy.localized("请先完成本机配对，再重新检查。", "Pair this device, then check again.")
+        case .ready: return LilaCopy.localized("内置回环与本机配对均已验证。", "Loopback and local pairing verified.")
+        }
+    }
+
+    private func updateLoopbackStatus(_ status: NEVPNStatus?) {
+        loopbackStatus = status
+        localTunnelActive = status.map { HubVPNProfiles.running($0) } ?? false
+        if status != .connected { pairingConfirmedAt = nil; verifiedProvider = nil }
+    }
+
+    func selectTunnel(_ app: DVTTunnelApp) {
+        guard !vpnChecking, !sessionPhase.isLive, !sessionPhase.isBusy, !loopbackStarting else { return }
+        tunnelAppRaw = app.rawValue
+        updateLoopbackStatus(nil)
+        vpnState = .unknown
+        tunnelMessage = nil
+        awaitingVPNReturn = false
+        showVPNPrompt = false
+        mechanisms.removeAll { $0.mechanism == .m12VPNReturnRecheck || $0.mechanism == .m6PairVerify }
+        if lastError == .vpnUnreachable { lastError = nil }
+        Task { await checkVPN() }
+    }
+
+    func observeLoopbackChange() {
+        guard tunnelApp == .builtIn, !loopbackStarting, !sessionPhase.isLive, !sessionPhase.isBusy else { return }
+        observedLoopbackChange?.cancel()
+        observedLoopbackChange = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+            guard let self, !Task.isCancelled, !self.loopbackStarting, self.tunnelApp == .builtIn,
+                  let status = try? await BuiltInLoopback.status(),
+                  !Task.isCancelled, status != self.loopbackStatus else { return }
+            if self.vpnChecking { self.recheckAfterTransition = true; return }
+            await self.checkVPN()
+        }
+    }
     @Published private(set) var loopbackStarting = false
     @Published private(set) var localTunnelActive = false
     @Published private(set) var pairingConfirmedAt: Date?
@@ -241,7 +305,7 @@ final class DVTLocationViewModel: ObservableObject {
     // MARK: - Refresh (called from the page's onAppear)
 
     func refreshAll() {
-        refreshPairingState()
+        if !sessionPhase.isLive && !sessionPhase.isBusy && !vpnChecking { refreshPairingState() }
         refreshFavorites()
     }
 
@@ -279,7 +343,7 @@ final class DVTLocationViewModel: ObservableObject {
     /// when it passes, the M12 pair-verify gate. Skipped while
     /// a session is live: probing must not disturb it.
     func checkVPN() async {
-        guard !vpnChecking, !sessionPhase.isLive else { return }
+        guard !vpnChecking, !sessionPhase.isLive, !sessionPhase.isBusy, !pairingActive else { return }
         if tunnelApp == .shadowrocket {
             startEMPResponder()
         } else {
@@ -291,36 +355,53 @@ final class DVTLocationViewModel: ObservableObject {
         }
         vpnChecking = true
         pairingConfirmedAt = nil
+        verifiedProvider = nil
+        tunnelMessage = nil
         vpnState = .checking
-        defer { vpnChecking = false }
+        if lastError == .vpnUnreachable { lastError = nil }
+        mechanisms.removeAll { $0.mechanism == .m12VPNReturnRecheck || $0.mechanism == .m6PairVerify }
         let provider = tunnelApp
+        defer {
+            vpnChecking = false
+            if recheckAfterTransition {
+                recheckAfterTransition = false
+                if !Task.isCancelled { Task { await checkVPN() } }
+            }
+        }
         if provider == .builtIn {
-            // Do not call another app's working local route our own.
             do {
-                let state = try await BuiltInLoopback.status()
+                let state = try await BuiltInLoopback.settledStatus()
                 guard !Task.isCancelled, tunnelApp == provider else { vpnState = .unknown; return }
-                localTunnelActive = HubVPNProfiles.running(state)
+                updateLoopbackStatus(state)
                 if state != .connected {
                     lastTunnelCheck = Date()
                     vpnState = .notConnected(.noInterface)
-                    tunnelMessage = localTunnelActive
-                        ? LilaCopy.localized("内置回环正在切换，请稍后检测。", "Loopback is changing state. Check again shortly.")
-                        : LilaCopy.localized("内置回环尚未启动。", "Built-in loopback is off.")
                     return
                 }
+                showVPNPrompt = false
             } catch {
-                localTunnelActive = false
+                updateLoopbackStatus(nil)
+                vpnState = .unknown
+                if !Task.isCancelled { tunnelMessage = BuiltInLoopback.describe(error) }
+                return
+            }
+        } else { updateLoopbackStatus(nil) }
+        let result = await DVTVPNProbe.probeCombined()
+        guard !Task.isCancelled, provider == tunnelApp else { vpnState = .unknown; return }
+        lastTunnelCheck = Date()
+        if provider == .builtIn {
+            do {
+                let latest = try await BuiltInLoopback.status()
+                guard !Task.isCancelled, provider == tunnelApp else { vpnState = .unknown; return }
+                updateLoopbackStatus(latest)
+                guard latest == .connected else { vpnState = .notConnected(.noInterface); return }
+            } catch {
+                updateLoopbackStatus(nil)
                 vpnState = .unknown
                 tunnelMessage = BuiltInLoopback.describe(error)
                 return
             }
         }
-        let result = await DVTVPNProbe.probeCombined()
-        guard !Task.isCancelled, provider == tunnelApp else {
-            vpnState = .unknown
-            return
-        }
-        lastTunnelCheck = Date()
         switch result {
         case .connected:
             tunnelMessage = nil
@@ -329,13 +410,10 @@ final class DVTLocationViewModel: ObservableObject {
                 mechanism: .m12VPNReturnRecheck, outcome: .success,
                 messageKey: "dvt.mechanism.vpn_ok",
                 recoveryKey: "dvt.mechanism.vpn_ok", underlying: nil))
-            await verifyPairingGate()
+            showVPNPrompt = false
+            await verifyPairingGate(provider: provider)
         case let failure:
-            if provider == .builtIn {
-                tunnelMessage = LilaCopy.localized("系统已启动回环，但本机服务尚未响应。请先解锁设备、核对配对记录，再检测通道。",
-                                                   "Loopback started but the local service did not respond. Unlock, check pairing, then retry.")
-            }
-            vpnState = .notConnected(failure)
+            vpnState = .notConnected(provider == .builtIn ? .interfaceOnly : failure)
             setMechanism(DVTMechanismStatus(
                 mechanism: .m12VPNReturnRecheck, outcome: .failed,
                 messageKey: DVTStrings.Error.vpnUnreachable,
@@ -348,22 +426,33 @@ final class DVTLocationViewModel: ObservableObject {
     /// `.pairVerifyFailed` here means "re-pair"; a
     /// `.vpnUnreachable` here means the tunnel dropped between
     /// the probe and the verify — the two are never confused.
-    private func verifyPairingGate() async {
-        let session = ensureSession()
+    private func verifyPairingGate(provider: DVTTunnelApp) async {
+        // Never reuse a file handle left over from an earlier import or pairing.
+        let probe = DVTSession(transport: DVTFFITransport(pairingStore: pairingStore), pairingStore: pairingStore)
         do {
-            _ = try await session.verifyPairing()
-            guard !Task.isCancelled else { return }
+            _ = try await probe.verifyPairing()
+            guard !Task.isCancelled, provider == tunnelApp else { return }
+            if lastError?.mechanism == .m6PairVerify || lastError == .vpnUnreachable { lastError = nil }
             setMechanism(DVTMechanismStatus(
                 mechanism: .m6PairVerify, outcome: .success,
                 messageKey: "dvt.mechanism.pair_verify_ok",
                 recoveryKey: "dvt.mechanism.pair_verify_ok", underlying: nil))
             refreshPairingState()
-            if case .paired = pairingState { pairingConfirmedAt = Date() }
+            if case .paired = pairingState { pairingConfirmedAt = Date(); verifiedProvider = provider }
         } catch let error as DVTError {
+            guard !Task.isCancelled, provider == tunnelApp else { return }
             lastError = error
             setMechanism(error.status())
-            if error == .noPairingRecord { refreshPairingState() }
+            refreshPairingState()
+            if error == .vpnUnreachable {
+                vpnState = .notConnected(.interfaceOnly)
+                if provider == .builtIn {
+                    tunnelMessage = LilaCopy.localized("回环已启动，但配对服务连接中断。请解锁本机后重新检查，仍失败再核对配对文件。",
+                                                       "Loopback started, but the pairing service disconnected. Unlock and retry, then check the pairing file.")
+                }
+            }
         } catch {
+            guard !Task.isCancelled, provider == tunnelApp else { return }
             lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
         }
     }
@@ -381,7 +470,7 @@ final class DVTLocationViewModel: ObservableObject {
             if sessionPhase == .simulating { await recheckLocation(); return }
             guard !sessionPhase.isLive else { return }
             guard !loopbackStarting, awaitingVPNReturn || vpnState == .unknown ||
-                    (tunnelApp == .builtIn && vpnState == .connected) else { return }
+                    (tunnelApp == .builtIn && lastTunnelCheck != nil) else { return }
             awaitingVPNReturn = false
             await checkVPN()
         }
@@ -464,7 +553,7 @@ final class DVTLocationViewModel: ObservableObject {
         do {
             try await BuiltInLoopback.activate()
             guard tunnelApp == .builtIn, !Task.isCancelled else { vpnState = .unknown; return }
-            localTunnelActive = true
+            updateLoopbackStatus(.connected)
             await checkVPN()
         } catch {
             vpnState = .unknown
@@ -479,8 +568,9 @@ final class DVTLocationViewModel: ObservableObject {
         defer { loopbackStarting = false }
         do {
             try await BuiltInLoopback.disconnect()
-            pairingConfirmedAt = nil
-            localTunnelActive = false
+            updateLoopbackStatus(.disconnected)
+            mechanisms.removeAll { $0.mechanism == .m12VPNReturnRecheck || $0.mechanism == .m6PairVerify }
+            if lastError == .vpnUnreachable { lastError = nil }
             vpnState = .notConnected(.noInterface)
             tunnelMessage = LilaCopy.localized("内置回环已断开。", "Built-in loopback disconnected.")
         } catch { tunnelMessage = BuiltInLoopback.describe(error) }
@@ -526,6 +616,19 @@ final class DVTLocationViewModel: ObservableObject {
             return HubVPNProfiles.loopbacks(all, identifier: identifier).first?.connection.status ?? .disconnected
         }
 
+        static func settledStatus() async throws -> NEVPNStatus {
+            guard let identifier = NetworkHubTunnelController.providerIdentifier else { throw Issue.missingProvider }
+            let all = try await NETunnelProviderManager.loadAllFromPreferences()
+            guard let manager = HubVPNProfiles.loopbacks(all, identifier: identifier).first else { return .disconnected }
+            // A foreground transition can race the NEVPNStatus update.
+            for _ in 0..<12 {
+                let state = manager.connection.status
+                guard state == .connecting || state == .reasserting else { return state }
+                try await Task.sleep(for: .milliseconds(250))
+            }
+            return manager.connection.status
+        }
+
         static func disconnect() async throws {
             guard let identifier = NetworkHubTunnelController.providerIdentifier else { throw Issue.missingProvider }
             guard let token = HubVPNProfiles.reserve() else { throw Issue.busy }
@@ -555,6 +658,9 @@ final class DVTLocationViewModel: ObservableObject {
                 try Task.checkCancellation()
                 try await startOrJoin(identifier)
             }
+            // Starting the built-in loopback from Pairing / Signing is an explicit
+            // provider selection too. A stored third-party preference must not win.
+            UserDefaults.standard.set(DVTTunnelApp.builtIn.rawValue, forKey: DVTTunnelApp.defaultsKey)
         }
 
         private static func startOrJoin(_ identifier: String) async throws {
@@ -607,7 +713,7 @@ final class DVTLocationViewModel: ObservableObject {
 
     func maybeShowLaunchPrompt() {
         guard promptVPNOnLaunch,
-              vpnState != .connected,
+              vpnState != .connected, !localTunnelActive, !vpnChecking, !sessionPhase.isLive,
               !hasPromptedThisLaunch
         else { return }
         hasPromptedThisLaunch = true
@@ -627,7 +733,9 @@ final class DVTLocationViewModel: ObservableObject {
     /// the diagnostics arrive through the engine's event
     /// callback.
     func startPairing() {
-        guard !pairingActive else { return }
+        guard !pairingActive, !vpnChecking, !loopbackStarting, !sessionPhase.isLive, !sessionPhase.isBusy else { return }
+        session = nil
+        pairingConfirmedAt = nil
         // E: refuse a retry while the previous accept is still
         // in flight — without starting anything, and say so.
         if pairableHost.isAcceptOutstanding {
@@ -682,6 +790,7 @@ final class DVTLocationViewModel: ObservableObject {
                     recoveryKey: "dvt.pairing.success", underlying: nil))
                 refreshPairingState()
                 _ = device
+                Task { await checkVPN() }
             } catch let error as DVTError {
                 lastError = error
                 setMechanism(error.status())
@@ -767,6 +876,9 @@ final class DVTLocationViewModel: ObservableObject {
     /// This does NOT unpair the device side: the device keeps
     /// its own record until the user removes it there.
     func forgetPairing() {
+        guard !vpnChecking, !sessionPhase.isBusy, !sessionPhase.isLive, !pairingActive else { return }
+        session = nil
+        verifiedProvider = nil
         do {
             try pairingStore.deleteAll()
         } catch {
@@ -1219,11 +1331,11 @@ final class DVTLocationViewModel: ObservableObject {
                                      "Pick a point on the map before starting virtual location.")
             return
         }
-        if vpnState != .connected {
-            await checkVPN()
-            guard vpnState == .connected else { return }
-        }
-        guard !sessionPhase.isBusy, !sessionPhase.isLive else { return }
+        guard !vpnChecking, !loopbackStarting, !pairingActive else { return }
+        if !channelReady { await checkVPN() }
+        guard channelReady, !sessionPhase.isBusy, !sessionPhase.isLive, !Task.isCancelled else { return }
+        lastError = nil
+        session = nil
         // A fresh start is a new attempt, not a recovery: a
         // later busy state must read as verifying/connecting,
         // not as "recovering".
@@ -1234,6 +1346,8 @@ final class DVTLocationViewModel: ObservableObject {
             let result = try await session.start(
                 latitude: coordinate.latitude, longitude: coordinate.longitude)
             sessionPhase = .simulating
+            lastError = nil
+            pairingConfirmedAt = Date()
             confirmation = result.confirmation
             beginMotion(session, at: coordinate)
             startPolling(session: session)
@@ -1317,8 +1431,22 @@ final class DVTLocationViewModel: ObservableObject {
     /// Manual retry after `.disconnected` / `.failed`: a full
     /// rebuild from M6 (never a silent resume). Returns true
     /// when the session is simulating again.
+    func recoverSimulation() async {
+        guard channelReady, !sessionPhase.isBusy, !sessionPhase.isLive else { return }
+        if session == nil || deployedPoint == nil {
+            await startSimulation()
+        } else {
+            _ = await rebuildSimulation()
+        }
+    }
+
     func rebuildSimulation() async -> Bool {
-        guard let session else { return false }
+        guard !sessionPhase.isBusy, !sessionPhase.isLive, !vpnChecking, !loopbackStarting,
+              !pairingActive, let session else { return false }
+        if !channelReady { await checkVPN() }
+        guard channelReady, !Task.isCancelled, !sessionPhase.isBusy, !sessionPhase.isLive else { return false }
+        lastError = nil
+        sessionPhase = .recovering
         // A manual rebuild is a recovery, not a fresh start:
         // busy states during it read as `.recovering`.
         recoveringAfterDisconnect = true
@@ -1329,7 +1457,8 @@ final class DVTLocationViewModel: ObservableObject {
                 // "recovering".
                 recoveringAfterDisconnect = false
                 sessionPhase = .idle
-                return false
+                await startSimulation()
+                return sessionPhase.isLive
             }
             sessionPhase = .simulating
             confirmation = result.confirmation
@@ -1368,7 +1497,7 @@ final class DVTLocationViewModel: ObservableObject {
         statePollTask = Task {
             while !Task.isCancelled {
                 await syncSessionPhase(session: session)
-                if sessionPhase == .idle || sessionPhase == .failed { break }
+                if sessionPhase == .idle || sessionPhase == .failed || sessionPhase == .disconnected { break }
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
         }
@@ -1392,7 +1521,8 @@ final class DVTLocationViewModel: ObservableObject {
             sessionPhase = recoveringAfterDisconnect ? .recovering : .openingChannel
         case let .simulating(location):
             recoveringAfterDisconnect = false
-            sessionPhase = .simulating
+            if sessionPhase != .simulating { sessionPhase = .simulating }
+            if lastError != nil { lastError = nil }
             if liveReading == nil { confirmedAt = location.confirmedAt }
             simulationStartedAt = location.startedAt
             confirmation = location.confirmation
@@ -1627,6 +1757,11 @@ final class DVTLocationViewModel: ObservableObject {
     /// Records one mechanism's status, replacing any earlier
     /// entry for the same mechanism, kept in M1–M16 order.
     func setMechanism(_ status: DVTMechanismStatus) {
+        if status.mechanism == .m12VPNReturnRecheck && status.outcome == .failed {
+            pairingConfirmedAt = nil
+            verifiedProvider = nil
+            if vpnState == .connected { vpnState = .notConnected(.interfaceOnly) }
+        }
         var list = mechanisms.filter { $0.mechanism != status.mechanism }
         list.append(status)
         let order = DVTMechanism.allCases

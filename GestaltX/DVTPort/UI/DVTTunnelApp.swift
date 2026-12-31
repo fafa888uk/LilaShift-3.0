@@ -10,6 +10,35 @@
 // probe to 10.7.0.1:49152 decides on return.
 import Foundation
 import UIKit
+import NetworkExtension
+
+/// The OS owns the tunnel; the endpoint and the pairing handshake are separate
+/// observations. A route alone never proves service readiness or a valid pairing.
+enum DVTChannelEvidence: Equatable {
+    case off, changing, needsService, needsPairing, ready
+
+    static func status(system: NEVPNStatus?, service: Bool, verified: Bool) -> Self {
+        if let system {
+            switch system {
+            case .connecting, .reasserting, .disconnecting: return .changing
+            case .connected: break
+            default: return .off
+            }
+        }
+        guard service else { return .needsService }
+        return verified ? .ready : .needsPairing
+    }
+
+    var title: String {
+        switch self {
+        case .off: return LilaCopy.localized("内置回环未连接", "Built-in loopback is off")
+        case .changing: return LilaCopy.localized("回环连接状态正在变化", "Loopback is changing state")
+        case .needsService: return LilaCopy.localized("回环已连接 · 本机服务待响应", "Loopback connected · waiting for service")
+        case .needsPairing: return LilaCopy.localized("本机服务已响应 · 待验证配对", "Local service responded · verify pairing")
+        case .ready: return LilaCopy.localized("回环及配对已就绪", "Loopback and pairing ready")
+        }
+    }
+}
 
 enum DVTTunnelApp: String, CaseIterable, Identifiable, Sendable {
     case localDevVPN

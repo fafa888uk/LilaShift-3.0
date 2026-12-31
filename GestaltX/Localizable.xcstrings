@@ -189505,66 +189505,66 @@
         }
       }
     },
-    "Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.": {
+    "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first."
+            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "经 DVT 通道把虚拟定位设定到收藏地点或填写的坐标。须先连接 LocalDevVPN 并完成配对。"
+            "value": "通过 DVT 设置收藏地点或输入坐标。需先连接本机回环并完成配对。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fija la ubicación virtual en un lugar favorito o en coordenadas escritas mediante el canal DVT. LocalDevVPN debe estar conectado y el emparejamiento terminado."
+            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "مکان مجازی را از طریق کانال DVT روی مکان مورد علاقه یا مختصات واردشده تنظیم می‌کند. LocalDevVPN باید متصل و جفت‌سازی تمام شده باشد."
+            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT チャネル経由で仮想位置をお気に入りの場所または入力座標に設定します。先に LocalDevVPN 接続とペアリング完了が必要です。"
+            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT 채널로 가상 위치를 즐겨찾는 장소나 입력한 좌표로 설정합니다. 먼저 LocalDevVPN 연결과 페어링 완료가 필요합니다."
+            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Задаёт виртуальную геопозицию на избранное место или введённые координаты через канал DVT. Сначала подключите LocalDevVPN и завершите сопряжение."
+            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đặt vị trí ảo tới địa điểm yêu thích hoặc toạ độ nhập qua kênh DVT. Cần kết nối LocalDevVPN và ghép nối xong trước."
+            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "經 DVT 通道把虛擬定位設定到收藏地點或填寫的座標。須先連接 LocalDevVPN 並完成配對。"
+            "value": "透過 DVT 設定收藏地點或輸入座標。需先連接本機回環並完成配對。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "經 DVT 通道把虛擬定位設定到收藏地點或填寫的座標。須先連接 LocalDevVPN 並完成配對。"
+            "value": "透過 DVT 設定收藏地點或輸入座標。需先連接本機回環並完成配對。"
           }
         }
       }
@@ -262342,61 +262342,61 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN is not connected"
+            "value": "Local service connection interrupted"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN 未连接"
+            "value": "本机服务连接中断"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN is not connected"
+            "value": "Local service connection interrupted"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN is not connected"
+            "value": "Local service connection interrupted"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN is not connected"
+            "value": "Local service connection interrupted"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN is not connected"
+            "value": "Local service connection interrupted"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN is not connected"
+            "value": "Local service connection interrupted"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN is not connected"
+            "value": "Local service connection interrupted"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN 未連線"
+            "value": "本機服務連線中斷"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN 未連線"
+            "value": "本機服務連線中斷"
           }
         }
       }
@@ -263814,61 +263814,61 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connected"
+            "value": "Local service responded"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN 已连接"
+            "value": "本机服务已响应"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connected"
+            "value": "Local service responded"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connected"
+            "value": "Local service responded"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connected"
+            "value": "Local service responded"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connected"
+            "value": "Local service responded"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connected"
+            "value": "Local service responded"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connected"
+            "value": "Local service responded"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN 已連線"
+            "value": "本機服務已回應"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN 已連線"
+            "value": "本機服務已回應"
           }
         }
       }
@@ -267590,61 +267590,61 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect in LocalDevVPN first"
+            "value": "Check loopback and pairing, unlock this device and try again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请先去 LocalDevVPN 连接"
+            "value": "请检查当前回环与配对状态，解锁本机后重新检测。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect in LocalDevVPN first"
+            "value": "Check loopback and pairing, unlock this device and try again."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect in LocalDevVPN first"
+            "value": "Check loopback and pairing, unlock this device and try again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect in LocalDevVPN first"
+            "value": "Check loopback and pairing, unlock this device and try again."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect in LocalDevVPN first"
+            "value": "Check loopback and pairing, unlock this device and try again."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect in LocalDevVPN first"
+            "value": "Check loopback and pairing, unlock this device and try again."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect in LocalDevVPN first"
+            "value": "Check loopback and pairing, unlock this device and try again."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "請先去 LocalDevVPN 連線"
+            "value": "請檢查目前回環與配對狀態，解鎖本機後重新檢測。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "請先去 LocalDevVPN 連線"
+            "value": "請檢查目前回環與配對狀態，解鎖本機後重新檢測。"
           }
         }
       }
@@ -267910,61 +267910,61 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connection required first"
+            "value": "Verify loopback and pairing first"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "须先连接 VPN"
+            "value": "请先验证回环和配对"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connection required first"
+            "value": "Verify loopback and pairing first"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connection required first"
+            "value": "Verify loopback and pairing first"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connection required first"
+            "value": "Verify loopback and pairing first"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connection required first"
+            "value": "Verify loopback and pairing first"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connection required first"
+            "value": "Verify loopback and pairing first"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN connection required first"
+            "value": "Verify loopback and pairing first"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "須先連線 VPN"
+            "value": "請先驗證回環和配對"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "須先連線 VPN"
+            "value": "請先驗證回環和配對"
           }
         }
       }
@@ -268870,61 +268870,61 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking the VPN connection…"
+            "value": "Checking local service…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在检查 VPN 连接…"
+            "value": "正在检查本机服务…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking the VPN connection…"
+            "value": "Checking local service…"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking the VPN connection…"
+            "value": "Checking local service…"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking the VPN connection…"
+            "value": "Checking local service…"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking the VPN connection…"
+            "value": "Checking local service…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking the VPN connection…"
+            "value": "Checking local service…"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking the VPN connection…"
+            "value": "Checking local service…"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在檢查 VPN 連線…"
+            "value": "正在檢查本機服務…"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在檢查 VPN 連線…"
+            "value": "正在檢查本機服務…"
           }
         }
       }
@@ -269446,61 +269446,61 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open LocalDevVPN to Connect"
+            "value": "Open selected tunnel"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "去 LocalDevVPN 连接"
+            "value": "打开所选通道"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open LocalDevVPN to Connect"
+            "value": "Open selected tunnel"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open LocalDevVPN to Connect"
+            "value": "Open selected tunnel"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open LocalDevVPN to Connect"
+            "value": "Open selected tunnel"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open LocalDevVPN to Connect"
+            "value": "Open selected tunnel"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open LocalDevVPN to Connect"
+            "value": "Open selected tunnel"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open LocalDevVPN to Connect"
+            "value": "Open selected tunnel"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "去 LocalDevVPN 連線"
+            "value": "打開所選通道"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "去 LocalDevVPN 連線"
+            "value": "打開所選通道"
           }
         }
       }
@@ -269510,61 +269510,61 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT location needs LocalDevVPN's loopback to reach the on-device developer service. Connect the VPN first."
+            "value": "Start the selected loopback, then return to check the service and pairing."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT 定位须经 LocalDevVPN 回环连接本机开发者服务，请先去连接 VPN。"
+            "value": "请开启所选的本机回环，再回到紫序检查本机服务和配对状态。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT location needs LocalDevVPN's loopback to reach the on-device developer service. Connect the VPN first."
+            "value": "Start the selected loopback, then return to check the service and pairing."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT location needs LocalDevVPN's loopback to reach the on-device developer service. Connect the VPN first."
+            "value": "Start the selected loopback, then return to check the service and pairing."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT location needs LocalDevVPN's loopback to reach the on-device developer service. Connect the VPN first."
+            "value": "Start the selected loopback, then return to check the service and pairing."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT location needs LocalDevVPN's loopback to reach the on-device developer service. Connect the VPN first."
+            "value": "Start the selected loopback, then return to check the service and pairing."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT location needs LocalDevVPN's loopback to reach the on-device developer service. Connect the VPN first."
+            "value": "Start the selected loopback, then return to check the service and pairing."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT location needs LocalDevVPN's loopback to reach the on-device developer service. Connect the VPN first."
+            "value": "Start the selected loopback, then return to check the service and pairing."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT 定位須經 LocalDevVPN 回環連線本機開發者服務，請先去連線 VPN。"
+            "value": "請開啟所選的本機回環，再回到紫序檢查本機服務和配對狀態。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT 定位須經 LocalDevVPN 回環連線本機開發者服務，請先去連線 VPN。"
+            "value": "請開啟所選的本機回環，再回到紫序檢查本機服務和配對狀態。"
           }
         }
       }
@@ -269638,61 +269638,61 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN Connection Needed"
+            "value": "Check local connection"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "需要连接 VPN"
+            "value": "检查本机通道"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN Connection Needed"
+            "value": "Check local connection"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN Connection Needed"
+            "value": "Check local connection"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN Connection Needed"
+            "value": "Check local connection"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN Connection Needed"
+            "value": "Check local connection"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN Connection Needed"
+            "value": "Check local connection"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN Connection Needed"
+            "value": "Check local connection"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "需要連線 VPN"
+            "value": "檢查本機通道"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "需要連線 VPN"
+            "value": "檢查本機通道"
           }
         }
       }

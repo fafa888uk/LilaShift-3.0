@@ -124,6 +124,11 @@ enum DVTVPNProbe {
     /// default port silent, one Bonjour discovery round runs
     /// (see the file header): a discovered port that answers
     /// through the tunnel also counts as `.connected`.
+    static func probeOrder(cached: UInt16) -> [UInt16] {
+        let standard = DVTLoopbackEndpoint.port
+        return cached == standard || cached == 0 ? [standard] : [cached, standard]
+    }
+
     static func probeCombined(
         budget: TimeInterval = probeBudget,
         discoverer: DVTPairingPortDiscovering = DVTPairingPortDiscovery()
@@ -135,15 +140,31 @@ enum DVTVPNProbe {
         // The direct TCP probe to 10.7.0.1:49152 is the gate;
         // the interface check is only a diagnostic that picks
         // the failure copy.
-        let deadline = Date().addingTimeInterval(budget)
+        // Sleep and timeouts must respect the same monotonic budget. A service
+        // discovered before a reboot can disappear; re-test the standard service
+        // before doing discovery, rather than retrying only the old endpoint.
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(max(0, budget)))
         var sawInterface = false
-        while Date() < deadline {
-            if Task.isCancelled { break }
+        let cached = DVTLoopbackEndpoint.effectivePort
+        var firstPass = true
+        while clock.now < deadline && !Task.isCancelled {
             sawInterface = sawInterface || hasLoopbackInterface()
-            if await DVTLoopbackProbe.probe(timeout: layerBAttemptTimeout) {
-                return .connected
+            let candidates = probeOrder(cached: firstPass ? cached : DVTLoopbackEndpoint.port)
+            firstPass = false
+            for candidate in candidates {
+                let remaining = clock.now.duration(to: deadline).components
+                let seconds = Double(remaining.seconds) + Double(remaining.attoseconds) / 1e18
+                guard seconds > 0, !Task.isCancelled else { break }
+                if await DVTLoopbackProbe.probe(port: candidate, timeout: min(seconds, layerBAttemptTimeout)) {
+                    guard !Task.isCancelled else { return .noInterface }
+                    if candidate == DVTLoopbackEndpoint.port { DVTLoopbackEndpoint.resetDiscoveredPort() }
+                    return .connected
+                }
             }
-            try? await Task.sleep(nanoseconds: UInt64(pollInterval * 1_000_000_000))
+            if clock.now < deadline {
+                try? await clock.sleep(until: min(deadline, clock.now.advanced(by: .seconds(pollInterval))))
+            }
         }
         if !Task.isCancelled,
            await probeDiscoveredEndpoint(discoverer: discoverer) != nil {
@@ -170,6 +191,7 @@ enum DVTVPNProbe {
         for candidate in candidates.prefix(maxDiscoveredCandidates) {
             if Task.isCancelled { return nil }
             if await probe(candidate) {
+                guard !Task.isCancelled else { return nil }
                 DVTLoopbackEndpoint.noteDiscoveredPort(candidate)
                 return candidate
             }

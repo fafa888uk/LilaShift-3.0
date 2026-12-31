@@ -2,9 +2,32 @@
 // Tunnel-jump selector contract (2026-12-22): eight apps plus
 // manual and built-in, verified jump URLs, guidance present.
 import XCTest
+import NetworkExtension
 @testable import GestaltX
 
 final class DVTTunnelAppTests: XCTestCase {
+    func testLoopbackNeedsIndependentServiceAndPairingEvidence() {
+        XCTAssertEqual(DVTChannelEvidence.status(system: .connected, service: false, verified: false), .needsService)
+        XCTAssertEqual(DVTChannelEvidence.status(system: .connected, service: true, verified: false), .needsPairing)
+        XCTAssertEqual(DVTChannelEvidence.status(system: .connected, service: true, verified: true), .ready)
+        XCTAssertEqual(DVTChannelEvidence.status(system: .disconnected, service: true, verified: true), .off)
+        XCTAssertEqual(DVTChannelEvidence.status(system: .invalid, service: true, verified: true), .off)
+        XCTAssertEqual(DVTChannelEvidence.status(system: .reasserting, service: true, verified: true), .changing)
+        XCTAssertEqual(DVTChannelEvidence.status(system: .connecting, service: true, verified: false), .changing)
+        XCTAssertEqual(DVTChannelEvidence.status(system: .disconnecting, service: true, verified: true), .changing)
+        XCTAssertEqual(DVTChannelEvidence.status(system: nil, service: true, verified: true), .ready)
+        for state in [DVTChannelEvidence.off, .changing, .needsService, .needsPairing, .ready] {
+            XCTAssertFalse(state.title.contains("LocalDevVPN"))
+        }
+    }
+
+    func testServiceRecheckCannotGetStuckOnOldDiscoveredPort() {
+        let standard = DVTLoopbackEndpoint.port
+        XCTAssertEqual(DVTVPNProbe.probeOrder(cached: standard), [standard])
+        XCTAssertEqual(DVTVPNProbe.probeOrder(cached: 0), [standard])
+        XCTAssertEqual(DVTVPNProbe.probeOrder(cached: 49160), [49160, standard])
+    }
+
     func testAllCasesPresent() {
         XCTAssertEqual(DVTTunnelApp.allCases.count, 10)
         XCTAssertEqual(Set(DVTTunnelApp.allCases.map(\.rawValue)).count, 10)

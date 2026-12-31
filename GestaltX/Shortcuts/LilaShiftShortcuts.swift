@@ -183,9 +183,7 @@ enum ShortcutsActionCore {
                 "Virtual location set to \"\(coordinate.name)\" (\(coordinate.latitude), \(coordinate.longitude)). \(confirmation) If iOS ends the LilaShift process the simulation may stop; run this action again if needed.")
         }
         if model.vpnState != .connected {
-            return LilaCopy.localized(
-                "虚拟定位未设定：LocalDevVPN 通道未连接。先打开 LocalDevVPN 连接，再重新运行本动作；首次使用还须在紫序虚拟定位页完成配对。",
-                "Virtual location not set: the LocalDevVPN tunnel is not connected. Connect LocalDevVPN first, then run this action again; first use also needs pairing on the Virtual Location page.")
+            return LilaCopy.localized("虚拟定位未设定：", "Virtual location not set: ") + model.recoveryHint
         }
         let reason = model.movementError
             ?? model.lastError.map { L($0.messageKey) }
@@ -310,7 +308,7 @@ struct FavoritePlaceQuery: EntityQuery {
 struct SetVirtualLocationIntent: AppIntent {
     static let title: LocalizedStringResource = "Set Virtual Location"
     static let description = IntentDescription(
-        "Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.")
+        "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first.")
     static let openAppWhenRun = false
 
     @Parameter(title: "Favorite Place")

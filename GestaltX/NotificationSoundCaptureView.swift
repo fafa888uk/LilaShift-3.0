@@ -74,7 +74,7 @@ struct NotificationSoundCaptureView: View {
     var body: some View {
         List {
             Section {
-                Text(L("Capture checks the pairing record, the LocalDevVPN tunnel and the device log service in order, then listens to the device log while notification sounds play."))
+                Text(LilaCopy.localized("按顺序检查配对记录、本机回环和日志服务。仅通道就绪并不代表日志服务可用。", "Checks pairing, local loopback and the log service in order. A connected tunnel alone does not establish log access."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -151,7 +151,7 @@ struct NotificationSoundCaptureView: View {
         case .preparing(.checkingPairingRecord):
             return L("Checking the pairing record…")
         case .preparing(.probingTunnel):
-            return L("Checking the LocalDevVPN tunnel…")
+            return LilaCopy.localized("正在检查本机回环…", "Checking the local loopback…")
         case .preparing(.verifyingPairing):
             return L("Verifying the pairing record…")
         case .preparing(.checkingLogService):
@@ -174,7 +174,7 @@ struct NotificationSoundCaptureView: View {
         case .noPairingRecord:
             return "No pairing record is saved. Pair this iPhone on the DVT Virtual Location page first — see the Device Pairing Guide."
         case .tunnelUnreachable:
-            return "The LocalDevVPN tunnel did not answer on its RSD port (49152). Open LocalDevVPN, connect the loopback tunnel, then try again."
+            return LilaCopy.localized("本机服务未响应。请在「系统更新与配对」中核对回环及配对状态，再重新检测。", "No response from the local service. Check loopback and pairing in System Updates & Pairing, then retry.")
         case .pairingVerificationFailed:
             return "The saved pairing record could not be verified. Pair this iPhone again on the DVT Virtual Location page."
         case .logServiceUnavailable:
