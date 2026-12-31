@@ -352,6 +352,10 @@ private struct AuroraAdvancedToolsView: View {
                 }
             }
         }
+        // Same row surface as the other Aurora list pages; the
+        // default system row fill clashes with the Aurora
+        // background behind the hidden scroll background.
+        .listRowBackground(LilaColors.surface)
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
         .navigationTitle(DashboardV3Destination.advanced.title)
