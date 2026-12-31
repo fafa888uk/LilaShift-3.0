@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "6.4.9",
+      "buildNumber": 60000046,
+      "channel": "beta",
+      "variant": "full",
+      "releaseDate": "2026-12-31T20:50:25Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4.9-60000046/LilaShift_Full_6.4.9_60000046_resign.ipa",
+      "fileSize": 42984526,
+      "sha256": "be04da70c9dce26e615652f2a39032a0e08bc039b40815f58b2800ddbe5a38e1",
+      "changelog": {
+        "zh": [
+          "6.4.9 测试版 60000046：全量工具集成与全面修复合并版。主页改为五大功能（国行强开 AI、eSIM 写卡、虚拟定位、ID 签名、设备美化）加紫序特点区，其余功能放工具页、15 个分组全部展开；云备份改为自动绑定自动上传（仅限使用紫序证书签名的设备，上传成功以服务器回执为准）；内置默认分流规则开箱即用（内置份不可导出、不可修改，自己导入的配置照常直接使用）；接入 GX SystemGroup 路线；新增 Bark 推送页与主线程卡顿监控；Facet 字体引擎升至 0.4.12。本版已通过源码全面审计与本地回归（Python 1098 项、Node 21 项），Swift 编译由打包构建验证；未经真机验收，仅供测试，不转正式版。"
+        ],
+        "en": [
+          "6.4.9 beta 60000046: full tool-integration and fix merge. Home now shows five headline features (China AI unlock, eSIM writing, virtual location, ID signing, device beautification) plus a highlights section; everything else lives on the Tools page in 15 fully expanded groups. Cloud backup now auto-binds and auto-uploads (only for devices signed with LilaShift certificates; success counts only with a server receipt). A built-in default routing ruleset works out of the box (the built-in copy cannot be exported or edited; your own imported configs work as before). GX SystemGroup route integrated; new Bark push page and a main-thread hang watchdog; Facet font engine updated to 0.4.12. Passed full source audit and local regression (Python 1098, Node 21); Swift build verified by the packaging build. Not device-verified yet; beta only, not promoted to stable."
+        ]
+      }
+    },
+    {
       "version": "6.2.1",
       "buildNumber": 60000035,
       "channel": "stable",
