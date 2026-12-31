@@ -45,6 +45,26 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertThrowsError(try PendingImport.profileRequest(nil, preferImport: false, stale: true, hostID: nil))
     }
 
+    func testReassignedInstallationRolesAreForDisplayNotSelfRenewal() throws {
+        let host = "org.demo.reassigned"
+        typealias Role = InstalledGroupPlan.Peer
+        for roles: [Role] in [[.share], [.share, .widget], [.share, .tunnel], [.widget, .tunnel, .share]] {
+            let entries = roles.enumerated().map { ($0.element.rawValue, host + ".part\($0.offset)") }
+            let layout = try XCTUnwrap(SigningInstalledLayout(host: host, components: entries))
+            var overview = SigningOverview()
+            overview.installedLayout = layout
+            overview.installedIDs = Set([host] + entries.map { $0.1 })
+            XCTAssertEqual(overview.displayVariant, roles.contains(.tunnel) ? .full : .free)
+            XCTAssertEqual(overview.displaysWidgets, roles.contains(.widget))
+            XCTAssertNil(overview.variant)
+            XCTAssertTrue(overview.renewalIDs.isEmpty)
+            XCTAssertNil(SigningInstalledLayout(host: host, components: entries + [(Role.share.rawValue, host + ".extra")]))
+            XCTAssertNil(SigningInstalledLayout(host: host, components: entries + [("unexpected", host + ".unknown")]))
+        }
+        XCTAssertNil(SigningInstalledLayout(host: host, components: [(Role.share.rawValue, "another.share")]))
+        XCTAssertNil(SigningInstalledLayout(host: host, components: [(Role.tunnel.rawValue, host + ".only")]))
+    }
+
     func testHostOnlyExpiryCannotAuthorizeRenewal() {
         var overview = SigningOverview()
         let initial = overview.expiryHeadline

@@ -2,6 +2,45 @@
 import Foundation
 import SigningEngine
 
+/// Display evidence only. A different signing channel can change every
+/// identifier without changing the extension roles. Never use this evidence
+/// as an authorization for host renewal, OTA matching, or provisioning.
+struct SigningInstalledLayout: Sendable, Equatable {
+    typealias Role = InstalledGroupPlan.Peer
+    let host: String
+    let byRole: [Role: String]
+    var variant: SigningPolicy.BuildVariant { byRole[.tunnel] == nil ? .free : .full }
+
+    init?(host: String, components: [(String, String)]) {
+        guard SigningPolicy.validID(host) else { return nil }
+        var roles: [Role: String] = [:]
+        var seen = Set([host])
+        for (point, id) in components {
+            guard let role = Role(rawValue: point), roles[role] == nil, seen.insert(id).inserted,
+                  SigningPolicy.validID(id), id.hasPrefix(host + ".") else { return nil }
+            roles[role] = id
+        }
+        guard roles[.share] != nil else { return nil }
+        self.host = host
+        self.byRole = roles
+    }
+
+    static func read(_ bundle: Bundle) -> Self? {
+        guard let id = bundle.bundleIdentifier, let plugins = bundle.builtInPlugInsURL,
+              let children = try? FileManager.default.contentsOfDirectory(
+                at: plugins, includingPropertiesForKeys: [.isSymbolicLinkKey]) else { return nil }
+        var entries = [(String, String)]()
+        for url in children where url.pathExtension == "appex" {
+            guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == false,
+                  let child = Bundle(url: url), let name = child.bundleIdentifier,
+                  let meta = child.object(forInfoDictionaryKey: "NSExtension") as? [String: Any],
+                  let point = meta["NSExtensionPointIdentifier"] as? String else { return nil }
+            entries.append((point, name))
+        }
+        return Self(host: id, components: entries)
+    }
+}
+
 struct SigningOverview: Sendable {
     var installed: SignedReceipt?
     // Informational only. A matched host profile does not establish the
@@ -84,6 +123,12 @@ struct SigningOverview: Sendable {
     var installedError: String?
     /// Package shape read from the installed bundle itself.
     var variant: SigningPolicy.BuildVariant?
+    var installedLayout: SigningInstalledLayout?
+    var displayVariant: SigningPolicy.BuildVariant? { variant ?? installedLayout?.variant }
+    var displaysWidgets: Bool {
+        if variant != nil { return renewalIDs.contains(SigningPolicy.widgetsID) }
+        return installedLayout?.byRole[.widget] != nil
+    }
     var installedIDs = Set<String>()
     var renewalIDs: Set<String> {
         guard let variant else { return [] }
@@ -719,18 +764,13 @@ actor SigningWorker {
             .write(to: renewalRecordURL, options: .atomic)
     }
 
-    /// Component identifiers of the installed package, read
-    /// from the bundle. Falls back to the receipt, then to
-    /// the Free shape: requesting tunnel profiles for a
-    /// package that has no tunnel is the failure this avoids.
-    func installedComponentIDs() -> [String] {
-        if let ids = try? BundleSigner.installedComponentIDs(in: Bundle.main.bundleURL) {
-            return ids.sorted()
+    /// Only a positively identified, supported package is a host request.
+    /// Guessing Free here would consume unrelated App IDs for a renamed host.
+    func installedComponentIDs() throws -> [String] {
+        guard let ids = try? BundleSigner.installedComponentIDs(in: Bundle.main.bundleURL) else {
+            throw SigningPackageIssue.installedIdentity
         }
-        if let receipt = try? BundleSigner.receipt(in: Bundle.main.bundleURL) {
-            return receipt.identifiers.keys.sorted()
-        }
-        return SigningPolicy.BuildVariant.free.componentIDs.sorted()
+        return ids.sorted()
     }
 
     // The peer description may remain when its pairing record is missing.
@@ -783,6 +823,7 @@ actor SigningWorker {
         result.installedIDs = (try? BundleSigner.installedComponentIDs(in: Bundle.main.bundleURL))
             ?? result.installed.map { Set($0.identifiers.keys) } ?? []
         result.variant = SigningPolicy.variant(componentIDs: result.installedIDs)
+        if result.variant == nil { result.installedLayout = SigningInstalledLayout.read(.main) }
         if let record = try? PropertyListDecoder().decode(
             RenewalRecord.self, from: Data(contentsOf: renewalRecordURL)) {
             result.lastRenewalAt = record.at
@@ -850,7 +891,7 @@ actor SigningWorker {
     private func capabilityFacts(material: SigningMaterial?,
                                  overview: SigningOverview)
         -> SigningPolicy.CapabilityFacts? {
-        guard let variant = overview.variant else { return nil }
+        guard let variant = overview.displayVariant else { return nil }
         let now = Date()
         let identity = try? material?.identity()
         let profiles = (material?.profiles ?? [])
@@ -875,13 +916,15 @@ actor SigningWorker {
                 .max { $0.expiration < $1.expiration }
         }
         let componentProfiles = overview.renewalIDs.map { profile(for: $0) }
-        let coversComponents = componentProfiles.allSatisfy { $0 != nil }
+        let coversComponents = overview.variant != nil && !componentProfiles.isEmpty
             && (overview.installed.map { installed in
-                componentProfiles.compactMap { $0 }.allSatisfy {
-                    min($0.expiration, identity?.validUntil ?? $0.expiration)
-                        > installed.expiry
+                guard Set(installed.identifiers.keys) == overview.renewalIDs else { return false }
+                return componentProfiles.allSatisfy { profile in
+                    guard let profile, let identity else { return false }
+                    return profile.team == installed.team && covers(profile)
+                        && min(profile.expiration, identity.validUntil) > installed.expiry
                 }
-            } ?? true)
+            } ?? false)
         // Same entitlement rule signing applies, per
         // component profile, for this package shape.
         let grantsSatisfied = componentProfiles.allSatisfy { profile in
@@ -890,8 +933,9 @@ actor SigningWorker {
                 allowMissingTunnel: false, variant: variant)) != nil
         }
         // Saved profile evidence is not a permission for the running install.
-        let mainProfile = profile(for: SigningPolicy.aurora)
-        let shareProfile = profile(for: SigningPolicy.shareID)
+        let mainProfile = profile(for: overview.installedLayout?.host ?? SigningPolicy.aurora)
+        let shareProfile = profile(for: overview.installedLayout?.byRole[.share] ?? SigningPolicy.shareID)
+        let tunnelProfile = profile(for: overview.installedLayout?.byRole[.tunnel] ?? SigningPolicy.tunnelID)
         let mainGroups = InstalledGroupPlan.validGroups(mainProfile?.grantedAppGroups ?? [])
         let shareGroups = InstalledGroupPlan.validGroups(shareProfile?.grantedAppGroups ?? [])
         return SigningPolicy.CapabilityFacts(
@@ -899,10 +943,9 @@ actor SigningWorker {
             identityValid: (identity?.validUntil ?? .distantPast) > now,
             hasUsableProfile: usable.contains { covers($0) },
             coversInstalledComponents: coversComponents,
-            mainGrantsPacketTunnel: profile(for: SigningPolicy.aurora)?
-                .grantsPacketTunnel ?? false,
-            tunnelGrantsPacketTunnel: profile(for: SigningPolicy.tunnelID)?
-                .grantsPacketTunnel ?? false,
+            mainGrantsPacketTunnel: mainProfile?.grantsPacketTunnel ?? false,
+            tunnelGrantsPacketTunnel: mainProfile?.team == tunnelProfile?.team &&
+                tunnelProfile?.grantsPacketTunnel == true,
             mainGrantsSharedGroup: !mainGroups.isEmpty,
             shareGrantsSharedGroup: mainProfile?.team == shareProfile?.team &&
                 !mainGroups.isDisjoint(with: shareGroups),
@@ -1121,7 +1164,7 @@ actor SigningWorker {
             let pending = try verifiedPending(signingTarget)
             requestedIDs = try pending.accountTargets(hostID: Bundle.main.bundleIdentifier)
         } else {
-            requestedIDs = installedComponentIDs()
+            requestedIDs = try installedComponentIDs()
         }
         let result = try await AppleIDProvisioner.provision(
             username: username, password: password, deviceUDID: deviceUDID,

@@ -61,9 +61,21 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         for source in ("AuroraRootView.swift", "AuroraHomeView.swift"):
             body = read(source)
             self.assertIn("import SigningEngine", body.split("struct ", 1)[0])
-            self.assertIn("let variant = signing.overview.variant", body)
+            self.assertIn("let variant = signing.overview.displayVariant", body)
             self.assertIn("variant == .full", body)
             self.assertIn("overviewStale", body)
+
+    def test_display_roles_never_authorize_renewal_or_guess_free_for_registration(self):
+        worker = read("Signing/SigningWorker.swift")
+        self.assertIn("variant ?? installedLayout?.variant", worker)
+        renewal = worker.split("var renewalIDs:",1)[1].split("var capabilities:",1)[0]
+        self.assertIn("guard let variant else { return [] }", renewal)
+        self.assertNotIn("displayVariant", renewal)
+        request = worker.split("func installedComponentIDs()",1)[1].split("static func requireInstallPairing",1)[0]
+        self.assertIn("BundleSigner.installedComponentIDs", request)
+        self.assertIn("throw SigningPackageIssue.installedIdentity", request)
+        self.assertNotIn("BuildVariant.free.componentIDs", request)
+        self.assertIn("let coversComponents = overview.variant != nil && !componentProfiles.isEmpty", worker)
 
     def test_pull_refresh_reads_only_summary_and_never_overwrites_a_document(self):
         home = read("AuroraHomeView.swift")

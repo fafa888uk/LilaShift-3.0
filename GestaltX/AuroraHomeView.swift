@@ -683,7 +683,7 @@ struct AuroraHomeView: View {
 
     private var packageLabel: String? {
         guard snapshotInputs == nil, !signing.overviewStale,
-              let variant = signing.overview.variant else { return nil }
+              let variant = signing.overview.displayVariant else { return nil }
         return variant == .full ? "Full" : "Free"
     }
 
@@ -806,7 +806,7 @@ struct AuroraHomeView: View {
             if signing.overviewStale {
                 Text(LilaCopy.localized("签名资料读取失败，下拉重新检测。", "Signing material unavailable. Pull down to check again."))
                     .font(.footnote)
-            } else if let variant = signing.overview.variant {
+            } else if let variant = signing.overview.displayVariant {
                 LabeledContent(LilaCopy.localized("安装包类型", "Package"), value: variant == .full ? "Full" : "Free")
             }
             LabeledContent(LilaCopy.localized("签名包名", "Signed bundle ID"),

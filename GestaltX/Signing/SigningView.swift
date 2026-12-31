@@ -101,6 +101,10 @@ struct SigningView: View {
         center.overviewStale || (usePendingAccountTarget &&
             center.overview.pendingImport?.isLilaShiftUpdate == false && eligibleAccountTarget == nil)
     }
+    private var unavailableHostRequest: Bool {
+        !unavailableAccountTarget && center.overview.variant == nil &&
+            (!usePendingAccountTarget || eligibleAccountTarget == nil)
+    }
     @State private var lastProfileAdded = 0
     @State private var confirmRemoveApp: SignedAppRecord?
     @State private var copiedDeviceID = false
@@ -879,8 +883,8 @@ struct SigningView: View {
     }
 
     private var variantText: String {
-        let widgets = center.overview.renewalIDs.contains(SigningPolicy.widgetsID)
-        switch center.overview.variant {
+        let widgets = center.overview.displaysWidgets
+        switch center.overview.displayVariant {
         case .free:
             return widgets
                 ? signCopy("Free · 主程序、分享、小组件（无隧道）", "Free · App, Share, Widgets (no tunnel)")
@@ -1375,6 +1379,9 @@ struct SigningView: View {
                 Text(signCopy("申请对象待重新核对。请刷新签名资料或重新导入 IPA，不会自动改为给紫序申请。",
                               "Refresh signing details or import the IPA again. No automatic switch to LilaShift."))
                     .font(.footnote).foregroundStyle(.orange)
+            } else if unavailableHostRequest {
+                Text(SigningPackageIssue.installedIdentity.message)
+                    .font(.footnote).foregroundStyle(.secondary)
             } else if eligibleAccountTarget == nil || !usePendingAccountTarget {
                 Text(signCopy("当前申请对象：已安装的紫序及其扩展。如需签其他应用，请先导入该 IPA，再选择仅为该 IPA 申请。",
                               "Target: the installed LilaShift and its extensions. For another app, import its IPA and select it above."))
@@ -1433,7 +1440,7 @@ struct SigningView: View {
                 Label(signCopy("登录并申请证书与描述文件", "Sign in and request certificate & profiles"),
                       systemImage: "person.crop.circle.badge.checkmark")
             }
-            .disabled(center.busy || unavailableAccountTarget || trimmed(appleUsername).isEmpty ||
+            .disabled(center.busy || unavailableAccountTarget || unavailableHostRequest || trimmed(appleUsername).isEmpty ||
                       applePassword.isEmpty || trimmed(device).isEmpty)
             .accessibilityIdentifier("signing-apple-id-login")
             if center.busy {
@@ -1773,6 +1780,8 @@ struct SigningCapabilityView: View {
                             : signCopy("缺少有效证书，或没有匹配本机且未过期的描述文件。",
                                        "No valid certificate, or no matching unexpired profile covering this device."))
                     row(signCopy("自身续签", "Self-renewal"), capabilities.selfRenewal,
+                        overview.variant == nil ? SigningPackageIssue.installedIdentity.message :
+                        overview.installed == nil ? overview.expiryExplanation :
                         capabilities.selfRenewal
                             ? signCopy("描述文件覆盖当前安装包全部组件且能延长有效期（仍需安装通道完成安装并回读确认）。",
                                        "Profiles cover every component of this package and extend expiry (install channel and readback still required).")
@@ -1789,10 +1798,10 @@ struct SigningCapabilityView: View {
                                            "Profiles do not grant packet-tunnel-provider (wildcard profiles usually do not). Importing a P12 does not imply VPN capability."))
                     row(signCopy("分享扩展", "Share extension"), capabilities.shareExtension,
                         capabilities.shareExtension
-                            ? signCopy("主程序与分享扩展均授予共享 App Group，共享收件箱可用。",
-                                       "App and share extension both grant the shared App Group.")
-                            : signCopy("共享 App Group 未授予，分享收件箱不可用；可改用文件选择器导入。",
-                                       "Shared App Group not granted; the share inbox is unavailable. Use the file picker instead."))
+                            ? signCopy("主程序与分享扩展有共同授权的共享组。实际容器访问请查看「签名体检」。",
+                                       "Common App Group grant. For installed access, see Signing Health.")
+                            : signCopy("未核对到主程序与分享扩展共同授权的共享组。也可从文件选择器导入。",
+                                       "No confirmed common App Group in these profiles. Files import is also available."))
                     row(signCopy("App Groups", "App Groups"), capabilities.appGroups,
                         (capabilities.appGroups
                             ? signCopy("主程序描述文件授予共享 App Group。", "The app profile grants the shared App Group.")

@@ -8,7 +8,7 @@ import ZIPFoundation
 /// Only a positively identified encrypted slice gets the protection verdict.
 enum SigningPackageIssue: Error, Equatable, Sendable {
     case zip, unsafePath, collision, payload, checksum, executable, protectedCode
-    case bundleID, version, build, componentCount
+    case bundleID, version, build, componentCount, installedIdentity
 
     var message: String {
         switch self {
@@ -22,6 +22,7 @@ enum SigningPackageIssue: Error, Equatable, Sendable {
         case .bundleID: return signCopy("主应用的包名格式不正确。", "The main bundle identifier is invalid.")
         case .version: return signCopy("主应用缺少有效的版本号（CFBundleShortVersionString）。", "Missing or invalid CFBundleShortVersionString.")
         case .build: return signCopy("主应用缺少有效的构建号（CFBundleVersion）。", "Missing or invalid CFBundleVersion.")
+        case .installedIdentity: return signCopy("当前安装标识不支持紫序自续签。签其他应用请先导入目标 IPA，紫序请从原安装渠道更新。", "This installation is not eligible for self-renewal. Import another app first or update LilaShift through its original channel.")
         case .componentCount: return signCopy("本次账号签名超出单次 12 个组件的申请上限。", "This account request exceeds the 12-component limit.")
         }
     }
@@ -30,6 +31,7 @@ enum SigningPackageIssue: Error, Equatable, Sendable {
         switch self {
         case .zip, .checksum: return signCopy("重新下载完整文件，再从「文件」导入", "Download the entire file again, then import from Files")
         case .protectedCode: return signCopy("请选择你有权签名的开发或测试构建；更换证书不会改变保护状态", "Choose a development or test build you are entitled to sign; a new certificate will not change its protection")
+        case .installedIdentity: return signCopy("请从原安装渠道更新紫序", "Update LilaShift through its original channel")
         case .componentCount: return signCopy("请分别导入覆盖所有组件的描述文件", "Import matching profiles for every component")
         default: return signCopy("请开发者核对导出设置并重新导出 IPA，再试一次", "Ask the developer to check export settings and export the IPA again")
         }

@@ -589,7 +589,7 @@ struct AuroraProfileView: View {
 
     private var versionLine: String {
         let version = AL("Version") + " " + GestaltBrand.versionLabel
-        guard !signing.overviewStale, let variant = signing.overview.variant else { return version }
+        guard !signing.overviewStale, let variant = signing.overview.displayVariant else { return version }
         return version + (variant == .full ? " · Full" : " · Free")
     }
 
