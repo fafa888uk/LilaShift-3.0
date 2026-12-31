@@ -1057,7 +1057,7 @@ struct AuroraHomeView: View {
         .padding(.horizontal, 14).padding(.vertical, 3)
         .background(Color(uiColor: .secondarySystemGroupedBackground),
                     in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .accessibilityIdentifier("aurora-home-status-card")
+        .accessibilityElement(children: .contain)
         .task(id: vpnRevision) { await loadHomeStatus() }
         .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange)) { _ in
             if snapshotInputs == nil && scenePhase == .active { vpnRevision &+= 1 }

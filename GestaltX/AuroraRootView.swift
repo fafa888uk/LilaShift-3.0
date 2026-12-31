@@ -4,6 +4,7 @@
 //
 // Aurora routes use one typed resolver for direct taps, detail actions and catalog links.
 import SafariServices
+import SigningEngine
 import SwiftUI
 
 @MainActor
@@ -94,7 +95,7 @@ struct AuroraRootView: View {
                 cloudRestoreCandidate = nil
                 Task {
                     do {
-                        let report = try await CloudBackupService.restore(version: candidate.version)
+                        let report = try await CloudBackupService.restore(version: candidate)
                         cloudRestoreResult = CloudBackupView.restoreMessage(report)
                     } catch { cloudRestoreResult = error.localizedDescription }
                 }

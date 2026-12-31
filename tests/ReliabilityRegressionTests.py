@@ -104,7 +104,11 @@ class ReliabilityTests(unittest.TestCase):
         self.assertIn("files[entry.path] == nil", cloud)
         self.assertIn("remaining -= chunk.count", cloud)
         self.assertIn("guard existing.isEmpty else { throw CloudBackupError.keyUnavailable }", cloud)
-        self.assertIn("guard CloudBackupKeyStore.clearToken()", cloud)
+        self.assertIn("guard try CloudBackupKeyStore.clearToken(expectedBindingID: expectedBindingID)", cloud)
+        clear = cloud.split("static func clearToken(", 1)[1].split("return remove(account: tokenAccount", 1)[0]
+        self.assertLess(clear.index("lock.lock()"), clear.index("try CloudBackupService.verifyBinding"))
+        self.assertIn("currentToken: readBindingUnlocked()?.token", clear)
+        self.assertIn("throw CloudBackupError.unbindPending", cloud)
 
     def test_partial_results_are_not_success(self):
         env = read("GestaltX/NetworkEnvironmentCheck.swift")

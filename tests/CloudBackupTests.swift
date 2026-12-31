@@ -72,6 +72,50 @@ final class CloudBackupTests: XCTestCase {
     /// hyphen (XXXX-XXXX) while the server hashes the bare
     /// code: every as-displayed or casually typed shape must
     /// normalise to the same 8 characters.
+    func testRemoteVersionConfirmationBelongsToTheBindingThatListedIt() throws {
+        let a = "first-fixture", b = "second-fixture"
+        let expected = CloudBackupService.identity(a)
+        XCTAssertNoThrow(try CloudBackupService.verifyBinding(expected, currentToken: a))
+        XCTAssertThrowsError(try CloudBackupService.verifyBinding(expected, currentToken: b)) {
+            XCTAssertEqual($0 as? CloudBackupError, .bindingChanged)
+        }
+        XCTAssertThrowsError(try CloudBackupService.verifyBinding(nil, currentToken: a)) {
+            XCTAssertEqual($0 as? CloudBackupError, .bindingChanged)
+        }
+        XCTAssertThrowsError(try CloudBackupService.verifyBinding(expected, currentToken: nil)) {
+            XCTAssertEqual($0 as? CloudBackupError, .notBound)
+        }
+        let bytes = Data(#"{"version":1,"size":42,"created_at":10,"app_version":"fixture","bindingID":"untrusted"}"#.utf8)
+        var version = try JSONDecoder().decode(CloudBackupService.RemoteVersion.self, from: bytes)
+        XCTAssertNil(version.bindingID)
+        version.bindingID = expected
+        let encoded = try JSONEncoder().encode(version)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        XCTAssertEqual(Set(object.keys), ["version", "size", "created_at", "app_version"])
+        XCTAssertNil(try JSONDecoder().decode(CloudBackupService.RemoteVersion.self, from: encoded).bindingID)
+    }
+
+    func testCloudPresentationNeverEnablesWritesOnAnUnverifiedOrStaleList() {
+        for bound in [true, false] {
+            for loading in [true, false] {
+                for failed in [true, false] {
+                    for missing in [true, false] {
+                        for populated in [true, false] {
+                            let state = CloudBackupDisplayState.resolve(bound: bound, loading: loading, failed: failed,
+                                                                        missingKey: missing, hasVersions: populated)
+                            let permits = bound && !loading && !failed && !missing
+                            XCTAssertEqual(state.permitsUpload, permits)
+                            XCTAssertEqual(state.permitsRestore, permits && populated)
+                            XCTAssertEqual(state == .unbound, !bound)
+                            XCTAssertEqual(state == .empty, permits && !populated)
+                            XCTAssertEqual(state == .refreshFailed, bound && !loading && failed)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     func testNormalizedBindCodeStripsGroupingAndCase() {
         XCTAssertEqual(CloudBackupService.normalizedBindCode("AB12-CD34"), "AB12CD34")
         XCTAssertEqual(CloudBackupService.normalizedBindCode("ab12cd34"), "AB12CD34")

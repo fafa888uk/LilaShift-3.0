@@ -79,7 +79,9 @@ class CloudBackupContractTests(unittest.TestCase):
                       write)
 
     def test_restore_decrypts_before_applying(self):
-        body = function_body(CORE, "static func restore(version: Int?)")
+        body = function_body(CORE, "static func restore(version:")
+        self.assertLess(body.index("try verifyBinding("), body.index("await download("))
+        self.assertLess(body.index("await download("), body.index("CloudBackupCrypto.open"))
         self.assertLess(body.index("CloudBackupCrypto.open"),
                         body.index("CloudBackupPackage.apply"))
 
@@ -136,7 +138,7 @@ class CloudBackupAutoTests(unittest.TestCase):
         self.assertGreater(body.index("set(digest"), body.rindex(recheck))
 
     def test_changes_of_binding_or_key_abort_manual_transfers(self):
-        for name, step in [("backUpNow()", "await upload("), ("restore(version:", "await CloudBackupPackage.apply(")]:
+        for name, step in [("backUpNow(", "await upload("), ("restore(version:", "await CloudBackupPackage.apply(")]:
             body = function_body(CORE, "static func " + name)
             self.assertLess(body.index("let binding = CloudBackupKeyStore.loadToken()"), body.index(step))
             self.assertLess(body.index("CloudBackupKeyStore.loadToken()?.token == binding.token"), body.index(step))
@@ -148,6 +150,30 @@ class CloudBackupAutoTests(unittest.TestCase):
         self.assertIn("completeFileProtection", export)
         self.assertIn("UUID().uuidString", export)
         self.assertIn("onDisappear { discardExports() }", VIEW)
+
+    def test_confirmed_binding_is_rechecked_before_requests_and_on_reply(self):
+        request = function_body(CORE, "private static func send(url:")
+        wire = request.index("await URLSession.shared.data")
+        self.assertLess(request.index("try verifyBinding("), wire)
+        self.assertGreater(request.rindex("try verifyBinding("), wire)
+        self.assertIn("scoped.bindingID = requested", function_body(CORE, "static func list()"))
+        self.assertIn("CloudBackupService.restore(version: version)", VIEW)
+        self.assertIn("CloudBackupService.restore(version: candidate)", read("GestaltX/AuroraRootView.swift"))
+        self.assertIn("presenting: pendingUnbind", VIEW)
+        self.assertLess(VIEW.index("presenting: pendingUnbind"), VIEW.index("CloudBackupService.revoke("))
+        self.assertIn("expectedBindingID: expected", VIEW)
+        self.assertIn("version.bindingID != bindingID", VIEW)
+
+    def test_cloud_transfer_files_are_removed_even_after_dismissal(self):
+        export = function_body(VIEW, "private func exportBackup()")
+        self.assertLess(export.index("guard id == transferID"), export.index("exportBackupURL = url"))
+        self.assertIn("FileManager.default.removeItem(at: url)", export)
+        self.assertIn("fileTask?.cancel()", function_body(VIEW, "private func discardExports()"))
+        self.assertIn("try Task.checkCancellation()", function_body(VIEW, "static func export()"))
+        self.assertIn(".completeFileProtection", function_body(VIEW, "static func export()"))
+        self.assertIn("CloudBackupFileIO.read(file)", VIEW)
+        self.assertIn("presenting: pendingFileRestore", VIEW)
+        self.assertIn("CloudBackupPackage.maxPayloadBytes * 2", VIEW)
 
     def test_reinstall_restore_offer_requires_empty_library(self):
         body = function_body(CORE, "static func availableRestore()")

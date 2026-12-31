@@ -193,6 +193,57 @@ enum HubVPNProfiles {
     }
 }
 
+/// NEVPNConnection can still carry the previous status after a failed
+/// preference read. Only the resolved state may drive editing and switching.
+enum HubVPNConfigurationPanel: Equatable {
+    case checking, unavailable, edit, current, lastSaved
+
+    static func resolve(_ state: HubVPNState, busy: Bool, confirmed: Bool) -> Self {
+        switch state {
+        case .unknown, .unreadable: return busy ? .checking : .unavailable
+        case .unsupported: return .unavailable
+        case .notConfigured, .disconnected, .failed: return busy ? .checking : .edit
+        case .connected, .reasserting, .connecting, .disconnecting:
+            return confirmed ? .current : .lastSaved
+        }
+    }
+
+    static func selectionChanged(active: HubTunnelSessionSettings, nodeID: UUID?, candidates: [UUID]) -> Bool {
+        guard active.allowsNodeSwitch else { return false }
+        if active.automatic {
+            guard (2...8).contains(candidates.count), Set(candidates).count == candidates.count else { return false }
+            return Set(active.candidateIDs) != Set(candidates)
+        }
+        return nodeID != nil && nodeID != active.nodeID
+    }
+}
+
+/// Local UI metadata only. An uncommitted form is not the running profile.
+/// A new system manager or a different generation invalidates all old labels.
+/// No raw profile, addresses, credentials, rule sources or user rules are saved.
+struct HubLastAppliedChoice: Codable {
+    private let generation: String
+    private let choice: HubTunnelSessionSettings
+
+    static func encode(_ choice: HubTunnelSessionSettings, generation: String?) -> Data? {
+        guard let generation, HubTunnelConfigurationManifest.isValidGeneration(generation),
+              choice.hasValidSelection, choice.candidateIDs.count <= 8 else { return nil }
+        let record = Self(generation: generation, choice: choice.persistedForm)
+        return try? JSONEncoder().encode(record)
+    }
+
+    static func restore(_ data: Data?, generation: String?, ruleSources: String) -> HubTunnelSessionSettings? {
+        guard let generation, HubTunnelConfigurationManifest.isValidGeneration(generation),
+              let data, !data.isEmpty, data.count <= 4096,
+              let record = try? JSONDecoder().decode(Self.self, from: data),
+              record.generation == generation, record.choice.ruleSources.isEmpty,
+              record.choice.hasValidSelection, record.choice.candidateIDs.count <= 8 else { return nil }
+        var choice = record.choice
+        choice.ruleSources = ruleSources
+        return choice
+    }
+}
+
 @MainActor @Observable
 final class NetworkHubTunnelController {
     var status: NEVPNStatus = .invalid
@@ -419,7 +470,10 @@ final class NetworkHubTunnelController {
             let matches = HubVPNProfiles.proxies(all, identifier: identifier)
             manager = matches.first
             let generation = manager.flatMap { Self.restoredProfileGeneration(from: $0) }
-            if persistenceGeneration != generation { publication = nil }
+            if persistenceGeneration != generation {
+                publication = nil
+                activeSettings = nil
+            }
             persistenceGeneration = generation
             activeOrigin = HubConnectionOrigin.read(
                 from: (manager?.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration)
@@ -562,8 +616,12 @@ final class NetworkHubTunnelController {
             rawStatus: manager == nil ? nil : Int(status.rawValue),
             lastAttemptFailed: lastAttemptFailed
         )
-        if status == .disconnected || status == .invalid {
+        if !state.isActiveOrTransitioning {
             activeSettings = nil
+        } else if activeSettings == nil, let generation = persistenceGeneration {
+            activeSettings = HubLastAppliedChoice.restore(
+                UserDefaults.standard.data(forKey: NetworkHubLocalSettings.lastAppliedChoice),
+                generation: generation, ruleSources: settings.ruleSources)
         }
         if (status == .connected || status == .reasserting), persistenceGeneration != nil,
            !autoReconnectEnabled, !busy, !stopping, !loadFailed {
@@ -859,6 +917,10 @@ final class NetworkHubTunnelController {
                 throw HubError.storageFailure
             }
             activeSettings = newSettings
+            // Only remember an accepted start, never an in-progress node pick.
+            // NE can still report disconnected at the first observation.
+            let snapshot = HubLastAppliedChoice.encode(newSettings, generation: persistenceGeneration)
+            UserDefaults.standard.set(snapshot, forKey: NetworkHubLocalSettings.lastAppliedChoice)
             remember(newSettings)
             flushRuleSources()
             updateStatus()
@@ -1255,10 +1317,11 @@ enum NetworkHubLocalSettings {
     static let dnsFilterAllow = "LilaShift.NetworkHub.DNSFilterAllow"
     static let dnsFilterDeny = "LilaShift.NetworkHub.DNSFilterDeny"
     static let tunnelSettings = "LilaShift.NetworkHub.TunnelSettings.v1"
+    static let lastAppliedChoice = "LilaShift.NetworkHub.LastAppliedChoice.v1"
 
     static func eraseRoutingSettings() {
         let defaults = UserDefaults.standard
-        for key in [rules, allowLockedRestart, dnsFilterEnabled, dnsFilterAllow, dnsFilterDeny, tunnelSettings] {
+        for key in [rules, allowLockedRestart, dnsFilterEnabled, dnsFilterAllow, dnsFilterDeny, tunnelSettings, lastAppliedChoice] {
             defaults.removeObject(forKey: key)
         }
         HubRuleSourceKeychain.erase()
@@ -1459,7 +1522,15 @@ struct NetworkHubTunnelView: View {
                 Task { await tunnel.refreshFromSystem() }
             }
         }
-        .onChange(of: form) { _, updated in tunnel.remember(updated) }
+        .onChange(of: form) { _, updated in
+            // After app relaunch, replacing the saved baseline as the user
+            // picks a node made every switch look like a no-op.
+            guard configurationPanel == .edit else { return }
+            tunnel.remember(updated)
+        }
+        .onChange(of: tunnel.activeSettings) { _, applied in
+            if let applied, !choosingNodes { form = applied }
+        }
         .onDisappear {
             tunnel.flushRuleSources()
             cancelRuleJob()
@@ -1591,13 +1662,18 @@ struct NetworkHubTunnelView: View {
         .listRowBackground(Color.clear)
     }
 
+    private var configurationPanel: HubVPNConfigurationPanel {
+        .resolve(tunnel.state, busy: tunnel.busy || tunnel.stopping,
+                 confirmed: tunnel.activeSettings != nil)
+    }
+
     @ViewBuilder private var connectionSection: some View {
         Section { connectionHeader }
         Section(hubText("系统 VPN", "System VPN")) {
-            if let warning = tunnel.reconnectWarning {
+            if configurationPanel != .unavailable, let warning = tunnel.reconnectWarning {
                 Label(warning, systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(.orange)
             }
-            if (tunnel.status == .connected || tunnel.status == .reasserting),
+            if (tunnel.state == .connected || tunnel.state == .reasserting),
                !tunnel.hasWizardConfiguration, !tunnel.autoReconnectEnabled,
                !tunnel.enablingAutoReconnect, !tunnel.stopping {
                 Button(hubText("启用按需重连", "Enable On Demand"), systemImage: "arrow.clockwise.circle") {
@@ -1608,7 +1684,7 @@ struct NetworkHubTunnelView: View {
                 Text(hubText("网络中心已被远程停用，暂时无法建立新连接。已保存的节点与规则不受影响。",
                              "Network Hub has been remotely disabled; new connections are unavailable. Saved nodes and rules are unaffected."))
                     .font(.footnote).foregroundStyle(.secondary)
-            } else if canConnect && !tunnel.busy {
+            } else if configurationPanel == .edit {
                 Picker(hubText("模式", "Mode"), selection: $form.mode) {
                     Text(hubText("智能分流", "Rules")).tag(HubTunnelMode.rules)
                     Text(hubText("全局代理", "Global proxy")).tag(HubTunnelMode.proxy)
@@ -1642,9 +1718,23 @@ struct NetworkHubTunnelView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-            } else {
+            } else if configurationPanel == .unavailable {
+                if let error = tunnel.error {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                } else {
+                    Text(LilaCopy.localized("尚未确认系统 VPN 状态，重查后再选择连接方式。",
+                                            "Confirm system VPN status before choosing a mode."))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                NavigationLink { SigningHealthView() } label: {
+                    Label(LilaCopy.localized("检查签名与 VPN 权限", "Check signing & VPN access"),
+                          systemImage: "checkmark.shield")
+                }
+                .accessibilityIdentifier("vpn-check-signing")
+            } else if configurationPanel == .current || configurationPanel == .lastSaved {
                 activeSummary
-                if tunnel.status == .connected {
+                if tunnel.state == .connected {
                     if displayedSettings.allowsNodeSwitch {
                         Button(displayedSettings.automatic
                                ? hubText("选择要切换的候选节点", "Choose candidate nodes to switch to")
@@ -1660,9 +1750,10 @@ struct NetworkHubTunnelView: View {
                             }
                         }
                         Button(hubText("切换节点并重新连接", "Switch node and reconnect"), systemImage: "arrow.triangle.2.circlepath") {
-                            // Only the node changes: mode, DNS, rules,
-                            // filter and automatic selection come from
-                            // the active connection, not the form.
+                            guard tunnel.state == .connected, !tunnel.busy, !tunnel.stopping,
+                                  !tunnel.enablingAutoReconnect, selectionExists, selectionChanged else { return }
+                            // The confirmed baseline (or explicitly labeled legacy
+                            // fallback) never changes when only the draft changes.
                             if displayedSettings.automatic {
                                 startConnection(with: displayedSettings.replacingCandidates(validCandidates.map(\.id)))
                             } else if let nodeID = form.nodeID {
@@ -1670,8 +1761,9 @@ struct NetworkHubTunnelView: View {
                             }
                         }.disabled(tunnel.busy || tunnel.enablingAutoReconnect || tunnel.stopping || !selectionExists || !selectionChanged)
                         if !selectionChanged && selectionExists {
-                            Text(hubText("已是当前选择，换一个节点后才能切换。",
-                                         "This is already the current selection. Choose a different node to switch."))
+                            Text(configurationPanel == .current
+                                 ? LilaCopy.localized("与当前选择相同，请先选择其他节点。", "Choose a different node to switch.")
+                                 : LilaCopy.localized("请选择不同于上次保存的节点。", "Choose a node different from the last saved selection."))
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                     } else {
@@ -1681,8 +1773,10 @@ struct NetworkHubTunnelView: View {
                     }
                 }
             }
-            if tunnel.busy { ProgressView() }
-            if let error = tunnel.error { Text(error).foregroundStyle(.secondary) }
+            if tunnel.busy || configurationPanel == .checking { ProgressView() }
+            if configurationPanel != .unavailable, let error = tunnel.error {
+                Text(error).foregroundStyle(.secondary)
+            }
             if let warning = tunnel.saveWarning {
                 Text(warning).font(.footnote).foregroundStyle(.secondary)
             }
@@ -1693,20 +1787,33 @@ struct NetworkHubTunnelView: View {
     /// instead of whatever the form happened to default to.
     @ViewBuilder private var activeSummary: some View {
         let active = displayedSettings
-        LabeledContent(hubText("当前模式", "Current mode"), value: modeLabel(active.mode))
+        let confirmed = configurationPanel == .current
+        if !confirmed {
+            Label(LilaCopy.localized("仅显示本机上次保存的选择，当前配置尚未核对。切换时将使用下方设置。",
+                                     "Showing the last saved choices, not a verified live profile. Switching uses these settings."),
+                  systemImage: "clock.arrow.circlepath")
+                .font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("vpn-last-saved-warning")
+        }
+        LabeledContent(confirmed ? hubText("当前模式", "Current mode") : LilaCopy.localized("已存模式", "Saved mode"),
+                       value: modeLabel(active.mode))
+            .accessibilityIdentifier("vpn-profile-mode")
         LabeledContent(hubText("加密 DNS", "Encrypted DNS"), value: active.dns.label)
         if active.mode != .direct {
             if active.automatic {
                 LabeledContent(hubText("自动优选", "Automatic selection"),
                                value: hubText("已选", "Selected") + " \(active.candidateIDs.count) / 8")
-            } else if let nodeID = active.nodeID,
-                      let node = model.nodes.first(where: { $0.id == nodeID }) {
-                LabeledContent(hubText("当前节点", "Current node"), value: node.displayName)
-                    .privacySensitive()
-            } else {
-                Text(hubText("当前节点已不在资料库中，现有连接不受影响；切换前请先选择新节点。",
-                             "The current node is no longer in the library. The existing connection is unaffected; choose a new node before switching."))
-                    .font(.footnote).foregroundStyle(.secondary)
+            } else if let nodeID = active.nodeID {
+                if let node = model.nodes.first(where: { $0.id == nodeID }) {
+                    LabeledContent(confirmed ? hubText("当前节点", "Current node") : LilaCopy.localized("已存节点", "Saved node"),
+                                   value: node.displayName)
+                        .privacySensitive()
+                } else {
+                    Text(model.loaded && !model.busy && model.error == nil
+                         ? LilaCopy.localized("节点已不在资料库，切换前请重新选择。", "Node not found in the library. Choose a different node to switch.")
+                         : LilaCopy.localized("尚未从资料库确认节点。", "Node details have not been confirmed."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
         }
     }
@@ -1716,7 +1823,7 @@ struct NetworkHubTunnelView: View {
     }
 
     private var pickerMultiple: Bool {
-        tunnel.status == .connected ? displayedSettings.automatic : form.automatic
+        tunnel.state == .connected ? displayedSettings.automatic : form.automatic
     }
 
     private var candidateBinding: Binding<Set<UUID>> {
@@ -1740,10 +1847,8 @@ struct NetworkHubTunnelView: View {
     }
 
     private var selectionChanged: Bool {
-        if displayedSettings.automatic {
-            return Set(validCandidates.map(\.id)) != Set(displayedSettings.candidateIDs)
-        }
-        return form.nodeID != displayedSettings.nodeID
+        HubVPNConfigurationPanel.selectionChanged(active: displayedSettings, nodeID: form.nodeID,
+                                                   candidates: validCandidates.map(\.id))
     }
 
     private func modeLabel(_ mode: HubTunnelMode) -> String {

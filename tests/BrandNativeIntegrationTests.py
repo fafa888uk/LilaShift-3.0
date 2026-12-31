@@ -7,6 +7,16 @@ def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
 
 class BrandNativeIntegrationTests(unittest.TestCase):
+    def test_version_labels_explicitly_import_the_variant_module(self):
+        # Xcode 27 member import visibility: importing SigningCenter transitively
+        # is not enough for enum cases declared in the package.
+        for source in ("AuroraRootView.swift", "AuroraHomeView.swift"):
+            body = read(source)
+            self.assertIn("import SigningEngine", body.split("struct ", 1)[0])
+            self.assertIn("let variant = signing.overview.variant", body)
+            self.assertIn("variant == .full", body)
+            self.assertIn("overviewStale", body)
+
     def test_pull_refresh_reads_only_summary_and_never_overwrites_a_document(self):
         home = read("AuroraHomeView.swift")
         self.assertIn(".refreshable { await refreshSummary() }", home)
@@ -62,6 +72,24 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         self.assertIn("else if launchAllowed", tunnel)
         self.assertIn("!tunnel.measurementIsStale", tunnel)
         self.assertIn("LilaVPNOrbit(", tunnel)
+
+    def test_vpn_choice_changes_remain_drafts_until_start_and_clear_with_network_data(self):
+        src = read("NetworkHub/NetworkHubTunnelView.swift")
+        draft = src.split(".onChange(of: form)", 1)[1].split(".onChange(of: tunnel.activeSettings)", 1)[0]
+        self.assertLess(draft.index("guard configurationPanel == .edit"), draft.index("tunnel.remember(updated)"))
+        self.assertIn("choice: choice.persistedForm", src)
+        self.assertIn("record.choice.ruleSources.isEmpty", src)
+        self.assertIn("record.generation == generation", src)
+        start = src.split("func start(", 1)[1].split("await waitForOutcome(", 1)[0]
+        self.assertLess(start.rindex("try session.startTunnel("), start.index("HubLastAppliedChoice.encode("))
+        clear = src.split("static func eraseRoutingSettings()", 1)[1].split("HubRuleSourceKeychain.erase()", 1)[0]
+        self.assertIn("lastAppliedChoice", clear)
+        view = src.split("private var connectionSection: some View", 1)[1].split("private var displayedSettings", 1)[0]
+        unavailable = view.split("else if configurationPanel == .unavailable {", 1)[1].split("else if configurationPanel == .current", 1)[0]
+        self.assertIn("SigningHealthView()", unavailable)
+        self.assertNotIn("activeSummary", unavailable)
+        self.assertNotIn("tunnel.status == .connected", view)
+        self.assertNotIn("现有连接不受影响", view)
 
     def test_unverified_ui_does_not_claim_reconnect_or_assistant_support(self):
         for file in ("NetworkHub/NetworkHubTunnelView.swift", "NetworkHub/NetworkHubView.swift"):

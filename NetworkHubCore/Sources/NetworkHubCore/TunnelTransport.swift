@@ -97,7 +97,11 @@ public struct HubTunnelConfigurationManifest: Codable, Equatable, Sendable {
     public var isValid: Bool {
         version == Self.currentVersion
             && (1...HubTunnelTransport.generatedByteLimit).contains(byteCount)
-            && !generation.isEmpty && generation.utf8.count <= 64
+            && Self.isValidGeneration(generation)
+    }
+
+    public static func isValidGeneration(_ generation: String) -> Bool {
+        !generation.isEmpty && generation.utf8.count <= 64
             && generation.utf8.allSatisfy {
                 (48...57).contains($0) || (65...90).contains($0)
                     || (97...122).contains($0) || $0 == 45

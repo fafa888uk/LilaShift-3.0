@@ -437,6 +437,17 @@ final class TunnelConfigurationTests: XCTestCase {
         ) { XCTAssertEqual($0 as? HubError, .tooLarge) }
     }
 
+    func testProfileIdentityValidationMatchesManifestAndLocalDisplayCache() {
+        for value in ["g", "Generation-123", String(repeating: "A", count: 64)] {
+            XCTAssertTrue(HubTunnelConfigurationManifest.isValidGeneration(value))
+            XCTAssertTrue(HubTunnelConfigurationManifest(generation: value, byteCount: 1).isValid)
+        }
+        for value in ["", ".", "../", "x y", "é", "abc\n", String(repeating: "x", count: 65)] {
+            XCTAssertFalse(HubTunnelConfigurationManifest.isValidGeneration(value))
+            XCTAssertFalse(HubTunnelConfigurationManifest(generation: value, byteCount: 1).isValid)
+        }
+    }
+
     func testManifestValidationAndByteCount() {
         let manifest = HubTunnelConfigurationManifest(
             generation: "123E4567-E89B-12D3-A456-426614174000", byteCount: 388_891)

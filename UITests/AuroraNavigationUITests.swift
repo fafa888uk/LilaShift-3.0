@@ -292,6 +292,11 @@ final class AuroraNavigationUITests: XCTestCase {
             let page = app.descendants(matching: .any)["aurora-destination.\(route.1)"].firstMatch
             // SwiftUI may expose only the children of a List or a Form.
             XCTAssertTrue(page.exists || app.navigationBars.firstMatch.identifier != before, route.1)
+            if route.1 == "document.backups" {
+                let index = app.descendants(matching: .any)["local-backup-overview"].firstMatch
+                XCTAssertTrue(index.waitForExistence(timeout: 6))
+                XCTAssertTrue(app.descendants(matching: .any)["backup-coverage"].firstMatch.waitForExistence(timeout: 6))
+            }
             let attachment = XCTAttachment(screenshot: app.screenshot())
             attachment.name = "aurora-detail-\(route.1)"
             attachment.lifetime = .keepAlways
@@ -606,8 +611,44 @@ final class AuroraNavigationUITests: XCTestCase {
             route.tap()
             XCTAssertTrue(any["vpn-power"].firstMatch.waitForExistence(timeout: 5))
             XCTAssertTrue(any["vpn-connection-state"].firstMatch.exists)
-            attachBrandScreen(app, name: "network-detail")
+            let status = any["vpn-connection-state"].firstMatch
+            if ["状态不可读", "未知", "State unavailable", "Unknown"].contains(status.label) {
+                let help = any["vpn-check-signing"].firstMatch
+                XCTAssertTrue(help.wait(for: \.isHittable, toEqual: true, timeout: 6))
+                XCTAssertFalse(any["vpn-profile-mode"].firstMatch.exists)
+                XCTAssertFalse(any["vpn-last-saved-warning"].firstMatch.exists)
+                XCTAssertFalse(app.staticTexts["当前节点"].firstMatch.exists)
+                attachBrandScreen(app, name: "network-detail")
+                help.tap()
+                XCTAssertTrue(any["signing-health-banner"].firstMatch.waitForExistence(timeout: 6))
+            } else {
+                attachBrandScreen(app, name: "network-detail")
+            }
         }
+    }
+
+    func testHomeCloudEntryShowsScopeAndRequiresExplicitBinding() {
+        let app = launch(grid: true)
+        let elements = app.descendants(matching: .any)
+        let entry = elements["aurora-home-cloud"].firstMatch
+        XCTAssertTrue(entry.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        if elements["aurora-home-core.extra.networkHub"].firstMatch.exists {
+            XCTAssertFalse(entry.frame.intersects(elements["aurora-home-core.extra.networkHub"].firstMatch.frame))
+        }
+        entry.tap()
+        XCTAssertTrue(elements["cloud-backup-banner"].firstMatch.waitForExistence(timeout: 6))
+        let policy = elements["cloud-backup-coverage"].firstMatch
+        XCTAssertTrue(policy.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        // A fresh CI simulator has no binding. No live code, key, or server
+        //-side operation is involved in this navigation regression.
+        let field = elements["cloud-binding-code"].firstMatch
+        let bind = elements["cloud-bind-device"].firstMatch
+        XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        XCTAssertTrue(bind.waitForExistence(timeout: 5))
+        XCTAssertFalse(bind.isEnabled)
+        XCTAssertFalse(field.frame.intersects(bind.frame))
+        XCTAssertFalse(elements["cloud-unbind"].firstMatch.exists)
+        attachBrandScreen(app, name: "cloud-backup")
     }
 
     func testStudioKeepsImportVisibleAndLinksTheVideoWorkflow() {

@@ -11,7 +11,68 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// A failed or in-flight refresh is never advertised as "no backups".
+enum CloudBackupDisplayState: Equatable {
+    case unbound, loading, refreshFailed, missingKey, empty, available
+
+    static func resolve(bound: Bool, loading: Bool, failed: Bool, missingKey: Bool,
+                        hasVersions: Bool) -> Self {
+        guard bound else { return .unbound }
+        if loading { return .loading }
+        if failed { return .refreshFailed }
+        if missingKey { return .missingKey }
+        return hasVersions ? .available : .empty
+    }
+
+    var permitsUpload: Bool { self == .available || self == .empty }
+    var permitsRestore: Bool { self == .available }
+}
+
+/// Cloud and file transfers share the envelope format, but importing a file
+/// never binds, uploads, or applies it. Confirmation remains in the view.
+enum CloudBackupFileIO {
+    static func read(_ url: URL) async throws -> Data {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        try Task.checkCancellation()
+        guard let key = CloudBackupKeyStore.loadKey() else { throw CloudBackupError.keyUnavailable }
+        let data = try NetworkHubVault.read(url, limit: CloudBackupPackage.maxPayloadBytes * 2)
+        try Task.checkCancellation()
+        let opened = try CloudBackupCrypto.open(data, key: key)
+        try Task.checkCancellation()
+        guard CloudBackupKeyStore.loadKey() == key else { throw CloudBackupError.keyUnavailable }
+        return opened
+    }
+
+    static func export() async throws -> URL {
+        try Task.checkCancellation()
+        let start = CloudBackupKeyStore.loadToken()?.token
+        if CloudBackupKeyStore.loadKey() == nil, start != nil {
+            let existing = try await CloudBackupService.list()
+            guard existing.isEmpty else { throw CloudBackupError.keyUnavailable }
+        }
+        try Task.checkCancellation()
+        guard CloudBackupKeyStore.loadToken()?.token == start else { throw CloudBackupError.bindingChanged }
+        guard let key = CloudBackupKeyStore.ensureKey() else { throw CloudBackupError.keyUnavailable }
+        let payload = try await CloudBackupPackage.buildPayload()
+        try Task.checkCancellation()
+        let envelope = try CloudBackupCrypto.seal(payload, key: key)
+        try Task.checkCancellation()
+        guard CloudBackupKeyStore.loadKey() == key else { throw CloudBackupError.keyUnavailable }
+        guard CloudBackupKeyStore.loadToken()?.token == start else { throw CloudBackupError.bindingChanged }
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("LilaShift-CloudBackup-" + UUID().uuidString + ".lilacloud")
+        try envelope.write(to: url, options: [.atomic, .completeFileProtection])
+        return url
+    }
+}
+
 struct CloudBackupView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var pendingUnbind: String?
+    @State private var transferID: UUID?
+    @State private var fileTask: Task<Void, Never>?
+
     @State private var deviceTail: String?
     @State private var bindingID: String?
     @State private var versions: [CloudBackupService.RemoteVersion] = []
@@ -32,41 +93,205 @@ struct CloudBackupView: View {
     @State private var importingKey = false
     @State private var pendingFileRestore: Data?
 
-    var body: some View {
-        List {
-            Section {
-                Label(L("Cloud Backup"), systemImage: "icloud.fill")
-                    .font(.title3.bold()).foregroundStyle(LilaColors.brand)
-                if loadingVersions {
-                    ProgressView(LilaCopy.localized("正在同步版本…", "Updating versions…"))
-                } else if let listError {
-                    Label(listError, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-                    Button(L("Refresh")) { Task { await refresh() } }.disabled(isWorking)
-                } else if let latest = versions.last {
-                    Text(LilaCopy.localized("最近备份 · 版本 ", "Latest backup · Version ") + String(latest.version))
-                        .font(.headline)
-                    Text(latest.date, format: .dateTime).font(.subheadline).foregroundStyle(.secondary)
-                } else if deviceTail != nil {
-                    Text(LilaCopy.localized("尚无云端版本", "No cloud versions yet"))
-                } else {
-                    Text(LilaCopy.localized("绑定本机后可查看历史版本。", "Bind this device to view past versions."))
+    private var display: CloudBackupDisplayState {
+        .resolve(bound: bindingID != nil && deviceTail != nil, loading: loadingVersions,
+                 failed: listError != nil, missingKey: keyMissing, hasVersions: !versions.isEmpty)
+    }
+
+    private var headline: String {
+        switch display {
+        case .unbound: return LilaCopy.localized("尚未绑定", "Not bound")
+        case .loading: return LilaCopy.localized("正在同步", "Refreshing")
+        case .refreshFailed: return LilaCopy.localized("版本待确认", "Versions unconfirmed")
+        case .missingKey: return LilaCopy.localized("需要原密钥", "Original key needed")
+        case .empty: return LilaCopy.localized("尚无云端版本", "No cloud versions yet")
+        case .available:
+            return LilaCopy.localized("最近备份 · 版本 ", "Latest backup · Version ") + String(versions.last?.version ?? 0)
+        }
+    }
+
+    private var detail: String {
+        switch display {
+        case .available:
+            guard let version = versions.last else { return "" }
+            return version.date.formatted(date: .abbreviated, time: .shortened) + " · " +
+                ByteCountFormatter.string(fromByteCount: Int64(version.size), countStyle: .file)
+        case .unbound:
+            return LilaCopy.localized("绑定设备后可同步版本，也可使用本地加密文件。", "Bind your device to sync versions, or use an encrypted file.")
+        case .missingKey:
+            return LilaCopy.localized("先从原安装环境导入密钥。", "Import your original key first.")
+        case .refreshFailed:
+            return LilaCopy.localized("刷新成功前暂停手动上传与恢复。", "Refresh before uploading or restoring.")
+        case .empty:
+            return LilaCopy.localized("可创建第一份云备份。", "You can make your first cloud backup.")
+        case .loading:
+            return LilaCopy.localized("正在核对本机绑定与云端版本。", "Checking this binding and its versions.")
+        }
+    }
+
+    @ViewBuilder private var cloudSummary: some View {
+        Section {
+            LilaSignatureBanner(title: L("Cloud Backup"), value: headline, detail: detail, symbol: "icloud.fill")
+                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                .accessibilityIdentifier("cloud-backup-banner")
+            if loadingVersions {
+                ProgressView(LilaCopy.localized("正在同步版本…", "Updating versions…"))
+            } else if let listError {
+                Label(listError, systemImage: "exclamationmark.triangle").foregroundStyle(LilaColors.warning)
+                Button(L("Refresh")) { Task { await refresh() } }.disabled(isWorking)
+            }
+        } footer: {
+            Text(LilaCopy.localized("备份在本机加密，请单独保管密钥。恢复会合并记录与偏好，不直接回写系统。桌面布局仅保存目录。",
+                                    "Encrypted locally. Keep the key separately. Restore merges records and preferences, not system settings. Layout is an index only."))
+        }
+    }
+
+    @ViewBuilder private var bindingSection: some View {
+        Section {
+            if let deviceTail, let bindingID {
+                LabeledContent(L("Bound device"), value: "…\(deviceTail)")
+                    .privacySensitive()
+                Toggle(L("Automatic backup"), isOn: $autoEnabled)
+                    .disabled(isWorking)
+                    .onChange(of: autoEnabled) { _, newValue in CloudBackupAuto.isEnabled = newValue }
+                Text(L("When on, changes are uploaded (encrypted) the next time you return to the app."))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Button {
+                    run {
+                        try await CloudBackupService.backUpNow(expectedBindingID: bindingID)
+                        return L("Backup uploaded.")
+                    }
+                } label: {
+                    Label(L("Back up now"), systemImage: "icloud.and.arrow.up")
+                        .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
                 }
-                Text(LilaCopy.localized("恢复会合并备份记录并处理偏好设置，不会直接写入设备系统。桌面布局仅保存目录。",
-                                        "Restore merges records and processes preferences without writing system settings. Only the layout index is included."))
+                .buttonStyle(.borderedProminent)
+                .disabled(isWorking || !display.permitsUpload)
+                .accessibilityIdentifier("cloud-backup-upload")
+            } else {
+                Text(LilaCopy.localized("在安装页获取本机的一次性绑定码，有效期 30 分钟。", "Get a one-time code from this device’s install page. It expires in 30 minutes."))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                TextField(L("Binding code"), text: $bindCode)
+                    .font(.title3.monospaced().weight(.medium))
+                    .frame(minHeight: LilaSpacing.minTapTarget)
+                    .privacySensitive().disabled(isWorking)
+                    .accessibilityIdentifier("cloud-binding-code")
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .onChange(of: bindCode) { _, newValue in
+                        // Live-normalise: the site's page shows
+                        // the code grouped with a hyphen, so a
+                        // pasted code becomes the bare 8
+                        // characters that actually bind.
+                        let normalized = CloudBackupService.normalizedBindCode(newValue)
+                        if normalized != newValue { bindCode = normalized }
+                    }
+                if normalizedBindCode.count > 8 {
+                    Text(LilaCopy.localized("绑定码只有 8 位，请检查粘贴的内容。", "Binding codes have exactly 8 characters. Check the pasted text."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if !normalizedBindCode.isEmpty && normalizedBindCode.count < 8 {
+                    Text(String(format: LilaCopy.localized(
+                        "绑定码是 8 位，还差 %d 位",
+                        "Binding codes are 8 characters — %d more to go"),
+                        8 - normalizedBindCode.count))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Button { bindDevice() } label: {
+                    Label(L("Bind this device"), systemImage: "link")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(isWorking || normalizedBindCode.count != 8)
+                .accessibilityIdentifier("cloud-bind-device")
+                if isBinding {
+                    HStack(spacing: 6) {
+                        ProgressView()
+                        Text(LilaCopy.localized("正在绑定…", "Binding…"))
+                    }
                     .font(.footnote).foregroundStyle(.secondary)
-            }.listRowBackground(LilaColors.brand.opacity(0.08))
+                }
+            }
+        } header: {
+            Text(LilaCopy.localized("本机与云端", "This device & cloud"))
+        }
+    }
+
+    @ViewBuilder private var versionSection: some View {
+        if deviceTail != nil && !versions.isEmpty {
+            Section {
+                ForEach(versions.reversed()) { version in
+                    let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                        : AnyLayout(HStackLayout(spacing: 12))
+                    layout {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(LilaCopy.localized("版本 ", "Version ") + String(version.version))
+                                .font(.subheadline.weight(.semibold))
+                            Text(version.date, format: .dateTime)
+                                .font(.subheadline)
+                            Text(ByteCountFormatter.string(fromByteCount: Int64(version.size), countStyle: .file))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        if typeSize < .xxLarge { Spacer(minLength: 0) }
+                        Button(L("Restore")) { pendingRestore = version }
+                            .buttonStyle(.bordered)
+                            .disabled(isWorking || !display.permitsRestore || version.bindingID != bindingID)
+                    }
+                }
+            } header: {
+                Text(listError == nil ? L("Cloud versions") : LilaCopy.localized("上次读取的版本", "Last known versions"))
+            }
+        }
+    }
+
+    @ViewBuilder private var fileSection: some View {
+        Section {
+            Button(L("Export encrypted backup file")) { exportBackup() }
+                .disabled(isWorking)
+            Button(L("Import backup file")) { importingBackup = true }
+                .disabled(isWorking)
+            Text(L("Keep the exported file somewhere safe. It is encrypted with the same key; without the key it cannot be opened."))
+                .font(.subheadline).foregroundStyle(.secondary)
+            Button(L("Export key file")) { exportKey() }
+                .disabled(isWorking)
+            Button(L("Import key file")) { importingKey = true }
+                .disabled(isWorking)
+            Text(L("The key file unlocks every cloud and exported backup. Anyone who has it can read your backups — store it like a password."))
+                .font(.subheadline).foregroundStyle(.secondary)
+            if let exportBackupURL {
+                ShareLink(item: exportBackupURL) {
+                    Label(L("Share backup file"), systemImage: "square.and.arrow.up")
+                }
+            }
+            if let exportKeyURL {
+                ShareLink(item: exportKeyURL) {
+                    Label(L("Share key file"), systemImage: "square.and.arrow.up")
+                }
+            }
+        } header: {
+            Text(L("Backup file"))
+        }
+    }
+
+    private var cloudList: some View {
+        List {
+            cloudSummary
             if let message {
                 Section { Text(message).font(.subheadline).textSelection(.enabled) }
             }
             Section {
-                Text(L("Cloud backup encrypts your backups on this device before uploading. The server only stores ciphertext — it never sees your data or your key."))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Text(L("The encryption key stays in this device's Keychain and syncs through iCloud Keychain when it is on. If the key is lost, cloud backups cannot be decrypted — not even by us."))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Text(L("Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below."))
-                    .font(.subheadline).foregroundStyle(.secondary)
-            } header: {
-                Text(L("How it works"))
+                DisclosureGroup {
+                    Text(L("Cloud backup encrypts your backups on this device before uploading. The server only stores ciphertext — it never sees your data or your key."))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text(L("The encryption key stays in this device's Keychain and syncs through iCloud Keychain when it is on. If the key is lost, cloud backups cannot be decrypted — not even by us."))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text(L("Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below."))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                } label: {
+                    Label(L("How it works"), systemImage: "lock.shield")
+                        .frame(minHeight: LilaSpacing.minTapTarget)
+                }
+                .accessibilityIdentifier("cloud-backup-coverage")
             }
 
             if keyMissing {
@@ -78,109 +303,48 @@ struct CloudBackupView: View {
                 }
             }
 
-            Section {
-                if let deviceTail {
-                    LabeledContent(L("Bound device"), value: "…\(deviceTail)")
-                    Toggle(L("Automatic backup"), isOn: $autoEnabled)
-                        .onChange(of: autoEnabled) { _, newValue in CloudBackupAuto.isEnabled = newValue }
-                    Text(L("When on, changes are uploaded (encrypted) the next time you return to the app."))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Button(L("Back up now")) { run { try await CloudBackupService.backUpNow(); return L("Backup uploaded.") } }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(isWorking || loadingVersions || keyMissing || listError != nil)
-                    Button(L("Unbind"), role: .destructive) {
-                        run { try await CloudBackupService.revoke(); return L("This device is no longer bound for cloud backup.") }
-                    }
-                    .disabled(isWorking)
-                } else {
-                    Text(LilaCopy.localized("在安装页获取本机的一次性绑定码，有效期 30 分钟。", "Get a one-time code from this device’s install page. It expires in 30 minutes."))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    TextField(L("Binding code"), text: $bindCode)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                        .onChange(of: bindCode) { _, newValue in
-                            // Live-normalise: the site's page shows
-                            // the code grouped with a hyphen, so a
-                            // pasted code becomes the bare 8
-                            // characters that actually bind.
-                            let normalized = CloudBackupService.normalizedBindCode(newValue)
-                            if normalized != newValue { bindCode = normalized }
-                        }
-                    if normalizedBindCode.count > 8 {
-                        Text(LilaCopy.localized("绑定码只有 8 位，请检查粘贴的内容。", "Binding codes have exactly 8 characters. Check the pasted text."))
-                            .font(.footnote).foregroundStyle(.secondary)
-                    } else if normalizedBindCode.count < 8 {
-                        Text(String(format: LilaCopy.localized(
-                            "绑定码是 8 位，还差 %d 位",
-                            "Binding codes are 8 characters — %d more to go"),
-                            8 - normalizedBindCode.count))
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    Button(L("Bind this device")) { bindDevice() }
-                        .disabled(isWorking || normalizedBindCode.count != 8)
-                    if isBinding {
-                        HStack(spacing: 6) {
-                            ProgressView()
-                            Text(LilaCopy.localized("正在绑定…", "Binding…"))
-                        }
-                        .font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-            } header: {
-                Text(L("Cloud Backup"))
-            }
-
-            if deviceTail != nil && !versions.isEmpty {
+            bindingSection
+            versionSection
+            fileSection
+            if let bindingID {
                 Section {
-                    ForEach(versions.reversed()) { version in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(version.date, format: .dateTime)
-                                    .font(.subheadline)
-                                Text(ByteCountFormatter.string(fromByteCount: Int64(version.size), countStyle: .file))
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Button(L("Restore")) { pendingRestore = version }
-                                .disabled(isWorking || loadingVersions || keyMissing || listError != nil)
-                        }
-                    }
-                } header: {
-                    Text(L("Cloud versions"))
+                    Button(L("Unbind"), role: .destructive) { pendingUnbind = bindingID }
+                        .disabled(isWorking || loadingVersions)
+                        .accessibilityIdentifier("cloud-unbind")
+                } footer: {
+                    Text(LilaCopy.localized("更换设备前，请先单独保存备份文件和密钥。", "Keep separate copies of the backup and key before changing devices."))
                 }
             }
-
-            Section {
-                Button(L("Export encrypted backup file")) { exportBackup() }
-                    .disabled(isWorking)
-                Button(L("Import backup file")) { importingBackup = true }
-                Text(L("Keep the exported file somewhere safe. It is encrypted with the same key; without the key it cannot be opened."))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Button(L("Export key file")) { exportKey() }
-                    .disabled(isWorking)
-                Button(L("Import key file")) { importingKey = true }
-                Text(L("The key file unlocks every cloud and exported backup. Anyone who has it can read your backups — store it like a password."))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                if let exportBackupURL {
-                    ShareLink(item: exportBackupURL) {
-                        Label(L("Share backup file"), systemImage: "square.and.arrow.up")
-                    }
-                }
-                if let exportKeyURL {
-                    ShareLink(item: exportKeyURL) {
-                        Label(L("Share key file"), systemImage: "square.and.arrow.up")
-                    }
-                }
-            } header: {
-                Text(L("Backup file"))
-            }
-
             if isWorking { ProgressView() }
         }
+    }
+
+    var body: some View {
+        cloudList
         .navigationTitle(L("Cloud Backup"))
+        .navigationBarTitleDisplayMode(.inline)
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .background(LilaBrandCanvas())
+        .tint(LilaColors.brand)
         .task { await refresh() }
         .onDisappear { discardExports() }
         .refreshable { if !isWorking { await refresh() } }
+        .confirmationDialog(LilaCopy.localized("解除本机云备份绑定？", "Unbind this device from cloud backup?"),
+                            isPresented: Binding(get: { pendingUnbind != nil }, set: { if !$0 { pendingUnbind = nil } }),
+                            titleVisibility: .visible, presenting: pendingUnbind) { expected in
+            Button(L("Unbind"), role: .destructive) {
+                pendingUnbind = nil
+                run {
+                    try await CloudBackupService.revoke(expectedBindingID: expected)
+                    return L("This device is no longer bound for cloud backup.")
+                }
+            }
+            Button(L("Cancel"), role: .cancel) { pendingUnbind = nil }
+        } message: { _ in
+            Text(LilaCopy.localized("本机将停止云端同步，再次访问需要重新绑定。不会删除本地备份和密钥。",
+                                    "Sync will stop until you bind again. Local backups and the key will be kept."))
+        }
         .confirmationDialog(LilaCopy.localized("替换本机备份密钥？", "Replace this device’s backup key?"),
                             isPresented: Binding(get: { pendingKey != nil }, set: { if !$0 { pendingKey = nil } }),
                             titleVisibility: .visible, presenting: pendingKey) { data in
@@ -198,7 +362,7 @@ struct CloudBackupView: View {
             Button(L("Restore")) {
                 pendingRestore = nil
                 run {
-                    let report = try await CloudBackupService.restore(version: version.version)
+                    let report = try await CloudBackupService.restore(version: version)
                     return Self.restoreMessage(report)
                 }
             }
@@ -223,22 +387,19 @@ struct CloudBackupView: View {
             Text(LilaCopy.localized("将合并备份库并恢复包内偏好设置。", "Merge the backup library and restore included preferences."))
         }
         .fileImporter(isPresented: $importingBackup, allowedContentTypes: [.json, .data]) { result in
-            guard case .success(let url) = result else { return }
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            do {
-                guard let key = CloudBackupKeyStore.loadKey() else {
-                    message = L("The backup could not be decrypted. No changes were made.")
-                    return
-                }
-                let envelope = try NetworkHubVault.read(url, limit: CloudBackupPackage.maxPayloadBytes * 2)
-                pendingFileRestore = try CloudBackupCrypto.open(envelope, key: key)
-            } catch {
-                message = error.localizedDescription
+            switch result {
+            case .success(let file): importBackup(file)
+            case .failure(let error):
+                if (error as? CocoaError)?.code != .userCancelled { message = error.localizedDescription }
             }
         }
         .fileImporter(isPresented: $importingKey, allowedContentTypes: [.text, .data]) { result in
-            guard case .success(let url) = result else { return }
+            guard case .success(let url) = result else {
+                if case .failure(let error) = result, (error as? CocoaError)?.code != .userCancelled {
+                    message = error.localizedDescription
+                }
+                return
+            }
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             do {
@@ -255,6 +416,12 @@ struct CloudBackupView: View {
     }
 
     private func discardExports() {
+        if transferID != nil {
+            transferID = nil
+            fileTask?.cancel()
+            fileTask = nil
+            isWorking = false
+        }
         for url in [exportKeyURL, exportBackupURL].compactMap({ $0 }) {
             try? FileManager.default.removeItem(at: url)
         }
@@ -289,10 +456,13 @@ struct CloudBackupView: View {
     }
 
     private func bindDevice() {
+        guard !isWorking, !isBinding, normalizedBindCode.count == 8 else { return }
+        let code = normalizedBindCode
         isBinding = true
         run {
             defer { isBinding = false }
-            let tail = try await CloudBackupService.bind(code: bindCode)
+            guard CloudBackupKeyStore.loadToken() == nil else { throw CloudBackupError.bindingChanged }
+            let tail = try await CloudBackupService.bind(code: code)
             bindCode = ""
             return String(format: L("Bound to this device (…%@)."), tail)
         }
@@ -303,9 +473,10 @@ struct CloudBackupView: View {
         refreshID = id
         let binding = CloudBackupKeyStore.loadToken()
         let tail = binding?.deviceTail
-        let identity = binding.map { BackupEngine.sha256Hex(of: Data($0.token.utf8)) }
+        let identity = binding.map { CloudBackupService.identity($0.token) }
         if identity != bindingID {
             versions = []; pendingRestore = nil; keyMissing = false
+            pendingUnbind = nil
             bindingID = identity
         }
         deviceTail = tail
@@ -316,11 +487,22 @@ struct CloudBackupView: View {
         do {
             let listed = try await CloudBackupService.list()
             guard id == refreshID else { return }
+            try CloudBackupService.verifyBinding(identity, currentToken: CloudBackupKeyStore.loadToken()?.token)
+            guard listed.allSatisfy({ $0.bindingID == identity }) else { throw CloudBackupError.bindingChanged }
             versions = listed
             keyMissing = !listed.isEmpty && CloudBackupKeyStore.loadKey() == nil
         } catch {
             guard id == refreshID else { return }
-            listError = LilaCopy.localized("版本刷新失败，已保留上次结果。", "Refresh failed. Last known versions are retained.")
+            if (error as? CloudBackupError) == .bindingChanged || (error as? CloudBackupError) == .notBound {
+                versions = []; pendingRestore = nil; pendingUnbind = nil
+                listError = CloudBackupError.bindingChanged.localizedDescription
+            } else if (error as? CloudBackupError) == .unauthorized {
+                listError = LilaCopy.localized("绑定已失效。请先解除本机绑定，再获取新的绑定码。", "Binding expired. Unbind this device, then request a new code.")
+            } else {
+                listError = versions.isEmpty
+                    ? LilaCopy.localized("版本读取失败，请检查网络后重试。", "Version check failed. Check the network and retry.")
+                    : LilaCopy.localized("版本刷新失败，已保留上次结果。", "Refresh failed. Last known versions are retained.")
+            }
         }
     }
 
@@ -338,29 +520,51 @@ struct CloudBackupView: View {
         }
     }
 
-    private func exportBackup() {
+    private func importBackup(_ file: URL) {
+        guard !isWorking else { return }
+        let id = UUID()
+        transferID = id
         isWorking = true
-        Task {
+        message = nil
+        fileTask = Task {
+            defer { finishTransfer(id) }
             do {
-                if CloudBackupKeyStore.loadKey() == nil, CloudBackupKeyStore.loadToken() != nil {
-                    let existing = try await CloudBackupService.list()
-                    guard existing.isEmpty else { throw CloudBackupError.keyUnavailable }
+                let payload = try await CloudBackupFileIO.read(file)
+                guard id == transferID, !Task.isCancelled else { return }
+                pendingFileRestore = payload
+            } catch {
+                if id == transferID && !Task.isCancelled { message = error.localizedDescription }
+            }
+        }
+    }
+
+    private func finishTransfer(_ id: UUID) {
+        guard id == transferID else { return }
+        transferID = nil
+        fileTask = nil
+        isWorking = false
+    }
+
+    private func exportBackup() {
+        guard !isWorking else { return }
+        let id = UUID()
+        transferID = id
+        isWorking = true
+        message = nil
+        fileTask = Task {
+            defer { finishTransfer(id) }
+            do {
+                let url = try await CloudBackupFileIO.export()
+                guard id == transferID, !Task.isCancelled else {
+                    try? FileManager.default.removeItem(at: url)
+                    return
                 }
-                guard let key = CloudBackupKeyStore.ensureKey() else {
-                    throw CloudBackupError.keyUnavailable
-                }
-                let payload = try await CloudBackupPackage.buildPayload()
-                let envelope = try CloudBackupCrypto.seal(payload, key: key)
-                let url = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("LilaShift-CloudBackup-" + UUID().uuidString + ".lilacloud")
-                try envelope.write(to: url, options: [.atomic, .completeFileProtection])
                 if let oldURL = exportBackupURL { try? FileManager.default.removeItem(at: oldURL) }
                 exportBackupURL = url
                 message = L("Encrypted backup file is ready to share.")
             } catch {
-                message = error.localizedDescription
+                if id == transferID && !Task.isCancelled { message = error.localizedDescription }
             }
-            isWorking = false
         }
     }
 

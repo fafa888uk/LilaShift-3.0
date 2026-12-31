@@ -44,6 +44,57 @@ final class HubConnectionIntentTests: XCTestCase {
 
     // MARK: - Set / clear / generation
 
+    func testStatePanelDoesNotExposeASavedNodeOrControlsAsLiveWhileUnreadable() {
+        for state in [HubVPNState.unknown, .unreadable] {
+            for confirmed in [true, false] {
+                XCTAssertEqual(HubVPNConfigurationPanel.resolve(state, busy: true, confirmed: confirmed), .checking)
+                XCTAssertEqual(HubVPNConfigurationPanel.resolve(state, busy: false, confirmed: confirmed), .unavailable)
+            }
+        }
+        XCTAssertEqual(HubVPNConfigurationPanel.resolve(.unsupported, busy: false, confirmed: true), .unavailable)
+        for state in [HubVPNState.disconnected, .notConfigured, .failed] {
+            XCTAssertEqual(HubVPNConfigurationPanel.resolve(state, busy: false, confirmed: true), .edit)
+            XCTAssertEqual(HubVPNConfigurationPanel.resolve(state, busy: true, confirmed: false), .checking)
+        }
+        for state in [HubVPNState.connected, .connecting, .disconnecting, .reasserting] {
+            XCTAssertEqual(HubVPNConfigurationPanel.resolve(state, busy: false, confirmed: false), .lastSaved)
+            XCTAssertEqual(HubVPNConfigurationPanel.resolve(state, busy: false, confirmed: true), .current)
+        }
+    }
+
+    func testRestoredChoiceIsProfileScopedAndNeverRetainsRuleSources() throws {
+        let node = UUID(), next = UUID()
+        let saved = HubTunnelSessionSettings(mode: .rules, nodeID: node, dns: .tls,
+                                             directDNS: .dnsPod, proxyDNS: .quad9,
+                                             ruleSources: "fixture-private-source")
+        let generation = UUID().uuidString
+        let data = try XCTUnwrap(HubLastAppliedChoice.encode(saved, generation: generation))
+        XCTAssertNil(data.range(of: Data("fixture-private-source".utf8)))
+        XCTAssertEqual(HubLastAppliedChoice.restore(data, generation: generation, ruleSources: saved.ruleSources), saved)
+        XCTAssertNil(HubLastAppliedChoice.restore(data, generation: UUID().uuidString, ruleSources: ""))
+        XCTAssertNil(HubLastAppliedChoice.restore(data, generation: nil, ruleSources: ""))
+        XCTAssertNil(HubLastAppliedChoice.restore(Data(count: 4097), generation: generation, ruleSources: ""))
+        XCTAssertNil(HubLastAppliedChoice.restore(Data("bad".utf8), generation: generation, ruleSources: ""))
+        XCTAssertNil(HubLastAppliedChoice.encode(saved, generation: ""))
+        XCTAssertNil(HubLastAppliedChoice.encode(saved, generation: "other/path"))
+        XCTAssertNil(HubLastAppliedChoice.encode(HubTunnelSessionSettings(), generation: generation))
+        let form = saved.replacingNode(next)
+        let active = try XCTUnwrap(HubLastAppliedChoice.restore(data, generation: generation, ruleSources: "fresh"))
+        XCTAssertEqual(active.nodeID, node)
+        XCTAssertEqual(active.ruleSources, "fresh")
+        XCTAssertTrue(HubVPNConfigurationPanel.selectionChanged(active: active, nodeID: form.nodeID, candidates: []))
+        XCTAssertFalse(HubVPNConfigurationPanel.selectionChanged(active: active, nodeID: node, candidates: []))
+        XCTAssertFalse(HubVPNConfigurationPanel.selectionChanged(active: active, nodeID: nil, candidates: []))
+        let other = UUID(), candidates = saved.replacingCandidates([node, next])
+        let roundTrip = try XCTUnwrap(HubLastAppliedChoice.encode(candidates, generation: generation))
+        XCTAssertEqual(HubLastAppliedChoice.restore(roundTrip, generation: generation, ruleSources: ""), candidates.persistedForm)
+        for invalid in [[node, node], [node], [next, node], Array(repeating: next, count: 9)] {
+            XCTAssertFalse(HubVPNConfigurationPanel.selectionChanged(active: candidates, nodeID: nil, candidates: invalid))
+        }
+        XCTAssertTrue(HubVPNConfigurationPanel.selectionChanged(active: candidates, nodeID: nil, candidates: [node, other]))
+        XCTAssertFalse(HubVPNConfigurationPanel.selectionChanged(active: .init(mode: .direct), nodeID: next, candidates: []))
+    }
+
     func testTrafficReadingsRequireMonotonicBytesAndACurrentInterval() throws {
         func delta(_ seconds: Double, up: UInt64 = 13, down: UInt64 = 27) -> HubTrafficSample? {
             HubTrafficSample.delta(uploaded: up, downloaded: down, previousUp: 3, previousDown: 7,

@@ -42,6 +42,7 @@ enum CloudBackupError: Equatable, LocalizedError {
     case decryptionFailed
     case invalidPackage
     case notBound
+    case bindingChanged
     case unauthorized
     case bindCodeExpired
     case bindCodeInvalid
@@ -62,6 +63,9 @@ enum CloudBackupError: Equatable, LocalizedError {
             return L("The selected file is not a valid cloud backup, or an item failed its SHA-256 check.")
         case .notBound:
             return L("This device is not bound for cloud backup yet.")
+        case .bindingChanged:
+            return LilaCopy.localized("云备份绑定已变化，请刷新并重新确认操作。",
+                                      "The cloud binding changed. Refresh and confirm again.")
         case .unauthorized:
             return L("The server did not accept this device's cloud backup token. Bind the device again.")
         case .bindCodeExpired:
@@ -185,6 +189,10 @@ enum CloudBackupKeyStore {
 
     static func loadToken() -> (token: String, deviceTail: String)? {
         lock.lock(); defer { lock.unlock() }
+        return readBindingUnlocked()
+    }
+
+    private static func readBindingUnlocked() -> (token: String, deviceTail: String)? {
         guard let data = read(account: tokenAccount, synchronizable: false),
               let record = try? JSONDecoder().decode(TokenRecord.self, from: data) else { return nil }
         return (record.token, record.deviceTail)
@@ -198,8 +206,11 @@ enum CloudBackupKeyStore {
                      accessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, data: data)
     }
 
-    @discardableResult static func clearToken() -> Bool {
+    // Keep comparison and removal under the same lock as storeToken.
+    // A rebind in another window must win over a stale confirmation.
+    static func clearToken(expectedBindingID: String) throws -> Bool {
         lock.lock(); defer { lock.unlock() }
+        try CloudBackupService.verifyBinding(expectedBindingID, currentToken: readBindingUnlocked()?.token)
         return remove(account: tokenAccount, synchronizable: false)
     }
 }
@@ -501,11 +512,25 @@ enum CloudBackupPackage {
 // MARK: - Server (install site, ciphertext only)
 
 enum CloudBackupService {
+    // Opaque, in-memory identity of the binding that supplied the version
+    // list. A version number or device suffix alone is not an account ID.
+    static func identity(_ token: String) -> String {
+        BackupEngine.sha256Hex(of: Data(token.utf8))
+    }
+
+    static func verifyBinding(_ expected: String?, currentToken: String?) throws {
+        guard let currentToken, !currentToken.isEmpty else { throw CloudBackupError.notBound }
+        guard let expected, expected == identity(currentToken) else { throw CloudBackupError.bindingChanged }
+    }
+
     struct RemoteVersion: Codable, Equatable, Identifiable, Sendable {
         let version: Int
         let createdAt: Double
         let size: Int
         let appVersion: String
+        // Intentionally excluded from CodingKeys: neither a file nor a
+        // server response is allowed to supply the current local identity.
+        var bindingID: String? = nil
         var id: Int { version }
         var date: Date { Date(timeIntervalSince1970: createdAt) }
 
@@ -524,18 +549,20 @@ enum CloudBackupService {
 
     static let baseURL = URL(string: "https://install.fafa888.uk")!
 
-    private static func send(_ path: String, method: String,
+    private static func send(_ path: String, method: String, expectedBindingID: String,
                              body: Data? = nil) async throws -> (Data, Int) {
         try await send(url: baseURL.appendingPathComponent(path),
-                       method: method, body: body)
+                       method: method, expectedBindingID: expectedBindingID, body: body)
     }
 
-    private static func send(url: URL, method: String,
+    private static func send(url: URL, method: String, expectedBindingID: String,
                              body: Data? = nil) async throws -> (Data, Int) {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.httpBody = body
         guard let stored = CloudBackupKeyStore.loadToken() else { throw CloudBackupError.notBound }
+        try verifyBinding(expectedBindingID, currentToken: stored.token)
+        try Task.checkCancellation()
         request.setValue("Bearer \(stored.token)", forHTTPHeaderField: "Authorization")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.cachePolicy = .reloadIgnoringLocalCacheData
@@ -546,9 +573,7 @@ enum CloudBackupService {
         }
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard CloudBackupKeyStore.loadToken()?.token == stored.token else {
-            throw CloudBackupError.notBound
-        }
+        try verifyBinding(expectedBindingID, currentToken: CloudBackupKeyStore.loadToken()?.token)
         if status == 401 { throw CloudBackupError.unauthorized }
         guard (200..<300).contains(status) else { throw CloudBackupError.server(status: status) }
         return (data, status)
@@ -615,18 +640,23 @@ enum CloudBackupService {
     }
 
     static func list() async throws -> [RemoteVersion] {
-        guard CloudBackupKeyStore.loadToken() != nil else { throw CloudBackupError.notBound }
-        let (data, _) = try await send("api/cloud-backup/list", method: "GET")
+        guard let binding = CloudBackupKeyStore.loadToken() else { throw CloudBackupError.notBound }
+        let requested = identity(binding.token)
+        let (data, _) = try await send("api/cloud-backup/list", method: "GET", expectedBindingID: requested)
         let versions = try JSONDecoder().decode(ListResponse.self, from: data).versions
         guard versions.allSatisfy({ $0.version > 0 && $0.size > 0 && $0.createdAt.isFinite }),
               Set(versions.map(\.version)).count == versions.count else { throw CloudBackupError.invalidPackage }
-        return versions.sorted { $0.version < $1.version }
+        return versions.sorted { $0.version < $1.version }.map { version in
+            var scoped = version
+            scoped.bindingID = requested
+            return scoped
+        }
     }
 
     @discardableResult
-    static func upload(envelope: Data) async throws -> Int {
-        guard CloudBackupKeyStore.loadToken() != nil else { throw CloudBackupError.notBound }
-        let (data, _) = try await send("api/cloud-backup/upload", method: "POST", body: envelope)
+    static func upload(envelope: Data, expectedBindingID: String) async throws -> Int {
+        let (data, _) = try await send("api/cloud-backup/upload", method: "POST",
+                                       expectedBindingID: expectedBindingID, body: envelope)
         let receipt = try JSONDecoder().decode(UploadResponse.self, from: data)
         guard receipt.version > 0, receipt.size == envelope.count else {
             throw CloudBackupError.invalidPackage
@@ -634,11 +664,12 @@ enum CloudBackupService {
         let version = receipt.version
         // This is evidence of a completed upload, not evidence that the
         // remote backup still exists. No request is made when opening Home.
+        try verifyBinding(expectedBindingID, currentToken: CloudBackupKeyStore.loadToken()?.token)
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: CloudBackupAuto.confirmedUploadKey)
         return version
     }
 
-    static func download(version: Int?) async throws -> Data {
+    static func download(version: Int?, expectedBindingID: String) async throws -> Data {
         guard CloudBackupKeyStore.loadToken() != nil else { throw CloudBackupError.notBound }
         var components = URLComponents(url: baseURL.appendingPathComponent("api/cloud-backup/download"),
                                        resolvingAgainstBaseURL: false)
@@ -647,18 +678,19 @@ enum CloudBackupService {
             components?.queryItems = [URLQueryItem(name: "v", value: String(version))]
         }
         guard let url = components?.url else { throw CloudBackupError.invalidPackage }
-        let (data, _) = try await send(url: url, method: "GET")
+        let (data, _) = try await send(url: url, method: "GET", expectedBindingID: expectedBindingID)
         return data
     }
 
-    static func revoke() async throws {
-        guard CloudBackupKeyStore.loadToken() != nil else { throw CloudBackupError.notBound }
+    static func revoke(expectedBindingID: String) async throws {
         do {
-            _ = try await send("api/cloud-backup/revoke", method: "POST")
+            _ = try await send("api/cloud-backup/revoke", method: "POST", expectedBindingID: expectedBindingID)
         } catch CloudBackupError.unauthorized {
             // A retry after revocation can find the token already invalid.
         }
-        guard CloudBackupKeyStore.clearToken() else { throw CloudBackupError.unbindPending }
+        guard try CloudBackupKeyStore.clearToken(expectedBindingID: expectedBindingID) else {
+            throw CloudBackupError.unbindPending
+        }
         UserDefaults.standard.removeObject(forKey: CloudBackupAuto.digestDefaultsKey)
         UserDefaults.standard.removeObject(forKey: CloudBackupAuto.confirmedUploadKey)
     }
@@ -667,11 +699,13 @@ enum CloudBackupService {
     /// encrypt, upload; records the content digest so the
     /// automatic pass does not immediately re-upload the same set.
     @discardableResult
-    static func backUpNow() async throws -> Int {
+    static func backUpNow(expectedBindingID: String) async throws -> Int {
         guard let binding = CloudBackupKeyStore.loadToken() else { throw CloudBackupError.notBound }
+        try verifyBinding(expectedBindingID, currentToken: binding.token)
         if CloudBackupKeyStore.loadKey() == nil {
             let existing = try await list()
             guard existing.isEmpty else { throw CloudBackupError.keyUnavailable }
+            try verifyBinding(expectedBindingID, currentToken: CloudBackupKeyStore.loadToken()?.token)
         }
         guard let key = CloudBackupKeyStore.ensureKey() else { throw CloudBackupError.keyUnavailable }
         let payload = try await CloudBackupPackage.buildPayload()
@@ -679,7 +713,7 @@ enum CloudBackupService {
         try Task.checkCancellation()
         guard CloudBackupKeyStore.loadToken()?.token == binding.token else { throw CloudBackupError.notBound }
         guard CloudBackupKeyStore.loadKey() == key else { throw CloudBackupError.keyUnavailable }
-        let version = try await upload(envelope: envelope)
+        let version = try await upload(envelope: envelope, expectedBindingID: expectedBindingID)
         if let digest = CloudBackupPackage.contentDigest(payload),
            CloudBackupKeyStore.loadToken()?.token == binding.token, CloudBackupKeyStore.loadKey() == key {
             UserDefaults.standard.set(digest, forKey: CloudBackupAuto.digestDefaultsKey)
@@ -691,10 +725,12 @@ enum CloudBackupService {
     /// Decryption happens before any local write, so a wrong key
     /// leaves local state untouched.
     @discardableResult
-    static func restore(version: Int?) async throws -> CloudBackupPackage.ApplyReport {
-        guard let key = CloudBackupKeyStore.loadKey() else { throw CloudBackupError.keyUnavailable }
+    static func restore(version: RemoteVersion) async throws -> CloudBackupPackage.ApplyReport {
+        guard let requested = version.bindingID else { throw CloudBackupError.bindingChanged }
         guard let binding = CloudBackupKeyStore.loadToken() else { throw CloudBackupError.notBound }
-        let envelope = try await download(version: version)
+        try verifyBinding(requested, currentToken: binding.token)
+        guard let key = CloudBackupKeyStore.loadKey() else { throw CloudBackupError.keyUnavailable }
+        let envelope = try await download(version: version.version, expectedBindingID: requested)
         let payload = try CloudBackupCrypto.open(envelope, key: key)
         try Task.checkCancellation()
         guard CloudBackupKeyStore.loadToken()?.token == binding.token else { throw CloudBackupError.notBound }
@@ -752,7 +788,8 @@ enum CloudBackupAuto {
               let envelope = try? CloudBackupCrypto.seal(payload, key: key) else { return }
         guard isEnabled, !Task.isCancelled, CloudBackupKeyStore.loadToken()?.token == binding.token,
               CloudBackupKeyStore.loadKey() == key,
-              (try? await CloudBackupService.upload(envelope: envelope)) != nil,
+              (try? await CloudBackupService.upload(envelope: envelope,
+                                                   expectedBindingID: CloudBackupService.identity(binding.token))) != nil,
               CloudBackupKeyStore.loadToken()?.token == binding.token else { return }
         UserDefaults.standard.set(digest, forKey: digestDefaultsKey)
     }

@@ -99,6 +99,7 @@ struct BackupsView: View {
     @State private var readOnlyPreview: GestaltManager.WorkspaceBackupPreview?
     @State private var sandboxPreviewTask: Task<Void, Never>?
     @State private var choosesBackupExport = false
+    @State private var backupIndexReady = false
     @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
     @State private var query = ""
     @State private var filter: DocumentSource?
@@ -498,6 +499,56 @@ struct BackupsView: View {
         }
     }
 
+    @ViewBuilder private var backupOverview: some View {
+        let status = !backupIndexReady ? LilaCopy.localized("正在读取", "Loading")
+            : (model.backupIssue == nil
+               ? String(format: LilaCopy.localized("%d 份记录", "%d records"), model.backups.count)
+               : LilaCopy.localized("请核对记录", "Review records"))
+        Section {
+            LilaSignatureBanner(title: LilaCopy.localized("本机 · 配置备份", "On this device · Configuration"),
+                                value: status,
+                                detail: LilaCopy.localized("只保存当前配置文稿，不是整机备份。", "Saves a configuration document, not the entire device."),
+                                symbol: "externaldrive.badge.timemachine")
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                .accessibilityIdentifier("local-backup-overview")
+            Button { Task { await model.backup() } } label: {
+                Label(L("Create Backup"), systemImage: "plus.circle.fill")
+                    .frame(minHeight: LilaSpacing.minTapTarget)
+            }
+            .disabled(!model.hasDocument || model.isBusy)
+            Button(AL("Choose a configuration backup file"), systemImage: "folder") {
+                choosesBackupExport = true
+            }
+            .disabled(model.isBusy)
+            DisclosureGroup {
+                    Text(L("Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again."))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text(L("Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only)."))
+                        .font(.subheadline).foregroundStyle(.secondary)
+            } label: {
+                Label(L("Backup Coverage"), systemImage: "info.circle")
+            }
+            .accessibilityIdentifier("backup-coverage")
+        } footer: {
+            if model.changeCount > 0 {
+                Text(L("Save or discard your current changes before opening another plist."))
+            }
+        }
+        Section {
+            NavigationLink { CloudBackupView() } label: {
+                Label(L("Cloud Backup"), systemImage: "icloud")
+            }
+            .accessibilityIdentifier("local-backup-to-cloud")
+            NavigationLink { FullBackupPackageView() } label: {
+                Label(L("Full Backup Package"), systemImage: "archivebox")
+            }
+            NavigationLink { DualVaultBackupView() } label: {
+                Label(L("Dual-Vault Backup"), systemImage: "lock.shield")
+            }
+        } header: { Text(L("Packages & Vaults")) }
+    }
+
     private var backupList: some View {
         let info = labels
         let duplicates = BackupLabels.duplicates(diagnostics?.backupVerifications ?? [])
@@ -506,49 +557,10 @@ struct BackupsView: View {
         // protection; the delete action re-reads before acting.
         let experimentRead = LegacyAIExperimentStore.read()
         return List {
-            // Backup coverage (stage 7, §8.9): a backup covers
-            // only the MobileGestalt document being edited. The
-            // lock screen text, launch images, dialer keypad
-            // skins, DVT pairing and imported wallpaper packs
-            // each live elsewhere and each has its own restore
-            // (or none) — the page must say so, so nobody
-            // assumes a restore here brings them back.
-            Section {
-                Text(L("Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again."))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Text(L("Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only)."))
-                    .font(.subheadline).foregroundStyle(.secondary)
-            } header: { Text(L("Backup Coverage")) }
-            Section {
-                NavigationLink { FullBackupPackageView() } label: {
-                    Label(L("Full Backup Package"), systemImage: "archivebox")
-                }
-                NavigationLink { DualVaultBackupView() } label: {
-                    Label(L("Dual-Vault Backup"), systemImage: "lock.shield")
-                }
-                NavigationLink { CloudBackupView() } label: {
-                    Label(L("Cloud Backup"), systemImage: "icloud")
-                }
-            } header: { Text(L("Packages & Vaults")) }
-            Section {
-                Button { Task { await model.backup() } } label: { Label(L("Create Backup"), systemImage: "plus.circle.fill") }
-                    .disabled(!model.hasDocument || model.isBusy)
-                Button(AL("Choose a configuration backup file"), systemImage: "folder") {
-                    choosesBackupExport = true
-                }
-                .disabled(model.isBusy)
-            } footer: {
-                if model.changeCount > 0 {
-                    Text(L("Save or discard your current changes before opening another plist."))
-                }
+            if query.isEmpty && !selecting {
+                backupOverview
             }
             reports
-            Section {
-                Button(L("Clear & Rebuild Cache"), role: .destructive) { confirmsRebuild = true }
-                    .disabled(!model.hasDocument || !model.sourceIsDevice || model.isBusy || model.changeCount > 0)
-            } footer: {
-                Text(L("Deletes the system cache so iOS rebuilds it from the hardware on restart. A backup is taken first."))
-            }
             if model.backups.isEmpty {
                 ContentUnavailableView(L("No Backups"), systemImage: "externaldrive.badge.timemachine", description: Text(L("A backup is created before each write.")))
             }
@@ -593,9 +605,21 @@ struct BackupsView: View {
                 backupSection(record, info: info, duplicate: duplicates.contains(record.id),
                               deletionBlocker: BackupDeletionProtection.blocker(for: record, experiment: experimentRead))
             }
+            if query.isEmpty && !selecting {
+                Section {
+                    Button(L("Clear & Rebuild Cache"), role: .destructive) { confirmsRebuild = true }
+                        .disabled(!model.hasDocument || !model.sourceIsDevice || model.isBusy || model.changeCount > 0)
+                } header: {
+                    Text(LilaCopy.localized("系统维护", "System maintenance"))
+                } footer: {
+                    Text(L("Deletes the system cache so iOS rebuilds it from the hardware on restart. A backup is taken first."))
+                }
+            }
         }
         .scrollContentBackground(.hidden)
-        .background(LilaAuroraBackground())
+        .background(LilaBrandCanvas())
+        .tint(LilaColors.brand)
+        .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: AL("Date, version or backup reason"))
         .navigationTitle(L("Backups")).disabled(model.isBusy)
         .task {
@@ -604,6 +628,7 @@ struct BackupsView: View {
             } else {
                 await model.reloadBackups()
             }
+            if !Task.isCancelled { backupIndexReady = true }
         }
         .refreshable { await model.reloadBackups() }
         .sheet(isPresented: $choosesBackupExport) {
