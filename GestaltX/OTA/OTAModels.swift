@@ -4,6 +4,22 @@
 
 import Foundation
 
+/// Shared ISO-8601 parsing for manifest, announcement and
+/// record dates. Three OTA surfaces used to allocate a fresh
+/// `ISO8601DateFormatter` for every row (PERF-AUDIT P3-1); the
+/// formatter is created once here. `ISO8601DateFormatter` is
+/// not safe for concurrent use, so parsing is serialized.
+enum OTADateFormatting {
+    private static let formatter = ISO8601DateFormatter()
+    private static let lock = NSLock()
+
+    static func date(from string: String) -> Date? {
+        lock.lock()
+        defer { lock.unlock() }
+        return formatter.date(from: string)
+    }
+}
+
 /// A re-signed app can keep the original task identifiers or rewrite
 /// their bundle prefix. Always agree with the installed Info.plist; do
 /// not register a second handler or guess from a matching suffix alone.

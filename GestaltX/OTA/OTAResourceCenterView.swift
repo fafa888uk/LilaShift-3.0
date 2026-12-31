@@ -12,7 +12,7 @@ struct OTAResourceCenterView: View {
 
     /// 索引与记录中的时间为 ISO8601 字符串，解析后按本地格式展示，解析失败时原样显示。
     private static func displayDateTime(_ isoString: String) -> String {
-        guard let date = ISO8601DateFormatter().date(from: isoString) else { return isoString }
+        guard let date = OTADateFormatting.date(from: isoString) else { return isoString }
         return date.formatted(date: .abbreviated, time: .shortened)
     }
 
