@@ -64,6 +64,8 @@ struct SigningOverview: Sendable {
     var earliestProfileExpiry: Date?
     var latestProfileExpiry: Date?
     var hasTeam = false
+    var usesImportedIdentity = false
+    var inactiveAccountSaved = false
     var appleIDUsername: String?
     var appleIDTeam: String?
     var appleIDTeamIsFree: Bool?
@@ -238,6 +240,16 @@ struct PendingImport: Codable, Sendable, Equatable {
     var updateSHA256: String? = nil
     // Missing in legacy records. Nil means unknown, not "no extensions".
     var componentIDs: [String]? = nil
+    // Independent of the permission to install an OTA update. Only new file
+    // imports carry this integrity binding. Legacy entries require re-import for export.
+    var sourceSHA256: String? = nil
+
+    func permitsFileExport(host: String?) -> Bool {
+        guard !isLilaShiftUpdate, updateSHA256 == nil, let sourceSHA256,
+              sourceSHA256.utf8.count == 64, sourceSHA256.allSatisfy({ $0.isHexDigit }),
+              let ids = componentIDs, ids.first == bundleID, Set(ids).count == ids.count else { return false }
+        return ids.allSatisfy { SigningPolicy.validID($0) && $0 != host && !SigningPolicy.requiredIDs.contains($0) }
+    }
     var isLilaShiftUpdate: Bool { bundleID == SigningPolicy.aurora }
 
     /// Only the validated inventory of a user-selected app may be registered.
@@ -787,27 +799,35 @@ actor SigningWorker {
         if !busy { cacheStore.cleanupStaleTemporaries() }
         var result = SigningOverview()
         var material: SigningMaterial?
+        var savedIdentity: SigningIdentity?
+        var parsedProfiles: [SigningProfile] = []
         if fm.fileExists(atPath: SigningStorage.folder.appendingPathComponent("material.bin").path) {
             result.materialSaved = true
             material = try SigningStorage.load()
             result.hasTeam = material?.team != nil
             result.profileCount = material?.profiles.count ?? 0
-            let profileExpiries = (material?.profiles ?? [])
-                .map { try? SigningProfile(data: $0).expiration }
-            result.profileUnreadableCount =
-                profileExpiries.filter { $0 == nil }.count
-            let readableExpiries = profileExpiries.compactMap { $0 }
-            result.earliestProfileExpiry = readableExpiries.min()
-            result.latestProfileExpiry = readableExpiries.max()
-            result.certificateExpiry = try? material?.identity().validUntil
+            result.usesImportedIdentity = material?.importedIdentity == true
+            // Parsing CMS and opening a PKCS#12 archive are expensive. Use one
+            // consistent snapshot for the banner, capabilities and component checks.
+            parsedProfiles = (material?.profiles ?? []).compactMap { try? SigningProfile(data: $0) }
+            result.profileUnreadableCount = result.profileCount - parsedProfiles.count
+            let expiries = parsedProfiles.map(\.expiration)
+            result.earliestProfileExpiry = expiries.min()
+            result.latestProfileExpiry = expiries.max()
+            savedIdentity = try? material?.identity()
+            result.certificateExpiry = savedIdentity?.validUntil
             result.certificateUnreadable = result.certificateExpiry == nil
             result.savedDeviceUDID = material?.deviceUDID
         }
         if let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
-            result.appleIDUsername = account.username
-            result.appleIDTeam = account.teamID
-            result.appleIDTeamIsFree = account.teamIsFree
-            result.appleIDDeviceUDID = account.deviceUDID
+            if result.usesImportedIdentity {
+                result.inactiveAccountSaved = true
+            } else {
+                result.appleIDUsername = account.username
+                result.appleIDTeam = account.teamID
+                result.appleIDTeamIsFree = account.teamIsFree
+                result.appleIDDeviceUDID = account.deviceUDID
+            }
         }
         do { result.installed = try BundleSigner.receipt(in: Bundle.main.bundleURL) }
         catch {
@@ -834,7 +854,7 @@ actor SigningWorker {
             !InstalledAppGroups.routes(for: $0).isEmpty
         }
         result.capabilityFacts = capabilityFacts(
-            material: material, overview: result)
+            material: material, overview: result, identity: savedIdentity, profiles: parsedProfiles)
         result.capabilities = result.capabilityFacts.map(SigningPolicy.capabilities)
         result.pendingImport = pendingImport()
         if legacySelfPackageDetected,
@@ -844,13 +864,11 @@ actor SigningWorker {
         }
         result.extraApp = result.pendingImport?.displayText
         if let pending = result.pendingImport, let material,
-           result.appleIDUsername == nil,
-           let identity = try? material.identity() {
+           result.appleIDUsername == nil, let identity = savedIdentity {
             let now = Date()
             let device = [material.deviceUDID, result.appleIDDeviceUDID, material.team?.deviceUDID]
                 .compactMap { $0 }.first { DeveloperTeam.isValidDeviceUDID($0) }
-            let parsed = material.profiles.compactMap { try? SigningProfile(data: $0) }
-            let checks = parsed.map { profile -> SigningComponentCheck.Profile in
+            let checks = parsedProfiles.map { profile -> SigningComponentCheck.Profile in
                 let covers = profile.provisionsAllDevices ? true : device.map {
                     SigningPolicy.coversDevice(profile.scope, deviceUDID: $0)
                 }
@@ -889,13 +907,11 @@ actor SigningWorker {
     /// package shape. Grants come from the parsed profiles
     /// themselves; a wildcard match grants nothing extra.
     private func capabilityFacts(material: SigningMaterial?,
-                                 overview: SigningOverview)
+                                 overview: SigningOverview, identity: SigningIdentity?,
+                                 profiles: [SigningProfile])
         -> SigningPolicy.CapabilityFacts? {
         guard let variant = overview.displayVariant else { return nil }
         let now = Date()
-        let identity = try? material?.identity()
-        let profiles = (material?.profiles ?? [])
-            .compactMap { try? SigningProfile(data: $0) }
         let matching = profiles.filter { profile in
             identity.map { profile.certificates.contains($0.certificate) } ?? false
         }
@@ -1077,8 +1093,7 @@ actor SigningWorker {
         }
         let material = SigningMaterial(
             archive: archive, password: password, profiles: usable,
-            team: team ?? (sameCertificate ? existing?.team : nil),
-            deviceUDID: udid)
+            team: team, deviceUDID: udid, importedIdentity: true)
         try SigningStorage.save(material)
         return usable.count
     }
@@ -1202,7 +1217,7 @@ actor SigningWorker {
                       SigningPolicy.coversDevice(profile.scope, deviceUDID: deviceUDID) else { return false }
                 return !freshIDs.contains(profile.identifier)
             } + result.profiles,
-            team: nil, deviceUDID: deviceUDID)
+            team: nil, deviceUDID: deviceUDID, importedIdentity: false)
 
         try SigningStorage.commit(
             material: material,
@@ -1283,6 +1298,7 @@ actor SigningWorker {
             throw SigningLocalError.missingAccountOrProfiles
         }
         let prior = try SigningStorage.load()
+        guard prior.allowsAccountRefresh else { throw SigningLocalError.missingAccountOrProfiles }
         // Same commit rule as sign-in: a failed refresh leaves
         // the saved identity and material exactly as they were.
         // Only the anisette state is kept during the attempt,
@@ -1404,7 +1420,8 @@ actor SigningWorker {
                 staged: copy,
                 identity: PendingImport(bundleID: info.bundleID, version: version,
                                         build: build, importedAt: Date(), updateSHA256: handoff?.sha256,
-                                        componentIDs: inventory))
+                                        componentIDs: inventory,
+                                        sourceSHA256: handoff == nil ? try OTASHA256.fileDigest(copy) : nil))
         }
     }
 
@@ -1539,6 +1556,50 @@ actor SigningWorker {
             try? fm.removeItem(at: incoming)
             throw error
         }
+    }
+
+    /// Local, file-only operation. Never provisions, calls the installer, writes
+    /// renewal state or touches the imported original. The archive contains the
+    /// signed Payload only, never the identity or temporary input.
+    func signedFile(for snapshot: PendingImport) throws -> LocalSignedIPA {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        guard pending() == nil else { throw SigningLocalError.renewalPending }
+        let selected = try verifiedPending(snapshot)
+        guard selected.permitsFileExport(host: Bundle.main.bundleIdentifier),
+              let digest = selected.sourceSHA256, let ids = selected.componentIDs else {
+            throw SigningLocalError.staleTask
+        }
+        busy = true
+        defer { busy = false }
+        let material = try SigningStorage.load()
+        guard material.importedIdentity == true else { throw SigningLocalError.missingAccountOrProfiles }
+        let identity = try material.identity()
+        try SigningPolicy.checkIdentityNotExpired(validUntil: identity.validUntil)
+        let profiles = try material.profiles.map { try SigningProfile(data: $0) }
+        guard !profiles.isEmpty else { throw SigningLocalError.missingAccountOrProfiles }
+        try checkImport(profiles, deviceUDID: material.deviceUDID)
+        let staging = try workDirectory()
+        defer { try? fm.removeItem(at: staging) }
+        try Task.checkCancellation()
+        let source = staging.appendingPathComponent("input.ipa")
+        try fm.copyItem(at: pendingStore.packageURL, to: source)
+        guard try OTASHA256.fileDigest(source) == digest else { throw SigningLocalError.staleTask }
+        let app = try SigningArchive.extract(source, in: staging)
+        let actual = try BundleSigner.componentIdentifiers(in: app)
+        guard actual.first == selected.bundleID, actual.count == ids.count, Set(actual) == Set(ids) else {
+            throw SigningLocalError.staleTask
+        }
+        try Task.checkCancellation()
+        let receipt = try BundleSigner.sign(copy: app, identity: identity, profiles: profiles)
+        guard receipt == (try BundleSigner.receipt(in: app, identity: identity)),
+              Set(receipt.identifiers.keys) == Set(ids), receipt.expiry > Date(),
+              receipt.version == selected.version, receipt.build == selected.build else {
+            throw SigningLocalError.installUnverified
+        }
+        let output = LocalSignedIPA(directory: try workDirectory())
+        try SigningArchive.package(app, at: output.url, receipt: receipt, bundleID: selected.bundleID)
+        try Task.checkCancellation()
+        return output
     }
 
     private func workDirectory() throws -> URL {
@@ -1788,7 +1849,8 @@ actor SigningWorker {
                     let fresh = try await DeveloperProvisioning(team: team).renewAurora(identity: identity, replacing: current)
                     material.profiles = profiles.filter { !componentIDs.contains($0.identifier) }.map(\.data) + fresh
                     try SigningStorage.save(material)
-                } else if let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
+                } else if material.allowsAccountRefresh,
+                          let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
                     report("Apple ID")
                     try await refreshAppleIDProfiles(
                         bundleIDs: componentIDs.sorted(),
@@ -1844,6 +1906,9 @@ actor SigningWorker {
                     throw SigningLocalError.renewalSuspended(.cacheMismatch)
                 }
                 throw SigningLocalError.invalidArchive
+            }
+            if !isUpdate, case .manual(let selected) = task, let digest = selected.sourceSHA256 {
+                guard try OTASHA256.fileDigest(snapshot) == digest else { throw SigningLocalError.staleTask }
             }
             if isUpdate, case .manual(let pending) = task {
                 guard let digest = pending.updateSHA256,
@@ -1936,7 +2001,7 @@ actor SigningWorker {
         // A confirmed rename signs with the saved material
         // as-is; requesting fresh Apple ID profiles for the
         // original identifier would undo the user's choice.
-        if !renewSelf, !isUpdate, confirmedRenameTarget == nil,
+        if !renewSelf, !isUpdate, confirmedRenameTarget == nil, material.allowsAccountRefresh,
            let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
             let saved = try material.profiles.map { try SigningProfile(data: $0) }
             // Renewal must extend validity: a profile that merely

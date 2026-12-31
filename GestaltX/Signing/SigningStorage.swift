@@ -15,6 +15,10 @@ struct SigningMaterial: Codable, Sendable {
     /// restart, instead of losing a manually entered one.
     /// Optional so material saved by older builds decodes.
     var deviceUDID: String? = nil
+    // Older records predate identity-source selection. Explicit file imports always
+    // take precedence over a saved sign-in; never substitute its certificate.
+    var importedIdentity: Bool? = nil
+    var allowsAccountRefresh: Bool { importedIdentity != true }
 
     func identity() throws -> SigningIdentity {
         try SigningIdentity(archive: archive, password: password)
@@ -88,6 +92,7 @@ enum SigningStorage {
             && lhs.team?.keyID == rhs.team?.keyID
             && lhs.team?.deviceUDID == rhs.team?.deviceUDID
             && lhs.deviceUDID == rhs.deviceUDID
+            && lhs.importedIdentity == rhs.importedIdentity
     }
 
     // Only a missing file means there is nothing to preserve. Locked,

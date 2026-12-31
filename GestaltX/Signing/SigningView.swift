@@ -50,20 +50,64 @@ struct SigningFilePicker: UIViewControllerRepresentable {
     }
 }
 
+// Keep CMS validation and multi-file reads out of SwiftUI body updates and picker callbacks.
+struct SigningProfileSelection: Sendable {
+    var merged: [Data] = []
+    var acceptedCount = 0
+    var expired = 0
+    var wrongDevice = 0
+    var rejected = 0
+    var requiresDevice = false
+
+    static func read(urls: [URL], existing: [Data], knownUDID: String?) throws -> Self {
+        guard urls.count <= 24 else { throw SigningLocalError.importLimit }
+        var result = Self()
+        var teams = Set(existing.compactMap { (try? SigningProfile(data: $0))?.team })
+        var accepted: [Data] = []
+        var bytes = existing.reduce(0) { $0 + $1.count }
+        for url in urls {
+            try Task.checkCancellation()
+            guard let data = try? SigningArchive.read(url), let profile = try? SigningProfile(data: data) else {
+                result.rejected += 1; continue
+            }
+            guard profile.expiration > Date() else { result.expired += 1; continue }
+            if let knownUDID, !SigningPolicy.coversDevice(profile.scope, deviceUDID: knownUDID) {
+                result.wrongDevice += 1; continue
+            }
+            teams.insert(profile.team)
+            guard teams.count == 1 else { throw SigningLocalError.profileTeamMismatch }
+            bytes += data.count
+            guard bytes <= 24 << 20 else { throw SigningLocalError.importLimit }
+            result.requiresDevice = result.requiresDevice || !profile.provisionsAllDevices
+            accepted.append(data)
+        }
+        result.acceptedCount = accepted.count
+        result.merged = SigningWorker.mergedProfiles(existing: existing, adding: accepted)
+        guard result.merged.count <= 48 else { throw SigningLocalError.importLimit }
+        return result
+    }
+}
+
 struct SigningView: View {
     @Environment(\.dynamicTypeSize) private var actionSize
     @ObservedObject private var center = SigningCenter.shared
     @State private var picker: SigningIntake = .identity
+    @State private var exportFile: LocalSignedIPA?
+    @State private var exportSaved = false
     @State private var picking = false
     @State private var archive: Data?
     @State private var certificateInfo: SigningCertificateInfo?
-    @State private var identityExpiry: Date?
+    @State private var materialFocus = 0
+    @State private var readingSelection = false
+    @State private var previousPackageToReview: PendingImport?
+    private var hasDraft: Bool { archive != nil || !profiles.isEmpty || teamEnabled }
     @State private var profiles: [Data] = []
     @State private var password = ""
     @State private var teamEnabled = false
     @State private var issuer = ""
     @State private var keyID = ""
     @State private var deviceField = PairingField()
+    @State private var peerRequest = UUID()
     private var device: String { deviceField.value }
     private var deviceInput: Binding<String> {
         Binding(get: { deviceField.value }, set: { deviceField.edit($0) })
@@ -173,6 +217,7 @@ struct SigningView: View {
     }
 
     private func prepareInstall(_ pending: PendingImport) {
+        guard !hasDraft, previousPackageToReview != pending, !readingSelection else { return }
         let target = pending.isLilaShiftUpdate ? nil : confirmedRenameTarget
         let identity: String
         if let target {
@@ -206,15 +251,22 @@ struct SigningView: View {
     }
 
     @ViewBuilder private func installControls(_ pending: PendingImport) -> some View {
-        let blocker = center.overviewStale
+        let blocker = draftBlocker(for: pending) ?? (center.overviewStale
             ? signCopy("签名资料尚未重新读取，请先刷新。", "Refresh the signing material first.")
             : center.overview.manualInstallBlocker(for: pending, renameTarget: confirmedRenameTarget,
-                                                    requiresIncreasedMemory: enhanceDraft.increasedMemory)
+                                                    requiresIncreasedMemory: enhanceDraft.increasedMemory))
         let needsPairing = center.overview.installPairingRecordPresent != true
         if let blocker {
             Text(blocker).font(.footnote).foregroundStyle(LilaColors.warning)
                 .textSelection(.enabled)
                 .accessibilityIdentifier("signing-install-warning")
+            if previousPackageToReview == pending {
+                Button(signCopy("继续使用上次的 IPA", "Use previous IPA")) { previousPackageToReview = nil }
+                    .accessibilityIdentifier("signing-keep-previous")
+            }
+        }
+        if center.overview.usesImportedIdentity && !pending.isLilaShiftUpdate {
+            fileSigningControls(pending, blocked: blocker != nil)
         }
         if needsPairing && !center.overviewStale {
             NavigationLink {
@@ -252,6 +304,28 @@ struct SigningView: View {
             .tint(NativeDesign.prominentFill)
             .disabled(center.busy || blocker != nil || needsPairing)
             .accessibilityIdentifier("signing-install")
+    }
+
+    @ViewBuilder private func fileSigningControls(_ pending: PendingImport, blocked: Bool) -> some View {
+        let hasOptions = confirmedRenameTarget != nil || !enhanceDraft.enhancements.isEmpty || !selectedPluginIDs.isEmpty
+        let supported = pending.permitsFileExport(host: Bundle.main.bundleIdentifier)
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                exportSaved = false
+                Task { exportFile = await center.exportLocalIPA(pending) }
+            } label: {
+                Label(signCopy("仅签名并存到「文件」", "Sign and save to Files"), systemImage: "square.and.arrow.up")
+                    .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
+            }
+            .buttonStyle(.bordered)
+            .disabled(center.busy || blocked || hasOptions || !supported)
+            .accessibilityIdentifier("signing-export-file")
+            Text(!supported ? signCopy("请重新导入原 IPA 以核对文件。", "Reimport the original IPA to verify the file.")
+                : hasOptions ? signCopy("仅导出使用原包名。请先关闭改包名、增强和插件选项。", "File export uses the original ID. Turn off renaming, enhancements and plugins.")
+                : signCopy("使用已保存的证书和描述文件，保留原包名。导出无需连接安装通道，直接安装才需要配对。",
+                           "Uses your saved certificate, profiles and original ID. Only direct installation needs a paired connection."))
+                .font(.footnote).foregroundStyle(.secondary)
+        }
     }
 
     private func teamSubtitle(_ team: AppleTeam) -> String {
@@ -382,10 +456,10 @@ struct SigningView: View {
             // down here, which made a fast failure (for
             // example a bundle-ID mismatch) look like the
             // confirm tap had done nothing.
-            if center.busy {
+            if center.busy || readingSelection {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text(center.message.isEmpty
+                    Text(center.message.isEmpty || readingSelection
                          ? signCopy("正在处理…", "Working…") : center.message)
                         .font(.footnote).foregroundStyle(.secondary)
                 }
@@ -562,13 +636,44 @@ struct SigningView: View {
 
     /// A certificate alone cannot establish app or device eligibility.
     /// Present the first actionable blocker instead of a green "ready" badge.
+    private func draftBlocker(for pending: PendingImport) -> String? {
+        if previousPackageToReview == pending {
+            return signCopy("新文件导入失败。这里保留的是上次的 IPA，请确认后再继续。",
+                            "Import failed. Confirm the previous IPA before continuing.")
+        }
+        guard hasDraft else { return nil }
+        return signCopy("请先保存或清空待验证的证书及描述文件。", "Save or clear the selected material first.")
+    }
+
+    private func primarySigningAction(_ proxy: ScrollViewProxy) -> some View {
+        let action = center.overview.intakeAction(hasDraft: hasDraft)
+        return Button {
+            switch action {
+            case .identity: pick(.identity)
+            case .profiles: pick(.profiles)
+            case .review: proxy.scrollTo(Destination.material, anchor: .top)
+            case .package: pick(.app)
+            case .sign: proxy.scrollTo(Destination.packages, anchor: .top)
+            }
+        } label: {
+            Label(action.title, systemImage: action.symbol)
+                .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.borderedProminent).tint(NativeDesign.prominentFill)
+        .accessibilityIdentifier("signing-primary-" + action.rawValue)
+    }
+
     private func signingDashboard(_ proxy: ScrollViewProxy) -> some View {
         let overview = center.overview
         let materialIssue = center.signingMaterialBlockers.first
-        let paired = overview.installPairingRecordPresent == true
+        let ready = !center.overviewStale && materialIssue == nil && !hasDraft
         let hint = center.overviewStale
             ? signCopy("资料读取未完成，请重新检测", "Refresh signing material first")
-            : materialIssue ?? overview.installChannelStatus
+            : hasDraft
+                ? signCopy("有待保存的签名资料。请先核对密码及描述文件，保存后再签名。", "Review the password and profiles, then save before signing.")
+                : materialIssue ?? (overview.pendingImport == nil
+                    ? signCopy("签名资料已保存。导入 IPA 后，将逐项核对主程序与扩展。", "Material saved. Import an IPA to check the app and extensions.")
+                    : overview.installChannelStatus)
         return Group {
             Section {
                 LilaSignatureBanner(
@@ -582,30 +687,22 @@ struct SigningView: View {
             }
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    Label(signCopy("签名前检查", "Signing checks"), systemImage: "checkmark.shield")
+                    Label(signCopy("用自己的证书签名", "Sign with your certificate"), systemImage: "checkmark.shield")
                         .font(.headline)
-                    Label(hint, systemImage: !center.overviewStale && materialIssue == nil && paired
-                          ? "info.circle" : "exclamationmark.circle")
-                        .foregroundStyle(!center.overviewStale && materialIssue == nil && paired
-                                         ? LilaColors.muted : LilaColors.warning)
+                    Text(signCopy("① 证书及密码　② 描述文件　③ 导入 IPA", "1 Certificate   2 Profiles   3 Import IPA"))
+                        .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                    Label(hint, systemImage: ready ? "info.circle" : "exclamationmark.circle")
+                        .foregroundStyle(ready ? LilaColors.muted : LilaColors.warning)
                         .font(.subheadline).fixedSize(horizontal: false, vertical: true)
                     if !center.overviewStale {
-                        Text(signCopy("已保存描述文件 \(overview.profileCount) 份 · 其他应用记录 \(overview.signedApps.count) 条",
-                                      "\(overview.profileCount) saved profiles · \(overview.signedApps.count) other app records"))
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    if !center.overviewStale {
+                        primarySigningAction(proxy)
                         Button {
                             proxy.scrollTo(Destination.account, anchor: .top)
                         } label: {
-                            Label(overview.appleIDUsername == nil
-                                  ? signCopy("用自己的 Apple ID 签名", "Sign with your Apple ID")
-                                  : signCopy("管理我的 Apple ID", "Manage my Apple ID"),
-                                  systemImage: "person.crop.circle.badge.checkmark")
-                                .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44)
-                        }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("signing-open-account")
+                            Label(signCopy("其他方式 · Apple ID", "Other options · Apple ID"), systemImage: "person.crop.circle")
+                                .font(.footnote.weight(.medium))
+                        }.buttonStyle(.borderless)
+                            .accessibilityIdentifier("signing-open-account")
                     }
                     let layout = actionSize >= .xxLarge ? AnyLayout(VStackLayout(spacing: 8))
                         : AnyLayout(HStackLayout(spacing: 8))
@@ -665,7 +762,7 @@ struct SigningView: View {
             signingDashboard(proxy)
             // With no pending package the status is already beside the
             // import button. Keep only one copy of the error in that case.
-            let needsTopStatus = center.overview.pendingImport != nil
+            let needsTopStatus = center.overview.pendingImport != nil && !hasDraft
             if (needsTopStatus && (center.busy || !center.message.isEmpty)) || !center.deliveryWarning.isEmpty || !problem.isEmpty {
                 Section {
                     if needsTopStatus && center.busy { ProgressView() }
@@ -687,15 +784,21 @@ struct SigningView: View {
                     }
                 }
             }
-            otherAppsSection.id(Destination.packages)
-            material.id(Destination.material)
+            if !center.overview.materialSaved || hasDraft || certificateInfo != nil {
+                material.id(Destination.material)
+                otherAppsSection.id(Destination.packages)
+            } else {
+                otherAppsSection.id(Destination.packages)
+                material.id(Destination.material)
+            }
             renewalCentre.id(Destination.renewal)
             appleIDSection.id(Destination.account)
-            if center.overview.materialSaved || center.overview.profileCount > 0 || center.overview.hasTeam || center.overview.appleIDUsername != nil {
+            if center.overview.materialSaved || center.overview.profileCount > 0 || center.overview.hasTeam || center.overview.appleIDUsername != nil || center.overview.inactiveAccountSaved {
                 Button(signCopy("清除本机签名资料", "Remove signing material"), role: .destructive) { confirmingErase = true }
             }
         }
-        .disabled(center.busy || processingRouted)
+        .disabled(center.busy || processingRouted || readingSelection)
+        .onChange(of: materialFocus) { _, _ in proxy.scrollTo(Destination.material, anchor: .top) }
         }
         .scrollContentBackground(.hidden)
         .background(LilaBrandCanvas())
@@ -704,6 +807,7 @@ struct SigningView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await center.readOverview(); refillDeviceIfNeeded() }
         .onChange(of: center.overview.pendingImport) { _, _ in
+            previousPackageToReview = nil
             usePendingAccountTarget = true
             applePassword = ""
             installConfirmation = nil
@@ -716,7 +820,8 @@ struct SigningView: View {
             renameTargetSelection = ""
             enhanceDraft = SigningEnhanceDraft()
         }
-        .onAppear { refillDeviceIfNeeded(); claimRoutedImports() }
+        .onAppear { claimRoutedImports() }
+        .onDisappear { peerRequest = UUID() }
         .confirmationDialog(signCopy("丢弃这份共享文件？", "Discard this shared file?"),
                             isPresented: Binding(get: { pendingDiscard != nil },
                                                  set: { if !$0 { pendingDiscard = nil } }),
@@ -740,9 +845,16 @@ struct SigningView: View {
 
     private var signingPresentations: some View {
         signingContent
+        .sheet(item: $exportFile, onDismiss: { center.finishLocalExport(saved: exportSaved) }) { file in
+            LocalSignedIPAPicker(item: file) { saved in
+                exportSaved = saved
+                exportFile = nil
+            }.ignoresSafeArea()
+        }
         .sheet(isPresented: $picking) {
             SigningFilePicker(allowsMultipleSelection: picker == .profiles) { urls in
-                handlePick(kind: picker, urls: urls)
+                let kind = picker
+                Task { await handlePick(kind: kind, urls: urls) }
             }
             .ignoresSafeArea()
         }
@@ -1195,10 +1307,13 @@ struct SigningView: View {
                 try Task.checkCancellation()
                 let accepted: Bool
                 switch entry.kind {
-                case .ipa: accepted = await center.importIPA(file)
-                case .certificate: accepted = handlePick(kind: .identity, urls: [file])
-                case .teamKey: accepted = handlePick(kind: .team, urls: [file])
-                case .profile: accepted = handlePick(kind: .profiles, urls: [file])
+                case .ipa:
+                    let old = center.overview.pendingImport
+                    accepted = await center.importIPA(file)
+                    previousPackageToReview = accepted ? nil : old
+                case .certificate: accepted = await handlePick(kind: .identity, urls: [file])
+                case .teamKey: accepted = await handlePick(kind: .team, urls: [file])
+                case .profile: accepted = await handlePick(kind: .profiles, urls: [file])
                 default: throw SharedRoutedInbox.InboxError.unsupported
                 }
                 if accepted && !SharedRoutedInbox.discard(entry) {
@@ -1212,7 +1327,12 @@ struct SigningView: View {
     }
 
     @discardableResult
-    private func handlePick(kind: SigningIntake, urls: [URL]) -> Bool {
+    private func handlePick(kind: SigningIntake, urls: [URL]) async -> Bool {
+        guard !readingSelection, !center.busy else { return false }
+        readingSelection = true
+        installConfirmation = nil
+        problem = ""
+        defer { readingSelection = false }
         do {
             guard let first = urls.first else {
                 problem = signCopy("没有收到文件，请重新选择。", "No file was received. Choose again.")
@@ -1224,79 +1344,34 @@ struct SigningView: View {
             }
             switch kind {
             case .identity:
-                let data = try SigningArchive.read(first)
+                let data = try await Task.detached(priority: .userInitiated) { try SigningArchive.read(first) }.value
+                materialFocus += 1
                 if data != archive { password = "" }
                 if SigningIntake.isViewOnlyCertificate(first) {
                     // Bare .cer: display only. It has no
                     // private key and must never be saved as
                     // signing material.
-                    certificateInfo = try SigningCertificateInfo(data: data)
+                    certificateInfo = try await Task.detached(priority: .userInitiated) { try SigningCertificateInfo(data: data) }.value
                     archive = nil
-                    identityExpiry = nil
                     problem = signCopy("已读取 .cer 证书（仅查看）：它没有私钥，不能用于签名。请导入 .p12/.pfx 证书包。",
                                        "Read the .cer certificate (view only): it has no private key and cannot sign. Import a .p12/.pfx archive instead.")
                     return true
                 }
                 certificateInfo = nil
-                // A choice is only pending input. Full parsing, expiry and
-                // profile checks must succeed before any storage change.
+                // The worker opens PKCS#12 once the user has supplied a password.
                 archive = data
-                identityExpiry = nil
-                // Validate immediately, including empty-password
-                // archives; a failure with no password yet only
-                // means "enter the password", not a bad file.
-                validateIdentity()
             case .profiles:
                 guard urls.count <= 24 else { throw SigningLocalError.importLimit }
-                // One consistent partial-success rule for the
-                // whole picker: a single bad file (empty,
-                // oversize, unparseable, expired, or not
-                // covering this device) is counted and skipped
-                // without discarding the rest of the batch.
-                // A batch spanning two teams is the one
-                // batch-level rejection, because there is no
-                // way to know which team was intended; the
-                // previous selection stays untouched. The
-                // save path re-checks team and device and
-                // saves nothing on failure.
-                var accepted: [Data] = []
-
-                var acceptedScopes: [SigningPolicy.ProfileScope] = []
-                var rejected = 0
-                var expired = 0
-                var wrongDevice = 0
+                let prior = profiles
                 let udid = trimmed(device)
                 let knownUDID = DeveloperTeam.isValidDeviceUDID(udid) ? udid : nil
-                for url in urls {
-                    guard let data = try? SigningArchive.read(url),
-                          let profile = try? SigningProfile(data: data) else {
-                        rejected += 1
-                        continue
-                    }
-                    if profile.expiration <= Date() {
-                        expired += 1
-                        continue
-                    }
-                    if let knownUDID,
-                       !SigningPolicy.coversDevice(profile.scope, deviceUDID: knownUDID) {
-                        wrongDevice += 1
-                        continue
-                    }
-                    accepted.append(data)
-
-                    acceptedScopes.append(profile.scope)
-                }
-                let selectedTeams = Set(profiles.compactMap {
-                    (try? SigningProfile(data: $0))?.team
-                })
-                let batchTeams = Set(acceptedScopes.map(\.team))
-                if selectedTeams.union(batchTeams).count > 1 {
-                    problem = signingDescription(SigningLocalError.profileTeamMismatch)
-                    return false
-                }
-                let before = profiles.count
-                profiles = SigningWorker.mergedProfiles(existing: profiles, adding: accepted)
-                lastProfileAdded = max(0, profiles.count - before)
+                let batch = try await Task.detached(priority: .userInitiated) {
+                    try SigningProfileSelection.read(urls: urls, existing: prior, knownUDID: knownUDID)
+                }.value
+                profiles = batch.merged
+                lastProfileAdded = max(0, profiles.count - prior.count)
+                let rejected = batch.rejected, expired = batch.expired, wrongDevice = batch.wrongDevice
+                materialFocus += 1
                 // A profile lists permitted devices; it does not identify this phone.
                 // Never let it supply the UDID against which it will be checked.
                 var notes: [String] = []
@@ -1312,14 +1387,14 @@ struct SigningView: View {
                     notes.append(signCopy("有 \(wrongDevice) 个描述文件不含当前填写的 UDID，已忽略。请在上方核对设备标识；若正确，请为这台设备重新生成描述文件后导入。",
                                           "\(wrongDevice) profiles did not cover the entered UDID and were skipped. Check the device identifier above; if correct, regenerate the profiles for this device."))
                 }
-                if knownUDID == nil, acceptedScopes.contains(where: { !$0.provisionsAllDevices }) {
+                if knownUDID == nil, batch.requiresDevice {
                     notes.append(signCopy("请先配对或在上方填写真实设备 UDID，保存时会再次核对描述文件。",
                                           "Pair or enter this device’s UDID above. Profiles are checked again on save."))
                 }
                 problem = notes.joined(separator: " ")
-                return !accepted.isEmpty
+                return batch.acceptedCount > 0
             case .team:
-                let key = try SigningArchive.read(first, limit: 16384)
+                let key = try await Task.detached(priority: .userInitiated) { try SigningArchive.read(first, limit: 16384) }.value
                 guard let pem = String(data: key, encoding: .utf8),
                       DeveloperTeam.isValidTeamKeyPEM(trimmed(pem)) else {
                     problem = signCopy("所选文件不是有效的团队 API 密钥（.p8），请重新选择。",
@@ -1327,7 +1402,11 @@ struct SigningView: View {
                     return false
                 }
                 teamKey = trimmed(pem)
-            case .app: Task { await center.importIPA(first) }
+            case .app:
+                let old = center.overview.pendingImport
+                let accepted = await center.importIPA(first)
+                previousPackageToReview = accepted ? nil : old
+                return accepted
             }
             return true
         } catch {
@@ -1343,6 +1422,12 @@ struct SigningView: View {
     /// time and the IP address, but not the account or password.
     @ViewBuilder private var appleIDSection: some View {
         Section {
+            if center.overview.inactiveAccountSaved {
+                Text(signCopy("正在使用导入的证书。已保存的 Apple ID 不参与本次签名；重新登录会切换签名方式。",
+                              "Your imported certificate is active. The saved sign-in is inactive. Signing in again switches methods."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button(signCopy("删除已保存的登录资料", "Remove saved sign-in"), role: .destructive) { confirmingForgetAppleID = true }
+            }
             if let username = center.overview.appleIDUsername {
                 LabeledContent(signCopy("已登录 Apple ID", "Signed in"), value: username)
                 if let team = center.overview.appleIDTeam {
@@ -1440,7 +1525,7 @@ struct SigningView: View {
                 Label(signCopy("登录并申请证书与描述文件", "Sign in and request certificate & profiles"),
                       systemImage: "person.crop.circle.badge.checkmark")
             }
-            .disabled(center.busy || unavailableAccountTarget || unavailableHostRequest || trimmed(appleUsername).isEmpty ||
+            .disabled(hasDraft || center.busy || unavailableAccountTarget || unavailableHostRequest || trimmed(appleUsername).isEmpty ||
                       applePassword.isEmpty || trimmed(device).isEmpty)
             .accessibilityIdentifier("signing-apple-id-login")
             if center.busy {
@@ -1488,7 +1573,7 @@ struct SigningView: View {
             Button { pick(.identity) } label: {
                 Label(archive == nil && certificateInfo == nil ? signCopy("导入证书 (.p12/.pfx) 或查看 .cer", "Import certificate (.p12/.pfx) or view .cer") : signCopy("已选文件，重新选择", "Replace selection"),
                       systemImage: "checkmark.seal")
-            }
+            }.accessibilityIdentifier("signing-pick-identity")
             if let certificateInfo {
                 LabeledContent(signCopy("证书主题", "Certificate subject"), value: certificateInfo.subject)
                 LabeledContent(signCopy("颁发者", "Issuer"), value: certificateInfo.issuer)
@@ -1502,20 +1587,28 @@ struct SigningView: View {
                 LabeledContent(signCopy("证书密码", "Certificate password")) {
                     SecureField(signCopy("无密码可留空", "Optional"), text: $password)
                         .multilineTextAlignment(.trailing)
-                        .onChange(of: password) { _, _ in identityExpiry = nil }
-                        .onSubmit { validateIdentity() }
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
             }
-            if archive != nil && identityExpiry == nil {
+            if archive != nil {
                 Text(signCopy("文件尚未验证。请核对证书密码后点“验证并保存签名资料”。", "File not verified yet. Check the certificate password, then tap Validate and save."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            if let identityExpiry {
-                LabeledContent(signCopy("所选证书到期日", "Selected certificate expires"),
-                               value: identityExpiry.formatted(date: .abbreviated, time: .omitted))
-            }
             Button { pick(.profiles) } label: {
-                Label(signCopy("选择描述文件 · 本次待保存", "Choose profiles · pending save") + " (\(profiles.count))", systemImage: "doc.on.doc")
+                Label(signCopy("选择描述文件（可多选）", "Choose profiles (multiple allowed)") + " · \(profiles.count)", systemImage: "doc.on.doc")
+            }.accessibilityIdentifier("signing-pick-profiles")
+            if hasDraft || center.overview.certificateExpiry != nil {
+                SecureField(signCopy("本机 UDID · 配对后自动填写", "This device’s UDID · filled after pairing"), text: deviceInput)
+                    .privacySensitive().textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .accessibilityIdentifier("signing-device-input")
+                if trimmed(device).isEmpty {
+                    Text(signCopy("指定设备的描述文件需要本机 UDID。企业全设备描述文件可留空。",
+                                  "Device-limited profiles need this device’s UDID. All-device profiles can leave it blank."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    pairingHint
+                } else {
+                    Text(maskedDeviceID).font(.footnote.monospaced()).foregroundStyle(.secondary).privacySensitive()
+                }
             }
             if center.overview.profileCount == 0 && profiles.isEmpty &&
                 center.overview.appleIDUsername == nil && (archive != nil || center.overview.certificateExpiry != nil) {
@@ -1523,13 +1616,13 @@ struct SigningView: View {
                               "Certificate only. You can save it now and add matching profiles before installation."))
                     .font(.footnote).foregroundStyle(.orange)
             }
-            Toggle(signCopy("通过 Apple 开发者团队申请描述文件", "Request profiles through an Apple Developer team"), isOn: $teamEnabled)
+            if archive != nil {
+                Toggle(signCopy("通过 Apple 开发者团队申请描述文件", "Request profiles through an Apple Developer team"), isOn: $teamEnabled)
+            }
             if teamEnabled {
                 Group {
                     TextField("Issuer ID", text: $issuer)
                     TextField("Key ID", text: $keyID)
-                    SecureField(signCopy("设备标识 UDID（配对后自动获取）", "Device identifier UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
-                    if trimmed(device).isEmpty { pairingHint }
                 }
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button(teamKey.isEmpty ? signCopy("导入团队 API 密钥 (.p8)", "Import team API key (.p8)") : signCopy("重新选择团队密钥", "Change team key")) { pick(.team) }
@@ -1554,14 +1647,28 @@ struct SigningView: View {
             if !problem.isEmpty {
                 Text(problem).font(.footnote).foregroundStyle(.red)
             }
+            if hasDraft, center.busy || readingSelection {
+                ProgressView(signCopy("正在核对签名资料…", "Checking signing material…"))
+            } else if hasDraft && center.messageFailed && !center.message.isEmpty {
+                Text(center.message).font(.footnote).foregroundStyle(.red).textSelection(.enabled)
+            }
+            if center.overview.hasTeam && archive != nil && !teamEnabled {
+                Text(signCopy("仅保存本地证书会移除原有团队密钥配置。", "Saving only a local certificate removes the existing team key configuration."))
+                    .font(.footnote).foregroundStyle(.orange)
+            }
             Button(signCopy("验证并保存签名资料", "Validate and save")) { save() }
                 .disabled(archive == nil
                           && !(center.overview.certificateExpiry != nil && !profiles.isEmpty))
+                .accessibilityIdentifier("signing-save-material")
+            if hasDraft || certificateInfo != nil {
+                Button(signCopy("清空本次选择，保留已保存资料", "Clear selection and keep saved material")) { reset() }
+                    .accessibilityIdentifier("signing-clear-selection")
+            }
         } header: {
-            Text(signCopy("签名资料", "Signing material"))
+            Text(signCopy("签名资料 · 本机验证", "Signing material · on-device validation"))
         } footer: {
-            Text(signCopy("保存会关闭自动续签；换一张证书时旧描述文件不保留，同一张证书则合并保留。资料加密保存在本机，首次解锁后可供后台任务使用。Apple 账户密码只在上方 Apple ID 签名区输入，不要填到其他地方。",
-                          "Saving turns off automatic renewal. A different certificate drops old profiles; the same certificate merges and keeps them. Files are encrypted on this device and accessible after first unlock. Enter your Apple Account password only in the Apple ID section above."))
+            Text(signCopy("资料加密保存在本机。保存会关闭自动续签；换证书后需重新匹配描述文件。证书密码不是 Apple ID 密码。",
+                          "Encrypted on this device. Saving disables automatic renewal. A new certificate needs matching profiles. Use the certificate password, not an Apple ID password."))
         }
     }
 
@@ -1600,9 +1707,9 @@ struct SigningView: View {
                           "Pair this device, or check its UDID in Finder or Apple Devices and enter it here. A profile’s device list is for validation only."))
                 .font(.footnote).foregroundStyle(.secondary)
             NavigationLink {
-                DVTLocationPage()
+                PairingManagementView()
             } label: {
-                Label(signCopy("去虚拟定位页配对", "Pair on the location page"),
+                Label(signCopy("打开本机配对", "Pair this device"),
                       systemImage: "link")
             }
             .accessibilityIdentifier("signing-pairing-link")
@@ -1610,41 +1717,24 @@ struct SigningView: View {
     }
 
     private func refillDeviceIfNeeded() {
-        let store = DVTPairingStore()
-        // A device name/UDID may outlive the pairing file. Do not
-        // automatically prefer that orphaned metadata over a saved ID.
-        let paired = (try? store.hasPairingFile()) == true
-            ? (try? store.loadPeerDevice())?.udid : nil
-        let candidate = [paired, center.overview.savedDeviceUDID, center.overview.appleIDDeviceUDID]
-            .compactMap { $0 }
-            .map { trimmed($0) }
-            .first { DeveloperTeam.isValidDeviceUDID($0) }
-        deviceField.refresh(validatedPeer: candidate)
-    }
-
-    /// Parse the selected certificate as soon as a password is
-    /// available, so a wrong password or an expired certificate
-    /// is reported here instead of at save/renewal time.
-    private func validateIdentity() {
-        guard let archive else { return }
-        do {
-            let identity = try SigningIdentity(archive: archive, password: password)
-            identityExpiry = identity.validUntil
-            if identity.validUntil <= Date() {
-                problem = signCopy("所选证书已过期（到期日 \(identity.validUntil.formatted(date: .abbreviated, time: .omitted))），请换一张未过期的证书。",
-                                   "The selected certificate has expired. Choose an unexpired certificate.")
-            } else if problem.hasPrefix(signCopy("所选证书", "The selected"))
-                        || problem.hasPrefix(signCopy("证书文件", "The certificate")) {
-                problem = ""
-            }
-        } catch {
-            identityExpiry = nil
-            // No password entered yet: the file may still be fine.
-            problem = password.isEmpty ? "" : signingDescription(error)
+        let token = UUID()
+        peerRequest = token
+        Task {
+            let paired = await Task.detached(priority: .utility) { () -> String? in
+                let store = DVTPairingStore()
+                guard (try? store.hasPairingFile()) == true else { return nil }
+                return (try? store.loadPeerDevice())?.udid
+            }.value
+            guard peerRequest == token, !Task.isCancelled else { return }
+            let candidate = [paired, center.overview.savedDeviceUDID, center.overview.appleIDDeviceUDID]
+                .compactMap { $0 }.map { trimmed($0) }
+                .first { DeveloperTeam.isValidDeviceUDID($0) }
+            deviceField.refresh(validatedPeer: candidate)
         }
     }
 
     private func save() {
+        guard !center.busy, !readingSelection else { return }
         // A mistyped ID must not silently fall back to an old saved ID.
         if !trimmed(device).isEmpty && !DeveloperTeam.isValidDeviceUDID(trimmed(device)) {
             problem = signCopy("设备标识格式不正确，请核对上方 UDID 后重试。",
@@ -1695,14 +1785,6 @@ struct SigningView: View {
             team = nil
         }
         // Immediate certificate check before the save round-trip.
-        do {
-            let identity = try SigningIdentity(archive: archive, password: password)
-            identityExpiry = identity.validUntil
-            try SigningPolicy.checkIdentityNotExpired(validUntil: identity.validUntil)
-        } catch {
-            problem = signingDescription(error)
-            return
-        }
         problem = ""
         Task {
             if await center.save(archive: archive, password: password, profiles: profiles, team: team,
@@ -1713,7 +1795,6 @@ struct SigningView: View {
     private func reset() {
         archive = nil
         certificateInfo = nil
-        identityExpiry = nil
         password = ""
         profiles = []
         lastProfileAdded = 0

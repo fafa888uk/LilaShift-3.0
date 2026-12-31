@@ -183,7 +183,7 @@ extension SigningOverview {
                             "Could not read the saved certificate. Check the certificate and password.")
         }
         guard let certificateExpiry else {
-            return signCopy("请先保存签名证书或登录 Apple ID。", "Save a signing certificate or sign in with an Apple ID first.")
+            return signCopy("请先导入自己的证书和描述文件，点「验证并保存签名资料」。", "Import your certificate and profiles and tap Validate and save.")
         }
         guard certificateExpiry > now else {
             return signCopy("签名证书已过期，请先更换。", "The signing certificate has expired. Replace it first.")
@@ -1290,8 +1290,8 @@ final class SigningCenter: ObservableObject {
             return blockers
         }
         if !overview.materialSaved {
-            blockers.append(signCopy("尚未保存签名资料：请导入证书与描述文件，或登录 Apple ID",
-                                     "no signing material saved: import a certificate and profiles, or sign in with an Apple ID"))
+            blockers.append(signCopy("先导入自己的 .p12 或 .pfx 证书，再选择匹配的 .mobileprovision 描述文件。当前安装的有效期不代表已导入证书。",
+                                     "Import your .p12 or .pfx and matching .mobileprovision files. The installed app’s expiry is separate."))
         } else if overview.certificateUnreadable {
             blockers.append(signCopy("已保存的导入证书无法解析：请重新导入 .p12/.pfx 证书包",
                                      "the saved imported certificate cannot be parsed: re-import the .p12/.pfx archive"))
@@ -1301,8 +1301,8 @@ final class SigningCenter: ObservableObject {
         }
         let canRefreshProfiles = overview.appleIDUsername != nil || overview.hasTeam
         if overview.profileCount == 0 && !canRefreshProfiles {
-            blockers.append(signCopy("尚未保存描述文件，且没有可申请新描述文件的 Apple ID 或开发者团队",
-                                     "no profiles saved, and no Apple ID or developer team to request new ones"))
+            blockers.append(signCopy("请选择与证书、设备和应用匹配的描述文件。含扩展的应用还需覆盖每个扩展。",
+                                     "Add matching profiles for this certificate, device, app and all extensions."))
         } else if overview.profileUnreadableCount > 0 {
             blockers.append(signCopy("有描述文件读取失败，请检查已保存的签名资料。",
                                      "Some saved profiles are unreadable. Check the saved signing material."))
@@ -1766,6 +1766,33 @@ final class SigningCenter: ObservableObject {
             }
             return outcome.ok
         } catch { record(signingDescription(error), failed: true); return false }
+    }
+
+    @discardableResult
+    func exportLocalIPA(_ selected: PendingImport) async -> LocalSignedIPA? {
+        guard !busy, !overviewStale, overview.usesImportedIdentity,
+              overview.manualInstallBlocker(for: selected, renameTarget: nil) == nil else {
+            record(signingDescription(SigningLocalError.staleTask), failed: true)
+            return nil
+        }
+        busy = true
+        messageFailed = false
+        message = signCopy("正在本机签名并复核 IPA…", "Signing and checking the IPA on this device…")
+        defer { busy = false }
+        do {
+            let item = try await worker.signedFile(for: selected)
+            record(signCopy("已签名，选择保存位置。尚未安装。", "Signed. Choose a save location. Not installed."))
+            return item
+        } catch {
+            record(signingFailureMessage(stage: signCopy("签名导出", "Signing for export"), error: error,
+                    next: signCopy("核对原包名、设备和所有扩展的描述文件后重试", "Check the original ID, device and profiles for every extension")), failed: true)
+            return nil
+        }
+    }
+
+    func finishLocalExport(saved: Bool) {
+        record(saved ? signCopy("已导出签名 IPA，尚未安装。", "Signed IPA saved, not installed.")
+                     : signCopy("已取消保存，原 IPA 保持不变。", "Save cancelled. Original IPA unchanged."))
     }
 
     @discardableResult
@@ -2514,7 +2541,7 @@ final class SigningCenter: ObservableObject {
         do {
             try await worker.forgetAppleID()
             let overviewError = await readOverview()
-                ?? (overview.appleIDUsername == nil ? nil : signingDescription(SigningLocalError.readback))
+                ?? (overview.appleIDUsername == nil && !overview.inactiveAccountSaved ? nil : signingDescription(SigningLocalError.readback))
             let outcome = signingSaveOutcome(
                 success: signCopy("已删除本机保存的 Apple ID 登录资料。证书和描述文件仍保留。",
                                   "Saved Apple ID sign-in removed. Certificate and profiles kept."),

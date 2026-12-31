@@ -8,6 +8,7 @@ import ZIPFoundation
 /// Only a positively identified encrypted slice gets the protection verdict.
 enum SigningPackageIssue: Error, Equatable, Sendable {
     case zip, unsafePath, collision, payload, checksum, executable, protectedCode
+    case protectedExtension, protectedLibrary
     case bundleID, version, build, componentCount, installedIdentity
 
     var message: String {
@@ -18,7 +19,9 @@ enum SigningPackageIssue: Error, Equatable, Sendable {
         case .payload: return signCopy("Payload 下应恰好有一个主应用（.app）。", "Expected exactly one .app in Payload.")
         case .checksum: return signCopy("解压后的数据长度或校验值不符。", "The extracted size or checksum does not match.")
         case .executable: return signCopy("主程序、扩展或框架的可执行文件缺失，或与 Info.plist 不符。", "An executable is missing or inconsistent with its Info.plist.")
-        case .protectedCode: return signCopy("检测到受保护的可执行文件，已停止导入。", "Protected executable detected. Import stopped.")
+        case .protectedCode: return signCopy("IPA 主程序受保护，已停止导入。", "The main executable is protected. Import stopped.")
+        case .protectedExtension: return signCopy("IPA 中的扩展或内嵌应用受保护，已停止导入。", "A bundled app or extension is protected. Import stopped.")
+        case .protectedLibrary: return signCopy("IPA 中的框架或动态库受保护，已停止导入。", "A framework or library is protected. Import stopped.")
         case .bundleID: return signCopy("主应用的包名格式不正确。", "The main bundle identifier is invalid.")
         case .version: return signCopy("主应用缺少有效的版本号（CFBundleShortVersionString）。", "Missing or invalid CFBundleShortVersionString.")
         case .build: return signCopy("主应用缺少有效的构建号（CFBundleVersion）。", "Missing or invalid CFBundleVersion.")
@@ -30,7 +33,7 @@ enum SigningPackageIssue: Error, Equatable, Sendable {
     var next: String {
         switch self {
         case .zip, .checksum: return signCopy("重新下载完整文件，再从「文件」导入", "Download the entire file again, then import from Files")
-        case .protectedCode: return signCopy("请选择你有权签名的开发或测试构建；更换证书不会改变保护状态", "Choose a development or test build you are entitled to sign; a new certificate will not change its protection")
+        case .protectedCode, .protectedExtension, .protectedLibrary: return signCopy("请选择你有权签名的开发或测试构建；更换证书不会改变保护状态", "Choose a development or test build you are entitled to sign; a new certificate will not change its protection")
         case .installedIdentity: return signCopy("请从原安装渠道更新紫序", "Update LilaShift through its original channel")
         case .componentCount: return signCopy("请分别导入覆盖所有组件的描述文件", "Import matching profiles for every component")
         default: return signCopy("请开发者核对导出设置并重新导出 IPA，再试一次", "Ask the developer to check export settings and export the IPA again")
@@ -185,6 +188,13 @@ enum SigningArchive {
                 throw SigningPackageIssue.executable
             }
             guard try IPAAuditMachOParser.validateForImport(Data(contentsOf: url, options: .mappedIfSafe)) else {
+                let owner = url.deletingLastPathComponent()
+                if url.pathExtension == "dylib" || owner.pathExtension == "framework" {
+                    throw SigningPackageIssue.protectedLibrary
+                }
+                if owner.standardizedFileURL.path != app.standardizedFileURL.path {
+                    throw SigningPackageIssue.protectedExtension
+                }
                 throw SigningPackageIssue.protectedCode
             }
             // Restoring the executable bit is best-effort polish

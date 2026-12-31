@@ -6,6 +6,69 @@ import ZIPFoundation
 @testable import GestaltX
 
 final class SigningArchiveTests: XCTestCase {
+    func testCertificateFirstSeparatesHostExpiryFromFileReadiness() throws {
+        let now = Date()
+        var state = SigningOverview()
+        state.hostOnlyExpiry = now.addingTimeInterval(10000)
+        XCTAssertEqual(state.intakeAction(hasDraft: false, now: now), .identity)
+        XCTAssertEqual(state.intakeAction(hasDraft: true, now: now), .review)
+        state.usesImportedIdentity = true
+        state.inactiveAccountSaved = true
+        state.materialSaved = true
+        state.certificateExpiry = now.addingTimeInterval(9000)
+        XCTAssertEqual(state.intakeAction(hasDraft: false, now: now), .profiles)
+        state.profileCount = 2
+        state.latestProfileExpiry = now.addingTimeInterval(4500)
+        XCTAssertEqual(state.intakeAction(hasDraft: false, now: now), .package)
+        state.pendingImport = PendingImport(bundleID: "org.test.fixture", version: "1", build: "2", importedAt: now)
+        XCTAssertEqual(state.intakeAction(hasDraft: false, now: now), .sign)
+        XCTAssertEqual(state.intakeAction(hasDraft: true, now: now), .review)
+        XCTAssertEqual(state.intakeAction(hasDraft: false, now: now.addingTimeInterval(5000)), .profiles)
+        XCTAssertEqual(state.intakeAction(hasDraft: false, now: now.addingTimeInterval(9500)), .identity)
+    }
+
+    func testExplicitIdentityIsNotReplacedBySavedSignInAndDecodesLegacyMaterial() throws {
+        let legacy = SigningMaterial(archive: Data([1]), password: "", profiles: [], team: nil)
+        let encoded = try PropertyListEncoder().encode(legacy)
+        var state = try PropertyListDecoder().decode(SigningMaterial.self, from: encoded)
+        XCTAssertNil(state.importedIdentity)
+        XCTAssertTrue(state.allowsAccountRefresh)
+        state.importedIdentity = true
+        XCTAssertFalse(SigningStorage.materialMatches(legacy, state))
+        let roundtrip = try PropertyListDecoder().decode(SigningMaterial.self, from: PropertyListEncoder().encode(state))
+        XCTAssertFalse(roundtrip.allowsAccountRefresh)
+        XCTAssertTrue(SigningStorage.materialMatches(state, roundtrip))
+        state.importedIdentity = false
+        XCTAssertTrue(state.allowsAccountRefresh)
+    }
+
+    func testFileSigningRequiresBoundInputAndRejectsSelfOrUpdates() {
+        let id = "org.test.sample"
+        var pending = PendingImport(bundleID: id, version: "1", build: "2", importedAt: Date(), componentIDs: [id])
+        XCTAssertFalse(pending.permitsFileExport(host: nil))
+        pending.sourceSHA256 = String(repeating: "1", count: 64)
+        XCTAssertTrue(pending.permitsFileExport(host: nil))
+        XCTAssertFalse(pending.permitsFileExport(host: id))
+        pending.updateSHA256 = pending.sourceSHA256
+        XCTAssertFalse(pending.permitsFileExport(host: nil))
+        pending.updateSHA256 = nil
+        pending.componentIDs = [id, SigningPolicy.aurora]
+        XCTAssertFalse(pending.permitsFileExport(host: nil))
+        pending.componentIDs = [id, id]
+        XCTAssertFalse(pending.permitsFileExport(host: nil))
+    }
+
+    func testProfilePickerRejectsJunkAndBoundsBatchWithoutChangingSavedIdentity() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mobileprovision")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data([0x01, 0x02]).write(to: file)
+        let selection = try SigningProfileSelection.read(urls: [file], existing: [], knownUDID: nil)
+        XCTAssertEqual(selection.acceptedCount, 0)
+        XCTAssertEqual(selection.rejected, 1)
+        XCTAssertTrue(selection.merged.isEmpty)
+        XCTAssertThrowsError(try SigningProfileSelection.read(urls: Array(repeating: file, count: 25), existing: [], knownUDID: nil))
+    }
+
     func testSelectedAccountTargetKeepsAllComponentsIncludingLegacyShapes() throws {
         let main = "com.example.author"
         for parts in [["Share", "Widget", "Tunnel"], ["Share", "Widget"], ["Share", "Tunnel"], ["Share"], []] {

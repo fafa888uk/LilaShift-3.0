@@ -665,6 +665,24 @@ final class IPAAuditTests: XCTestCase {
         }
     }
 
+    func testImportDistinguishesProtectedExtensionsAndLibraries() throws {
+        let app = try tempDirectory().appendingPathComponent("Item.app")
+        let ext = app.appendingPathComponent("PlugIns/Share.appex")
+        try FileManager.default.createDirectory(at: ext, withIntermediateDirectories: true)
+        try infoPlist(bundleID: "org.demo.app", executable: "App").write(to: app.appendingPathComponent("Info.plist"))
+        try infoPlist(bundleID: "org.demo.app.share", executable: "Share").write(to: ext.appendingPathComponent("Info.plist"))
+        try makeMachO(cryptid: 0).write(to: app.appendingPathComponent("App"))
+        try makeMachO(cryptid: 1).write(to: ext.appendingPathComponent("Share"))
+        XCTAssertThrowsError(try SigningArchive.verifyExecutables(in: app)) {
+            XCTAssertEqual($0 as? SigningPackageIssue, .protectedExtension)
+        }
+        try makeMachO(cryptid: 0).write(to: ext.appendingPathComponent("Share"))
+        try makeMachO(cryptid: 1).write(to: app.appendingPathComponent("Library.dylib"))
+        XCTAssertThrowsError(try SigningArchive.verifyExecutables(in: app)) {
+            XCTAssertEqual($0 as? SigningPackageIssue, .protectedLibrary)
+        }
+    }
+
     func testImportChecksAllPackageShapesWithoutCollectingAuditEvidence() throws {
         let main = makeMachOWithSymtab(nsyms: 510_000, strtabInsideFile: true)
         let zeroFill = makeMachOWithSection(sectionFlags: 0x1, sectionSize: 33_637_600, sectionOffset: 0)
