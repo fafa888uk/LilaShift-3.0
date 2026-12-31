@@ -313,10 +313,11 @@ public enum AppSourceFormat {
             // AltStore entries carry a real bundle ID; ESign
             // entries do not, so derive a stable synthetic ID
             // from name+subtitle+version+size for identity only.
+            let missingID = (entry.bundleIdentifier ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             let bundleID: String
             if let real = entry.bundleIdentifier, isValidBundleIdentifier(real) {
                 bundleID = real
-            } else if entry.bundleIdentifier == nil {
+            } else if missingID {
                 bundleID = syntheticID(
                     name: name, subtitle: entry.subtitle,
                     version: entry.version, size: entry.size?.value)
@@ -333,7 +334,7 @@ public enum AppSourceFormat {
                 screenshotURLs: (entry.screenshotURLs ?? [])
                     .compactMap(\.value).filter(isSafeHTTPS),
                 versions: versions(of: entry, locked: locked),
-                subtitle: entry.subtitle, isLocked: locked, synthetic: entry.bundleIdentifier == nil))
+                subtitle: entry.subtitle, isLocked: locked, synthetic: missingID))
         }
         guard raw.apps.isEmpty || !apps.isEmpty else {
             throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "No valid catalog items"))

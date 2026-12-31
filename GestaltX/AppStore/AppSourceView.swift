@@ -302,6 +302,20 @@ struct AppSourceView: View {
                 .lineLimit(1...4).textInputAutocapitalization(.never)
                 .autocorrectionDisabled().privacySensitive()
                 .accessibilityIdentifier("appSource.addField")
+            if newSourceURL.isEmpty, let preset = AppSourceCenter.missingCoda(in: center.subscriptions) {
+                Button {
+                    Task { await center.addReviewedSources([preset]) }
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(LilaCopy.localized("添加", "Add") + " · " + AppSourceCenter.codaTitle)
+                            Text(verbatim: preset.host ?? "HTTPS").font(.caption).foregroundStyle(.secondary)
+                        }
+                    } icon: { Image(systemName: "plus.circle.fill") }
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("appSource.addCoda")
+            }
             if !newSourceURL.isEmpty {
                 if preview.tooMany {
                     Text(LilaCopy.localized("一次最多 20 行、64 KB。", "Up to 20 lines or 64 KB at a time.")).foregroundStyle(.orange)

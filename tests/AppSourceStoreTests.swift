@@ -93,6 +93,55 @@ final class AppSourceStoreTests: XCTestCase {
         XCTAssertTrue(reopened.subscriptions.isEmpty)
     }
 
+    @MainActor
+    func testCodaPresetMigrationPreservesRemovalAndCustomLists() throws {
+        let suite = "source-coda-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let raw = "https://raw.githubusercontent.com/sleepynni/feidudu-source/main/coda-source.json"
+        let key = "aurora.appSource.subscriptions.v1"
+        XCTAssertEqual(AppSourceCenter.defaultSourceURLs.filter { $0 == raw }.count, 1)
+        let original = try AppSourceCenter.defaultSourceURLs.filter { $0 != raw }.map {
+            AppSourceSubscription(url: try XCTUnwrap(AppSourceFormat.validatedSourceURL($0)))
+        }
+        let custom = AppSourceSubscription(url: try XCTUnwrap(URL(string: "https://example.org/apps")), name: "Personal")
+        let saved = [custom] + original
+        defaults.set(try JSONEncoder().encode(saved), forKey: key)
+        let center = AppSourceCenter(defaults: defaults)
+        XCTAssertEqual(center.subscriptions.map(\.id), saved.map(\.id) + [raw])
+        XCTAssertEqual(center.subscriptions.first?.name, "Personal")
+        XCTAssertNil(AppSourceCenter.missingCoda(in: center.subscriptions))
+        center.removeSource(try XCTUnwrap(center.subscriptions.last))
+        let reopened = AppSourceCenter(defaults: defaults)
+        XCTAssertEqual(reopened.subscriptions.map(\.id), saved.map(\.id))
+        XCTAssertEqual(AppSourceCenter.missingCoda(in: reopened.subscriptions)?.absoluteString, raw)
+        for list in [[custom], [], original + [AppSourceSubscription(url: try XCTUnwrap(URL(string: raw)), name: "Mine")]] {
+            defaults.removePersistentDomain(forName: suite)
+            defaults.set(try JSONEncoder().encode(list), forKey: key)
+            let restored = AppSourceCenter(defaults: defaults)
+            XCTAssertEqual(restored.subscriptions.map(\.id), list.map(\.id))
+            XCTAssertEqual(restored.subscriptions.map(\.name), list.map(\.name))
+        }
+    }
+
+    func testLegacyCatalogEmptyIDStaysSyntheticAndLockIsRespected() throws {
+        let catalog = try parse("""
+        {"name":"Test","apps":[
+          {"name":"Empty","bundleIdentifier":"","size":"11253583","type":"1","lock":"0","version":"1.0","downloadURL":"https://example.org/a.ipa"},
+          {"name":"Blank","bundleIdentifier":"  ","size":"123","type":"1","lock":"1","version":"2.0","downloadURL":"https://example.org/b.ipa"},
+          {"name":"Bad","bundleIdentifier":"../bad","lock":"0","version":"3.0","downloadURL":"https://example.org/c.ipa"}
+        ]}
+        """)
+        XCTAssertEqual(catalog.apps.count, 2)
+        let empty = try XCTUnwrap(catalog.apps.first { $0.name == "Empty" })
+        XCTAssertTrue(empty.hasSyntheticBundleID)
+        XCTAssertEqual(empty.latestVersion?.size, 11_253_583)
+        XCTAssertTrue(empty.latestVersion?.isInstallable == true)
+        let locked = try XCTUnwrap(catalog.apps.first { $0.name == "Blank" })
+        XCTAssertTrue(locked.hasSyntheticBundleID && locked.isLocked)
+        XCTAssertNil(locked.latestVersion?.downloadURL)
+    }
+
     private func parse(_ json: String) throws -> AppSourceCatalog {
         try AppSourceFormat.parse(Data(json.utf8))
     }

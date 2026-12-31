@@ -391,12 +391,11 @@ final class AppSourceCenter: ObservableObject {
 
     private var autoUpdateRunning = false
 
-    /// Sources seeded on first launch so the store does not open
-    /// empty. Official project sources and one team-curated list
-    /// only — no cracked-app libraries. Every entry was fetched
-    /// and parsed successfully when this list was last revised
-    /// (2026-12-28).
-    static let defaultSourceURLs: [String] = [
+    // Community catalogs are subscriptions, not a trust decision about individual packages.
+    static let codaCatalog = "https://raw.githubusercontent.com/sleepynni/feidudu-source/main/coda-source.json"
+    static let codaTitle = "早早睡软件源"
+    private static let codaMigrationKey = "aurora.appSource.migrated.coda.v1"
+    private static let originalDefaults: [String] = [
         AppSourceFormat.officialCatalog,
         "https://apps.sidestore.io",
         "https://community-apps.sidestore.io/sidecommunity.json",
@@ -409,6 +408,20 @@ final class AppSourceCenter: ObservableObject {
         "https://raw.githubusercontent.com/bebound/AltGallery/refs/heads/master/all-apps.json",
     ]
 
+    static let defaultSourceURLs = originalDefaults + [codaCatalog]
+
+    private static func subscription(_ url: URL) -> AppSourceSubscription {
+        AppSourceSubscription(url: url, name: url.absoluteString == codaCatalog ? codaTitle : nil)
+    }
+
+    // Only migrate existing, intact default lists, once. Never undo a removal or
+    // overwrite a customized/empty selection. The preset remains available by hand.
+    static func missingCoda(in subscriptions: [AppSourceSubscription]) -> URL? {
+        guard let url = AppSourceFormat.validatedSourceURL(codaCatalog) else { return nil }
+        let key = AppSourceFormat.sourceKey(url)
+        return subscriptions.contains { AppSourceFormat.sourceKey($0.url) == key } ? nil : url
+    }
+
     /// Seeds the built-in defaults, reporting how many of the
     /// expected URLs validated, so a default source that stops
     /// validating is counted and surfaced instead of being
@@ -416,7 +429,7 @@ final class AppSourceCenter: ObservableObject {
     private static func seedDefaultSources()
         -> (sources: [AppSourceSubscription], expected: Int, actual: Int) {
         let seeded = defaultSourceURLs.compactMap { text in
-            AppSourceFormat.validatedSourceURL(text).map { AppSourceSubscription(url: $0) }
+            AppSourceFormat.validatedSourceURL(text).map { subscription($0) }
         }
         return (seeded, defaultSourceURLs.count, seeded.count)
     }
@@ -459,12 +472,24 @@ final class AppSourceCenter: ObservableObject {
                     "Default source seeding was incomplete: expected \(seed.expected), wrote \(seed.actual).")
             }
         }
+        let migratedCoda = defaults.bool(forKey: Self.codaMigrationKey)
+        if !migratedCoda, savedSubscriptions != nil, !subscriptionsLoadFailed,
+           let extra = Self.missingCoda(in: subscriptions) {
+            let current = Set(subscriptions.map { AppSourceFormat.sourceKey($0.url) })
+            let original = Self.originalDefaults.compactMap { AppSourceFormat.validatedSourceURL($0) }
+            if original.count == Self.originalDefaults.count,
+               original.allSatisfy({ current.contains(AppSourceFormat.sourceKey($0)) }) {
+                subscriptions.append(Self.subscription(extra))
+                needsPersist = true
+            }
+        }
         if let data = defaults.data(forKey: Self.linksKey),
            let decoded = try? JSONDecoder().decode(
                [String: AppSourceInstalledLink].self, from: data) {
             links = decoded
         }
         if needsPersist { persist() }
+        if !migratedCoda { defaults.set(true, forKey: Self.codaMigrationKey) }
     }
 
     private func persist() {
@@ -489,7 +514,7 @@ final class AppSourceCenter: ObservableObject {
         let additions = candidates.compactMap { candidate -> AppSourceSubscription? in
             guard AppSourceFormat.isSafeHTTPS(candidate),
                   known.insert(AppSourceFormat.sourceKey(candidate)).inserted else { return nil }
-            return AppSourceSubscription(url: candidate)
+            return Self.subscription(candidate)
         }
         guard !additions.isEmpty else { record(AppSourceIssue.duplicate.errorDescription ?? "", failed: true); return }
         subscriptions.insert(contentsOf: additions, at: 0)
