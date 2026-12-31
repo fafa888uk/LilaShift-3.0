@@ -702,14 +702,27 @@ final class RefreshRateHint: ObservableObject {
 /// activate while the surface is scrolling, release when it
 /// settles, and release when the surface leaves the screen (a
 /// tab switch mid-scroll must not leave the hint running).
+/// The hint also follows the effects policy: when the user has
+/// turned visual effects down (lightweight mode, low power or
+/// thermal pressure) the 120 Hz display link is the one per-frame
+/// activity that used to keep running regardless — it now stays
+/// off, and an already-held hint is released the moment the
+/// policy turns lightweight.
 private struct LilaRefreshRateHintModifier: ViewModifier {
     @State private var owner = UUID()
+    @Environment(\.lilaLightweightEffects) private var lightweight
 
     func body(content: Content) -> some View {
         content
             .onScrollPhaseChange { _, phase in
-                if phase == .idle || phase == .tracking { RefreshRateHint.shared.release(owner) }
-                else { RefreshRateHint.shared.activate(owner) }
+                if phase == .idle || phase == .tracking || lightweight {
+                    RefreshRateHint.shared.release(owner)
+                } else {
+                    RefreshRateHint.shared.activate(owner)
+                }
+            }
+            .onChange(of: lightweight) { _, isLight in
+                if isLight { RefreshRateHint.shared.release(owner) }
             }
             .onDisappear { RefreshRateHint.shared.release(owner) }
     }
