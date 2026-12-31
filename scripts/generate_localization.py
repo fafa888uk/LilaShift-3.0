@@ -2336,7 +2336,7 @@ dvt.error.developer_disk_image_missing	缺少开发者磁盘镜像	Developer dis
 dvt.error.developer_mode_not_enabled	未开启开发者模式	Developer Mode is not on
 dvt.error.version_handshake_failed	版本握手失败	Version handshake failed
 dvt.error.tunnel_failed	隧道建立失败	Failed to build the tunnel
-dvt.error.vpn_unreachable	VPN 未连接	VPN is not connected
+dvt.error.vpn_unreachable	本机服务连接中断	Local service connection interrupted
 dvt.error.session_lost	定位会话已断开	Location session was lost
 dvt.error.dvt_channel_failed	定位通道打开失败	Failed to open the location channel
 dvt.error.user_cancelled	已取消	Cancelled
@@ -2357,7 +2357,7 @@ dvt.recovery.developer_disk_image_missing	请先挂载开发者磁盘镜像	Moun
 dvt.recovery.developer_mode_not_enabled	请在“设置 > 隐私与安全性 > 开发者模式”中开启	Turn it on in Settings > Privacy & Security > Developer Mode
 dvt.recovery.version_handshake_failed	可能需要更新 LilaShift 或 iOS 版本	You may need to update LilaShift or iOS
 dvt.recovery.tunnel_failed	请检查 VPN 连接后重试	Check the VPN connection and try again
-dvt.recovery.vpn_unreachable	请先去 LocalDevVPN 连接	Connect in LocalDevVPN first
+dvt.recovery.vpn_unreachable	请检查当前回环与配对状态，解锁本机后重新检测。	Check loopback and pairing, unlock this device and try again.
 dvt.recovery.session_lost	请重新开始定位会话	Start the location session again
 dvt.recovery.dvt_channel_failed	请重新开始定位会话	Start the location session again
 dvt.recovery.user_cancelled	可随时重新开始配对	You can start pairing again any time
@@ -2412,7 +2412,7 @@ dvt.map.style_standard	标准	Standard
 dvt.map.tap_hint	点按地图落点	Tap the map to drop a pin
 dvt.mechanisms.empty	暂无机制记录	No mechanisms yet
 dvt.mechanisms.title	匹配机制	Matching Mechanisms
-dvt.mechanism.vpn_ok	VPN 已连接	VPN connected
+dvt.mechanism.vpn_ok	本机服务已响应	Local service responded
 dvt.mechanism.pair_verify_ok	配对验证通过	Pairing verified
 dvt.page.title	DVT 虚拟定位	DVT Virtual Location
 dvt.page.subtitle	开发者模拟定位（需配对与 LocalDevVPN）	Developer-simulated location (needs pairing and LocalDevVPN)
@@ -2450,9 +2450,9 @@ dvt.session.no_coordinate	请先在地图上选一个坐标	Pick a coordinate on
 dvt.session.rebuild	重建会话	Rebuild Session
 dvt.session.start	开始定位	Start Location
 dvt.session.stop	停止并恢复真实定位	Stop & Restore Real Location
-dvt.session.vpn_required	须先连接 VPN	VPN connection required first
+dvt.session.vpn_required	请先验证回环和配对	Verify loopback and pairing first
 dvt.vpn.appstore_button	去 App Store 下载	Get it on the App Store
-dvt.vpn.checking	正在检查 VPN 连接…	Checking the VPN connection…
+dvt.vpn.checking	正在检查本机服务…	Checking local service…
 dvt.vpn.connected	VPN 已连接	VPN connected
 dvt.vpn.interface_only	已检测到 VPN 接口，但开发者服务无响应	VPN interface found, but the developer service is not responding
 dvt.vpn.launch_prompt_hint	开启后，每次打开 App 时会提示你去连接 VPN；连接动作仍须你手动点按。	When on, opening the app prompts you to connect to the VPN; connecting still needs your tap.
@@ -2461,10 +2461,10 @@ dvt.vpn.manual_hint	若已安装 LocalDevVPN 但打不开，请手动打开它�
 dvt.vpn.not_checked	尚未检查 VPN 连接	VPN connection not checked yet
 dvt.vpn.not_connected	VPN 未连接	VPN not connected
 dvt.vpn.not_installed	未安装 LocalDevVPN	LocalDevVPN is not installed
-dvt.vpn.open_button	去 LocalDevVPN 连接	Open LocalDevVPN to Connect
-dvt.vpn.prompt_body	DVT 定位须经 LocalDevVPN 回环连接本机开发者服务，请先去连接 VPN。	DVT location needs LocalDevVPN's loopback to reach the on-device developer service. Connect the VPN first.
+dvt.vpn.open_button	打开所选通道	Open selected tunnel
+dvt.vpn.prompt_body	请开启所选的本机回环，再回到紫序检查本机服务和配对状态。	Start the selected loopback, then return to check the service and pairing.
 dvt.vpn.prompt_later	稍后再说	Later
-dvt.vpn.prompt_title	需要连接 VPN	VPN Connection Needed
+dvt.vpn.prompt_title	检查本机通道	Check local connection
 dvt.vpn.recheck	重新检查	Check Again
 dvt.vpn.title	VPN 连接	VPN Connection
 dvt.confirmation.failure.timed_out	确认超时：未能在时限内读到定位。	Confirmation timed out: no location reading arrived in time.
@@ -2835,7 +2835,7 @@ Favorite Place	收藏地点
 Latitude	纬度
 Longitude	经度
 Place Name	地点名称
-Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.	经 DVT 通道把虚拟定位设定到收藏地点或填写的坐标。须先连接 LocalDevVPN 并完成配对。
+Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first.	通过 DVT 设置收藏地点或输入坐标。需先连接本机回环并完成配对。
 Stop the running virtual location and let iOS return to the real location.	停止正在运行的虚拟定位，系统恢复真实定位。
 Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.	用已保存的签名资料重签全部已记录的侧载应用和紫序自身。续签已暂停的应用会跳过并在结果里说明。
 Report when this LilaShift package and every recorded sideloaded app expire, soonest first.	返回紫序自身和全部已记录侧载应用的到期时间，最早到期排最前。
@@ -4357,6 +4357,9 @@ This device is no longer bound for cloud backup.	这台设备已解除云备份�
 This device is not bound for cloud backup yet.	这台设备还没有绑定云备份。
 Unbind	解绑
 When on, changes are uploaded (encrypted) the next time you return to the app.	开启后，有改动时会在你下次回到 App 时（加密）上传。
+App memory	应用内存
+Memory pressure events	内存压力事件
+SpringBoard	系统桌面
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -49,7 +49,12 @@ class FalseBlockAuditTests(unittest.TestCase):
     def test_beautify_probes_measure_each_route_itself(self):
         src = read("GestaltX/BeautifyCenter.swift")
         # Facet verdict = FacetToolHost's own grant probe.
-        self.assertIn("try Hotd0g.grant(FacetModuleModel.defaultProbePath)", src)
+        # The same target is captured before leaving the UI actor.
+        captured = src.index("let probePath = FacetModuleModel.defaultProbePath")
+        worker = src.index("let facetAccess = await Task.detached(priority: .utility)", captured)
+        end = src.index("result.facetAccessAvailable = facetAccess", worker)
+        self.assertIn("try Hotd0g.grant(probePath)", src[worker:end])
+        self.assertIn("result.containerAccessAvailable = containerAccess", src[end:])
         # Container verdict = the root AppGlass opens first.
         self.assertIn('"/private/var/mobile/Containers/Data/Application"', src)
         self.assertIn("containerAccessAvailable: containerAccess", src)

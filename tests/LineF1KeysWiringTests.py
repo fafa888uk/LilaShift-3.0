@@ -141,7 +141,9 @@ class LineF1KeysWiringTests(unittest.TestCase):
         self.assertIn("var effectiveKey: String { prefKey ?? key }", sb)
         # Load requires every writable domain to agree; apply and
         # restore expand to companion domains.
-        self.assertIn("domainsToCheck.allSatisfy", sb)
+        self.assertIn("let dependencies = [tweak.domain] + tweak.companionDomains.filter", sb)
+        self.assertIn("result[tweak.key] = try dependencies.allSatisfy { domain in", sb)
+        self.assertIn("let current = values[tweak.effectiveKey]", sb)
         self.assertIn("([tweak.domain] + tweak.companionDomains)", sb)
         self.assertIn("expandedDomains", sb)
         self.assertIn("forKey: tweak.effectiveKey", sb)

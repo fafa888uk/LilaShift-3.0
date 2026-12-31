@@ -19137,6 +19137,70 @@
         }
       }
     },
+    "App memory": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App memory"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用内存"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoria de la app"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حافظهٔ برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリのメモリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 메모리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Память приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用程式記憶體"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用程式記憶體"
+          }
+        }
+      }
+    },
     "App memory curve": {
       "localizations": {
         "en": {
@@ -97665,70 +97729,6 @@
         }
       }
     },
-    "Manage software update preferences and check the pairing channel.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manage software update preferences and check the pairing channel."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "管理系统更新偏好，检查配对文件和连接通道。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gestiona las actualizaciones del sistema y comprueba el canal de enlace."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تنظیمات به‌روزرسانی سیستم را مدیریت و کانال جفت‌سازی را بررسی کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ソフトウェア更新の設定を管理し、ペアリング経路を確認します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "소프트웨어 업데이트 설정을 관리하고 페어링 채널을 확인합니다."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Настройка обновлений ПО и проверка канала сопряжения."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quản lý tuỳ chọn cập nhật và kiểm tra kênh ghép đôi."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "管理系統更新偏好，檢查配對檔案和連線通道。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "管理系統更新偏好，檢查配對檔案和連線通道。"
-          }
-        }
-      }
-    },
     "High-Luminance Always-On Display": {
       "localizations": {
         "en": {
@@ -121473,6 +121473,70 @@
         }
       }
     },
+    "Manage software update preferences and check the pairing channel.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage software update preferences and check the pairing channel."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理系统更新偏好，检查配对文件和连接通道。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestiona las actualizaciones del sistema y comprueba el canal de enlace."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنظیمات به‌روزرسانی سیستم را مدیریت و کانال جفت‌سازی را بررسی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソフトウェア更新の設定を管理し、ペアリング経路を確認します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "소프트웨어 업데이트 설정을 관리하고 페어링 채널을 확인합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройка обновлений ПО и проверка канала сопряжения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quản lý tuỳ chọn cập nhật và kiểm tra kênh ghép đôi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理系統更新偏好，檢查配對檔案和連線通道。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理系統更新偏好，檢查配對檔案和連線通道。"
+          }
+        }
+      }
+    },
     "Manifest Keys": {
       "localizations": {
         "en": {
@@ -123581,6 +123645,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "記憶體（MiB）"
+          }
+        }
+      }
+    },
+    "Memory pressure events": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory pressure events"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内存压力事件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eventos de presión de memoria"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رویدادهای فشار حافظه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリ負荷のイベント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 부하 이벤트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "События нехватки памяти"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sự kiện áp lực bộ nhớ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記憶體壓力事件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記憶體壓力事件"
           }
         }
       }
@@ -143549,70 +143677,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "官方介面工具"
-          }
-        }
-      }
-    },
-    "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重装时若签名身份或钥匙串访问组变化，可能读不到旧密钥。切换前请导出加密备份，并将密钥文件分开保管。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al reinstalar con otra identidad de firma o grupo de acceso al llavero, podrías perder el acceso a tu clave. Exporta la copia cifrada y guarda el archivo de clave por separado antes de cambiar."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اگر پس از نصب مجدد، هویت امضا یا گروه دسترسی به دسته‌کلید عوض شود، ممکن است کلید قبلی دیگر در دسترس نباشد. پیش از تغییر، پشتیبان رمزگذاری‌شده را صادر و فایل کلید را جداگانه نگه‌داری کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再インストールで署名 ID やキーチェーンのアクセスグループが変わると、以前の鍵が読めなくなることがあります。切り替える前に暗号化バックアップをエクスポートし、鍵ファイルは別に保管してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다른 서명 ID 또는 키체인 접근 그룹으로 재설치하면 이전 키를 읽지 못할 수 있습니다. 변경하기 전에 암호화된 백업을 내보내고 키 파일을 별도로 보관하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "После переустановки с другой подписью или группой доступа к связке ключей старый ключ может оказаться недоступен. Заранее экспортируйте зашифрованную копию и храните файл ключа отдельно."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nếu cài lại với danh tính ký hoặc nhóm truy cập chuỗi khóa khác, bạn có thể mất quyền đọc khóa cũ. Trước khi chuyển, hãy xuất bản sao lưu đã mã hóa và giữ riêng tệp khóa."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新安裝時，如簽署身份或鑰匙圈存取群組有變，可能讀不到舊密鑰。切換前請匯出加密備份，並將密鑰檔案分開保管。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新安裝時，若簽署身分或鑰匙圈存取群組變更，可能讀不到舊金鑰。切換前請匯出加密備份，並將金鑰檔案分開保管。"
           }
         }
       }
@@ -170113,6 +170177,70 @@
         }
       }
     },
+    "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重装时若签名身份或钥匙串访问组变化，可能读不到旧密钥。切换前请导出加密备份，并将密钥文件分开保管。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al reinstalar con otra identidad de firma o grupo de acceso al llavero, podrías perder el acceso a tu clave. Exporta la copia cifrada y guarda el archivo de clave por separado antes de cambiar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگر پس از نصب مجدد، هویت امضا یا گروه دسترسی به دسته‌کلید عوض شود، ممکن است کلید قبلی دیگر در دسترس نباشد. پیش از تغییر، پشتیبان رمزگذاری‌شده را صادر و فایل کلید را جداگانه نگه‌داری کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再インストールで署名 ID やキーチェーンのアクセスグループが変わると、以前の鍵が読めなくなることがあります。切り替える前に暗号化バックアップをエクスポートし、鍵ファイルは別に保管してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 서명 ID 또는 키체인 접근 그룹으로 재설치하면 이전 키를 읽지 못할 수 있습니다. 변경하기 전에 암호화된 백업을 내보내고 키 파일을 별도로 보관하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После переустановки с другой подписью или группой доступа к связке ключей старый ключ может оказаться недоступен. Заранее экспортируйте зашифрованную копию и храните файл ключа отдельно."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nếu cài lại với danh tính ký hoặc nhóm truy cập chuỗi khóa khác, bạn có thể mất quyền đọc khóa cũ. Trước khi chuyển, hãy xuất bản sao lưu đã mã hóa và giữ riêng tệp khóa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新安裝時，如簽署身份或鑰匙圈存取群組有變，可能讀不到舊密鑰。切換前請匯出加密備份，並將密鑰檔案分開保管。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新安裝時，若簽署身分或鑰匙圈存取群組變更，可能讀不到舊金鑰。切換前請匯出加密備份，並將金鑰檔案分開保管。"
+          }
+        }
+      }
+    },
     "Relationship": {
       "localizations": {
         "en": {
@@ -189522,37 +189650,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
+            "value": "Establece la ubicación virtual con un favorito o con coordenadas mediante DVT. Conecta primero el bucle local y verifica el enlace."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
+            "value": "برای تعیین مکان مجازی از طریق DVT یک مکان دلخواه را برگزینید یا مختصات را وارد کنید. نخست حلقهٔ محلی را وصل و جفت‌سازی را بررسی کنید."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
+            "value": "DVT を使って、よく使う場所や入力した座標を仮想位置に指定します。先にローカルループバックを接続し、ペアリングを確認してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
+            "value": "DVT로 즐겨찾는 장소나 입력한 좌표에 가상 위치를 설정합니다. 먼저 로컬 루프백을 연결하고 페어링을 확인하세요."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
+            "value": "Задайте виртуальную геопозицию через DVT, выбрав место из избранного или введя координаты. Сначала подключите локальный туннель и проверьте сопряжение."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. Connect a local loopback tunnel and verify pairing first."
+            "value": "Đặt vị trí ảo qua DVT bằng địa điểm yêu thích hoặc tọa độ đã nhập. Trước tiên hãy kết nối đường vòng cục bộ và xác minh ghép đôi."
           }
         },
         "zh-Hant-HK": {
@@ -203457,6 +203585,70 @@
         }
       }
     },
+    "SpringBoard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统桌面"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pantalla de inicio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفحهٔ اصلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экран «Домой»"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màn hình chính"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統主畫面"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統主畫面"
+          }
+        }
+      }
+    },
     "SpringBoard Tweaks": {
       "localizations": {
         "en": {
@@ -210941,6 +211133,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統設定"
+          }
+        }
+      }
+    },
+    "System Updates & Pairing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Updates & Pairing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统更新与配对"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizaciones y enlace"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی سیستم و جفت‌سازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム更新とペアリング"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 업데이트 및 페어링"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновления и сопряжение"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cập nhật hệ thống và ghép đôi"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統更新與配對"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統更新與配對"
           }
         }
       }
@@ -235261,70 +235517,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已自訂圖示"
-          }
-        }
-      }
-    },
-    "System Updates & Pairing": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System Updates & Pairing"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "系统更新与配对"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Actualizaciones y enlace"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "به‌روزرسانی سیستم و جفت‌سازی"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "システム更新とペアリング"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "시스템 업데이트 및 페어링"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обновления и сопряжение"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cập nhật hệ thống và ghép đôi"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "系統更新與配對"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "系統更新與配對"
           }
         }
       }
@@ -262354,37 +262546,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service connection interrupted"
+            "value": "Se interrumpió la conexión con el servicio local"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service connection interrupted"
+            "value": "ارتباط با سرویس محلی قطع شد"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service connection interrupted"
+            "value": "ローカルサービスとの接続が切れました"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service connection interrupted"
+            "value": "로컬 서비스 연결이 끊어졌습니다"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service connection interrupted"
+            "value": "Соединение с локальной службой прервано"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service connection interrupted"
+            "value": "Kết nối với dịch vụ cục bộ bị gián đoạn"
           }
         },
         "zh-Hant-HK": {
@@ -263826,37 +264018,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service responded"
+            "value": "El servicio local respondió"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service responded"
+            "value": "سرویس محلی پاسخ داد"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service responded"
+            "value": "ローカルサービスから応答がありました"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service responded"
+            "value": "로컬 서비스가 응답했습니다"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service responded"
+            "value": "Локальная служба ответила"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local service responded"
+            "value": "Dịch vụ cục bộ đã phản hồi"
           }
         },
         "zh-Hant-HK": {
@@ -267602,37 +267794,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check loopback and pairing, unlock this device and try again."
+            "value": "Comprueba el bucle local y el enlace, desbloquea el dispositivo e inténtalo de nuevo."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check loopback and pairing, unlock this device and try again."
+            "value": "اتصال حلقهٔ محلی و جفت‌سازی را بررسی کنید، قفل دستگاه را باز کنید و دوباره تلاش کنید."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check loopback and pairing, unlock this device and try again."
+            "value": "ループバックとペアリングを確認し、このデバイスのロックを解除してから再試行してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check loopback and pairing, unlock this device and try again."
+            "value": "루프백과 페어링을 확인하고 기기의 잠금을 해제한 다음 다시 시도하세요."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check loopback and pairing, unlock this device and try again."
+            "value": "Проверьте локальный туннель и сопряжение, разблокируйте устройство и повторите попытку."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check loopback and pairing, unlock this device and try again."
+            "value": "Kiểm tra đường vòng cục bộ và ghép đôi, mở khóa thiết bị rồi thử lại."
           }
         },
         "zh-Hant-HK": {
@@ -267922,37 +268114,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verify loopback and pairing first"
+            "value": "Verifica primero el bucle local y el enlace"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verify loopback and pairing first"
+            "value": "ابتدا حلقهٔ محلی و جفت‌سازی را بررسی کنید"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verify loopback and pairing first"
+            "value": "先にループバックとペアリングを確認してください"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verify loopback and pairing first"
+            "value": "먼저 루프백과 페어링을 확인하세요"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verify loopback and pairing first"
+            "value": "Сначала проверьте локальный туннель и сопряжение"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verify loopback and pairing first"
+            "value": "Hãy kiểm tra đường vòng cục bộ và ghép đôi trước"
           }
         },
         "zh-Hant-HK": {
@@ -268882,37 +269074,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking local service…"
+            "value": "Comprobando el servicio local…"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking local service…"
+            "value": "در حال بررسی سرویس محلی…"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking local service…"
+            "value": "ローカルサービスを確認中…"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking local service…"
+            "value": "로컬 서비스 확인 중…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking local service…"
+            "value": "Проверка локальной службы…"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking local service…"
+            "value": "Đang kiểm tra dịch vụ cục bộ…"
           }
         },
         "zh-Hant-HK": {
@@ -269458,37 +269650,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open selected tunnel"
+            "value": "Abrir el túnel seleccionado"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open selected tunnel"
+            "value": "باز کردن تونل انتخابی"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open selected tunnel"
+            "value": "選択したトンネルを開く"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open selected tunnel"
+            "value": "선택한 터널 열기"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open selected tunnel"
+            "value": "Открыть выбранный туннель"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open selected tunnel"
+            "value": "Mở đường hầm đã chọn"
           }
         },
         "zh-Hant-HK": {
@@ -269522,37 +269714,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start the selected loopback, then return to check the service and pairing."
+            "value": "Activa el bucle local elegido y vuelve para comprobar el servicio y el enlace."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start the selected loopback, then return to check the service and pairing."
+            "value": "حلقهٔ محلی انتخابی را فعال کنید، سپس برگردید و سرویس و جفت‌سازی را بررسی کنید."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start the selected loopback, then return to check the service and pairing."
+            "value": "選択したループバックを開始し、アプリに戻ってサービスとペアリングを確認してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start the selected loopback, then return to check the service and pairing."
+            "value": "선택한 루프백을 시작한 다음 돌아와 서비스와 페어링을 확인하세요."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start the selected loopback, then return to check the service and pairing."
+            "value": "Запустите выбранный локальный туннель и вернитесь, чтобы проверить службу и сопряжение."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start the selected loopback, then return to check the service and pairing."
+            "value": "Bật đường vòng cục bộ đã chọn rồi quay lại kiểm tra dịch vụ và ghép đôi."
           }
         },
         "zh-Hant-HK": {
@@ -269650,37 +269842,37 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check local connection"
+            "value": "Comprobar conexión local"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check local connection"
+            "value": "بررسی اتصال محلی"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check local connection"
+            "value": "ローカル接続を確認"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check local connection"
+            "value": "로컬 연결 확인"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check local connection"
+            "value": "Проверить локальное соединение"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check local connection"
+            "value": "Kiểm tra kết nối cục bộ"
           }
         },
         "zh-Hant-HK": {

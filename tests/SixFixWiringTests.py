@@ -88,7 +88,12 @@ class SixFixWiringTests(unittest.TestCase):
         self.assertIn("美化通道尚未实测", src)
         # The Facet probe is FacetToolHost's own grant probe,
         # and the container probe lists the root AppGlass opens.
-        self.assertIn("try Hotd0g.grant(FacetModuleModel.defaultProbePath)", src)
+        # The same target is captured before leaving the UI actor.
+        captured = src.index("let probePath = FacetModuleModel.defaultProbePath")
+        worker = src.index("let facetAccess = await Task.detached(priority: .utility)", captured)
+        end = src.index("result.facetAccessAvailable = facetAccess", worker)
+        self.assertIn("try Hotd0g.grant(probePath)", src[worker:end])
+        self.assertIn("result.containerAccessAvailable = containerAccess", src[end:])
         self.assertIn('"/private/var/mobile/Containers/Data/Application"', src)
         self.assertIn("facetAccessAvailable: facetAccess", src)
         # The 60000010 false probe — listing the bare Containers

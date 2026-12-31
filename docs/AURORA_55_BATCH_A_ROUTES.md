@@ -4,7 +4,7 @@
 
 ## 路由清单
 
-62 个历史 ID；58 个规范入口、4 个别名。别名不出现在分类或搜索结果里，其旧名称／关键字仍可找到规范入口。旧收藏和最近记录读取时按规范 ID 去重，写回时迁移。
+62 个历史 ID；6.4.7 兼容映射为 57 个规范入口、5 个别名（实时曲线合并到资源监控）。别名不出现在分类或搜索结果里，其旧名称／关键字仍可找到规范入口。旧收藏和最近记录读取时按规范 ID 去重，写回时迁移。
 
 | 原入口 ID | 规范入口 ID | 预期目的地 |
 | --- | --- | --- |
@@ -32,7 +32,7 @@
 | `page.brightnessWrite` | `page.brightnessWrite` | BrightnessWriteView |
 | `page.intelligenceReport` | `page.intelligenceReport` | W7IntelligenceReportView |
 | `page.resourceMonitor` | `page.resourceMonitor` | W8ResourceMonitorView |
-| `page.liveCharts` | `page.liveCharts` | W8LiveChartsView |
+| `page.liveCharts` | `page.resourceMonitor` | W8ResourceMonitorView（实时曲线） |
 | `page.networkCheck` | `page.networkCheck` | NetworkCheckView |
 | `page.wallpaperStudio` | `page.wallpaperStudio` | W9WallpaperStudioView |
 | `page.camloMorph` | `page.camloMorph` | CamloMorphView |

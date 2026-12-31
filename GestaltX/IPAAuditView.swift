@@ -10,6 +10,7 @@
 // installed apps, never talks lockdownd, and never reads another
 // app's container — iOS sandbox rules, not a missing feature.
 import SwiftUI
+import Combine
 import UIKit
 import UniformTypeIdentifiers
 

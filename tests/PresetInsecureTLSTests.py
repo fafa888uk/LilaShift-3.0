@@ -66,8 +66,11 @@ class PresetInsecureTLSTests(unittest.TestCase):
 
     def test_app_call_sites_thread_origin_from_library(self):
         tunnel = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
-        self.assertIn("presetFreeSubscriptionNodeIDs: model.library.presetFreeSubscriptionNodeIDs",
-                      tunnel)
+        # The current implementation captures the library and selected IDs
+        # before dispatch; the same snapshot must reach the connection call.
+        preset = tunnel.index("let preset = model.library.presetFreeSubscriptionNodeIDs")
+        task = tunnel.index("Task {", preset)
+        self.assertIn("presetFreeSubscriptionNodeIDs: preset,", tunnel[task:task + 900])
         self.assertIn("origin: model.library.origin(of: node)", tunnel)
         nodes = read("GestaltX/NetworkHub/NetworkHubNodesView.swift")
         self.assertIn("origin: model.library.origin(of: node)", nodes)

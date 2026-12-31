@@ -75,6 +75,13 @@ test('all historical route IDs are mapped and aliases are not additional canonic
   const aliases = [...swift('AuroraFeatureRegistry.swift').split('static let aliases: [String: String] = [')[1]
     .split(']')[0].matchAll(/"([\w.]+)": "([\w.]+)"/g)].map(row => [row[1], row[2]]);
   assert.equal(new Set(routes.map(row => row[0])).size, 62);
-  assert.equal(new Set(routes.map(row => row[1])).size, 58);
+  // The chart now lives inside Resource Monitor. All 62 original IDs
+  // must remain addressable; every alias resolves to an actual canonical ID.
+  const canonical = new Set(routes.filter(([a, b]) => a === b).map(([id]) => id));
+  assert.equal(canonical.size, 57);
+  assert.equal(new Set(routes.map(row => row[1])).size, 57);
+  assert.equal(aliases.length, 5);
+  assert.equal(new Map(routes).get("page.liveCharts"), "page.resourceMonitor");
+  for (const [, target] of aliases) assert.ok(canonical.has(target));
   assert.deepEqual(routes.filter(row => row[0] !== row[1]).sort(), aliases.sort());
 });

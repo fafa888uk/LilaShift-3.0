@@ -83,10 +83,18 @@ class TokenLibraryCoverageWiringTests(unittest.TestCase):
     def test_signing_health_view_uses_partial_state(self):
         view = read(SIGNING_HEALTH)
         self.assertIn("case .partial(let coveredCount):", view)
-        self.assertIn("缺 /private/var/mobile/Library", view)
-        # Both verdict call sites in the view pass real coverage.
-        self.assertEqual(
-            view.count("libraryCovered: Hotd0g.hasTokenCoverage("), 2)
+        # One verdict feeds both the summary and details. Keep the real
+        # coverage check, but keep raw filesystem paths out of status copy.
+        reader = view.split("private static func currentVerdict()", 1)[1].split("private var verdictText:", 1)[0]
+        self.assertIn("verdict = Self.currentVerdict()", view)
+        self.assertEqual(view.count("libraryCovered: Hotd0g.hasTokenCoverage("), 1)
+        self.assertIn("libraryCovered: Hotd0g.hasTokenCoverage(", reader)
+        self.assertIn('for: "/private/var/mobile/Library"', reader)
+        message = view.split("private var verdictText:", 1)[1].split("private var verdictSymbol:", 1)[0]
+        partial = message.split("case .partial(let coveredCount):", 1)[1].split("case .notImported:", 1)[0]
+        self.assertIn(r"\(coveredCount)", partial)
+        self.assertIn("部分目录尚未授权", partial)
+        self.assertNotIn("/private/var/", message)
 
 
 if __name__ == "__main__":
