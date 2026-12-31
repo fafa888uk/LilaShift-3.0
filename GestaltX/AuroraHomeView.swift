@@ -403,6 +403,9 @@ struct AuroraHomeView: View {
         // Attach to the scroller, not to the composite view. Otherwise
         // SwiftUI propagates the root ID into every safe-area header control.
         .accessibilityIdentifier("aurora-screen-home")
+        // Every card on this scroll path uses the list-grade
+        // shadow (PERF-AUDIT P1-2).
+        .lilaScrollingCards()
         .onGeometryChange(for: HomeDashboardLayout.Band.self) { proxy in
             HomeDashboardLayout.Band(width: proxy.size.width)
         } action: { windowBand = $0 }

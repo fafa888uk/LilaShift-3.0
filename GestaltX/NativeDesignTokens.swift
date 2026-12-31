@@ -150,6 +150,34 @@ struct NativeBackdrop: View {
     }
 }
 
+/// Whether glass panels render inside a scrolling container.
+/// Scrolling surfaces set this once on the container; panels
+/// inside then use the list shadow (below) instead of the wide
+/// standing shadow, because a soft shadow on a translucent card
+/// forces an offscreen alpha pass per card per frame — with
+/// 15–25 cards on the scroll path that is the linear cost
+/// behind scroll hitches (PERF-AUDIT P1-2). Standing surfaces
+/// (heroes, single cards, sheets) keep the wide shadow.
+private struct LilaScrollingCardsKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var lilaScrollingCards: Bool {
+        get { self[LilaScrollingCardsKey.self] }
+        set { self[LilaScrollingCardsKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Marks a scrolling container's content so its glass
+    /// panels use the cheap list shadow. Apply on the scroll
+    /// content, not per card.
+    func lilaScrollingCards() -> some View {
+        environment(\.lilaScrollingCards, true)
+    }
+}
+
 /// Floating frosted-glass panel: translucent fill over blur, a
 /// half-point top-lit rim, and the one soft wide shadow.
 private struct NativeGlassPanel: ViewModifier {
@@ -157,6 +185,7 @@ private struct NativeGlassPanel: ViewModifier {
     let cornerRadius: CGFloat
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.lilaLightweightEffects) private var lightweight
+    @Environment(\.lilaScrollingCards) private var scrollingCards
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -197,9 +226,13 @@ private struct NativeGlassPanel: ViewModifier {
                 lineWidth: 0.5).allowsHitTesting(false))
             // Small radius: a 30pt shadow on every card caused
             // scroll frame drops on device (5.7.0 feedback).
+            // Inside a scrolling container the shadow drops to
+            // the list grade (radius 3, y 1): the depth read
+            // survives at a fraction of the offscreen cost
+            // (PERF-AUDIT P1-2). Standing panels keep radius 12.
             .shadow(color: Color(red: 0x11 / 255, green: 0x11 / 255, blue: 0x13 / 255)
                         .opacity(opaque ? 0 : 0.07),
-                    radius: 12, y: 5)
+                    radius: scrollingCards ? 3 : 12, y: scrollingCards ? 1 : 5)
     }
 }
 

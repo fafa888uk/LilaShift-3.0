@@ -370,6 +370,9 @@ struct AuroraToolsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(LilaBrandCanvas())
+        // List-grade shadows for every panel on this scroll
+        // path (PERF-AUDIT P1-2).
+        .lilaScrollingCards()
         .navigationTitle(networkOnly ? AL("Network Tools Catalog") : LilaCategory.tools.title)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: AL("Search Features"))
         .toolbar {
