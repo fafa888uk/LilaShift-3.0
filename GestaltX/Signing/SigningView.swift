@@ -648,7 +648,10 @@ struct SigningView: View {
     /// app only. Shown only when the centre's helper opens the
     /// path for these exact checks; every row is unticked by
     /// default and the impact confirmation names each extension
-    /// before anything runs. A blocking tunnel extension closes
+    /// before anything runs. Stripping is all-or-nothing (the
+    /// centre only lifts its blocker for the full strippable
+    /// set), so Continue stays disabled until every strippable
+    /// row is ticked and says so in place. A blocking tunnel extension closes
     /// the path in the helper; its row is called out in red here
     /// so the user sees why instead of a silently missing option.
     @ViewBuilder private func stripSection(_ pending: PendingImport,
@@ -699,6 +702,13 @@ struct SigningView: View {
                     }
                     .accessibilityIdentifier("signing-strip-toggle-\(id)")
                 }
+                if !stripSelection.isEmpty && stripSelection != Set(strippable) {
+                    Text(signCopy("须勾选全部可剥离的扩展才能继续，未勾选的扩展仍会阻止安装。",
+                                  "Tick every strippable extension to continue; any extension left unticked will still block installation."))
+                        .font(.footnote).foregroundStyle(LilaColors.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("signing-strip-requires-all")
+                }
                 Button {
                     stripConfirmation = StripConfirmation(
                         pending: pending,
@@ -709,7 +719,7 @@ struct SigningView: View {
                         .frame(minHeight: LilaSpacing.minTapTarget)
                 }
                 .buttonStyle(.bordered)
-                .disabled(center.busy || stripSelection.isEmpty)
+                .disabled(center.busy || stripSelection != Set(strippable))
                 .accessibilityIdentifier("signing-strip-continue")
             }
             .accessibilityIdentifier("signing-strip-section")
@@ -1120,7 +1130,9 @@ struct SigningView: View {
                     for: request.pending.componentExtensionPoints?[id])
             }.joined(separator: "\n")
             + "\n" + signCopy("被剥离的扩展不会安装，相关功能不可用；主程序其余功能不受影响。原安装包不会被修改，下次签名仍可重新选择。",
-                              "Stripped extensions are not installed and their features are unavailable; the rest of the app is unaffected. The original package is not modified, and you can choose again next time."))
+                              "Stripped extensions are not installed and their features are unavailable; the rest of the app is unaffected. The original package is not modified, and you can choose again next time.")
+            + "\n" + signCopy("须勾选全部可剥离的扩展才能继续，未勾选的扩展仍会阻止安装。",
+                              "Every strippable extension must be ticked to continue; any extension left unticked will still block installation."))
         }
         .confirmationDialog(signCopy("用当前签名资料覆盖安装本机紫序？", "Reinstall this copy of LilaShift?"),
                             isPresented: $confirmRenew, titleVisibility: .visible) {

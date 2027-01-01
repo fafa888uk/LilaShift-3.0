@@ -131,9 +131,29 @@ class ViewSelectionTests(unittest.TestCase):
     def test_per_item_toggles_default_off(self):
         self.assertIn("@State private var stripSelection: Set<String> = []", VIEW)
         self.assertIn("signing-strip-toggle-", VIEW)
-        self.assertIn(".disabled(center.busy || stripSelection.isEmpty)", VIEW)
+        # Empty selection keeps Continue disabled (full-set condition below).
+        self.assertIn(".disabled(center.busy || stripSelection != Set(strippable))", VIEW)
         # A new import resets the selection.
         self.assertIn("stripSelection = []", VIEW)
+
+    def test_continue_enabled_only_for_full_strippable_set(self):
+        # Stripping is all-or-nothing: the centre lifts its blocker
+        # only when the strip set equals the strippable set, so the
+        # Continue button must bind its enabled state to that same
+        # equality instead of "any non-empty selection".
+        self.assertIn(".disabled(center.busy || stripSelection != Set(strippable))", VIEW)
+        self.assertNotIn(".disabled(center.busy || stripSelection.isEmpty)", VIEW)
+
+    def test_partial_selection_shows_select_all_hint_in_place(self):
+        # A non-empty but partial selection explains itself right in
+        # the strip section instead of dying later on the centre's
+        # generic blocker copy.
+        self.assertIn("if !stripSelection.isEmpty && stripSelection != Set(strippable)", VIEW)
+        self.assertIn("须勾选全部可剥离的扩展才能继续，未勾选的扩展仍会阻止安装。", VIEW)
+        self.assertIn("signing-strip-requires-all", VIEW)
+        # The confirmation dialog repeats the requirement as a fallback.
+        dialog = VIEW.split('signCopy("剥离所选扩展，只签主程序"')[1]
+        self.assertIn("须勾选全部可剥离的扩展才能继续，未勾选的扩展仍会阻止安装。", dialog)
 
     def test_impact_confirmation_names_each_extension(self):
         self.assertIn("剥离所选扩展，只签主程序", VIEW)
