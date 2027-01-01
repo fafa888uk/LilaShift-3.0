@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "sequence": 12,
-  "version": "6.4.10",
-  "buildNumber": 60000047,
+  "sequence": 13,
+  "version": "6.4.11",
+  "buildNumber": 60000048,
   "channel": "beta",
-  "releaseDate": "2026-12-31T23:29:26Z",
+  "releaseDate": "2027-01-01T10:26:29Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4.10-60000047/LilaShift_Full_6.4.10_60000047_resign.ipa",
-  "fileSize": 43310871,
-  "sha256": "fc3e10d7ddc4db8dc4e2be297ee1d0985a18a9b0178a96b0772d48a1289e0ba2",
-  "signature": "FyuO79HxCRK+OIjZb1lz5U3Ysov+W36vS0urUcsiLo6xV16Mu8RgpPlDH4/srcxQ6v9zSzcca7unsdP86J+1BA==",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4.11-60000048/LilaShift_Full_6.4.11_60000048_resign.ipa",
+  "fileSize": 43333429,
+  "sha256": "d73e65963038185dce104ddd24ad5559d1c3e12c81c8573ac153c767c92523d6",
+  "signature": "XZQJmbWgRp3WgWQ/7nPsWHWsY9Mi9wDwihvxojQhDW/dvB1OK7fNcKNN5nDl+uSLOK344fBXbGKW1j8jZj5eBw==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "6.4.10 测试版 60000047：按 6.4.9 真机反馈修复十六项。云备份自检门改按签名线组家族口径判定，不再误伤合作线设备；新增权限总览（逐项读真实授予，缺哪项、影响什么功能写明白，不强制购买）；全功能支持徽标上线（按机型、系统版本与构建号、通道、证书状态自动判定，实验功能单列一态）；首页改版：核心三件套（eSIM 写卡、Apple 智能、一键解锁）加常用带，单色墨线图标、静态玻璃质感，伪装机型进首页；一键解锁新增地区自由选择（默认 LL）；拨号键盘主题容器发现修复（语音备忘录导出、应用声音同修）；IPA 安全审计改流式处理、单项上限放开到 2 GiB，坏条目跳过点名不再整单停摆，签名导入上限同步对齐 2 GiB；多描述文件支持 ZIP 批量导入并按组件逐个匹配；改名流程提前预检扩展覆盖，签不了在弹窗先说清；签名失败记录带时间戳；配对指南补事后说明与主机状态行；开屏广告全机扫描加一键锁定与一键全部还原（带证据分级与执行前确认）；内置新增早早睡软件源；掉帧治理：首页快照化、滚动玻璃阴影降级、工具页组面板去阴影。本版已通过全面审计（必修一项已修）与本地回归（Python 1188 项），打包构建 XCTest 2430/2431（唯一失败为基线既有项，与本版改动无关）；未经真机验收，仅供测试，不转正式版。"
+      "6.4.11 测试版 60000048：① 首页排版回到 6.4.9 的紧凑秩序，6.4.10 的功能全部保留：Apple 智能（国行强开）、伪装机型、权限总览、支持徽标都在。② 云备份修复：待核实记录在云端无对应版本时不再楔死、清记录后自动续传；核对先向服务器核实，已在云端只核实不重传；自动备份失败原因留痕并在页面展示。③ 节点名修复：vmess、sing-box、SIP008、Clash 导入的名称做百分号解码并回写入库，显示、导出与分享链接一致，不再出现 %20 与二次编码。④ 应用签名新增出路：扩展与描述文件不匹配时可逐项确认后剥离不匹配扩展只签主程序（隧道扩展不可剥离），剥离集记入签名记录、续签自动复现。⑤ 共享组口径收尾：归档、指纹与诊断改走真实授予组路由，指纹旧数据一次性迁移，诊断不再误报组不可用。⑥ 支持徽标做真聚合：首页 Apple 智能与一键解锁汇聚逐项判定，eSIM 徽标与写卡向导同款判定，资格判定补设备语言封顶，页面讲明「未验证不代表不可用」。\n\n已知事项：本版尚未完成真机逐项验证。"
     ],
     "en": [
-      "6.4.10 beta 60000047: sixteen fixes driven by 6.4.9 on-device feedback. Cloud-backup self-check now judges by signing-line group family, so partner-line devices are no longer misjudged; new Permission Overview reads actual grants item by item and states plainly what each missing item affects (no forced purchase); feature support badges everywhere, computed automatically from device model, OS version and build, channel and certificate state, with experimental features in their own state; home redesigned: core trio (eSIM writing, Apple Intelligence, one-tap unlock) plus a common band, monochrome line icons and static glass, model spoofing added to the band; one-tap unlock region now selectable (default LL); dialer-skin container discovery fixed (voice-memo export and app sounds too); IPA security audit is now streaming with the per-item cap raised to 2 GiB (bad entries are skipped and named instead of aborting the whole audit) and signing import limits aligned to 2 GiB; multi-profile ZIP batch import with per-component matching; the rename flow pre-checks extension coverage up front; signing failure records carry timestamps; pairing guide gains an after-note and a host status line; splash-ad full-device scan with one-tap lock and full restore (evidence grading plus a confirmation step); new built-in app source; frame-drop work: home snapshot caching, scrolling glass-shadow downgrade, tool-page group panels de-shadowed. Passed full audit (one must-fix applied) and local regression (Python 1188); packaging build XCTest 2430/2431 (the only failure is a pre-existing baseline item unrelated to this batch). Not device-verified yet; beta only, not promoted to stable."
+      "LilaShift 6.4.11 beta · 60000048: (1) Home returns to the compact 6.4.9 layout while keeping everything 6.4.10 added: Apple Intelligence (China unlock), model spoofing, the permission overview and support badges. (2) Cloud backup: a pending record with no matching server version no longer wedges later attempts; checking asks the server first and never re-uploads what is already stored; automatic-backup failures keep and show their reason. (3) Node names in structured formats (vmess, sing-box, SIP008, Clash) are percent-decoded on import and written back, so display, export and share links agree. (4) App signing gains a second path: mismatched extensions can be stripped one by one with per-extension confirmation (the network-tunnel extension can never be stripped), and the stripped set is recorded for renewal. (5) Shared-group routing resolves through the really-granted groups everywhere, with one-time fingerprint migration. (6) Support badges aggregate for real, eligibility is capped by device language, and the page states that unverified does not mean unavailable.\n\nKnown issues: this build has not yet completed on-device item-by-item acceptance."
     ]
   },
   "rolloutPercentage": 100,
