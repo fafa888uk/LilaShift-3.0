@@ -1689,7 +1689,7 @@ actor SigningWorker {
         // from any UI-supplied table.
         let points = Self.componentExtensionPoints(in: app)
         for id in strip where SigningComponentCheck.extensionPointIsTunnel(points[id]) {
-            throw SigningLocalError.staleTask
+            throw SigningLocalError.stripTunnelForbidden
         }
         let before = try BundleSigner.componentIdentifiers(in: app)
         guard before.first == mainID else { throw SigningFailure.invalidPackage }

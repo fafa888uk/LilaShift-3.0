@@ -18,11 +18,11 @@ public enum HubShareLink {
             guard let data = node.configuration.data(using: .utf8),
                   let array = try? JSONSerialization.jsonObject(with: data) as? [Any],
                   let record = array.first as? [String: Any] else { return nil }
-            return clashURI(record)
+            return clashURI(record, modelName: node.displayName)
         case .singBox:
             guard let data = node.configuration.data(using: .utf8),
                   let record = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-            return singBoxURI(record)
+            return singBoxURI(record, modelName: node.displayName)
         }
     }
 
@@ -84,11 +84,15 @@ public enum HubShareLink {
 
     // MARK: - Clash records
 
-    private static func clashURI(_ record: [String: Any]) -> String? {
+    private static func clashURI(_ record: [String: Any], modelName: String? = nil) -> String? {
         guard let type = (record["type"] as? String)?.lowercased(),
               let server = string(record["server"]),
               let port = int(record["port"]), (1...65535).contains(port) else { return nil }
-        let name = record["name"] as? String
+        // 名称以入库模型为准（与显示同源、已解码）：配置原文里的
+        // 编码名不再被取用，更不会被再编码一次造成 %2520。
+        // assemble 对这个已解码名只做一次百分号编码。
+        let name = record["name"] is String ? (modelName ?? record["name"] as? String)
+                                            : record["name"] as? String
         var query: [(String, String)] = []
         func add(_ key: String, _ value: String?) {
             if let value, !value.isEmpty { query.append((key, value)) }
@@ -192,11 +196,13 @@ public enum HubShareLink {
 
     // MARK: - sing-box records
 
-    private static func singBoxURI(_ record: [String: Any]) -> String? {
+    private static func singBoxURI(_ record: [String: Any], modelName: String? = nil) -> String? {
         guard let type = (record["type"] as? String)?.lowercased(),
               let server = string(record["server"]),
               let port = int(record["server_port"]), (1...65535).contains(port) else { return nil }
-        let name = (record["tag"] as? String) ?? (record["name"] as? String)
+        // 同 clashURI：名称取入库模型名（已解码），assemble 只编码一次。
+        let storedName = (record["tag"] as? String) ?? (record["name"] as? String)
+        let name = storedName == nil ? nil : (modelName ?? storedName)
         let tls = record["tls"] as? [String: Any]
         let tlsEnabled = bool(tls?["enabled"])
         let sni = tls.flatMap { string($0["server_name"]) }

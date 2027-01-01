@@ -663,6 +663,19 @@ struct SigningView: View {
             $0.status.blocks && SigningComponentCheck.extensionPointIsTunnel(
                 pending.componentExtensionPoints?[$0.id])
         }
+        if pending.componentExtensionPoints == nil {
+            // Legacy import without an extension-point table: the
+            // UI cannot tell a tunnel extension from any other
+            // kind, so it must say so instead of silently treating
+            // "unknown" as "not a tunnel". The worker re-reads the
+            // points from the package itself and remains the
+            // enforcing layer (stripTunnelForbidden).
+            Text(signCopy("组件类型未知：这份旧导入记录没有扩展类型表，无法在界面上判断哪些是网络隧道扩展。剥离将在执行时逐项复核，命中网络隧道扩展会被拒绝。",
+                          "Component types unknown: this legacy import has no extension-point table, so the page cannot tell which extensions are network tunnels. Stripping is rechecked item by item at execution time, and a network tunnel extension will be refused."))
+                .font(.footnote).foregroundStyle(LilaColors.warning)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("signing-strip-unknown-component-types")
+        }
         if let tunnelBlocked {
             VStack(alignment: .leading, spacing: 4) {
                 Label(signCopy("网络隧道扩展不可剥离", "The network tunnel extension cannot be stripped"),

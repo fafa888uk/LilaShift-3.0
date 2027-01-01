@@ -280,5 +280,6 @@ enum SigningLocalError: Error {
     case wrongTeam, notificationPermission, reminderMissing, renewalPending, missingAccountOrProfiles
     case readback, profileTeamMismatch, profileDeviceMismatch, profileDeviceUnknown, staleTask
     case mainAppHostsExtension
+    case stripTunnelForbidden
     case renewalSuspended(SignedAppSuspension)
 }

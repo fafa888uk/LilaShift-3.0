@@ -519,6 +519,8 @@ func signingDescription(_ error: Error) -> String {
                                          "The list changed and the selected app no longer matches the current record; nothing ran. Refresh and select again.")
         case .mainAppHostsExtension: return signCopy("该应用的主程序本身声明了扩展宿主结构（Info.plist 顶层 NSExtension），剥离扩展可能破坏主程序，未执行剥离，也未签名安装。请改用匹配全部组件的描述文件。",
                                                      "This app's main bundle declares an extension host structure (top-level NSExtension in Info.plist); stripping could break the host app, so nothing was stripped, signed or installed. Use profiles matching every component instead.")
+        case .stripTunnelForbidden: return signCopy("网络隧道扩展不可剥离：该扩展是网络隧道（VPN）扩展，剥离后应用将失去 VPN 功能，本版本不允许剥离它。未执行剥离，也未签名安装。请改用能匹配全部组件的描述文件。",
+                                                     "The network tunnel extension cannot be stripped: it is a network tunnel (VPN) extension, and stripping it would remove the app's VPN capability, so this version does not allow stripping it. Nothing was stripped, signed or installed. Use profiles matching every component instead.")
         case .renewalSuspended(let reason):
             return signingSuspensionDescription(reason)
         case .keychain(let status):

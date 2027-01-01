@@ -35,11 +35,29 @@ def read(rel):
 
 
 class AppArchiveGroupRoutingWiringTests(unittest.TestCase):
-    def test_app_group_root_uses_installed_routes(self):
+    def test_app_group_root_uses_share_route_only(self):
         src = read("GestaltX/AppArchiveEngine.swift")
-        self.assertIn("InstalledAppGroups.routes(for: peer)", src)
-        self.assertIn("InstalledGroupPlan.Peer.allCases", src)
         self.assertIn("grantedAppGroupContainer()", src)
+        # P2-3 unification: `.appGroup` resolves through the SHARE
+        # route only — the same container as `.sharedInbox`. The
+        # previous Peer-order sweep (share -> widget -> tunnel)
+        # could land `.appGroup` archives in a widget/tunnel peer
+        # container the share extension never sees, while
+        # `.sharedInbox` reported unreachable for the same install.
+        helper = src.split("private static func grantedAppGroupContainer()")[1]
+        helper = helper.split("\n    }")[0]
+        self.assertIn("InstalledAppGroups.shareContainers.first", helper)
+        self.assertNotIn("Peer.allCases", helper)
+        self.assertNotIn("routes(for: peer)", helper)
+        self.assertNotIn("Peer.allCases", src)
+
+    def test_both_group_roots_share_one_container_source(self):
+        src = read("GestaltX/AppArchiveEngine.swift")
+        # The assertion that pins the two roots to one source:
+        # `.sharedInbox` reads shareContainers.first directly and
+        # `.appGroup`'s helper returns exactly that same expression.
+        self.assertIn("guard let container = InstalledAppGroups.shareContainers.first else { return nil }", src)
+        self.assertIn("InstalledAppGroups.shareContainers.first\n    }", src)
 
     def test_shared_inbox_root_uses_share_containers(self):
         src = read("GestaltX/AppArchiveEngine.swift")

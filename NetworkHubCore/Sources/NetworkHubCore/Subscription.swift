@@ -96,11 +96,51 @@ public struct HubNode: Codable, Identifiable, Sendable {
         return decoded
     }
 
-    public var export: String {
+    /// 把模型层名称回写进结构化配置文本的名称字段（Clash 的
+    /// `name`、sing-box 的 `tag`/`name`；SIP008 入库时 remarks 已
+    /// 落成 sing-box 的 `tag`，同路由）。名称只取模型字段本身：
+    /// 配置原文里可能残留的百分号编码名从不被再解码一遍，所以
+    /// 不会二次解码。配置里没有名称字段时原样返回，绝不凭空
+    /// 造字段；URI 形式的配置即链接本身，原样返回。
+    static func configurationReplacingName(_ configuration: String,
+                                           format: HubNodeFormat,
+                                           with newName: String) -> String {
         switch format {
-        case .uri: configuration + "\n"
-        case .clash: "proxies:\n" + configuration.split(separator: "\n").map { "  " + $0 }.joined(separator: "\n") + "\n"
-        case .singBox: "{\"outbounds\":[" + configuration + "]}\n"
+        case .uri:
+            return configuration
+        case .clash:
+            guard let data = configuration.data(using: .utf8),
+                  var array = try? JSONSerialization.jsonObject(with: data) as? [Any],
+                  var record = array.first as? [String: Any],
+                  record["name"] is String else { return configuration }
+            record["name"] = newName
+            array[0] = record
+            guard let out = try? JSONSerialization.data(
+                withJSONObject: array, options: [.sortedKeys, .withoutEscapingSlashes])
+            else { return configuration }
+            return String(decoding: out, as: UTF8.self)
+        case .singBox:
+            guard let data = configuration.data(using: .utf8),
+                  var record = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  record["tag"] is String || record["name"] is String else { return configuration }
+            if record["tag"] is String { record["tag"] = newName }
+            if record["name"] is String { record["name"] = newName }
+            guard let out = try? JSONSerialization.data(
+                withJSONObject: record, options: [.sortedKeys, .withoutEscapingSlashes])
+            else { return configuration }
+            return String(decoding: out, as: UTF8.self)
+        }
+    }
+
+    public var export: String {
+        // 导出由入库模型生成：名称字段以模型名称（displayName，
+        // 与界面显示同源）回写，不直接吐出 configuration 原文里
+        // 可能残留的编码名（存量节点同理）。
+        let named = Self.configurationReplacingName(configuration, format: format, with: displayName)
+        switch format {
+        case .uri: return named + "\n"
+        case .clash: return "proxies:\n" + named.split(separator: "\n").map { "  " + $0 }.joined(separator: "\n") + "\n"
+        case .singBox: return "{\"outbounds\":[" + named + "]}\n"
         }
     }
 
@@ -281,8 +321,21 @@ public enum HubSubscriptionParser {
         let decodedName = nameIsPercentEncoded ? name.map(HubNode.decodedPercentEncodedName) : name
         let label = decodedName?.trimmingCharacters(in: .whitespacesAndNewlines)
         let endpoint = host.hasPrefix("[") && host.hasSuffix("]") ? String(host.dropFirst().dropLast()) : host
-        return HubNode(name: String((label.flatMap { $0.isEmpty ? nil : $0 } ?? endpoint).prefix(180)),
-                       scheme: scheme, host: endpoint, port: number, format: format, configuration: configuration)
+        let finalName = String((label.flatMap { $0.isEmpty ? nil : $0 } ?? endpoint).prefix(180))
+        // 入库模型为准：解码改变了名称时，同步把解码后的最终名称
+        // 回写进 configuration 的名称字段，使存量配置、导出与分享
+        // 链接里的名字从入库起就与显示一致，而不是留着编码名到
+        // 导出端再处理。解码未改变名称时 configuration 原样保留。
+        let storedConfiguration: String
+        if nameIsPercentEncoded, let rawName = name, decodedName != rawName {
+            storedConfiguration = HubNode.configurationReplacingName(
+                configuration, format: format, with: finalName)
+        } else {
+            storedConfiguration = configuration
+        }
+        return HubNode(name: finalName,
+                       scheme: scheme, host: endpoint, port: number, format: format,
+                       configuration: storedConfiguration)
     }
 
     static func port(_ value: Any?) -> Int? {

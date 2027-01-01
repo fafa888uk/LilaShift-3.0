@@ -568,6 +568,55 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(uriNode.name, "Literal%20Name")
     }
 
+    func testDecodedNameIsWrittenBackToStoredConfigurationAndExports() throws {
+        // sing-box：入库 configuration 的 tag 同步回写为解码名，
+        // 导出配置与分享链接都只带解码名，分享不出现 %2520。
+        let json = #"{"outbounds":[{"type":"socks","tag":"洛杉矶%20双ISP","server":"example.test","server_port":1080}]}"#
+        let boxNode = try XCTUnwrap(parse(json).nodes.first)
+        XCTAssertTrue(boxNode.configuration.contains("洛杉矶 双ISP"), boxNode.configuration)
+        XCTAssertFalse(boxNode.configuration.contains("%20"), boxNode.configuration)
+        XCTAssertTrue(boxNode.export.contains("洛杉矶 双ISP"), boxNode.export)
+        XCTAssertFalse(boxNode.export.contains("%20"), boxNode.export)
+        let boxLink = try XCTUnwrap(HubShareLink.uri(for: boxNode))
+        XCTAssertFalse(boxLink.contains("%2520"), boxLink)
+        XCTAssertEqual(URLComponents(string: boxLink)?.fragment, "洛杉矶 双ISP")
+
+        // Clash：入库 configuration 的 name 同步回写，导出不再带 %20。
+        let yaml = """
+        proxies:
+          - {name: "洛杉矶%20双ISP", type: socks5, server: example.test, port: 1080}
+        """
+        let clashNode = try XCTUnwrap(parse(yaml).nodes.first)
+        XCTAssertTrue(clashNode.configuration.contains("洛杉矶 双ISP"), clashNode.configuration)
+        XCTAssertFalse(clashNode.configuration.contains("%20"), clashNode.configuration)
+        XCTAssertTrue(clashNode.export.contains("洛杉矶 双ISP"), clashNode.export)
+        XCTAssertFalse(clashNode.export.contains("%20"), clashNode.export)
+        let clashLink = try XCTUnwrap(HubShareLink.uri(for: clashNode))
+        XCTAssertFalse(clashLink.contains("%2520"), clashLink)
+        XCTAssertEqual(URLComponents(string: clashLink)?.fragment, "洛杉矶 双ISP")
+
+        // SIP008：remarks 解码后落进 sing-box 配置的 tag，导出同源。
+        let sipInput = """
+        {"version":1,"servers":[{"id":"\(id)","remarks":"洛杉矶%20双ISP","server":"one.test","server_port":8388,
+        "method":"aes-128-gcm","password":"test"}]}
+        """
+        let sipNode = try XCTUnwrap(parse(sipInput).nodes.first)
+        XCTAssertTrue(sipNode.configuration.contains("洛杉矶 双ISP"), sipNode.configuration)
+        XCTAssertFalse(sipNode.configuration.contains("%20"), sipNode.configuration)
+        XCTAssertFalse(sipNode.export.contains("%20"), sipNode.export)
+
+        // 存量节点（name 与 configuration 都还是编码名）：导出与
+        // 分享由模型 displayName 生成，一样只带解码名、只编码一次。
+        let stored = HubNode(name: "洛杉矶%20双ISP", scheme: "socks",
+                             host: "example.test", port: 1080, format: .singBox,
+                             configuration: #"{"type":"socks","tag":"洛杉矶%20双ISP","server":"example.test","server_port":1080}"#)
+        XCTAssertTrue(stored.export.contains("洛杉矶 双ISP"), stored.export)
+        XCTAssertFalse(stored.export.contains("%20"), stored.export)
+        let storedLink = try XCTUnwrap(HubShareLink.uri(for: stored))
+        XCTAssertFalse(storedLink.contains("%2520"), storedLink)
+        XCTAssertEqual(URLComponents(string: storedLink)?.fragment, "洛杉矶 双ISP")
+    }
+
     // MARK: - Export (copy link)
 
     func testShareLinkExport() throws {

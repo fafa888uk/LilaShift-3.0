@@ -48,6 +48,28 @@ class PersistenceFingerprintWiringTests(unittest.TestCase):
         # defaults fallback, not a fabricated group store.
         self.assertIn("?? .standard", src)
 
+    def test_suite_change_migration_or_explicit_reset_marker(self):
+        # P2-4: the store moved to the granted share-route suite;
+        # pre-move history must not silently read as "no record".
+        # First empty read of the new store either migrates a
+        # legacy standard-defaults value in (and removes the old
+        # key) or leaves an explicit suite-reset marker.
+        src = read("GestaltX/PersistenceFingerprint.swift")
+        load = src.split("private static func load()")[1].split("\n    }")[0]
+        self.assertIn("UserDefaults.standard.data(forKey: defaultsKey)", load)
+        self.assertIn("store.set(data, forKey: defaultsKey)", load)
+        self.assertIn("UserDefaults.standard.removeObject(forKey: defaultsKey)", load)
+        self.assertIn("suiteResetMarkerKey", src)
+        self.assertIn("Persistence.fingerprints.v1.suiteResetAt", src)
+        self.assertIn("store.set(Date(), forKey: suiteResetMarkerKey)", load)
+        self.assertIn("static var suiteResetMarkedAt", src)
+        # Recording real history clears the marker again.
+        save = src.split("private static func save(")[1].split("\n    }")[0]
+        self.assertIn("store.removeObject(forKey: suiteResetMarkerKey)", save)
+        # The migration deliberately does NOT resurrect direct
+        # resolution of the source-declared group suite.
+        self.assertNotIn("UserDefaults(suiteName:", src)
+
     def test_recording_hook_at_unified_entry(self):
         doc = read("GestaltX/GestaltDocument.swift")
         hook = "PersistenceFingerprint.recordMGCacheWrite(edited: edited, original: expected.document)"

@@ -178,22 +178,24 @@ enum AppArchiveEngine {
         }
     }
 
-    /// The App Group container this installation can actually use,
-    /// resolved through `InstalledAppGroups` — the host ∩ peer
-    /// intersection of the groups the installed components were
-    /// really granted — in fixed peer order. The source-declared
+    /// The App Group container this installation can actually use
+    /// for archives: the SHARE route only — the exact same
+    /// container the `.sharedInbox` root resolves through
+    /// `InstalledAppGroups.shareContainers`. Both group-backed
+    /// roots are one "App Group archive" concept and must land in
+    /// the one container the share extension can see; resolving
+    /// `.appGroup` through the widget/tunnel peers (the previous
+    /// Peer-order sweep) could write archives into a container the
+    /// share extension never sees while `.sharedInbox` reported
+    /// unreachable for the same installation. The source-declared
     /// group name (`GestaltKeys.group`) is never resolved directly:
     /// neither re-signing line grants it, so its container is nil
     /// there and the archive root silently vanished. No granted
-    /// route means nil here, and the caller reports the source as
-    /// unresolvable — the failure stays explicit, never faked.
+    /// share route means nil here, and the caller reports the
+    /// source as unresolvable — the failure stays explicit, never
+    /// faked.
     private static func grantedAppGroupContainer() -> URL? {
-        for peer in InstalledGroupPlan.Peer.allCases {
-            if let route = InstalledAppGroups.routes(for: peer).first {
-                return route.url
-            }
-        }
-        return nil
+        InstalledAppGroups.shareContainers.first
     }
 
     /// Validates a relative path. Delegates to

@@ -47,6 +47,13 @@ enum PersistenceFingerprint {
     }
 
     private static let defaultsKey = "Persistence.fingerprints.v1"
+    /// Written once into the current store the first time it is
+    /// read empty after the suite change, when there was no
+    /// migratable legacy value: an explicit "history was reset by
+    /// the store move" marker, so an empty store is a recorded
+    /// reset — never silently mistaken for "writes happened but
+    /// no fingerprint was ever recorded".
+    private static let suiteResetMarkerKey = "Persistence.fingerprints.v1.suiteResetAt"
 
     /// The fingerprint store: the App Group defaults of the
     /// really granted share route, resolved through
@@ -58,6 +65,8 @@ enum PersistenceFingerprint {
     /// degrades to standard defaults — a real, readable store,
     /// just not shared — exactly the fallback this file has
     /// always documented; it never pretends a group write landed.
+    /// The first empty read of this store runs the one-time
+    /// legacy migration / suite-reset marking in `load()`.
     private static var defaults: UserDefaults {
         InstalledAppGroups.defaults(for: .share).first ?? .standard
     }
@@ -133,15 +142,56 @@ enum PersistenceFingerprint {
 
     // MARK: - Storage
 
+    /// When the explicit suite-reset marker was recorded in the
+    /// current store, if it was. Nil while the store carries real
+    /// (or migrated) history, or before the first load.
+    static var suiteResetMarkedAt: Date? {
+        defaults.object(forKey: suiteResetMarkerKey) as? Date
+    }
+
     private static func load() -> [String: Record] {
-        guard let data = defaults.data(forKey: defaultsKey),
-              let decoded = try? JSONDecoder().decode([String: Record].self, from: data)
-        else { return [:] }
-        return decoded
+        let store = defaults
+        if let data = store.data(forKey: defaultsKey),
+           let decoded = try? JSONDecoder().decode([String: Record].self, from: data) {
+            return decoded
+        }
+        // One-time suite migration: the store moved from the old
+        // suite to the granted share-route suite. On the first
+        // read that finds the new store empty, look for a legacy
+        // value in standard defaults (the documented no-route
+        // fallback store of the previous shape); if one exists,
+        // carry it into the new store and remove the old key, so
+        // the pre-move history keeps its readback comparison.
+        // The source-declared group suite is deliberately NOT
+        // re-read here: resolving it directly is the exact route
+        // the group sweep removed (neither re-signing line grants
+        // it), so on current installs that read would resolve to
+        // nothing anyway.
+        if store !== UserDefaults.standard,
+           let legacy = UserDefaults.standard.data(forKey: defaultsKey),
+           let decoded = try? JSONDecoder().decode([String: Record].self, from: legacy),
+           !decoded.isEmpty {
+            if let data = try? JSONEncoder().encode(decoded) {
+                store.set(data, forKey: defaultsKey)
+            }
+            UserDefaults.standard.removeObject(forKey: defaultsKey)
+            return decoded
+        }
+        // No migratable legacy value: leave the explicit reset
+        // marker (once) instead of a bare empty store, so the
+        // empty read is on record as a suite-change reset.
+        if store.object(forKey: suiteResetMarkerKey) == nil {
+            store.set(Date(), forKey: suiteResetMarkerKey)
+        }
+        return [:]
     }
 
     private static func save(_ all: [String: Record]) {
         guard let data = try? JSONEncoder().encode(all) else { return }
-        defaults.set(data, forKey: defaultsKey)
+        let store = defaults
+        store.set(data, forKey: defaultsKey)
+        // Real history now exists in this store; the reset marker
+        // has served its purpose and must not outlive it.
+        store.removeObject(forKey: suiteResetMarkerKey)
     }
 }

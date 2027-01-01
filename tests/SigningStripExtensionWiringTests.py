@@ -67,7 +67,34 @@ class TunnelBanTwoLayersTests(unittest.TestCase):
         strip = WORKER.split("func stripComponents(")[1].split("\n    }\n")[0]
         self.assertIn("Self.componentExtensionPoints(in: app)", strip)
         self.assertIn("SigningComponentCheck.extensionPointIsTunnel(points[id])", strip)
-        self.assertIn("throw SigningLocalError.staleTask", strip)
+        # The tunnel refusal has its own error, not the generic
+        # stale-task one: the stale copy ("list changed, refresh
+        # and re-select") sends the user down a path that can
+        # never fix a tunnel ban.
+        tunnel = strip.split("extensionPointIsTunnel(points[id])")[1].split("}")[0]
+        self.assertIn("throw SigningLocalError.stripTunnelForbidden", tunnel)
+        self.assertNotIn("staleTask", tunnel)
+
+    def test_tunnel_forbidden_error_has_matching_copy_in_both_layers(self):
+        # Storage declares the case; the centre's description and
+        # the view's blocked row carry the same tunnel wording.
+        self.assertIn("case stripTunnelForbidden", STORAGE)
+        self.assertIn("case .stripTunnelForbidden:", CENTER)
+        centre_copy = CENTER.split("case .stripTunnelForbidden:")[1].split("\n")[0]
+        for token in ("网络隧道扩展不可剥离", "VPN", "未执行剥离，也未签名安装",
+                      "匹配全部组件的描述文件"):
+            self.assertIn(token, centre_copy, token)
+        self.assertIn("网络隧道扩展不可剥离", VIEW)
+        self.assertIn("剥离后应用将失去 VPN 功能", VIEW)
+
+    def test_legacy_import_without_extension_points_warns_unknown_types(self):
+        # A nil extension-point table must be shown as "types
+        # unknown, rechecked at execution", never silently read
+        # as "no tunnel present".
+        self.assertIn("if pending.componentExtensionPoints == nil", VIEW)
+        self.assertIn("组件类型未知", VIEW)
+        self.assertIn("剥离将在执行时逐项复核", VIEW)
+        self.assertIn("signing-strip-unknown-component-types", VIEW)
 
 
 class StripExecutionTests(unittest.TestCase):
