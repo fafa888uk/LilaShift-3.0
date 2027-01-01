@@ -335,6 +335,54 @@ enum DVTError: Error, Sendable {
         }
     }
 
+    /// Compact, non-secret label for logs (the page uses the
+    /// trimmed `pageDiagnosticLabel` below). The `.underlying`
+    /// case keeps the raw FFI codes and the Rust `Debug`
+    /// message (an error description, never key material —
+    /// see the file header), so a failure seen on a real
+    /// device can be attributed without a debugger attached.
+    var diagnosticLabel: String {
+        switch self {
+        case .pairVerifyFailed: return "pairVerifyFailed"
+        case .srpAuthFailed: return "srpAuthFailed"
+        case .pairingRejected: return "pairingRejected"
+        case .malformedPairingData: return "malformedPairingData"
+        case .hostIdentityMismatch: return "hostIdentityMismatch"
+        case .dvtServiceNotFound: return "dvtServiceNotFound"
+        case .developerDiskImageMissing: return "developerDiskImageMissing"
+        case .developerModeNotEnabled: return "developerModeNotEnabled"
+        case .versionHandshakeFailed: return "versionHandshakeFailed"
+        case .tunnelFailed: return "tunnelFailed"
+        case .vpnUnreachable: return "vpnUnreachable"
+        case .sessionLost: return "sessionLost"
+        case .dvtChannelFailed: return "dvtChannelFailed"
+        case .userCancelled: return "userCancelled"
+        case .pairingRetryBlocked: return "pairingRetryBlocked"
+        case .pairingPublication: return "pairingPublication"
+        case .noPairingRecord: return "noPairingRecord"
+        case let .timedOut(stage, after):
+            return "timedOut(stage: \(stage), after: \(after)s)"
+        case .invalidArgument: return "invalidArgument"
+        case let .underlying(code, subCode, message):
+            return "ffi \(code)/\(subCode): \(message)"
+        }
+    }
+
+    /// The page-safe form of `diagnosticLabel`: identical for
+    /// the named cases, but `.underlying` shows only the raw
+    /// FFI codes. The full Rust `Debug` message stays in the
+    /// error-level log (its original contract — see the case
+    /// comment above); a screenshot of the page must not become
+    /// a second channel for text this side cannot audit.
+    var pageDiagnosticLabel: String {
+        switch self {
+        case let .underlying(code, subCode, _):
+            return "ffi \(code)/\(subCode)"
+        default:
+            return diagnosticLabel
+        }
+    }
+
     /// Builds the per-mechanism status for this error.
     func status() -> DVTMechanismStatus {
         DVTMechanismStatus(

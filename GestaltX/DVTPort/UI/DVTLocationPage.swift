@@ -283,6 +283,12 @@ struct DVTLocationPage: View {
                             Text(checked, style: .time).monospacedDigit()
                         }.font(.caption).foregroundStyle(.secondary)
                     }
+                    if let detail = viewModel.lastCheckDetail {
+                        Text(detail)
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("dvt-check-detail")
+                    }
                     vpnActionRow.disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy
                                           || viewModel.vpnChecking || viewModel.pairingActive)
                     if viewModel.tunnelApp == .builtIn && viewModel.localTunnelActive {

@@ -95,6 +95,14 @@ final class DVTLocationViewModel: ObservableObject {
             hasTunnelExtension: Self.packageHasTunnelExtension)
     }
     @Published private(set) var tunnelMessage: String?
+    /// One-line diagnostic summary of the last channel check:
+    /// which stage stopped (probe / discovery / pair-verify),
+    /// the ports involved, and the raw engine error when the
+    /// verify stage produced one. Rendered under the "last
+    /// checked" line so a real-device failure names its cause
+    /// instead of repeating the generic hint. Non-secret by
+    /// construction (ports and error codes only).
+    @Published private(set) var lastCheckDetail: String?
     @Published private(set) var loopbackStatus: NEVPNStatus?
     private var verifiedProvider: DVTTunnelApp?
     private var recheckAfterTransition = false
@@ -153,6 +161,7 @@ final class DVTLocationViewModel: ObservableObject {
         updateLoopbackStatus(nil)
         vpnState = .unknown
         tunnelMessage = nil
+        lastCheckDetail = nil
         awaitingVPNReturn = false
         showVPNPrompt = false
         mechanisms.removeAll { $0.mechanism == .m12VPNReturnRecheck || $0.mechanism == .m6PairVerify }
@@ -340,12 +349,23 @@ final class DVTLocationViewModel: ObservableObject {
         refreshFavorites()
     }
 
+    /// Re-reads the stored pairing record only. A verification
+    /// earned earlier (`pairingConfirmedAt`) is evidence, not a
+    /// display cache: a plain refresh — the page reappearing —
+    /// must not throw it away, or the channel drops from ready
+    /// back to "verify pairing" every time the user leaves and
+    /// returns. The evidence dies only with the record it was
+    /// earned against, which is the one change this re-read can
+    /// itself observe; every other invalidation (tunnel switch
+    /// or drop, a fresh check, a new pairing, forgetting the
+    /// record, a failed recheck) clears it at its own site.
     func refreshPairingState() {
-        pairingConfirmedAt = nil
         do {
             guard try pairingStore.hasPairingFile() else {
                 pairingState = .none
                 pairedDeviceDescription = nil
+                pairingConfirmedAt = nil
+                verifiedProvider = nil
                 return
             }
             pairingState = .paired
@@ -379,6 +399,7 @@ final class DVTLocationViewModel: ObservableObject {
         pairingConfirmedAt = nil
         verifiedProvider = nil
         tunnelMessage = nil
+        lastCheckDetail = nil
         vpnState = .checking
         if lastError == .vpnUnreachable { lastError = nil }
         mechanisms.removeAll { $0.mechanism == .m12VPNReturnRecheck || $0.mechanism == .m6PairVerify }
@@ -429,7 +450,8 @@ final class DVTLocationViewModel: ObservableObject {
                 return
             }
         } else { updateLoopbackStatus(nil) }
-        let result = await DVTVPNProbe.probeCombined()
+        let report = await DVTVPNProbe.probeCombinedDetailed()
+        let result = report.result
         guard !Task.isCancelled, provider == tunnelApp else { vpnState = .unknown; return }
         lastTunnelCheck = Date()
         if provider == .builtIn {
@@ -454,9 +476,10 @@ final class DVTLocationViewModel: ObservableObject {
                 messageKey: "dvt.mechanism.vpn_ok",
                 recoveryKey: "dvt.mechanism.vpn_ok", underlying: nil))
             showVPNPrompt = false
-            await verifyPairingGate(provider: provider)
+            await verifyPairingGate(provider: provider, probeReport: report)
         case let failure:
             vpnState = .notConnected(provider == .builtIn ? .interfaceOnly : failure)
+            lastCheckDetail = Self.probeFailureDetail(report)
             setMechanism(DVTMechanismStatus(
                 mechanism: .m12VPNReturnRecheck, outcome: .failed,
                 messageKey: DVTStrings.Error.vpnUnreachable,
@@ -464,39 +487,109 @@ final class DVTLocationViewModel: ObservableObject {
         }
     }
 
+    /// The diagnostic line for a probe-stage failure: which
+    /// ports were dialled and what the discovery round found,
+    /// so "service not responding" stops being the whole story.
+    private static func probeFailureDetail(_ report: DVTVPNProbe.ProbeReport) -> String {
+        let ports = report.attemptedPorts.map { String($0) }.joined(separator: "、")
+        var detail = LilaCopy.localized(
+            "诊断：探测阶段 · 端口 \(ports) 无应答",
+            "Diagnostics: probe stage · no answer on port(s) \(ports)")
+        if report.discoveryRan {
+            if report.discoveredCandidates.isEmpty {
+                detail += LilaCopy.localized(
+                    " · 服务发现未找到候选端口（本机服务可能未广播）",
+                    " · discovery found no candidate port (the local service may not be advertising)")
+            } else {
+                let found = report.discoveredCandidates.map { String($0) }.joined(separator: "、")
+                detail += LilaCopy.localized(
+                    " · 服务发现候选 \(found) 均无应答",
+                    " · discovery candidate(s) \(found) did not answer either")
+            }
+        }
+        return detail
+    }
+
     /// M6 re-check without building a tunnel. Probe-OK +
     /// verify-OK means "developer services are reachable". A
     /// `.pairVerifyFailed` here means "re-pair"; a
     /// `.vpnUnreachable` here means the tunnel dropped between
     /// the probe and the verify — the two are never confused.
-    private func verifyPairingGate(provider: DVTTunnelApp) async {
-        // Never reuse a file handle left over from an earlier import or pairing.
-        let probe = DVTSession(transport: DVTFFITransport(pairingStore: pairingStore), pairingStore: pairingStore)
-        do {
-            _ = try await probe.verifyPairing()
-            guard !Task.isCancelled, provider == tunnelApp else { return }
-            if lastError?.mechanism == .m6PairVerify || lastError == .vpnUnreachable { lastError = nil }
-            setMechanism(DVTMechanismStatus(
-                mechanism: .m6PairVerify, outcome: .success,
-                messageKey: "dvt.mechanism.pair_verify_ok",
-                recoveryKey: "dvt.mechanism.pair_verify_ok", underlying: nil))
-            refreshPairingState()
-            if case .paired = pairingState { pairingConfirmedAt = Date(); verifiedProvider = provider }
-        } catch let error as DVTError {
-            guard !Task.isCancelled, provider == tunnelApp else { return }
-            lastError = error
-            setMechanism(error.status())
-            refreshPairingState()
-            if error == .vpnUnreachable {
-                vpnState = .notConnected(.interfaceOnly)
-                if provider == .builtIn {
-                    tunnelMessage = LilaCopy.localized("回环已启动，但配对服务连接中断。请解锁本机后重新检查，仍失败再核对配对文件。",
-                                                       "Loopback started, but the pairing service disconnected. Unlock and retry, then check the pairing file.")
+    ///
+    /// A bare TCP probe only proves the listener accepted a
+    /// connection; the verify that follows can still die at the
+    /// socket layer when the service drops in between (the
+    /// device locking mid-handshake is the common case). One
+    /// automatic re-probe + re-verify cycle heals that
+    /// transient drop inside the same check; deterministic
+    /// pairing errors are never retried. Whatever still fails
+    /// lands in `lastCheckDetail` with the stage and the raw
+    /// engine error, so the next report shows the cause.
+    private func verifyPairingGate(provider: DVTTunnelApp, probeReport: DVTVPNProbe.ProbeReport) async {
+        var retried = false
+        var answeredPort = probeReport.answeredPort
+        while true {
+            // Never reuse a file handle left over from an earlier import or pairing.
+            let probe = DVTSession(transport: DVTFFITransport(pairingStore: pairingStore), pairingStore: pairingStore)
+            do {
+                _ = try await probe.verifyPairing()
+                guard !Task.isCancelled, provider == tunnelApp else { return }
+                if lastError?.mechanism == .m6PairVerify || lastError == .vpnUnreachable { lastError = nil }
+                lastCheckDetail = nil
+                setMechanism(DVTMechanismStatus(
+                    mechanism: .m6PairVerify, outcome: .success,
+                    messageKey: "dvt.mechanism.pair_verify_ok",
+                    recoveryKey: "dvt.mechanism.pair_verify_ok", underlying: nil))
+                refreshPairingState()
+                if case .paired = pairingState { pairingConfirmedAt = Date(); verifiedProvider = provider }
+                return
+            } catch let error as DVTError {
+                guard !Task.isCancelled, provider == tunnelApp else { return }
+                if error == .vpnUnreachable, !retried {
+                    retried = true
+                    DVTLogger.info("pair-verify dropped after the probe passed; re-probing once before a single retry")
+                    try? await Task.sleep(for: .milliseconds(800))
+                    guard !Task.isCancelled, provider == tunnelApp else { return }
+                    let reprobe = await DVTVPNProbe.probeCombinedDetailed()
+                    guard !Task.isCancelled, provider == tunnelApp else { return }
+                    if reprobe.result == .connected {
+                        answeredPort = reprobe.answeredPort ?? answeredPort
+                        continue
+                    }
+                    // The service itself is gone now: report the
+                    // probe stage with the fresh report instead of
+                    // blaming the verify.
+                    vpnState = .notConnected(provider == .builtIn ? .interfaceOnly : reprobe.result)
+                    lastCheckDetail = Self.probeFailureDetail(reprobe)
+                    lastError = error
+                    setMechanism(error.status())
+                    refreshPairingState()
+                    if provider == .builtIn {
+                        tunnelMessage = LilaCopy.localized("回环已启动，但配对服务连接中断。请解锁本机后重新检查，仍失败再核对配对文件。",
+                                                           "Loopback started, but the pairing service disconnected. Unlock and retry, then check the pairing file.")
+                    }
+                    return
                 }
+                lastError = error
+                setMechanism(error.status())
+                refreshPairingState()
+                let port = answeredPort ?? DVTLoopbackEndpoint.effectivePort
+                lastCheckDetail = LilaCopy.localized(
+                    "诊断：配对验证阶段 · 端口 \(port) 已应答 · 验证失败（\(error.pageDiagnosticLabel)）\(retried ? " · 已自动重试 1 次" : "")",
+                    "Diagnostics: pair-verify stage · port \(port) answered · verify failed (\(error.pageDiagnosticLabel))\(retried ? " · retried once automatically" : "")")
+                if error == .vpnUnreachable {
+                    vpnState = .notConnected(.interfaceOnly)
+                    if provider == .builtIn {
+                        tunnelMessage = LilaCopy.localized("回环已启动，但配对服务连接中断。请解锁本机后重新检查，仍失败再核对配对文件。",
+                                                           "Loopback started, but the pairing service disconnected. Unlock and retry, then check the pairing file.")
+                    }
+                }
+                return
+            } catch {
+                guard !Task.isCancelled, provider == tunnelApp else { return }
+                lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
+                return
             }
-        } catch {
-            guard !Task.isCancelled, provider == tunnelApp else { return }
-            lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
         }
     }
 
@@ -921,6 +1014,7 @@ final class DVTLocationViewModel: ObservableObject {
     func forgetPairing() {
         guard !vpnChecking, !sessionPhase.isBusy, !sessionPhase.isLive, !pairingActive else { return }
         session = nil
+        pairingConfirmedAt = nil
         verifiedProvider = nil
         do {
             try pairingStore.deleteAll()
