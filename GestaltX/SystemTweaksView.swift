@@ -691,16 +691,17 @@ struct SigningHealthView: View {
                         // signing actually decides is bundle-id
                         // consistency — a mismatched application
                         // identifier is refused outright (4097) —
-                        // while the 27.3+ read itself stays an
+                        // while the iOS 27.3 read itself stays an
                         // intermittent race even with every
-                        // capability enabled. State those two
+                        // capability enabled; iOS 27.3.1 restored
+                        // the stable reading route. State those
                         // facts where the certificate state is
                         // judged, instead of presenting the Siri /
                         // App Groups checkboxes as the deciding
                         // requirement (the 60000003 claim, which
                         // sent fully-enabled partner signatures
                         // back to re-register for no reason).
-                        Text(L("Registration note: device reading can only start when the signing's application identifier matches the installed bundle id — a mismatch is refused by the system service (error 4097). On iOS 27.3 and later the read is a race that succeeds only intermittently, even with every App ID capability enabled."))
+                        Text(L("Registration note: device reading can only start when the signing's application identifier matches the installed bundle id — a mismatch is refused by the system service (error 4097). On iOS 27.3 the read is a race that succeeds only intermittently, even with every App ID capability enabled; iOS 27.3.1 restored the stable reading route."))
                             .font(.subheadline)
                             .foregroundStyle(LilaColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -773,13 +774,15 @@ struct SigningHealthView: View {
 
     /// The D layer's last attempt diagnostics say whether the
     /// hotd0g parent grant yielded access: when it does not,
-    /// canRace stays false and the 27.3+ race never starts. That
+    /// canRace stays false and the race never starts. That
     /// signal does not by itself prove a signing-profile problem —
     /// the grant also fails intermittently under the system limit
     /// on fully-enabled signatures — so, exactly like the home
     /// device card's failure key, the note splits on the one
     /// provable signature defect (a bundle-id mismatch, refused
-    /// with 4097) and otherwise reports the intermittent race.
+    /// with 4097) and otherwise splits on the OS band: the
+    /// intermittent race on iOS 27.3, a stable-route failure on
+    /// iOS 27.3.1, whose release restored the stable route.
     /// No attempt yet — empty diagnostics — shows nothing:
     /// unknown, never a guessed verdict.
     private static func parentGrantFailureNote() -> String? {
@@ -788,7 +791,21 @@ struct SigningHealthView: View {
         if Hotd0g.bundleMismatch() {
             return L("The signing's application identifier belongs to a different bundle id, so the system service refused the connection (error 4097) and device reading cannot start. Reinstall from the official direct-install page so the installed bundle id matches the signing; signing again under another mismatched bundle id fails the same way.")
         }
-        return L("Device reading did not get through this time. On iOS 27.3 and later it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.")
+        if stableRouteRestored {
+            return L("Device reading did not get through this time. iOS 27.3.1 reads through the stable route that release restored — not the iOS 27.3 race — so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.")
+        }
+        return L("Device reading did not get through this time. On iOS 27.3 it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.")
+    }
+
+    /// Whether this OS is in the band where the stable reading
+    /// route is restored (iOS 27.3.1 within the 27.3 line) — the
+    /// same band the manager's route gate
+    /// (`DeviceAccessProvider.mgStableRouteRestored`) keys off:
+    /// a parent-grant failure there is a stable-route failure,
+    /// not the iOS 27.3 race.
+    private static var stableRouteRestored: Bool {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return version.majorVersion == 27 && version.minorVersion == 3 && version.patchVersion >= 1
     }
 
     /// Refresh optional access only on explicit state changes.

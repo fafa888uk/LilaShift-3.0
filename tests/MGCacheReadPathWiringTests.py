@@ -5,16 +5,20 @@ Pins the integration of GXMGTokenAccess (GestaltX 1.2.0's unified
 MobileGestalt cache route) into the formal read path:
 
 - route order (60000005, superseding the original
-  worse_query-first pin): on iOS 27.3+ the acquisition
-  dispatches straight to the D layer and never enters the
-  worse_query loop — the legacy lease can fake-succeed on that
-  OS, holding a scope over the group container's own
-  Library/Caches while returning a handle. Below 27.3 the
-  legacy loop keeps its order and call shape, but a granted
-  lease is accepted only after the coverage verification
-  (trial-read + plist parse of the target file under the held
-  handle) proves it reaches the cache; a lease that fails is
-  released and the D layer is consulted behind the loop;
+  worse_query-first pin): inside the race window — iOS 27.3.0,
+  patch-aware since the 2027-01-01 version-matrix revision —
+  the acquisition dispatches straight to the D layer and never
+  enters the worse_query loop — the legacy lease can
+  fake-succeed on that OS, holding a scope over the group
+  container's own Library/Caches while returning a handle.
+  Outside the window (below 27.3, and on 27.3.1, whose stable
+  channel field reports show restored) the legacy loop keeps
+  its order and call shape, but a granted lease is accepted
+  only after the coverage verification (trial-read + plist
+  parse of the target file under the held handle) proves it
+  reaches the cache; a lease that fails is released and the
+  D layer is consulted behind the loop, where Auto on 27.3.1
+  tries the legacy query first and keeps the race behind it;
 - the D-layer handle is released by the existing release path
   (worse_query_release == sandbox_extension_release, the release
   the GX header specifies);
@@ -39,12 +43,24 @@ CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
 NO_GROUP_KEY = ("The signed app has no usable App Group. Enable its "
                 "App Group capability and sign it again.")
 PARENT_RACE_KEY = (
-    "Device reading did not get through this time. On iOS 27.3 and "
-    "later it relies on a system parent-authorization race that "
-    "succeeds only intermittently, so this failure is not a signing "
+    "Device reading did not get through this time. On iOS 27.3 it "
+    "relies on a system parent-authorization race that succeeds "
+    "only intermittently, so this failure is not a signing "
     "problem: keep the iPhone unlocked with the screen on and read "
     "again. Re-signing, switching certificates or reinstalling will "
     "not help.")
+STABLE_PARENT_KEY = (
+    "Device reading did not get through this time. iOS 27.3.1 "
+    "reads through the stable route that release restored — not "
+    "the iOS 27.3 race — so this failure is not a signing "
+    "problem: keep the iPhone unlocked with the screen on and read "
+    "again. Re-signing, switching certificates or reinstalling will "
+    "not help.")
+STABLE_RACE_KEY = (
+    "Device reading did not get through this time. The stable "
+    "route restored in iOS 27.3.1 did not get through, and the "
+    "fallback race did not obtain access either: keep the iPhone "
+    "unlocked with the screen on and try reading again.")
 MISMATCH_KEY = (
     "The signing's application identifier belongs to a different "
     "bundle id, so the system service refused the connection "
@@ -143,6 +159,13 @@ class MGCacheReadPathWiringTests(unittest.TestCase):
         self.assertNotIn(OLD_PARENT_GRANT_KEY, mapping)
         self.assertIn("GXMGTokenError.raceFailed", mapping)
         self.assertIn(RACE_KEY, mapping)
+        # The non-mismatch copy splits on the OS band: on iOS
+        # 27.3.1 the stable route is restored, so a failure there
+        # is reported as a stable-route failure (parent-grant and
+        # race-failed branches alike), never as the 27.3.0 race.
+        self.assertIn("mgStableRouteRestored", mapping)
+        self.assertIn(STABLE_PARENT_KEY, mapping)
+        self.assertIn(STABLE_RACE_KEY, mapping)
 
     def test_manager_surfaces_specific_reason_first(self):
         manager = read(MANAGER)
@@ -174,6 +197,23 @@ class MGCacheReadPathWiringTests(unittest.TestCase):
         for locale, entry in locales.items():
             with self.subTest(locale=locale):
                 self.assertTrue(entry["stringUnit"]["value"].strip())
+
+    def test_stable_band_failure_keys_are_fully_localized(self):
+        generator = read(GENERATOR)
+        catalog = json.loads(read(CATALOG))["strings"]
+        for key in (STABLE_PARENT_KEY, STABLE_RACE_KEY):
+            with self.subTest(key=key[:40]):
+                self.assertIn(key, generator)
+                self.assertIn(key, catalog)
+                locales = catalog[key]["localizations"]
+                self.assertEqual(
+                    set(locales),
+                    {"en", "es", "fa", "ja", "ko", "ru", "vi",
+                     "zh-Hans", "zh-Hant-HK", "zh-Hant-TW"})
+                for locale, entry in locales.items():
+                    with self.subTest(locale=locale):
+                        self.assertTrue(
+                            entry["stringUnit"]["value"].strip())
 
 
 if __name__ == "__main__":
