@@ -112,6 +112,30 @@ class KernelChannelGateTests(unittest.TestCase):
         air = re.search(r'iPhone18,4.*?grade: \.(\w+)', gate, re.S)
         self.assertIsNotNone(air)
         self.assertEqual(air.group(1), "unverified")
+        # Downstream-measured pairs (Cyanide SUPPORT-MATRIX:
+        # Supported with Tested = yes) are recorded, each graded
+        # unverified — the measurements ran on a newer backend
+        # core, not on this one — and each carrying its source.
+        for pair in ('"iPad13,17", osBuild: "24A437"',
+                     '"iPhone13,1", osBuild: "24A446"',
+                     '"iPhone16,1", osBuild: "24A446"',
+                     '"iPhone14,3", osBuild: "24A446"',
+                     '"iPhone13,4", osBuild: "24A446"',
+                     '"iPad13,17", osBuild: "24A446"',
+                     '"iPhone16,1", osBuild: "24B156"',
+                     '"iPhone18,4", osBuild: "24B156"',
+                     '"iPhone14,7", osBuild: "24B156"'):
+            self.assertIn(pair, gate)
+            row = re.search(re.escape(pair) + r'.*?grade: \.(\w+)',
+                            gate, re.S)
+            self.assertIsNotNone(row, pair)
+            self.assertEqual(row.group(1), "unverified", pair)
+        self.assertIn("Cyanide SUPPORT-MATRIX", gate)
+        # Pairs the matrix lists as Supported without a test
+        # confirmation are NOT recorded: the table must not grow
+        # by inference. (Sample: a Tested = no pair from the
+        # matrix's iOS 27.1 section.)
+        self.assertNotIn('"iPhone19,4", osBuild: "24A94232"', gate)
 
     def test_gate_fails_closed(self):
         gate = read(GATE)
@@ -135,6 +159,8 @@ class KernelChannelGateTests(unittest.TestCase):
         close_body = session.split("func close()")[1].split("func ")[0]
         self.assertLess(close_body.index("restoreBacklightFade()"),
                         close_body.index("KernelBackendTeardown()"))
+        self.assertLess(close_body.index("restoreWakeAnimation()"),
+                        close_body.index("KernelBackendTeardown()"))
 
     def test_three_states_stay_distinct_in_capability_gate(self):
         capability = read(CAPABILITY)
@@ -156,9 +182,13 @@ class KernelChannelPayloadTests(unittest.TestCase):
         self.assertIn("SBScreenWakeAnimationController", apply_body)
         self.assertIn("_animationSettingsForBacklightChangeSource:isWake:",
                       apply_body)
-        # The ivar itself is resolved by the shared helper.
+        # The ivar itself is resolved by the shared helper, which
+        # the backlight offset resolution delegates to with the
+        # fade ivar's name.
         self.assertIn("KBBacklightIvarOffset", apply_body)
-        self.assertIn('RCDuoRemoteCreateString(remote,\n        "_backlightFadeDuration"',
+        self.assertIn('KBIvarOffset(remote, settings, '
+                      '"_backlightFadeDuration"', backend)
+        self.assertIn("RCDuoRemoteCreateString(remote, ivarName,",
                       backend)
         self.assertIn('"class_getInstanceVariable"', backend)
         self.assertIn('"ivar_getOffset"', backend)
@@ -167,6 +197,57 @@ class KernelChannelPayloadTests(unittest.TestCase):
         # A failed apply leaves the caller no journal entries.
         self.assertIn("KernelBackendRestoreBacklightFade(applied",
                       apply_body)
+
+    def test_wake_payload_slots_and_journal(self):
+        backend = read(BACKEND_M)
+        apply_body = backend.split("KernelBackendApplyWakeAnimationOff")[1]
+        apply_body = apply_body.split(
+            "\nBOOL KernelBackendRestoreWakeSlots(")[0]
+        # Same settings-object enumeration as the backlight payload.
+        self.assertIn("SBScreenWakeAnimationController", apply_body)
+        self.assertIn("_animationSettingsForBacklightChangeSource:isWake:",
+                      apply_body)
+        # The recipe's slots: two outer speed multipliers plus the
+        # nested content settings' duration/speed/delay.
+        for slot in ('"_speedMultiplierForWake"',
+                     '"_speedMultiplierForLiftToWake"',
+                     '"_contentWakeSettings"', '"_duration"',
+                     '"_speed"', '"_delay"'):
+            self.assertIn(slot, backend)
+        # The backlight fade slot belongs to the backlight payload;
+        # the wake payload must never write it (journal conflicts).
+        self.assertNotIn("_backlightFadeDuration", apply_body)
+        # Slots are read before they are written, and a failed
+        # apply restores what it already wrote.
+        poke_body = backend.split("static BOOL KBPokeDoubleSlot")[1]
+        poke_body = poke_body.split(
+            "\nBOOL KernelBackendApplyWakeAnimationOff(")[0]
+        self.assertLess(poke_body.index("KBRemoteRead64"),
+                        poke_body.index("KBRemoteWrite64"))
+        self.assertIn("KernelBackendRestoreWakeSlots(applied", apply_body)
+        # Restore walks the recorded slots newest-first.
+        restore_body = backend.split(
+            "BOOL KernelBackendRestoreWakeSlots(")[1]
+        self.assertIn("reverseObjectEnumerator", restore_body)
+        # Journal, session and surface are wired for the payload.
+        self.assertIn("case wakeSlot(object: UInt64, offset: UInt64)",
+                      read(JOURNAL))
+        session = read(SESSION)
+        self.assertIn("func applyWakeAnimationOff()", session)
+        self.assertIn("func restoreWakeAnimation()", session)
+        self.assertIn("KernelBackendApplyWakeAnimationOff", session)
+        self.assertIn("KernelBackendRestoreWakeSlots", session)
+        lab = read(LAB_VIEW)
+        self.assertIn("session.applyWakeAnimationOff()", lab)
+        self.assertIn("session.restoreWakeAnimation()", lab)
+
+    def test_remote_self_test_has_an_entry(self):
+        # The backend's getpid self test existed with no caller;
+        # the session wraps it and the lab page surfaces it.
+        session = read(SESSION)
+        self.assertIn("func runRemoteSelfTest()", session)
+        self.assertIn("KernelBackendRemoteSelfTest", session)
+        self.assertIn("session.runRemoteSelfTest()", read(LAB_VIEW))
 
     def test_journal_is_memory_only_and_reverse_restored(self):
         journal = read(JOURNAL)

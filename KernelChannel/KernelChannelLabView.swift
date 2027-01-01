@@ -19,6 +19,7 @@ struct KernelChannelLabView: View {
     @StateObject private var session = KernelSession()
     @State private var isBusy = false
     @State private var actionError: String?
+    @State private var selfTestResult: String?
 
     private var identity: SystemDeviceIdentitySource { SystemDeviceIdentitySource() }
 
@@ -118,6 +119,13 @@ struct KernelChannelLabView: View {
                                value: session.remoteCallAvailable
                                    ? LilaCopy.localized("可用", "Available")
                                    : LilaCopy.localized("不可用", "Unavailable"))
+                Button(LilaCopy.localized("运行远程调用自检", "Run remote-call self test")) {
+                    run { selfTestResult = await session.runRemoteSelfTest() }
+                }
+                .disabled(isBusy || !session.remoteCallAvailable)
+                if let selfTestResult {
+                    Text(selfTestResult).font(.footnote).foregroundStyle(.secondary)
+                }
                 Button(LilaCopy.localized("关闭会话（先回滚改动）", "Close session (rolls changes back first)"),
                        role: .destructive) {
                     run { await session.close() }
@@ -170,6 +178,39 @@ struct KernelChannelLabView: View {
                 Button(LilaCopy.localized("应用", "Apply")) {
                     run {
                         if let message = await session.applyBacklightFadeOff() {
+                            actionError = message
+                        }
+                    }
+                }
+                .disabled(isBusy || session.phase != .ready || !session.remoteCallAvailable)
+            }
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(LilaCopy.localized("关闭唤醒动画", "Wake animation off"))
+                    Text(LilaCopy.localized(
+                        "把唤醒动画的速度倍率拉满、时长改为 0，唤醒直接到最终画面；关会话时按记录原样恢复。",
+                        "Pushes the wake animation's speed multipliers to 1000x and its duration to zero, so a wake lands on its final frame at once; closing the session restores the recorded originals."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(session.wakeAnimationApplied
+                     ? LilaCopy.localized("已应用", "Applied")
+                     : LilaCopy.localized("未应用", "Not applied"))
+                    .foregroundStyle(.secondary)
+            }
+            if session.wakeAnimationApplied {
+                Button(LilaCopy.localized("恢复唤醒动画", "Restore wake animation")) {
+                    run {
+                        if let message = await session.restoreWakeAnimation() {
+                            actionError = message
+                        }
+                    }
+                }
+                .disabled(isBusy || session.phase != .ready)
+            } else {
+                Button(LilaCopy.localized("应用", "Apply")) {
+                    run {
+                        if let message = await session.applyWakeAnimationOff() {
                             actionError = message
                         }
                     }

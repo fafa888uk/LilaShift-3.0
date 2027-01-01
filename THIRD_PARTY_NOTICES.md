@@ -1680,9 +1680,11 @@ the tree and in the license list: libgrabkernel2 by alfiecg24
 Author: kolbicz
 Source: https://github.com/kolbicz/Cyanide
 License: GNU AGPL v3; full text: Cyanide-AGPL-3.0.txt.
-The kernel channel's backlight-fade payload
-(KernelChannel/KernelBackend.m) adapts the wake-animation
+The kernel channel's backlight-fade and wake-animation payloads
+(KernelChannel/KernelBackend.m) adapt the wake-animation
 settings recipe — the SBScreenWakeAnimationController per-source
-settings objects and their _backlightFadeDuration ivar — from the
-Cyanide home ports. The implementation is written against the
-remote-call API of entry 18; no Cyanide code is bundled.
+settings objects, their _backlightFadeDuration ivar, and the
+speed-multiplier and content-settings duration/speed/delay
+slots — from the Cyanide home ports. The implementation is
+written against the remote-call API of entry 18; no Cyanide
+code is bundled.

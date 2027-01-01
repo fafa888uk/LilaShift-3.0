@@ -66,4 +66,37 @@ FOUNDATION_EXPORT BOOL KernelBackendRestoreBacklightFade(
     NSArray<KernelBacklightChange *> *changes,
     KernelBackendLogBlock _Nullable logger, NSError **error);
 
+/// One 64-bit slot in SpringBoard whose value the wake-animation
+/// payload changed: the object holding the slot, the ivar's byte
+/// offset inside that object, and the exact original bit pattern
+/// to restore. Offsets are recorded per slot because the payload
+/// writes slots on two different classes (the per-source settings
+/// objects and their nested content settings objects).
+@interface KernelWakeSlotChange : NSObject
+@property (nonatomic) uint64_t targetObject;
+@property (nonatomic) uint64_t ivarOffset;
+@property (nonatomic) uint64_t originalBits;
+@property (nonatomic) uint64_t appliedBits;
+@end
+
+/// Zeroes the wake animation on every distinct wake-animation
+/// settings object: the outer speed multipliers go to 1000x and
+/// the nested content settings' duration/delay go to zero with
+/// its speed at 1000x, so a wake renders its final frame at once.
+/// The backlight fade duration is NOT touched here; it belongs
+/// to the backlight payload above, and the two payloads never
+/// write the same slot. On success, `changes` receives one
+/// record per slot actually written, each carrying the slot's
+/// offset and original value for an exact restore.
+FOUNDATION_EXPORT BOOL KernelBackendApplyWakeAnimationOff(
+    NSArray<KernelWakeSlotChange *> *_Nullable *_Nullable changes,
+    KernelBackendLogBlock _Nullable logger, NSError **error);
+
+/// Writes the recorded originals back, newest first, verifying
+/// each value after writing. A record that fails to verify is
+/// reported through the error and left in the caller's journal.
+FOUNDATION_EXPORT BOOL KernelBackendRestoreWakeSlots(
+    NSArray<KernelWakeSlotChange *> *changes,
+    KernelBackendLogBlock _Nullable logger, NSError **error);
+
 NS_ASSUME_NONNULL_END

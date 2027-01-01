@@ -45,6 +45,7 @@ final class KernelSession: ObservableObject {
     @Published private(set) var phase: Phase
     @Published private(set) var remoteCallAvailable = false
     @Published private(set) var backlightFadeApplied = false
+    @Published private(set) var wakeAnimationApplied = false
     @Published private(set) var logLines: [String] = []
     @Published private(set) var lastRollbackOutcomes: [KernelRollbackOutcome] = []
 
@@ -153,13 +154,23 @@ final class KernelSession: ObservableObject {
     func close() async {
         guard phase == .ready else { return }
         phase = .closing
-        if journal.pendingCount > 0 {
+        if journal.entries.contains(where: { entry in
+            if case .wakeSlot = entry.payload { return !entry.restored }
+            return false
+        }) {
+            _ = await restoreWakeAnimation()
+        }
+        if journal.entries.contains(where: { entry in
+            if case .backlightFade = entry.payload { return !entry.restored }
+            return false
+        }) {
             _ = await restoreBacklightFade()
         }
         await Task.detached { KernelBackendTeardown() }.value
         UserDefaults.standard.set(false, forKey: Self.wasActiveKey)
         remoteCallAvailable = false
         backlightFadeApplied = false
+        wakeAnimationApplied = false
         journal.pruneRestored()
         phase = .off
     }
@@ -195,7 +206,11 @@ final class KernelSession: ObservableObject {
 
     @discardableResult
     func restoreBacklightFade() async -> String? {
-        let pending = journal.entries.filter { !$0.restored }
+        let pending = journal.entries.filter { entry in
+            guard !entry.restored else { return false }
+            if case .backlightFade = entry.payload { return true }
+            return false
+        }
         guard !pending.isEmpty else {
             backlightFadeApplied = false
             return nil
@@ -237,6 +252,119 @@ final class KernelSession: ObservableObject {
                                   detail: result.1 ?? "restore failed")
         }
         return result.1
+    }
+
+    // MARK: - Wake animation payload
+
+    func applyWakeAnimationOff() async -> String? {
+        guard phase == .ready, remoteCallAvailable else {
+            return LilaCopy.localized(
+                "会话或远程调用面未就绪，无法应用。",
+                "The session or its remote-call surface is not ready.")
+        }
+        let sink = KernelLogSink()
+        let logger: @Sendable (String) -> Void = { sink.append($0) }
+        let result = await Task.detached(priority: .userInitiated) {
+            var changes: NSArray?
+            var error: NSError?
+            let ok = KernelBackendApplyWakeAnimationOff(
+                &changes, { logger($0) }, &error)
+            let recorded = (changes as? [KernelWakeSlotChange]) ?? []
+            return (ok, recorded, error?.localizedDescription)
+        }.value
+        logLines = sink.lines
+        guard result.0 else { return result.2 }
+        for change in result.1 {
+            journal.record(
+                payload: .wakeSlot(object: change.targetObject,
+                                   offset: change.ivarOffset),
+                originalBits: change.originalBits,
+                appliedBits: change.appliedBits)
+        }
+        wakeAnimationApplied = true
+        return nil
+    }
+
+    @discardableResult
+    func restoreWakeAnimation() async -> String? {
+        let pending = journal.entries.filter { entry in
+            guard !entry.restored else { return false }
+            if case .wakeSlot = entry.payload { return true }
+            return false
+        }
+        guard !pending.isEmpty else {
+            wakeAnimationApplied = false
+            return nil
+        }
+        let changes = pending.map { entry -> KernelWakeSlotChange in
+            let change = KernelWakeSlotChange()
+            if case .wakeSlot(let object, let offset) = entry.payload {
+                change.targetObject = object
+                change.ivarOffset = offset
+            }
+            change.originalBits = entry.originalBits
+            return change
+        }
+        let sink = KernelLogSink()
+        let logger: @Sendable (String) -> Void = { sink.append($0) }
+        let result = await Task.detached(priority: .userInitiated) {
+            var error: NSError?
+            let ok = KernelBackendRestoreWakeSlots(
+                changes, { logger($0) }, &error)
+            return (ok, error?.localizedDescription)
+        }.value
+        logLines = sink.lines
+        if result.0 {
+            for entry in pending { journal.markRestored(entryID: entry.id) }
+            lastRollbackOutcomes = pending.map {
+                KernelRollbackOutcome(entryID: $0.id, label: $0.label,
+                                      restored: true,
+                                      detail: "original value written back and verified")
+            }
+            wakeAnimationApplied = false
+            return nil
+        }
+        // Same honesty rule as the backlight restore: the backend
+        // stops at the first slot that does not verify, and which
+        // earlier slots already landed is not knowable from here,
+        // so every pending entry stays marked unrestored.
+        lastRollbackOutcomes = pending.map {
+            KernelRollbackOutcome(entryID: $0.id, label: $0.label,
+                                  restored: false,
+                                  detail: result.1 ?? "restore failed")
+        }
+        return result.1
+    }
+
+    // MARK: - Remote-call self test
+
+    /// Runs the backend's cross-process getpid self test against
+    /// SpringBoard and returns a user-facing result line: the
+    /// remote PID on success, the failure reason otherwise. The
+    /// test changes nothing on the device.
+    func runRemoteSelfTest() async -> String {
+        guard phase == .ready, remoteCallAvailable else {
+            return LilaCopy.localized(
+                "会话或远程调用面未就绪，无法自检。",
+                "The session or its remote-call surface is not ready.")
+        }
+        let sink = KernelLogSink()
+        let logger: @Sendable (String) -> Void = { sink.append($0) }
+        let result = await Task.detached(priority: .userInitiated) {
+            var pid: pid_t = 0
+            var error: NSError?
+            let ok = KernelBackendRemoteSelfTest(
+                &pid, { logger($0) }, &error)
+            return (ok, pid, error?.localizedDescription)
+        }.value
+        logLines = sink.lines
+        if result.0 {
+            return LilaCopy.localized(
+                "自检通过：远程调用读到 SpringBoard 进程号 \(result.1)。",
+                "Self test passed: the remote call read SpringBoard's PID \(result.1).")
+        }
+        return result.2 ?? LilaCopy.localized(
+            "自检失败。", "Self test failed.")
     }
 }
 
