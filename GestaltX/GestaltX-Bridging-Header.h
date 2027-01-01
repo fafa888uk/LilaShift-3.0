@@ -77,4 +77,4 @@
 // LilaShift facade over the vendored kernel backend and its
 // remote-call session — never the vendored internals directly.
 // See KernelChannel/ and Vendor/VENDORED-MANIFEST.md.
-#import "KernelChannel/KernelBackend.h"
+#import "../KernelChannel/KernelBackend.h"

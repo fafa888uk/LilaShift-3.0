@@ -186,8 +186,35 @@ class KernelChannelSurfaceTests(unittest.TestCase):
         self.assertIn("case kernelLab", read(DESTINATION))
         self.assertIn("case .kernelLab: KernelChannelLabView()",
                       read(HOST))
-        self.assertIn('#import "KernelChannel/KernelBackend.h"',
+        self.assertIn('#import "../KernelChannel/KernelBackend.h"',
                       read(BRIDGING))
+
+    def test_slash_imports_resolve_relative_to_importer(self):
+        # Neither app target carries header search paths, and the
+        # generated headermap has no subpath key for the channel
+        # folder: the first real build of the integrated tree died
+        # scanning this bridging header with
+        # 'KernelChannel/KernelBackend.h' file not found. Every
+        # quoted import containing a slash — in both bridging
+        # headers and across the whole channel tree — must
+        # therefore resolve relative to the importing file's own
+        # directory, the only mechanism the shipping targets have
+        # ever relied on (the share extension reaches into the app
+        # folder the same way, with "../GestaltX/...").
+        pattern = re.compile(r'#(?:import|include)\s+"([^"]+/[^"]+)"')
+        files = [BRIDGING, LAB_APP_DIR / "KernelLab-Bridging-Header.h"]
+        files += [p for p in CHANNEL.rglob("*")
+                  if p.is_file() and p.suffix in
+                  (".h", ".m", ".mm", ".c", ".cpp", ".hpp")]
+        offenders = []
+        for path in files:
+            for line in read(path).splitlines():
+                match = pattern.search(line)
+                if match and not (path.parent / match.group(1)) \
+                        .resolve().is_file():
+                    offenders.append(
+                        f"{path.relative_to(ROOT)}: {match.group(1)}")
+        self.assertEqual(offenders, [])
 
     def test_no_upstream_names_on_user_surfaces(self):
         for path in (LAB_VIEW,):
