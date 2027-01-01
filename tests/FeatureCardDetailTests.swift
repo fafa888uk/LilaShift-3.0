@@ -124,7 +124,8 @@ final class FeatureCardDetailTests: XCTestCase {
             ["page.brightnessWrite", "page.dvtLocation",
              "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
              "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
-             "page.appGlass", "page.liquidGlassCustom", "page.systemAdjust",
+             "page.appGlass", "page.liquidGlassCustom", "page.adLock",
+             "page.posterBoard", "page.systemAdjust",
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"])
         for id in FeatureCardDetailBuilder.systemWritingPageIDs {
             guard let item = FeatureCatalog.pageItems.first(where: { $0.id == id }) else {
@@ -143,6 +144,10 @@ final class FeatureCardDetailTests: XCTestCase {
                 expectedRecovery = L("Restore from Personalization Backups, or the restore button on the tool page.")
             case "page.appGlass":
                 expectedRecovery = L("Use Restore on the tool page to put the original switch state back.")
+            case "page.adLock":
+                expectedRecovery = LilaCopy.localized("在开屏锁页内点恢复（单个或全部）即可还原被锁的缓存文件夹。", "Restore (single or all) on the Splash Lock page puts the locked cache folders back.")
+            case "page.posterBoard":
+                expectedRecovery = LilaCopy.localized("在系统壁纸库页内移除装入的壁纸即可恢复。", "Remove the installed wallpapers on the PosterBoard page to restore.")
             case "page.liquidGlassCustom":
                 expectedRecovery = LilaCopy.localized("在本页关掉开关或点「重置全部」，恢复写入前原值后重启。", "Turn switches off or Reset All on the tool page to restore pre-write originals, then reboot.")
             case "page.systemAdjust", "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze":

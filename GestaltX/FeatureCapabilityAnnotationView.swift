@@ -75,6 +75,11 @@ extension FeatureCapabilitySignals {
             signals.esimSentinel = report.profile.osBuild.value.map {
                 VersionSentinel.state(forBuild: $0)
             }
+            // The same build classification for the
+            // file-channel surfaces (app glass, splash lock,
+            // PosterBoard): one reading, shared by every
+            // annotation that gates on the build.
+            signals.fileChannelSentinel = signals.esimSentinel
         }
         signals.liveAccessAvailable = liveAccessAvailable
         // The same device-language reading the eligibility
@@ -140,6 +145,38 @@ extension FeatureCapabilitySignals {
                 for: "/private/var/mobile/Library"),
             signingDirect: own.method.grantsWithoutToken).isHealthy
         signals.signedAppGroupCount = FeatureCapabilityEntitlementCache.signedGroupCount
+        // Cloud backup state, read from the backup layer's own
+        // stored records — the binding token, the confirmed
+        // (read-back-verified) upload markers and the pending
+        // marker are all local reads; no network probe is
+        // opened for a badge. The scope verdict reuses the
+        // signing-scope rule over the signed groups; with no
+        // groups readable it stays unjudged rather than false.
+        let signedGroups = GXEntitlementsReader.signedAppGroups()
+        signals.cloudBackupScopeOurs = signedGroups.isEmpty
+            ? nil
+            : CloudBackupSigningScope.isOurs(signedGroups: signedGroups)
+        signals.cloudBackupBound = CloudBackupKeyStore.loadToken() != nil
+        let backupDefaults = UserDefaults.standard
+        if backupDefaults.double(forKey: CloudBackupAuto.confirmedUploadKey) > 0 {
+            signals.cloudBackupConfirmedVersion =
+                backupDefaults.integer(forKey: CloudBackupAuto.confirmedVersionKey)
+        }
+        signals.cloudBackupUploadPending =
+            backupDefaults.data(forKey: CloudBackupAuto.pendingUploadKey) != nil
+        // DVT pairing record: the pairing store's durable fact
+        // (a record exists only after a completed pairing; a
+        // Keychain failure reads as unjudged, never as absent).
+        // Applicability follows the selected provider resolved
+        // the same way the location view model resolves it;
+        // the support centre refines both from the live view
+        // model, including this process's verify outcome.
+        signals.dvtPairingRecordPresent = try? DVTPairingStore().hasPairingFile()
+        signals.dvtPairingApplicable = signals.tunnelComponentBundled.map {
+            DVTTunnelApp.resolve(
+                storedRawValue: UserDefaults.standard.string(forKey: DVTTunnelApp.defaultsKey),
+                hasTunnelExtension: $0) == .builtIn
+        }
         return signals
     }
 }

@@ -55,6 +55,10 @@ enum PrerequisiteAction: Equatable, Sendable {
     /// (risk acknowledgement first). The channel's own gate lives
     /// in KernelChannel/KernelSession.swift.
     case enableExperimentalChannel
+    /// Complete (or re-check) the built-in loopback pairing on
+    /// the virtual location page: the pairing record is missing,
+    /// or its last verify failed.
+    case completePairing
 }
 
 struct CapabilityVerdict: Equatable, Sendable {
@@ -159,15 +163,24 @@ enum CapabilityGate {
     }
 
     /// Token-channel mapping: a live token (or a signing shape
-    /// that needs none) is available; partial coverage, a stale
-    /// token and a missing token are all fixable on this device,
-    /// so they are prerequisites, never blocks; an unchecked
-    /// token stays available and is verified at execution time.
+    /// that needs none) is available; a stale token and a
+    /// missing token are fixable on this device, so they are
+    /// prerequisites, never blocks; an unchecked token stays
+    /// available and is verified at execution time.
+    ///
+    /// Partial coverage follows the ONE token-health table,
+    /// `HomeTokenStatus.isHealthy`, where `.partial` is neutral
+    /// (nil): the token is live and imported, only the Library
+    /// root is uncovered, and importing another token is not
+    /// the remedy for that — the features that actually need
+    /// the Library root report their own reason at execution
+    /// time. This mapping must never re-derive a different
+    /// verdict for a token state than `isHealthy` states.
     static func mapToken(_ status: HomeTokenStatus) -> CapabilityGateState {
         switch status {
-        case .notNeeded, .usable, .notNeededForSigning, .unchecked:
+        case .notNeeded, .usable, .notNeededForSigning, .unchecked, .partial:
             return .available
-        case .partial, .stale, .notImported:
+        case .stale, .notImported:
             return .needsPrerequisite(.importToken)
         }
     }
@@ -241,7 +254,7 @@ enum CapabilityHardLines {
         CapabilityHardLine(
             id: "esim-write-window",
             featureIDs: ["page.esimWizard"],
-            statement: "eSIM profile writes hold through iOS 27.2.1 builds; already-written profiles stay usable past the line.",
+            statement: "eSIM profile writes are sentinel-gated, not cut off at a version: builds before 24C5049d (through iOS 27.3 beta 1) write directly, and from 24C5049d on (iOS 27.3 beta 2 and later, including 27.3.1) a write still goes through when the live access lease is measured granted on this device. The wizard and its badge judge that dual condition (sentinel + measured lease) per device, so this line alone never decides; already-written profiles stay usable either way.",
             source: "GestaltX/MGMonitor.swift (VersionSentinel)"),
         CapabilityHardLine(
             id: "system-font-effect-window",
@@ -255,7 +268,7 @@ enum CapabilityHardLines {
             source: "GestaltX/MGMonitor.swift (VersionSentinel.blockedFromBuild)"),
         CapabilityHardLine(
             id: "posterboard-write-window",
-            featureIDs: ["page.wallpaperStudio"],
+            featureIDs: ["page.posterBoard"],
             statement: "PosterBoard writes hold from iOS 26.0 through about 27.3 beta 1 builds.",
             source: "GestaltX/MGMonitor.swift (VersionSentinel)"),
         CapabilityHardLine(

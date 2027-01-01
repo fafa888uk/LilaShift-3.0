@@ -126,6 +126,19 @@ enum FeatureSupportResolver {
             }
         }
 
+        // Virtual location is the one feature whose gate pass
+        // is not the whole story: with the tunnel entitlement
+        // present (the only way its gate reads .available), an
+        // unavailable annotation can only be the pairing
+        // verdict — no pairing record, or a verify that failed
+        // its last check. The badge routes that to the pairing
+        // step on the feature's own page instead of claiming
+        // availability the page would contradict.
+        if id == "page.dvtLocation", gate == .available,
+           annotation?.availability == .unavailable {
+            return .actionable(.completePairing)
+        }
+
         guard let annotation else { return .unverified }
         switch annotation.availability {
         case .available:
@@ -174,6 +187,20 @@ final class FeatureSupportCenter: ObservableObject {
         diagnostics.objectWillChange
             .sink { [weak self] _ in self?.recompute() }
             .store(in: &cancellables)
+        // The DVT pairing verdict lives on the shared location
+        // view model: a verify passing or failing, a pairing
+        // completed or forgotten, all change the virtual
+        // location badge without any other input moving.
+        let dvt = DVTLocationViewModel.shared
+        dvt.$pairingState
+            .sink { [weak self] _ in self?.recompute() }
+            .store(in: &cancellables)
+        dvt.$pairingConfirmedAt
+            .sink { [weak self] _ in self?.recompute() }
+            .store(in: &cancellables)
+        dvt.$lastTunnelCheck
+            .sink { [weak self] _ in self?.recompute() }
+            .store(in: &cancellables)
     }
 
     func state(for featureID: String) -> FeatureSupportState {
@@ -192,11 +219,27 @@ final class FeatureSupportCenter: ObservableObject {
         // the overview is read here and passed into the
         // nonisolated builder, which must not read
         // `SigningCenter.shared` itself.
-        let signals = FeatureCapabilitySignals.live(
+        var signals = FeatureCapabilitySignals.live(
             report: diagnostics.deviceReport,
             liveAccessAvailable: document.liveAccessVerdict,
             signingOverview: SigningCenter.shared.overview,
             signingOverviewStale: SigningCenter.shared.overviewStale)
+        // The DVT pairing outcome is live view-model state the
+        // nonisolated builder cannot read; this centre is on
+        // the main actor with the view model, so it refines
+        // the pairing signals from the real thing: the
+        // effective provider (pairing gates only the built-in
+        // loopback route) and this process's verify outcome —
+        // confirmed, or a completed check that never confirmed.
+        let dvt = DVTLocationViewModel.shared
+        signals.dvtPairingApplicable = dvt.tunnelApp == .builtIn
+        if dvt.pairingConfirmedAt != nil {
+            signals.dvtPairingOutcome = .verified
+        } else if dvt.pairingState == .paired, dvt.lastTunnelCheck != nil {
+            signals.dvtPairingOutcome = .checkedFailed
+        } else {
+            signals.dvtPairingOutcome = nil
+        }
         // The gate's L1 tunnel verdicts, from the same
         // entitlement reading the annotation layer uses.
         // (isFreePackage only changes the gate's reason text,
@@ -264,6 +307,11 @@ struct FeatureSupportBadgeView: View {
                     // behind the risk acknowledgement that lives
                     // there; the badge only routes to it.
                     KernelChannelLabView()
+                case .completePairing:
+                    // Pairing (and its re-check) happens on the
+                    // virtual location page itself; the badge
+                    // only routes to it.
+                    DVTLocationPage()
                 }
             } label: {
                 badge
