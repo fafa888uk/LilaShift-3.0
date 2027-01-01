@@ -280,11 +280,12 @@ actor AppSourceReader {
     /// install path treats it as fatal, the download-only path
     /// reports it and keeps the file. ESign entries have no
     /// source-side bundle ID; the IPA's own ID is authoritative
-    /// there, so they can never mismatch on identity.
+    /// there, so they skip the identity comparison — the
+    /// version and build comparisons still apply to them.
     nonisolated static func annotationMismatch(app: AppSourceApp, version: AppSourceVersion,
                                                info: DVTIPAPackageInfo) -> Bool {
-        guard !app.hasSyntheticBundleID else { return false }
-        guard info.bundleID == app.bundleIdentifier else { return true }
+        guard app.hasSyntheticBundleID
+                || info.bundleID == app.bundleIdentifier else { return true }
         guard let actual = info.version, !actual.isEmpty else { return true }
         if VersionCompare.isValidVersion(version.version) {
             guard VersionCompare.isValidVersion(actual),

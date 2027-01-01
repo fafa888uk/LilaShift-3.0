@@ -45,9 +45,15 @@ class MismatchDefinitionTests(unittest.TestCase):
     def test_single_shared_mismatch_definition(self):
         self.assertEqual(CENTER.count("static func annotationMismatch"), 1)
         predicate = body_of(CENTER, "static func annotationMismatch", "func fetchIPA")
-        # ESign entries (synthetic IDs) can never mismatch.
-        self.assertIn("guard !app.hasSyntheticBundleID else { return false }", predicate)
-        self.assertIn("info.bundleID == app.bundleIdentifier", predicate)
+        # ESign entries (synthetic IDs) skip only the identity
+        # comparison; the version and build checks still run, so
+        # there is no early return that exempts them wholesale.
+        self.assertIn("guard app.hasSyntheticBundleID", predicate)
+        self.assertIn("|| info.bundleID == app.bundleIdentifier else { return true }", predicate)
+        self.assertNotIn("guard !app.hasSyntheticBundleID else { return false }", predicate)
+        self.assertIn("guard let actual = info.version, !actual.isEmpty else { return true }", predicate)
+        self.assertIn("VersionCompare.compare(actual, version.version) == 0 else { return true }", predicate)
+        self.assertIn("build != info.build", predicate)
 
     def test_install_path_still_throws_on_mismatch(self):
         fetch = body_of(CENTER, "func fetchIPA", "func fetchDownload")
