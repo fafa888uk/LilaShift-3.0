@@ -50,8 +50,16 @@ extension FeatureCapabilitySignals {
     /// shared diagnostics cache's device report (nil before the
     /// first device read); `liveAccessAvailable` is
     /// `GestaltManager.liveAccessVerdict` at build time.
+    /// `signingOverview` / `signingOverviewStale` are the
+    /// `SigningCenter` overview snapshot taken by the caller on
+    /// the main actor: `SigningCenter` is `@MainActor`, while
+    /// this builder is deliberately nonisolated (one caller runs
+    /// it in a detached background task), so the overview is
+    /// passed in rather than read from the shared centre here.
     static func live(report: LilaDeviceReport?,
-                     liveAccessAvailable: Bool?) -> FeatureCapabilitySignals {
+                     liveAccessAvailable: Bool?,
+                     signingOverview: SigningOverview,
+                     signingOverviewStale: Bool) -> FeatureCapabilitySignals {
         var signals = FeatureCapabilitySignals()
         if let report {
             signals.deviceRead = true
@@ -71,8 +79,8 @@ extension FeatureCapabilitySignals {
         // readings, no new probe is opened here.
         signals.deviceLanguage = Locale.preferredLanguages.first
         let signing = FeatureCapabilitySignals.signingMaterial(
-            overview: SigningCenter.shared.overview,
-            stale: SigningCenter.shared.overviewStale)
+            overview: signingOverview,
+            stale: signingOverviewStale)
         signals.signingMaterialUsable = signing.usable
         signals.signingMaterialBlocker = signing.blocker
         let own = FeatureCapabilityEntitlementCache.snapshot

@@ -24,6 +24,8 @@ def read(rel):
 
 ANNOTATION = read("GestaltX/FeatureCapabilityAnnotation.swift")
 SIGNALS_VIEW = read("GestaltX/FeatureCapabilityAnnotationView.swift")
+CATALOG_VIEWS = read("GestaltX/FeatureCatalogViews.swift")
+FEATURE_SUPPORT = read("GestaltX/FeatureSupport.swift")
 INTELLIGENCE = read("GestaltX/LilaIntelligence.swift")
 HOME = read("GestaltX/AuroraHomeView.swift")
 
@@ -61,8 +63,25 @@ class FeatureCapabilityAggregationWiringTests(unittest.TestCase):
         self.assertIn("report.profile.modelNumber.value", SIGNALS_VIEW)
         self.assertIn("VersionSentinel.state(forBuild:", SIGNALS_VIEW)
         self.assertIn("Locale.preferredLanguages.first", SIGNALS_VIEW)
-        self.assertIn("SigningCenter.shared.overview", SIGNALS_VIEW)
-        self.assertIn("SigningCenter.shared.overviewStale", SIGNALS_VIEW)
+        # SigningCenter is @MainActor and live() is nonisolated
+        # (one caller runs it in a detached task), so the
+        # overview is passed in as parameters, never read from
+        # SigningCenter.shared inside the builder (build #70:
+        # main actor-isolated property errors at the old reads).
+        self.assertIn("signingOverview: SigningOverview", SIGNALS_VIEW)
+        self.assertIn("signingOverviewStale: Bool", SIGNALS_VIEW)
+        self.assertIn("overview: signingOverview", SIGNALS_VIEW)
+        self.assertIn("stale: signingOverviewStale", SIGNALS_VIEW)
+        self.assertNotIn("SigningCenter.shared", SIGNALS_VIEW)
+        # Both call sites read the overview in their own
+        # main-actor context and pass the snapshot in: the
+        # catalog view before its Task.detached, and the
+        # @MainActor FeatureSupportCenter in recompute().
+        self.assertIn("SigningCenter.shared.overview", CATALOG_VIEWS)
+        self.assertIn("SigningCenter.shared.overviewStale", CATALOG_VIEWS)
+        self.assertIn("signingOverview: signingOverview", CATALOG_VIEWS)
+        self.assertIn("SigningCenter.shared.overview", FEATURE_SUPPORT)
+        self.assertIn("SigningCenter.shared.overviewStale", FEATURE_SUPPORT)
 
     def test_language_cap_in_eligibility_layer(self):
         self.assertIn("deviceLanguage: String? = nil", INTELLIGENCE)

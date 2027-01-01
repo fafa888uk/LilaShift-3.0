@@ -164,8 +164,18 @@ struct FeatureCatalogView: View {
         let revision = signalRevision
         let report = diagnostics?.deviceReport
         let verdict = model.liveAccessVerdict
+        // SigningCenter is @MainActor, so its overview snapshot
+        // is taken here — in the same context that already reads
+        // the @MainActor GestaltManager's verdict above — BEFORE
+        // the detached job: the nonisolated builder must not read
+        // `SigningCenter.shared` from the background task.
+        let signingOverview = SigningCenter.shared.overview
+        let signingOverviewStale = SigningCenter.shared.overviewStale
         let job = Task.detached(priority: .utility) {
-            FeatureCapabilitySignals.live(report: report, liveAccessAvailable: verdict)
+            FeatureCapabilitySignals.live(
+                report: report, liveAccessAvailable: verdict,
+                signingOverview: signingOverview,
+                signingOverviewStale: signingOverviewStale)
         }
         let updated = await withTaskCancellationHandler(operation: { await job.value }, onCancel: { job.cancel() })
         guard !Task.isCancelled, revision == signalRevision else { return }

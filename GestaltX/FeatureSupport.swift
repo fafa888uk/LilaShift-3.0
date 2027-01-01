@@ -187,9 +187,15 @@ final class FeatureSupportCenter: ObservableObject {
     }
 
     private func recompute() {
+        // This centre is @MainActor (as is SigningCenter), so
+        // the overview is read here and passed into the
+        // nonisolated builder, which must not read
+        // `SigningCenter.shared` itself.
         let signals = FeatureCapabilitySignals.live(
             report: diagnostics.deviceReport,
-            liveAccessAvailable: document.liveAccessVerdict)
+            liveAccessAvailable: document.liveAccessVerdict,
+            signingOverview: SigningCenter.shared.overview,
+            signingOverviewStale: SigningCenter.shared.overviewStale)
         // The gate's L1 tunnel verdicts, from the same
         // entitlement reading the annotation layer uses.
         // (isFreePackage only changes the gate's reason text,
