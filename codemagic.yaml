@@ -495,7 +495,7 @@ workflows:
             -target GestaltXLab \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath "$CM_BUILD_DIR/lab-derived" \
+            SYMROOT="$CM_BUILD_DIR/lab-derived/Build/Products" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             2>&1 | tee "$CM_BUILD_DIR/ci-evidence/lab/lab-build.log"
           app="$CM_BUILD_DIR/lab-derived/Build/Products/Release-iphoneos/GestaltXLab.app"
