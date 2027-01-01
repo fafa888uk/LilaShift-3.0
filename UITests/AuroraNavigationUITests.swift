@@ -355,8 +355,19 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(home.waitForExistence(timeout: 8))
         XCTAssertTrue(detail.wait(for: \.isHittable, toEqual: true, timeout: 8))
         // Wait for the completed summary instead of racing a refresh in flight.
-        let start = home.coordinate(withNormalizedOffset: CGVector(dx: 0.49, dy: 0.18))
-        let end = home.coordinate(withNormalizedOffset: CGVector(dx: 0.49, dy: 0.78))
+        // Anchor the pull on the overview card's metrics strip,
+        // not on its title link: the run-4 tree puts the old
+        // (0.49, 0.18) anchor inside the device-title
+        // NavigationLink's frame, and a press-then-slow-drag
+        // that starts on a link is tracked by the link instead
+        // of the scroll view's pan, so the pull never
+        // overscrolls and .refreshable never engages (the
+        // refresh path itself is fully local — see the
+        // diagnostic note below). The metrics cells are plain
+        // non-interactive views in the same card; the drag
+        // keeps the same length, velocity and hold.
+        let start = home.coordinate(withNormalizedOffset: CGVector(dx: 0.49, dy: 0.26))
+        let end = home.coordinate(withNormalizedOffset: CGVector(dx: 0.49, dy: 0.86))
         start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.25)
         let refreshed = app.descendants(matching: .any)["home-refresh-receipt"].firstMatch
         let receiptAppeared = refreshed.waitForExistence(timeout: 12)
@@ -367,14 +378,13 @@ final class AuroraNavigationUITests: XCTestCase {
             // its three reads finish, and all three are local
             // (disk capacity, the pairing keychain query, the
             // signing overview's file reads), so they cannot
-            // take 12 s on a fresh simulator. A miss therefore
-            // sits on the gesture side — the pull never engaged
-            // .refreshable, or the refresh was cancelled before
-            // landing — and only the tree at failure time can
-            // tell those apart. CI runs 6b37f215 and 6b380595
-            // both missed with no tree exported; dump it into
-            // the log, the same pattern as open()'s hidden-root
-            // dump, so the next run decides from evidence.
+            // take 12 s on a fresh simulator. CI run 6b381438
+            // exported the tree: home at rest, no receipt, and
+            // the old pull anchor inside the device-title
+            // NavigationLink — the gesture never engaged the
+            // scroll view (the anchor is fixed above). Keep
+            // the dump: a miss with the new anchor reopens the
+            // production side, and the tree is the evidence.
             print("A11Y-TREE-BEGIN home-refresh-receipt missing after pull")
             print(app.debugDescription)
             print("A11Y-TREE-END")
@@ -587,6 +597,22 @@ final class AuroraNavigationUITests: XCTestCase {
             add(XCTAttachment(screenshot: app.screenshot()))
             return XCTFail("Home signing entry did not become hittable within four seconds")
         }
+        // The tile must be fully clear of the floating tab bar
+        // before the tap. The run-4 tree caught it at
+        // {{28, 776}, {110, 66.7}} with the tab bar starting
+        // at y 791: a 15 pt strip of the tile shows above the
+        // glass, which is enough for isHittable (one hittable
+        // point is all it asks), but the tap lands at the
+        // tile's centre (83, 809) — inside the tab bar's Home
+        // button — so the tap re-selected the already-selected
+        // Home tab and no navigation ever started. A user
+        // scrolls the tile out from under the bar before
+        // tapping it; do the same: swipe until the tile's
+        // bottom edge is above the tab bar's top edge.
+        let tabBar = app.tabBars.firstMatch
+        for _ in 0..<4 where entry.frame.maxY > tabBar.frame.minY { app.swipeUp() }
+        XCTAssertTrue(entry.frame.maxY <= tabBar.frame.minY,
+                      "home signing entry still under the tab bar")
         entry.tap()
         let importButton = app.buttons["signing-ipa"].firstMatch
         let bannerAppeared = app.descendants(matching: .any)["signing-installed-banner"].firstMatch.waitForExistence(timeout: 8)
@@ -597,13 +623,15 @@ final class AuroraNavigationUITests: XCTestCase {
             // install included — and the catalog route reached
             // the same SigningView in the same CI run (the
             // directory test finds signing-ipa there), so a
-            // miss here isolates the home route. Only the tree
-            // at failure time can tell "the tap never
-            // navigated" from "the page is shown but the banner
-            // is missing". CI runs 6b37f215 and 6b380595 both
-            // missed with no tree exported; dump it into the
-            // log, the same pattern as open()'s hidden-root
-            // dump, so the next run decides from evidence.
+            // miss here isolates the home route. CI run
+            // 6b381438 exported the tree: still on Home with
+            // the tile straddling the floating tab bar, its
+            // centre inside the Home tab button — the tap was
+            // intercepted before any navigation started (the
+            // clearance scroll above now moves the tile fully
+            // clear of the bar first). A miss after that
+            // points at the navigation model itself; keep the
+            // dump so the tree shows where the app sits.
             print("A11Y-TREE-BEGIN signing-installed-banner missing from home route")
             print(app.debugDescription)
             print("A11Y-TREE-END")
