@@ -43,12 +43,14 @@ enum RingtoneLibraryMapping {
                           durationSeconds: Double) -> Entry {
         let digest = BackupEngine.sha256Hex(of: Data(fileName.utf8))
         let hex = String(digest.prefix(32)).uppercased()
-        let guid = [String(hex.prefix(8)),
-                    String(hex.dropFirst(8).prefix(4)),
-                    String(hex.dropFirst(12).prefix(4)),
-                    String(hex.dropFirst(16).prefix(4)),
-                    String(hex.dropFirst(20).prefix(12))]
-            .joined(separator: "-")
+        let guidPart1 = String(hex.prefix(8))
+        let guidPart2 = String(hex.dropFirst(8).prefix(4))
+        let guidPart3 = String(hex.dropFirst(12).prefix(4))
+        let guidPart4 = String(hex.dropFirst(16).prefix(4))
+        let guidPart5 = String(hex.dropFirst(20).prefix(12))
+        let guidParts: [String] = [guidPart1, guidPart2, guidPart3,
+                                   guidPart4, guidPart5]
+        let guid = guidParts.joined(separator: "-")
         return Entry(fileName: fileName, guid: guid, name: displayName,
                      totalTime: max(0, min(durationSeconds, 30)))
     }
