@@ -239,8 +239,9 @@ final class FeatureSupportCenter: ObservableObject {
 /// The badge itself: a small dot plus words, never a wash of
 /// colour (the direction-one visual rule). Actionable badges
 /// are buttons where the surface allows it — they route to
-/// the permission overview (certificate problems) or the
-/// signing health page (token problems).
+/// the permission overview (certificate problems), the
+/// signing health page (token problems) or the kernel lab
+/// page (the experimental channel's own enable step).
 struct FeatureSupportBadgeView: View {
     let featureID: String
     @EnvironmentObject private var support: FeatureSupportCenter
@@ -258,6 +259,11 @@ struct FeatureSupportBadgeView: View {
                     PermissionOverviewView()
                 case .openSystemSetting, .installTargetApp, .addWalletCard, .makeBackupFirst:
                     PermissionOverviewView()
+                case .enableExperimentalChannel:
+                    // The channel is enabled in its own lab page,
+                    // behind the risk acknowledgement that lives
+                    // there; the badge only routes to it.
+                    KernelChannelLabView()
                 }
             } label: {
                 badge
