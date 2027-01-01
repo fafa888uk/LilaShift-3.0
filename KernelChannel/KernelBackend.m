@@ -21,7 +21,7 @@
 #import "KernelBackend.h"
 
 #import "krw.h"
-#import "remotecall/duo_milestone.h"
+#import "Vendor/RemoteCall/remotecall/duo_milestone.h"
 
 #import <libkern/OSAtomic.h>
 #import <string.h>
