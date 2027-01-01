@@ -69,7 +69,11 @@ final class HomeTokenCertStatusTests: XCTestCase {
     func testTokenVerdictPartialIsNeitherHealthyNorBroken() {
         let status = HomeTokenStatus.partial(coveredCount: 2)
         XCTAssertNil(status.isHealthy)
-        XCTAssertTrue(status.label.contains("Library"))
+        // The label deliberately no longer names the Library path:
+        // the state needs no action from the user (feedback #4),
+        // so it states the neutral coverage fact instead of
+        // prompting a pointless token regeneration.
+        XCTAssertEqual(status.label, "已导入，覆盖 2 个路径")
     }
 
     func testTokenVerdictNothingSavedIsNotImported() {

@@ -21,7 +21,11 @@ class UINavigationWaitTests(unittest.TestCase):
       sample instead of the hittable wait.
     - testLaunchArtwork searched the studio catalog for a feature
       the registry files under Home, so it could never appear; the
-      test now enters from the home beautification section.
+      test then entered from the home beautification section.
+      The 2027-01-01 layout ruling retired that section and filed
+      the page in the Tools directory's creative group, so the
+      test now enters through the Tools catalog search — the pin
+      below follows the current filing.
     """
 
     def setUp(self):
@@ -40,9 +44,10 @@ class UINavigationWaitTests(unittest.TestCase):
         self.assertIn("entry.wait(for: \\.isHittable, toEqual: true, timeout: 4)",
                       self.source)
 
-    def test_launch_artwork_enters_from_home(self):
-        self.assertIn('"aurora-home-core.page.launchArtwork"', self.source)
-        self.assertNotIn('search.typeText("page.launchArtwork")', self.source)
+    def test_launch_artwork_enters_from_tools_catalog(self):
+        self.assertIn('"aurora-catalog-feature.page.launchArtwork"', self.source)
+        self.assertIn('search.typeText("page.launchArtwork")', self.source)
+        self.assertNotIn('"aurora-home-core.page.launchArtwork"', self.source)
 
 
 if __name__ == "__main__":

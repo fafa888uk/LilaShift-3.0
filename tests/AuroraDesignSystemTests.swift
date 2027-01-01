@@ -379,11 +379,15 @@ final class AuroraDesignSystemTests: XCTestCase {
         // asserted in the Layout test below).
         XCTAssertEqual(Set(cards.map(\.id)).count, cards.count)
         XCTAssertTrue(LilaUsageStore.shortcuts("").isEmpty)
-        // Aliases canonicalize, unknown ids drop, and entries fixed
-        // in the first-screen 常用 8 (page.backups, dash.aiOnly)
-        // never consume a shortcut slot.
+        // Aliases canonicalize, unknown ids drop, and entries
+        // fixed on Home (fixedDisplayedIDs — dash.aiOnly is in
+        // the common section, extra.nodeSubscription resolves to
+        // the network hub's status row) never consume a shortcut
+        // slot. Local backups are NOT fixed on Home since the
+        // 2027-01-01 layout ruling, so page.backups may take a
+        // shortcut slot again.
         XCTAssertEqual(LilaUsageStore.shortcuts("unknown,extra.nodeSubscription,page.wallpaperStudio,page.backups,dash.aiOnly").map(\.id),
-                       ["page.wallpaperStudio"])
+                       ["page.wallpaperStudio", "page.backups"])
         XCTAssertEqual(LilaUsageStore.shortcuts(LilaUsageStore.recommended + ",page.appearance").count, 4)
     }
 
@@ -401,15 +405,17 @@ final class AuroraDesignSystemTests: XCTestCase {
     }
 
     func testHomeCoreCategoriesKeepFixedOrderAndResolve() {
-        // Scenario regrouping (58000062, 923584e): sections are
-        // grouped by user scenario — signing, device, network,
-        // beautify and cleanup lead — and no longer mirror the
-        // tool-directory groups positionally. The first-screen
-        // 常用 8 (58000049) is unchanged at the head.
-        XCTAssertEqual(AuroraHomeCore.sections.map(\.id),
-                       ["common", "signing", "device", "network", "beauty", "files",
-                        "system", "automation", "enhance", "experimental"])
+        // Layout ruling (2027-01-01): Home carries exactly one
+        // curated section — the five headline features in the
+        // owner's order (AI unlock, eSIM, virtual location,
+        // signing, beautify) plus model spoofing — and everything
+        // else lives in the Tools directory. The ten scenario
+        // sections of 58000062 are retired.
+        XCTAssertEqual(AuroraHomeCore.sections.map(\.id), ["common"])
         let sections = AuroraHomeCore.sections
+        XCTAssertEqual(sections.first?.entryIDs,
+                       ["dash.aiOnly", "page.esimWizard", "page.dvtLocation",
+                        AuroraHomeCore.signingID, "page.beautify", "extra.modelSpoof"])
         XCTAssertEqual(sections.first?.entryIDs.first, "dash.aiOnly")
         XCTAssertTrue(sections.first?.entryIDs.contains(AuroraHomeCore.signingID) == true)
         XCTAssertTrue(sections.allSatisfy { !$0.entryIDs.isEmpty })
@@ -449,13 +455,31 @@ final class AuroraDesignSystemTests: XCTestCase {
     }
 
     func testEssentialsOrderMigratesAliasesAndKeepsWatchWithoutDuplicateServices() {
+        // The essentials are the one Home section's entries
+        // (2027-01-01 layout ruling). Saved orders naming retired
+        // essentials — watch pairing, local backups, the network
+        // hub — no longer migrate into the grid: those features
+        // live in the Tools directory now, and orderedEssentials
+        // drops anything outside the current essential set rather
+        // than resurrecting a second surface for them.
         let defaults = AuroraHomeCore.orderedEssentials("")
+        XCTAssertEqual(defaults,
+                       ["dash.aiOnly", "page.esimWizard", "page.dvtLocation",
+                        AuroraHomeCore.signingID, "page.beautify", "extra.modelSpoof"])
         let custom = AuroraHomeCore.orderedEssentials("page.watchPairing,classic.backups,extra.networkHub,page.watchPairing,unknown,page.backups")
-        XCTAssertEqual(Array(custom.prefix(2)), ["page.watchPairing", "page.backups"])
+        XCTAssertEqual(custom, defaults)
         XCTAssertEqual(Set(custom), Set(defaults))
         XCTAssertEqual(custom.count, Set(defaults).count)
         XCTAssertFalse(defaults.contains("extra.networkHub"))
-        XCTAssertEqual(Set(custom).union(["extra.networkHub"]), AuroraHomeCore.commonIDs)
+        XCTAssertFalse(custom.contains("page.watchPairing"))
+        XCTAssertFalse(custom.contains("page.backups"))
+        // A saved order made only of current essentials keeps the
+        // user's order and drops duplicates.
+        let reordered = AuroraHomeCore.orderedEssentials("page.beautify,home.signing,page.beautify")
+        XCTAssertEqual(Array(reordered.prefix(2)), ["page.beautify", "home.signing"])
+        XCTAssertEqual(Set(reordered), Set(defaults))
+        // The retired essentials still resolve in the directory
+        // and through search — leaving Home is not removal.
         for query in ["手表", "手錶", "watchOS"] {
             XCTAssertTrue(LilaFeatureRegistry.search(query).contains { $0.id == "page.watchPairing" })
         }
@@ -463,18 +487,20 @@ final class AuroraDesignSystemTests: XCTestCase {
     }
 
     func testPinnedHomeEntriesDoNotRepeatOrLeaveEmptyHeadings() {
+        // Since the 2027-01-01 layout ruling Home has exactly one
+        // section, so there are no remaining sections at all: the
+        // no-repeat / no-empty-heading invariant is structural.
+        // The network check and egress probe the old network
+        // section carried live in the Tools directory's network
+        // group now (see testCatalogOrderAndHiddenAliasesRespectCategories).
         let pinned: Set<String> = ["page.appSourceStore", "extra.networkHub", "page.dvtLocation"]
         let rest = AuroraHomeCore.remainingSections(pinned: pinned)
+        XCTAssertTrue(rest.isEmpty)
         XCTAssertFalse(rest.contains { $0.entryIDs.isEmpty })
-        // The network section keeps its two unpinned entries
-        // (58000062 added the network check and egress probe to
-        // Home); only the pinned hub entry drops out.
-        XCTAssertEqual(rest.first { $0.id == "network" }?.entryIDs,
-                       ["page.networkCheck", "page.egressProbe"])
-        let ids = rest.flatMap(\.entryIDs)
-        XCTAssertEqual(ids, AuroraHomeCore.sections.dropFirst().flatMap(\.entryIDs)
-            .filter { !pinned.contains($0) })
-        XCTAssertEqual(Set(ids).union(pinned).union(AuroraHomeCore.commonIDs), AuroraHomeCore.featureIDs)
+        XCTAssertTrue(AuroraHomeCore.remainingSections(pinned: []).isEmpty)
+        XCTAssertEqual(AuroraHomeCore.sections.dropFirst().flatMap(\.entryIDs), [])
+        XCTAssertEqual(AuroraHomeCore.featureIDs, AuroraHomeCore.commonIDs)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs), AuroraHomeCore.featureIDs)
     }
 
     func testToolGroupsKeepFixedOrderWithoutEmptyCategories() {
@@ -504,18 +530,32 @@ final class AuroraDesignSystemTests: XCTestCase {
                 favoriteIDs: favorites,
                 recentIDs: ["extra.studio", "classic.about", "page.ipaAudit", "missing", "page.appearance",
                             "page.appearance", "extra.nodeSubscription"])
-            // Network and Location are now pinned in Essentials, so a
-            // saved favorite must not create a second entry for either.
-            XCTAssertEqual(layout.quick.map(\.id), enabled ? ["page.wallpaperStudio"] : [])
-            XCTAssertEqual(layout.favorites.map(\.id), ["classic.about"])
-            XCTAssertEqual(layout.recent.map(\.id), ["page.appearance"])
+            // Aliases canonicalize before slotting: classic.backups
+            // is page.backups, extra.studio is page.wallpaperStudio,
+            // extra.nodeSubscription is the network hub. The hub and
+            // the common section are fixed on Home (fixedDisplayedIDs),
+            // so neither a shortcut, a saved favorite nor a recent
+            // visit may give them a second entry. Local backups are
+            // not fixed on Home: with the shortcut grid on, the
+            // backups shortcut takes the slot and the favorite drops;
+            // with it off, the favorite stands and the wallpaper
+            // studio visit lands in recents instead.
+            XCTAssertEqual(layout.quick.map(\.id),
+                           enabled ? ["page.backups", "page.wallpaperStudio"] : [])
+            XCTAssertEqual(layout.favorites.map(\.id),
+                           enabled ? ["classic.about"] : ["page.backups", "classic.about"])
+            XCTAssertEqual(layout.recent.map(\.id),
+                           enabled ? ["page.ipaAudit", "page.appearance"]
+                                   : ["page.wallpaperStudio", "page.ipaAudit", "page.appearance"])
+            // Home has no sections below the common one anymore.
+            XCTAssertTrue(layout.remaining.isEmpty)
             XCTAssertFalse(layout.remaining.contains { $0.entryIDs.isEmpty })
-            XCTAssertEqual(layout.remaining.first { $0.id == "network" }?.entryIDs,
-                           ["page.networkCheck", "page.egressProbe"])
             let pinned = (layout.quick + layout.favorites + layout.recent).map(\.id)
             let shown = Array(AuroraHomeCore.commonIDs) + pinned + layout.remaining.flatMap(\.entryIDs)
             XCTAssertEqual(Set(shown).count, shown.count)
-            XCTAssertEqual(Set(shown), AuroraHomeCore.featureIDs.union(["classic.about", "page.appearance"]))
+            XCTAssertEqual(Set(shown), AuroraHomeCore.featureIDs.union(
+                ["page.backups", "page.wallpaperStudio", "classic.about",
+                 "page.ipaAudit", "page.appearance"]))
         }
     }
 
@@ -652,7 +692,10 @@ final class AuroraDesignSystemTests: XCTestCase {
     func testCatalogOrderAndHiddenAliasesRespectCategories() {
         let order = "page.dvtLocation,page.ipaAudit,extra.nodeSubscription,extra.networkHub,page.networkProbe"
         let rows = LilaToolDirectory.visible(order: order, hidden: "dash.dvtLocation", group: .network)
-        XCTAssertEqual(rows.map(\.id), ["extra.networkHub", "page.networkProbe", "page.networkCheck", "page.egressProbe"])
+        // page.barkPush joined the network group after this test
+        // was written; unlisted in the saved order, it keeps its
+        // curated place at the end of the group.
+        XCTAssertEqual(rows.map(\.id), ["extra.networkHub", "page.networkProbe", "page.networkCheck", "page.egressProbe", "page.barkPush"])
         XCTAssertFalse(rows.contains { $0.id == "page.ipaAudit" })
         XCTAssertEqual(LilaFeatureRegistry.feature(id: "dash.dvtLocation")?.id, "page.dvtLocation")
         XCTAssertEqual(LilaToolDirectory.ordered("invalid"), LilaToolDirectory.defaults)

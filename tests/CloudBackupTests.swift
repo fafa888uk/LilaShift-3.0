@@ -406,7 +406,7 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertEqual(try digest(100, appearance: .dark), try digest(500, appearance: .dark))
         XCTAssertNotEqual(try digest(100, appearance: .dark), try digest(100, appearance: .light))
         XCTAssertNotEqual(try digest(100), try digest(100, grid: false))
-        let order = ["home.signing", "page.networkProbe"]
+        let order = ["home.signing", "page.beautify"]
         XCTAssertEqual(try digest(100, home: order), try digest(500, home: order))
         XCTAssertNotEqual(try digest(100, home: order), try digest(100, home: Array(order.reversed())))
     }

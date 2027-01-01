@@ -162,7 +162,21 @@ final class DashboardV3SnapshotTests: XCTestCase {
             favoriteIDs: populated ? ["classic.fields"] : [],
             recentIDs: populated ? ["classic.backups"] : []
         )
+        // Mirror the one production environment object the home
+        // reads: AuroraRootView injects a FeatureSupportCenter,
+        // and the home's row-style cards — the layout Dynamic
+        // Type accessibility sizes select — read it through
+        // FeatureSupportBadgeView. Without it the accessibility
+        // snapshot crashed with "No ObservableObject of type
+        // FeatureSupportCenter found" (CI run 6b37f215) while the
+        // compact-card sizes, which never render a badge, passed.
+        // The centre is built on its own fixture manager so the
+        // rest of this harness's environment stays exactly as the
+        // other home snapshots have always rendered with.
+        let center = FeatureSupportCenter(document: GestaltManager(),
+                                          diagnostics: HomeDiagnosticsCache())
         return NavigationStack { AuroraHomeView(snapshotInputs: state, selectCategory: { _ in }) }
+            .environmentObject(center)
     }
 
     /// One secondary destination, rendered through the real

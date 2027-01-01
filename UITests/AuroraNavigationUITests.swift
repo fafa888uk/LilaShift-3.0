@@ -222,15 +222,17 @@ final class AuroraNavigationUITests: XCTestCase {
     // the workflow's confirmed-pass gate (ios-ci.yml) still finds it.
     func testLaunchArtworkShowsSystemLimitAndLocalPreview() {
         let app = launch()
-        // Launch artwork is filed under Home (registry category
-        // override), so the studio catalog can never list it; its
-        // real entry is the home beautification section.
-        open(0, in: app, round: 1)
-        let feature = app.descendants(matching: .any)["aurora-home-core.page.launchArtwork"].firstMatch
-        for _ in 0..<6 where !feature.isHittable {
-            app.swipeUp()
-            _ = feature.waitForExistence(timeout: 2)
-        }
+        // Launch artwork is filed in the Tools directory's
+        // creative group since the 2027-01-01 layout ruling; it
+        // is not a Home entry anymore. Reach it through the
+        // catalog search, the same route the eSIM wizard test
+        // uses.
+        open(1, in: app, round: 1)
+        let search = revealSearchField(in: app)
+        search.tap()
+        search.typeText("page.launchArtwork")
+        let feature = app.descendants(matching: .any)["aurora-catalog-feature.page.launchArtwork"].firstMatch
+        XCTAssertTrue(feature.waitForExistence(timeout: 10))
         XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 4))
         feature.tap()
 
@@ -567,9 +569,15 @@ final class AuroraNavigationUITests: XCTestCase {
         entry.tap()
         let importButton = app.buttons["signing-ipa"].firstMatch
         XCTAssertTrue(app.descendants(matching: .any)["signing-installed-banner"].firstMatch.waitForExistence(timeout: 8))
-        let certificate = app.buttons["signing-primary-identity"].firstMatch
-        XCTAssertTrue(certificate.waitForExistence(timeout: 8))
-        XCTAssertTrue(certificate.isHittable)
+        // The rebuilt signing page names its primary action by
+        // state ("signing-primary-" + the current action, e.g.
+        // importing identity material in a fresh install); the
+        // old static "signing-primary-identity" identifier no
+        // longer exists. Pin the primary-action slot itself.
+        let primaryAction = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "signing-primary-")).firstMatch
+        XCTAssertTrue(primaryAction.waitForExistence(timeout: 8))
+        XCTAssertTrue(primaryAction.isHittable)
         attachBrandScreen(app, name: "signing-import")
         // The signing page is a long list (four pages in the
         // CI tree dump) and the import button's section sits
@@ -585,21 +593,19 @@ final class AuroraNavigationUITests: XCTestCase {
         }
     }
 
-    /// Plugin injection lives in the home 签名与安装 section and
-    /// opens the library manager directly (no intermediate page).
+    /// Plugin injection lives in the Tools directory's signing
+    /// group (the name predates the 2027-01-01 layout ruling,
+    /// which retired its Home entry) and opens the library
+    /// manager directly (no intermediate page).
     func testPluginInjectHomeEntryOpensManager() {
         let app = launch()
+        open(1, in: app, round: 1)
+        let search = revealSearchField(in: app)
+        search.tap()
+        search.typeText("page.pluginInject")
         let entry = app.descendants(matching: .any)[
-            "aurora-home-core.page.pluginInject"].firstMatch
-        // Categorized rows are lazy; they need not exist until
-        // scrolled into view, and a row that has just materialized
-        // may still be finishing its entrance fade at the sample
-        // instant — finish with the same hittable wait the other
-        // home-entry tests use instead of a bare sample.
-        for _ in 0..<6 where !entry.isHittable {
-            app.swipeUp()
-            _ = entry.waitForExistence(timeout: 2)
-        }
+            "aurora-catalog-feature.page.pluginInject"].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
         XCTAssertTrue(entry.wait(for: \.isHittable, toEqual: true, timeout: 4))
         entry.tap()
         let importButton = app.buttons["plugin-inject-import"].firstMatch
@@ -615,13 +621,21 @@ final class AuroraNavigationUITests: XCTestCase {
     }
 
     func testWatchAndSigningHealthOpenFromEssentials() {
+        // The name is historical: watch pairing and signing
+        // health were Home essentials before the 2027-01-01
+        // layout ruling; both now live in the Tools directory
+        // and are reached through the catalog search, the same
+        // route the eSIM wizard test uses.
         for (entry, expected) in [("page.watchPairing", "watch-import-face"),
                                    ("page.signingHealth", "signing-health-banner")] {
             let app = launch()
+            open(1, in: app, round: 1)
+            let search = revealSearchField(in: app)
+            search.tap()
+            search.typeText(entry)
             let any = app.descendants(matching: .any)
-            let tile = any["aurora-home-core." + entry].firstMatch
-            for _ in 0..<4 where !tile.isHittable { app.swipeUp() }
-            XCTAssertTrue(tile.wait(for: \.isHittable, toEqual: true, timeout: 5), entry)
+            let tile = any["aurora-catalog-feature." + entry].firstMatch
+            XCTAssertTrue(tile.waitForExistence(timeout: 10), entry)
             tile.tap()
             XCTAssertTrue(any[expected].firstMatch.waitForExistence(timeout: 8), expected)
             attachBrandScreen(app, name: entry)
@@ -712,8 +726,14 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(policy.wait(for: \.isHittable, toEqual: true, timeout: 6))
         // A fresh CI simulator has no binding. No live code, key, or server
         //-side operation is involved in this navigation regression.
+        // The binding section starts below the fold: the decided
+        // explicit-binding flow puts the auto-bind consent block
+        // above the code field, so reveal the field with the same
+        // bounded scroll the other below-fold entries use before
+        // requiring it hittable.
         let field = elements["cloud-binding-code"].firstMatch
         let bind = elements["cloud-bind-device"].firstMatch
+        for _ in 0..<6 where !field.isHittable { app.swipeUp() }
         XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 6))
         XCTAssertTrue(bind.waitForExistence(timeout: 5))
         XCTAssertFalse(bind.isEnabled)

@@ -736,9 +736,11 @@ final class AppSourceStoreTests: XCTestCase {
     }
 
     func testStoreIsRegisteredOnHomeSigningSection() {
-        let signing = AuroraHomeCore.sections.first { $0.id == "signing" }
-        // AuroraDesignSystemTests owns the whole-section ordering contract.
-        XCTAssertEqual(signing?.entryIDs.filter { $0 == "page.appSourceStore" }.count, 1)
+        // The store is filed exactly once, in the Tools
+        // directory's signing group (the Home signing section was
+        // retired by the 2027-01-01 layout ruling).
+        // AuroraDesignSystemTests owns the whole-group ordering contract.
+        XCTAssertEqual(LilaToolGroup.signing.orderedIDs.filter { $0 == "page.appSourceStore" }.count, 1)
         let feature = LilaFeatureRegistry.feature(id: "page.appSourceStore")
         XCTAssertNotNil(feature)
         XCTAssertEqual(feature?.auroraDestination, .official(.appSourceStore))

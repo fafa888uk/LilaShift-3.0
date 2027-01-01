@@ -415,15 +415,17 @@ final class SamaeBeautyTests: XCTestCase {
             ("page.homePreset", .official(.homePreset)),
             ("page.iconThemeRepo", .official(.iconThemeRepo)),
         ]
-        let beautyIDs = AuroraHomeCore.sections
-            .first { $0.id == "beauty" }?.entryIDs ?? []
+        // The four pages are filed in the Tools directory's
+        // personalization group since the 2027-01-01 layout
+        // ruling retired the Home beauty section.
+        let beautyIDs = LilaToolGroup.personalization.orderedIDs
         for (id, destination) in expected {
             let feature = LilaFeatureRegistry.feature(id: id)
             XCTAssertNotNil(feature, id)
             XCTAssertEqual(feature?.auroraDestination, destination, id)
             XCTAssertEqual(feature?.category, .home, id)
             XCTAssertTrue(beautyIDs.contains(id),
-                          "\(id) must sit in the home 美化与系统 section")
+                          "\(id) must sit in the tools personalization group")
             XCTAssertTrue(
                 LilaFeatureRegistry.search(id).contains { $0.id == id }, id)
         }

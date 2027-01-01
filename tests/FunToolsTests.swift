@@ -127,13 +127,14 @@ final class FunToolsTests: XCTestCase {
     }
 
     func testHomeNewFeaturesResolve() {
-        let section = AuroraHomeCore.sections.first { $0.id == "experimental" }
-        XCTAssertEqual(section?.entryIDs, ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"])
-        // The 58000062 regrouping folded the health section
-        // into the device section; battery power sits there.
-        XCTAssertTrue(AuroraHomeCore.sections.first { $0.id == "device" }?.entryIDs
-            .contains("page.batteryPower") == true)
-        for id in section?.entryIDs ?? [] {
+        // The fun tools lead the Tools directory's experimental
+        // group (the Home experimental section was retired by the
+        // 2027-01-01 layout ruling).
+        let entries = Array(LilaToolGroup.experimental.orderedIDs.prefix(3))
+        XCTAssertEqual(entries, ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"])
+        // Battery power sits in the directory's device group.
+        XCTAssertTrue(LilaToolGroup.device.orderedIDs.contains("page.batteryPower"))
+        for id in entries {
             let feature = LilaFeatureRegistry.feature(id: id)
             XCTAssertNotNil(feature, id)
             XCTAssertNotNil(feature?.auroraDestination, id)
@@ -211,8 +212,9 @@ final class FunToolsTests: XCTestCase {
         XCTAssertNotNil(feature)
         XCTAssertNotNil(feature?.auroraDestination)
         XCTAssertEqual(feature?.category, .home)
-        let system = AuroraHomeCore.sections.first { $0.id == "system" }
-        XCTAssertTrue(system?.entryIDs.contains("page.systemAdjust") ?? false)
+        // Filed in the Tools directory's display group since the
+        // 2027-01-01 layout ruling retired the Home system section.
+        XCTAssertTrue(LilaToolGroup.display.orderedIDs.contains("page.systemAdjust"))
     }
 
     func testCacheRootsAreAllowlisted() {
