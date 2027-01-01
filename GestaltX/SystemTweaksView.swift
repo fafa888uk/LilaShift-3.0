@@ -730,8 +730,17 @@ struct SigningHealthView: View {
         }
         .onDisappear { installedAccess.stop() }
         .task { await loadExpiry() }
+        // The classify snapshot lands asynchronously; when the
+        // signing method arrives after the first verdict was
+        // computed, recompute so a direct signing is not left
+        // showing a token problem it does not have.
+        .onChange(of: installedAccess.snapshot.method) { _, method in
+            verdict = Self.currentVerdict(
+                signingDirect: method.grantsWithoutToken)
+        }
         .sheet(isPresented: $showTokenImport, onDismiss: {
-            verdict = Self.currentVerdict()
+            verdict = Self.currentVerdict(
+                signingDirect: installedAccess.snapshot.method.grantsWithoutToken)
         }) {
             FacetTokenImportView()
                 .environmentObject(facetModule)
@@ -771,7 +780,11 @@ struct SigningHealthView: View {
     }
 
     /// Refresh optional access only on explicit state changes.
-    private static func currentVerdict() -> HomeTokenStatus {
+    /// `signingDirect` comes from the same classify snapshot the
+    /// home card reads (`HomeTokenCertStatusModel`): a signing
+    /// that grants by itself must not be reported as a missing
+    /// or stale token here either.
+    private static func currentVerdict(signingDirect: Bool) -> HomeTokenStatus {
         if !Hotd0g.isUnsandboxed, Hotd0g.activeTokenPaths.isEmpty,
            !Hotd0g.savedTokenStrings.isEmpty {
             Hotd0g.consumeSavedTokens()
@@ -781,7 +794,8 @@ struct SigningHealthView: View {
             savedCount: Hotd0g.savedTokenStrings.count,
             activeCount: Hotd0g.activeTokenPaths.count,
             libraryCovered: Hotd0g.hasTokenCoverage(
-                for: "/private/var/mobile/Library"))
+                for: "/private/var/mobile/Library"),
+            signingDirect: signingDirect)
     }
 
     private var verdictText: String {
@@ -838,7 +852,8 @@ struct SigningHealthView: View {
         let refreshed = try? await reading
         guard request == expiryRevision, !Task.isCancelled else { return }
         rows = identityRows
-        verdict = Self.currentVerdict()
+        verdict = Self.currentVerdict(
+            signingDirect: installedAccess.snapshot.method.grantsWithoutToken)
         parentGrantNote = Self.parentGrantFailureNote()
         mismatch = Hotd0g.bundleMismatch()
         expiryChecked = true
