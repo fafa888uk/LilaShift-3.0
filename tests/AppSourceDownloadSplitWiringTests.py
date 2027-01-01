@@ -57,7 +57,8 @@ class MismatchDefinitionTests(unittest.TestCase):
 
     def test_install_path_still_throws_on_mismatch(self):
         fetch = body_of(CENTER, "func fetchIPA", "func fetchDownload")
-        self.assertIn("annotationMismatch(app: app, version: version, info: info)", fetch)
+        self.assertIn("annotationMismatch(app: app, version: version, info: info,", fetch)
+        self.assertIn("sourceURL: sourceURL", fetch)
         self.assertIn("throw AppSourceIssue.mismatch", fetch)
         # The install path still deletes the rejected file.
         self.assertIn("removeItem(at: file)", fetch)
@@ -65,7 +66,8 @@ class MismatchDefinitionTests(unittest.TestCase):
     def test_download_path_never_throws_mismatch(self):
         fetch = body_of(CENTER, "func fetchDownload", "nonisolated static func fetchInspected")
         self.assertIn("fetchInspected(version, transfer: transfer", fetch)
-        self.assertIn("annotationMismatch(app: app, version: version, info: info)", fetch)
+        self.assertIn("annotationMismatch(app: app, version: version, info: info,", fetch)
+        self.assertIn("sourceURL: sourceURL", fetch)
         self.assertNotIn("AppSourceIssue.mismatch", fetch)
         self.assertNotIn("removeItem", fetch)
 

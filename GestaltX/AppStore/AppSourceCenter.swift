@@ -274,6 +274,82 @@ actor AppSourceReader {
         guard actual == expected.lowercased() else { throw AppSourceIssue.badDigest }
     }
 
+    /// One verified correction for a source listing whose
+    /// printed annotation is wrong. Every field was established
+    /// by downloading the listed IPA and reading its real
+    /// identity (full audit of the coda catalog, 2027-01-02);
+    /// nothing here is guessed from an app name.
+    struct VerifiedAnnotationCorrection: Sendable {
+        var advertisedBundleID: String
+        var advertisedVersion: String
+        var actualBundleID: String
+        var actualVersion: String
+    }
+
+    /// Corrections for the built-in coda catalog only. The
+    /// source printed placeholder bundle IDs for five entries
+    /// and release-style version strings for two; until the
+    /// source fixes its data, these exact pairs are the only
+    /// annotation disagreements forgiven anywhere, and only
+    /// when the downloaded IPA matches the audited identity
+    /// on both fields as well. The two coda entries with no
+    /// printed bundle ID (GestaltEdit, 果多) need no entry:
+    /// they parse as synthetic IDs, skip the identity
+    /// comparison, and their printed versions already agree.
+    nonisolated static let codaAnnotationCorrections: [VerifiedAnnotationCorrection] = [
+        // 动漫共和国: bundle ID and version string both wrong.
+        VerifiedAnnotationCorrection(
+            advertisedBundleID: "com.demo.app", advertisedVersion: "1.0",
+            actualBundleID: "com.example.dongmangongheguo", actualVersion: "1.0.0"),
+        // Facet.
+        VerifiedAnnotationCorrection(
+            advertisedBundleID: "com.facet.app", advertisedVersion: "0.4.9",
+            actualBundleID: "com.huami.facet", actualVersion: "0.4.9"),
+        // Reloc.
+        VerifiedAnnotationCorrection(
+            advertisedBundleID: "com.reloc.app", advertisedVersion: "1.0.7",
+            actualBundleID: "dev.reloc.ios", actualVersion: "1.0.7"),
+        // WCLab.
+        VerifiedAnnotationCorrection(
+            advertisedBundleID: "com.wclab.app", advertisedVersion: "2.0.5",
+            actualBundleID: "com.huami.wclab", actualVersion: "2.0.5"),
+        // 猫窝 MeowTV.
+        VerifiedAnnotationCorrection(
+            advertisedBundleID: "com.meow.player", advertisedVersion: "1.7.0",
+            actualBundleID: "com.meow.player.ios", actualVersion: "1.7.0"),
+        // PPSSPP: only the version string is wrong (the IPA
+        // itself carries 20000.2.0 as its version).
+        VerifiedAnnotationCorrection(
+            advertisedBundleID: "org.ppsspp.ppsspp", advertisedVersion: "2.0.2",
+            actualBundleID: "org.ppsspp.ppsspp", actualVersion: "20000.2.0"),
+    ]
+
+    /// The verified correction covering one concrete
+    /// advertised/actual pair, or nil. Fail-closed: the entry
+    /// must come from the coda catalog itself (the exact
+    /// catalog URL identifies that source everywhere else in
+    /// this file too), the advertised bundle ID and version
+    /// must equal a table row exactly, and the inspected
+    /// IPA's bundle ID and version must equal that row's
+    /// audited identity exactly. Any deviation — another
+    /// source, a different advertised value, a different
+    /// actual package — yields nil and the ordinary rules
+    /// apply unchanged.
+    nonisolated static func verifiedAnnotationCorrection(
+        advertisedBundleID: String, advertisedVersion: String,
+        actualBundleID: String, actualVersion: String?,
+        sourceURL: URL?) -> VerifiedAnnotationCorrection? {
+        guard let sourceURL,
+              sourceURL.absoluteString == AppSourceCenter.codaCatalog,
+              let actualVersion else { return nil }
+        return codaAnnotationCorrections.first {
+            $0.advertisedBundleID == advertisedBundleID
+                && $0.advertisedVersion == advertisedVersion
+                && $0.actualBundleID == actualBundleID
+                && $0.actualVersion == actualVersion
+        }
+    }
+
     /// Whether the inspected IPA disagrees with the identity
     /// the source advertised for it. This is the one and only
     /// definition of a source-annotation mismatch: the one-tap
@@ -281,9 +357,23 @@ actor AppSourceReader {
     /// reports it and keeps the file. ESign entries have no
     /// source-side bundle ID; the IPA's own ID is authoritative
     /// there, so they skip the identity comparison — the
-    /// version and build comparisons still apply to them.
+    /// version and build comparisons still apply to them. When
+    /// a verified correction covers the entry (see
+    /// `codaAnnotationCorrections`), the comparison runs as if
+    /// the source had printed the corrected annotation; every
+    /// other disagreement is judged by the ordinary rules.
     nonisolated static func annotationMismatch(app: AppSourceApp, version: AppSourceVersion,
-                                               info: DVTIPAPackageInfo) -> Bool {
+                                               info: DVTIPAPackageInfo,
+                                               sourceURL: URL? = nil) -> Bool {
+        if let correction = verifiedAnnotationCorrection(
+            advertisedBundleID: app.bundleIdentifier, advertisedVersion: version.version,
+            actualBundleID: info.bundleID, actualVersion: info.version, sourceURL: sourceURL) {
+            var correctedApp = app
+            correctedApp.bundleIdentifier = correction.actualBundleID
+            var correctedVersion = version
+            correctedVersion.version = correction.actualVersion
+            return annotationMismatch(app: correctedApp, version: correctedVersion, info: info)
+        }
         guard app.hasSyntheticBundleID
                 || info.bundleID == app.bundleIdentifier else { return true }
         guard let actual = info.version, !actual.isEmpty else { return true }
@@ -297,14 +387,15 @@ actor AppSourceReader {
         return false
     }
 
-    func fetchIPA(app: AppSourceApp, version: AppSourceVersion,
+    func fetchIPA(app: AppSourceApp, version: AppSourceVersion, sourceURL: URL? = nil,
                   transfer: AppPackageTransfer = AppPackageTransfer(),
                   retrying: @MainActor @Sendable () -> Void = {},
                   verifying: @MainActor @Sendable () -> Void = {}) async throws -> URL {
         let (file, info) = try await Self.fetchInspected(version, transfer: transfer,
                                                         retrying: retrying, verifying: verifying)
         do {
-            guard !Self.annotationMismatch(app: app, version: version, info: info) else {
+            guard !Self.annotationMismatch(app: app, version: version, info: info,
+                                           sourceURL: sourceURL) else {
                 throw AppSourceIssue.mismatch
             }
             return file
@@ -321,14 +412,15 @@ actor AppSourceReader {
     /// identity so the caller can keep the package and let the
     /// user sign it (here or in another tool) under the IPA's
     /// actual identity. The caller owns the file on success.
-    func fetchDownload(app: AppSourceApp, version: AppSourceVersion,
+    func fetchDownload(app: AppSourceApp, version: AppSourceVersion, sourceURL: URL? = nil,
                        transfer: AppPackageTransfer = AppPackageTransfer(),
                        retrying: @MainActor @Sendable () -> Void = {},
                        verifying: @MainActor @Sendable () -> Void = {})
         async throws -> (file: URL, info: DVTIPAPackageInfo, mismatch: Bool) {
         let (file, info) = try await Self.fetchInspected(version, transfer: transfer,
                                                          retrying: retrying, verifying: verifying)
-        return (file, info, Self.annotationMismatch(app: app, version: version, info: info))
+        return (file, info, Self.annotationMismatch(app: app, version: version, info: info,
+                                                    sourceURL: sourceURL))
     }
 
     /// All three download surfaces share the same limits, validation order
@@ -792,10 +884,12 @@ final class AppSourceCenter: ObservableObject {
 
     /// The user may stop transport and inspection; the handle is always
     /// cleared before handing an IPA to the signing/installation pipeline.
-    private func downloadPackage(app: AppSourceApp, version: AppSourceVersion) async throws -> URL {
+    private func downloadPackage(app: AppSourceApp, version: AppSourceVersion,
+                                 sourceURL: URL) async throws -> URL {
         try Task.checkCancellation()
         let task = Task { [weak self, reader = self.reader] in
-            try await reader.fetchIPA(app: app, version: version, retrying: { [weak self] in
+            try await reader.fetchIPA(app: app, version: version, sourceURL: sourceURL,
+                                      retrying: { [weak self] in
                 self?.record(LilaCopy.localized("连接暂时中断，正在重试下载（2/2）…",
                                                 "Connection interrupted. Retrying download (2/2)…"))
             }, verifying: { [weak self] in
@@ -817,11 +911,13 @@ final class AppSourceCenter: ObservableObject {
     /// Same transport/inspection plumbing as `downloadPackage`,
     /// but through the download-only reader path: a source
     /// annotation mismatch comes back as a flag, never an error.
-    private func downloadForKeeping(app: AppSourceApp, version: AppSourceVersion)
+    private func downloadForKeeping(app: AppSourceApp, version: AppSourceVersion,
+                                    sourceURL: URL)
         async throws -> (file: URL, info: DVTIPAPackageInfo, mismatch: Bool) {
         try Task.checkCancellation()
         let task = Task { [weak self, reader = self.reader] in
-            try await reader.fetchDownload(app: app, version: version, retrying: { [weak self] in
+            try await reader.fetchDownload(app: app, version: version, sourceURL: sourceURL,
+                                           retrying: { [weak self] in
                 self?.record(LilaCopy.localized("连接暂时中断，正在重试下载（2/2）…",
                                                 "Connection interrupted. Retrying download (2/2)…"))
             }, verifying: { [weak self] in
@@ -867,7 +963,8 @@ final class AppSourceCenter: ObservableObject {
             "正在下载 \(app.name) \(version.version)…",
             "Downloading \(app.name) \(version.version)…"))
         do {
-            let result = try await downloadForKeeping(app: app, version: version)
+            let result = try await downloadForKeeping(app: app, version: version,
+                                                      sourceURL: sourceURL)
             guard !Task.isCancelled, !SigningCenter.shared.busy else {
                 await reader.discard(result.file)
                 try Task.checkCancellation()
@@ -941,7 +1038,8 @@ final class AppSourceCenter: ObservableObject {
             "正在下载 \(app.name) \(version.version)…",
             "Downloading \(app.name) \(version.version)…"))
         do {
-            let file = try await downloadPackage(app: app, version: version)
+            let file = try await downloadPackage(app: app, version: version,
+                                                 sourceURL: sourceURL)
             guard !Task.isCancelled, !SigningCenter.shared.busy else {
                 await reader.discard(file)
                 try Task.checkCancellation()
@@ -950,8 +1048,19 @@ final class AppSourceCenter: ObservableObject {
             record(LilaCopy.localized("正在导入已核对的安装包…", "Importing the checked IPA…"))
             let imported = await SigningCenter.shared.importIPA(file)
             await reader.discard(file)
-            guard imported, let pending = SigningCenter.shared.overview.pendingImport,
-                  app.hasSyntheticBundleID || pending.bundleID == app.bundleIdentifier else {
+            let pending = SigningCenter.shared.overview.pendingImport
+            // A verified correction also vouches for the staged
+            // identity here: the package is the audited IPA, the
+            // source's printed annotation is what was wrong.
+            let correction = pending.flatMap { staged in
+                AppSourceReader.verifiedAnnotationCorrection(
+                    advertisedBundleID: app.bundleIdentifier, advertisedVersion: version.version,
+                    actualBundleID: staged.bundleID, actualVersion: staged.version,
+                    sourceURL: sourceURL)
+            }
+            guard imported, let pending,
+                  app.hasSyntheticBundleID || pending.bundleID == app.bundleIdentifier
+                    || correction != nil else {
                 record(SigningCenter.shared.message, failed: true)
                 return false
             }
@@ -974,7 +1083,7 @@ final class AppSourceCenter: ObservableObject {
             }
             return await finishInstall(
                 app: app, version: version, sourceURL: sourceURL,
-                pending: pending, renameTarget: nil)
+                pending: pending, renameTarget: nil, annotationCorrection: correction)
         } catch {
             let cancelled = error is CancellationError || (error as? URLError)?.code == .cancelled
             record(AppSourceIssue.packageMessage(for: error), failed: !cancelled)
@@ -994,7 +1103,8 @@ final class AppSourceCenter: ObservableObject {
 
     private func finishInstall(app: AppSourceApp, version: AppSourceVersion,
                                sourceURL: URL, pending: PendingImport,
-                               renameTarget: String?) async -> Bool {
+                               renameTarget: String?,
+                               annotationCorrection: AppSourceReader.VerifiedAnnotationCorrection? = nil) async -> Bool {
         record(LilaCopy.localized(
             "正在签名并安装 \(app.name) \(version.version)…",
             "Signing and installing \(app.name) \(version.version)…"))
@@ -1004,7 +1114,18 @@ final class AppSourceCenter: ObservableObject {
             record(SigningCenter.shared.message, failed: true)
             return false
         }
-        let installedID = renameTarget ?? (app.hasSyntheticBundleID ? pending.bundleID : app.bundleIdentifier)
+        // Under a verified correction the app installs under
+        // the IPA's actual bundle ID, exactly like a synthetic
+        // entry; the link still records the source's printed ID
+        // so catalog update checks keep matching the listing.
+        let installedID: String
+        if let renameTarget {
+            installedID = renameTarget
+        } else if annotationCorrection != nil || app.hasSyntheticBundleID {
+            installedID = pending.bundleID
+        } else {
+            installedID = app.bundleIdentifier
+        }
         var link = links[installedID] ?? AppSourceInstalledLink(
             sourceBundleID: app.bundleIdentifier, installedBundleID: installedID,
             appName: app.name, sourceURL: sourceURL, installedVersion: version.version)
@@ -1026,7 +1147,7 @@ final class AppSourceCenter: ObservableObject {
         if renameTarget == nil && !app.hasSyntheticBundleID {
             do {
                 try SideloadCenter.shared.add(
-                    id: app.bundleIdentifier, source: sourceURL.absoluteString,
+                    id: installedID, source: sourceURL.absoluteString,
                     channel: .stable)
             } catch {
                 trackingNote = LilaCopy.localized(
@@ -1038,9 +1159,12 @@ final class AppSourceCenter: ObservableObject {
                 "（已改包名安装，更新追踪按原包名匹配不到。）",
                 " (Installed under a renamed ID, so update tracking cannot match it.)")
         }
+        let correctionNote = annotationCorrection == nil ? "" : LilaCopy.localized(
+            "源里标注有误，已按 IPA 实际信息安装。",
+            "The source listing was wrong; installed with the IPA's actual info.")
         record(LilaCopy.localized(
-            "\(app.name) \(version.version) 已签名安装。到期前的更新取决于自动更新和续签设置。\(trackingNote)",
-            "\(app.name) \(version.version) signed and installed. Updates before expiry depend on your update and renewal settings.\(trackingNote)"))
+            "\(app.name) \(version.version) 已签名安装。到期前的更新取决于自动更新和续签设置。\(trackingNote)\(correctionNote)",
+            "\(app.name) \(version.version) signed and installed. Updates before expiry depend on your update and renewal settings.\(trackingNote)\(correctionNote)"))
         return true
     }
 
