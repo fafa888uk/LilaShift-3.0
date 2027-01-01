@@ -202,6 +202,10 @@ struct CloudBackupView: View {
                 Text(LilaCopy.localized("首次请点「立即备份」。开启后，创建本机备份或返回紫序时会检查变化并加密上传。如已有云端记录，先核对最近版本。",
                                         "Start with Back up now. When enabled, saving a local backup or returning checks for changes and uploads them encrypted. Review existing versions first."))
                     .font(.footnote).foregroundStyle(.secondary)
+                if let failureReason = CloudBackupAuto.lastFailureReason {
+                    Label(failureReason, systemImage: "exclamationmark.triangle")
+                        .font(.footnote).foregroundStyle(LilaColors.warning)
+                }
                 if pendingReceipt != nil {
                     Label(LilaCopy.localized("上次上传待核实。先检查原版本，避免重复占用空间。",
                                              "Check the last upload before using another backup slot."),
@@ -224,18 +228,18 @@ struct CloudBackupView: View {
                         }
                         Button(L("Cancel"), role: .cancel) { pendingNewVersion = nil }
                     }
-                    Button(LilaCopy.localized("放弃待核实记录并重新备份…", "Discard the pending record and back up again…")) {
+                    Button(LilaCopy.localized("核对待核实记录…", "Check the pending record…")) {
                         pendingDiscard = bindingID
                     }
                     .disabled(isWorking || !display.permitsUpload || bindingForeign)
                     .confirmationDialog(
-                        LilaCopy.localized("这条待核实记录对应的备份在云端不存在，放弃它不会删除任何云端版本。放弃后会立即重新备份，仍要继续吗？",
-                                           "The backup behind this pending record does not exist in the cloud. Discarding it deletes no cloud version. A new backup starts right after. Continue?"),
+                        LilaCopy.localized("继续后会先核对云端状态：云端确实没有这条备份时，才清除待核实记录并重新备份；已在云端时只完成核实，不会重复上传。仍要继续吗？",
+                                           "Continuing checks the cloud first: only if this backup is truly absent will the pending record be cleared and a new backup made; if it is already in the cloud, it is only verified — nothing is uploaded again. Continue?"),
                         isPresented: Binding(get: { pendingDiscard != nil },
                                              set: { if !$0 { pendingDiscard = nil } }),
                         titleVisibility: .visible, presenting: pendingDiscard
                     ) { expected in
-                        Button(LilaCopy.localized("放弃并重新备份", "Discard and back up again"), role: .destructive) {
+                        Button(LilaCopy.localized("先核对云端", "Check the cloud first")) {
                             pendingDiscard = nil
                             discardPendingAndBackUp(expected)
                         }
@@ -612,9 +616,17 @@ struct CloudBackupView: View {
             return
         }
         run {
-            guard CloudBackupAuto.clearPending() else { throw CloudBackupError.uploadUnverified }
-            let version = try await CloudBackupService.backUpNow(expectedBindingID: expected, allowNewVersion: false)
-            return LilaCopy.localized("已放弃待核实记录，云端备份 v\(version) 已回读核实。", "Pending record discarded. Cloud backup v\(version) verified by readback.")
+            // The service checks the server inside the upload gate
+            // before anything is cleared; the copy below states
+            // only the outcome that actually happened.
+            switch try await CloudBackupService.discardPendingAfterServerCheck(expectedBindingID: expected) {
+            case .verifiedOnServer(let version):
+                return LilaCopy.localized("已核对：这条备份已在云端，版本 v\(version) 已核实，未清除记录、未重复上传。",
+                                          "Checked: this backup is already in the cloud. Version v\(version) is verified; nothing was cleared or uploaded again.")
+            case .discardedAndBackedUp(let version):
+                return LilaCopy.localized("已核对：云端确实没有这条备份，已清除待核实记录并重新备份，云端备份 v\(version) 已回读核实。",
+                                          "Checked: this backup was not in the cloud. The pending record was cleared and a new backup made; cloud backup v\(version) is verified by readback.")
+            }
         }
     }
 

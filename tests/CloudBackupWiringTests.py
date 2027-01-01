@@ -92,8 +92,8 @@ class CloudBackupContractTests(unittest.TestCase):
         self.assertLess(auto.index("CloudBackupService.confirm("), auto.index("CloudBackupService.upload("))
         # A failed confirmation now reports an explicit outcome to the backup page.
         check = auto[auto.index("CloudBackupService.confirm("):auto.index("CloudBackupService.upload(")]
-        self.assertIn("catch { return .unconfirmed }", check)
-        self.assertLess(check.index("catch { return .unconfirmed }"), check.index("buildPayload()"))
+        self.assertIn("lastFailureReason = (error as? LocalizedError)?.errorDescription", check)
+        self.assertLess(check.index("lastFailureReason = (error as? LocalizedError)?.errorDescription"), check.index("buildPayload()"))
         self.assertNotIn("try? await CloudBackupService.confirm", auto)
 
     def test_lost_receipt_is_reconciled_without_an_extra_post(self):
@@ -454,7 +454,7 @@ class CloudBackupPendingRecoveryTests(unittest.TestCase):
         self.assertIn("CloudBackupAuto.clearPending()", gate)
         # Clearing falls through to the normal payload/upload flow.
         self.assertIn("buildPayload()", gate)
-        self.assertIn("catch { return .unconfirmed }", gate)
+        self.assertIn("lastFailureReason = (error as? LocalizedError)?.errorDescription", gate)
 
     def test_preflight_local_errors_count_as_definitely_unsent(self):
         unsent = function_body(CORE, "static func definitelyUnsent(")
@@ -466,13 +466,109 @@ class CloudBackupPendingRecoveryTests(unittest.TestCase):
         self.assertIn("CloudUploadIntent.undoUnsent(pending, previous: previous, in: .standard)", upload)
 
     def test_page_offers_discard_pending_and_back_up_again(self):
-        self.assertIn("放弃待核实记录并重新备份", VIEW)
+        self.assertIn("核对待核实记录", VIEW)
         self.assertIn("presenting: pendingDiscard", VIEW)
-        self.assertIn("不会删除任何云端版本", VIEW)
+        self.assertIn("先核对云端状态", VIEW)
         self.assertIn("discardPendingAndBackUp(expected)", VIEW)
         action = function_body(VIEW, "private func discardPendingAndBackUp(")
-        self.assertLess(action.index("CloudBackupAuto.clearPending()"),
-                        action.index("CloudBackupService.backUpNow("))
+        self.assertIn("CloudBackupService.discardPendingAfterServerCheck(", action)
+
+
+class CloudBackupPendingDiscardHonestyTests(unittest.TestCase):
+    """AUDIT-6411 P1-1: the page's manual discard path used to assert
+    "not in the cloud" before any server check and cleared the
+    pending record outside the upload gate. Pin the repair: server
+    check first, clearing only on a proven-absent verdict and only
+    inside the gate, and no un-checked absence claim in the dialog."""
+
+    def test_discard_path_checks_the_server_before_clearing(self):
+        body = function_body(CORE, "static func discardPendingAfterServerCheck(")
+        ordered = ["uploadGate.begin()", "confirm(pending: pending",
+                   "catch CloudBackupError.pendingNotOnServer",
+                   "CloudBackupAuto.clearPending()",
+                   "await upload(envelope:"]
+        positions = [body.index(s) for s in ordered]
+        self.assertEqual(positions, sorted(positions))
+        # A record proven present returns as verified, before any clear.
+        self.assertLess(body.index("return .verifiedOnServer(version: prior.version)"),
+                        body.index("CloudBackupAuto.clearPending()"))
+        self.assertIn("return .discardedAndBackedUp(version: version)", body)
+
+    def test_clearing_rides_the_same_gate_as_back_up_now(self):
+        body = function_body(CORE, "static func discardPendingAfterServerCheck(")
+        self.assertIn("guard CloudBackupAuto.uploadGate.begin() else { throw CloudBackupError.transferBusy }", body)
+        self.assertIn("defer { CloudBackupAuto.uploadGate.end() }", body)
+        manual = function_body(CORE, "static func backUpNow(")
+        self.assertIn("CloudBackupAuto.uploadGate.begin()", manual)
+        # The view no longer clears anything itself, on any path.
+        self.assertNotIn("clearPending()", VIEW)
+
+    def test_dialog_never_asserts_absence_before_the_check(self):
+        self.assertNotIn("对应的备份在云端不存在", VIEW)
+        self.assertNotIn("放弃它不会删除任何云端版本", VIEW)
+        self.assertNotIn("does not exist in the cloud. Discarding it", VIEW)
+        self.assertIn("云端确实没有这条备份时，才清除待核实记录并重新备份", VIEW)
+        self.assertIn("已在云端时只完成核实，不会重复上传", VIEW)
+        # Post-check copy is split by the actual outcome.
+        self.assertIn("这条备份已在云端，版本", VIEW)
+        self.assertIn("未清除记录、未重复上传", VIEW)
+        self.assertIn("云端确实没有这条备份，已清除待核实记录并重新备份", VIEW)
+
+
+class CloudBackupAutoFailureReasonTests(unittest.TestCase):
+    """P2-7: the foreground automatic pass used to fold every real
+    error into .unconfirmed with no reason attached, so a failed
+    automatic backup told the user nothing. Pin the repair: both
+    catch sites in uploadIfChanged record the reason in a
+    persistent slot modelled on lastAutoBindError, a successful or
+    unchanged pass clears it, and the page shows it under the
+    automatic-backup row in the same style as the auto-bind error."""
+
+    REASON = "lastFailureReason = (error as? LocalizedError)?.errorDescription"
+
+    def test_failure_reason_is_persisted_like_the_auto_bind_error(self):
+        self.assertIn("static var lastFailureReason: String?", CORE)
+        self.assertIn('UserDefaults.standard.string(forKey: "cloudBackup.lastFailureReason")', CORE)
+        self.assertIn('UserDefaults.standard.set(newValue, forKey: "cloudBackup.lastFailureReason")', CORE)
+        # Same storage shape as the established auto-bind slot.
+        self.assertIn('UserDefaults.standard.string(forKey: "cloudBackup.lastAutoBindError")', CORE)
+
+    def test_both_catches_record_the_failure_reason(self):
+        body = function_body(CORE, "static func uploadIfChanged()")
+        self.assertEqual(body.count(self.REASON), 2)
+        self.assertIn("?? error.localizedDescription", body)
+        # The pending-confirmation catch records before the pass
+        # reaches the payload build; the final catch records after
+        # the upload attempt. Both still return .unconfirmed.
+        pending = body[body.index("CloudBackupService.confirm("):body.index("buildPayload()")]
+        self.assertIn(self.REASON, pending)
+        self.assertIn("return .unconfirmed", pending)
+        final = body[body.index("await CloudBackupService.upload("):]
+        self.assertIn(self.REASON, final)
+        self.assertIn("return .unconfirmed", final)
+        # The pendingNotOnServer escape hatch is not a failure and
+        # must not record a reason: it still just clears and falls
+        # through.
+        escape = body[body.index("catch CloudBackupError.pendingNotOnServer"):body.index("buildPayload()")]
+        self.assertNotIn("lastFailureReason", escape.split("} catch {")[0])
+
+    def test_success_and_unchanged_clear_the_failure_reason(self):
+        body = function_body(CORE, "static func uploadIfChanged()")
+        unchanged = body[body.index("guard digest !="):body.index("return .unchanged")]
+        self.assertIn("lastFailureReason = nil", unchanged)
+        uploaded = body[body.index("await CloudBackupService.upload("):body.index("return .uploaded(version)")]
+        self.assertIn("lastFailureReason = nil", uploaded)
+
+    def test_page_shows_the_failure_reason_under_automatic_backup(self):
+        self.assertIn("if let failureReason = CloudBackupAuto.lastFailureReason", VIEW)
+        shown = VIEW[VIEW.index("if let failureReason = CloudBackupAuto.lastFailureReason"):]
+        shown = shown[:shown.index("}")]
+        self.assertIn('Label(failureReason, systemImage: "exclamationmark.triangle")', shown)
+        self.assertIn("LilaColors.warning", shown)
+        # The display sits below the automatic-backup toggle, in
+        # the bound-device section that owns that row.
+        self.assertLess(VIEW.index('Toggle(L("Automatic backup")'),
+                        VIEW.index("if let failureReason = CloudBackupAuto.lastFailureReason"))
 
 
 if __name__ == "__main__":

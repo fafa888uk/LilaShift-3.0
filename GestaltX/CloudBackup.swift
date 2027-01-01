@@ -1199,6 +1199,60 @@ enum CloudBackupService {
         return try await upload(envelope: envelope, contentDigest: digest, token: token, key: key)
     }
 
+    /// Outcome of the backup page's manual pending-record action.
+    /// The two cases carry different copy on purpose: a record the
+    /// server check proved present is verified, never discarded,
+    /// and a record the server proved absent is the only one that
+    /// may be cleared before a fresh backup.
+    enum PendingDiscardOutcome: Equatable, Sendable {
+        case verifiedOnServer(version: Int)
+        case discardedAndBackedUp(version: Int)
+    }
+
+    /// The page's "discard the pending record" path, made honest:
+    /// the whole sequence runs inside the same upload gate as
+    /// `backUpNow`, and the server is asked first. Only a
+    /// `pendingNotOnServer` verdict — the cloud list holds no
+    /// version carrying this pending upload's bytes — permits
+    /// clearing the record, and the fresh backup that follows
+    /// stays inside the same gate acquisition instead of calling
+    /// the gated `backUpNow`. A record that turns out to be on
+    /// the server is confirmed through the normal receipt path
+    /// and nothing is re-uploaded. Every other failure (network,
+    /// readback mismatch, changed binding or key) propagates with
+    /// the pending record untouched: still unconfirmed is not
+    /// proof of absence.
+    @discardableResult
+    static func discardPendingAfterServerCheck(expectedBindingID: String) async throws -> PendingDiscardOutcome {
+        guard CloudBackupAuto.uploadGate.begin() else { throw CloudBackupError.transferBusy }
+        defer { CloudBackupAuto.uploadGate.end() }
+        let token = try confirmedToken(expectedBindingID, currentToken: CloudBackupKeyStore.loadToken()?.token)
+        try Task.checkCancellation()
+        guard let pending = UserDefaults.standard.data(forKey: CloudBackupAuto.pendingUploadKey) else {
+            throw CloudBackupError.uploadUnverified
+        }
+        guard let key = CloudBackupKeyStore.loadKey() else { throw CloudBackupError.keyUnavailable }
+        do {
+            let prior = try await confirm(pending: pending, token: token, key: key)
+            return .verifiedOnServer(version: prior.version)
+        } catch CloudBackupError.pendingNotOnServer {
+            guard CloudBackupAuto.clearPending() else { throw CloudBackupError.uploadUnverified }
+        }
+        // Server-proven absence only: mirror backUpNow's post-pending
+        // tail (scope snapshot, payload, binding/key recheck, seal,
+        // upload) because the gate is already held here.
+        let selectedScope = CloudBackupScope.current()
+        let payload = try await CloudBackupPackage.buildPayload()
+        guard let digest = CloudBackupPackage.contentDigest(payload) else { throw CloudBackupError.invalidPackage }
+        try Task.checkCancellation()
+        try verifyBinding(expectedBindingID, currentToken: CloudBackupKeyStore.loadToken()?.token)
+        guard CloudBackupKeyStore.loadKey() == key else { throw CloudBackupError.keyUnavailable }
+        let envelope = try CloudBackupCrypto.seal(payload, key: key)
+        guard CloudBackupScope.current() == selectedScope else { throw CloudBackupError.scopeChanged }
+        let version = try await upload(envelope: envelope, contentDigest: digest, token: token, key: key)
+        return .discardedAndBackedUp(version: version)
+    }
+
     /// Downloads and decrypts a cloud version and applies it.
     /// Decryption happens before any local write, so a wrong key
     /// leaves local state untouched.
@@ -1334,6 +1388,16 @@ enum CloudBackupAuto {
         set { UserDefaults.standard.set(newValue, forKey: "cloudBackup.lastAutoBindError") }
     }
 
+    /// The most recent automatic-backup failure, kept so the
+    /// backup page can state why the last foreground pass did
+    /// not upload: an automatic step must never fail silently.
+    /// Cleared by the next pass that succeeds or finds nothing
+    /// changed.
+    static var lastFailureReason: String? {
+        get { UserDefaults.standard.string(forKey: "cloudBackup.lastFailureReason") }
+        set { UserDefaults.standard.set(newValue, forKey: "cloudBackup.lastFailureReason") }
+    }
+
     @discardableResult
     static func uploadIfChanged() async -> Outcome {
         guard isEnabled, !Task.isCancelled else { return .localOnly }
@@ -1371,7 +1435,11 @@ enum CloudBackupAuto {
                 // pass upload normally instead of returning .unconfirmed
                 // forever.
                 guard CloudBackupAuto.clearPending() else { return .unconfirmed }
-            } catch { return .unconfirmed }
+            } catch {
+                lastFailureReason = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+                return .unconfirmed
+            }
         }
         do {
             if needsCloudReview(in: .standard) {
@@ -1382,14 +1450,20 @@ enum CloudBackupAuto {
             let scope = CloudBackupScope.current()
             let payload = try await CloudBackupPackage.buildPayload()
             guard let digest = CloudBackupPackage.contentDigest(payload) else { return .unconfirmed }
-            guard digest != UserDefaults.standard.string(forKey: digestDefaultsKey) else { return .unchanged }
+            guard digest != UserDefaults.standard.string(forKey: digestDefaultsKey) else {
+                lastFailureReason = nil
+                return .unchanged
+            }
             let envelope = try CloudBackupCrypto.seal(payload, key: key)
             guard isEnabled, !Task.isCancelled, CloudBackupKeyStore.loadToken()?.token == binding.token,
                   CloudBackupKeyStore.loadKey() == key, scope == CloudBackupScope.current() else { return .unconfirmed }
             let version = try await CloudBackupService.upload(envelope: envelope, contentDigest: digest,
                                                                token: binding.token, key: key)
+            lastFailureReason = nil
             return .uploaded(version)
         } catch {
+            lastFailureReason = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
             return .unconfirmed
         }
     }
