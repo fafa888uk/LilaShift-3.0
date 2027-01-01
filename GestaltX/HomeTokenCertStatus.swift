@@ -448,7 +448,13 @@ struct HomeTokenCertSnapshot: Equatable {
             "com.apple.developer.networking.networkextension"] != nil {
             snap.packetTunnel = false
         }
-        snap.healthKit = entitlements["com.apple.developer.healthkit"] as? Bool
+        // Entitlements were read (the unread case returned
+        // above): a missing HealthKit key is a measured
+        // "not granted", not an unread — the same distinction
+        // BeautifyCenter's classification already makes, so a
+        // certificate without HealthKit resolves to a verdict
+        // instead of staying undetermined forever.
+        snap.healthKit = entitlements["com.apple.developer.healthkit"] as? Bool ?? false
 
         let appID = entitlements["application-identifier"] as? String
         let signedBundle = appID.flatMap { value -> String? in

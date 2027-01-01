@@ -91,6 +91,20 @@ extension FeatureCapabilitySignals {
         signals.packetTunnelEntitlement = own.packetTunnel
         signals.siriEntitlement = own.siri
         signals.healthKitEntitlement = own.healthKit
+        // The signing method rides along from the same
+        // classify snapshot, and the package variant is read
+        // off the bundle itself: the tunnel verdicts' Free
+        // reason text is chosen from these measured facts,
+        // never from a written-down constant. The component
+        // name is the tunnel extension's bundle file name,
+        // the same one the installed-grants read keys on.
+        signals.signingMethod = own.method
+        if let plugInsURL = Bundle.main.builtInPlugInsURL,
+           let bundled = try? FileManager.default
+               .contentsOfDirectory(atPath: plugInsURL.path) {
+            signals.tunnelComponentBundled =
+                bundled.contains("LilaShiftPacketTunnel.appex")
+        }
         // The token verdict, judged with the same full inputs
         // as the home snapshot read (HomeTokenCertStatus.read):
         // consume the saved tokens first — with the same single

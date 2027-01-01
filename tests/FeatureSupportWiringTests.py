@@ -52,7 +52,7 @@ class FeatureSupportTests(unittest.TestCase):
 
     def test_kernel_registry_comes_from_hard_lines(self):
         self.assertIn("CapabilityHardLines.all.first(where:", CORE)
-        self.assertIn('"system-font-effect-window"', CORE)
+        self.assertIn('"kernel-channel-window"', CORE)
         self.assertIn('kernelRangeText = "iOS 27.0–27.2.1"', CORE)
 
     def test_kernel_range_bounds(self):

@@ -216,7 +216,23 @@ final class HomeTokenCertStatusTests: XCTestCase {
         XCTAssertEqual(snap.method, .randomBundle)
         XCTAssertEqual(snap.bundleMatches, false)
         XCTAssertEqual(snap.packetTunnel, false)
-        XCTAssertNil(snap.healthKit)
+        // Entitlements were read and carry no HealthKit key:
+        // a measured "not granted", never an unread nil.
+        XCTAssertEqual(snap.healthKit, false)
+    }
+
+    func testHealthKitMissingKeyReadsAsNotGranted() {
+        // Entitlements read successfully but the HealthKit
+        // key is absent: classify reports a measured false,
+        // so the Health Center resolves to "not granted"
+        // instead of staying undetermined forever. Only a
+        // wholly unread entitlements blob stays nil (see
+        // testUnreadEntitlementsStayUnread).
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements(appID: "TEAM123456.com.example.app",
+                                       healthKit: nil),
+            bundleID: "com.example.app", expiry: nil)
+        XCTAssertEqual(snap.healthKit, false)
     }
 
     func testBoundBundleCertificate() {

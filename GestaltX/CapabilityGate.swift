@@ -261,7 +261,7 @@ enum CapabilityHardLines {
         CapabilityHardLine(
             id: "kernel-channel-window",
             featureIDs: ["page.kernelLab"],
-            statement: "The experimental kernel channel exists only on iOS 27.0–27.2.1 and only for exact device/build pairs recorded in its profile gate; sessions are temporary and end with the process or a reboot.",
+            statement: "The experimental kernel channel exists only on iOS 27.0–27.2.1; any device inside that range may open it, recorded device/build pairs carry the measurement records and unrecorded pairs are labelled untested; sessions are temporary and end with the process or a reboot.",
             source: "KernelChannel/KernelProfileGate.swift"),
         CapabilityHardLine(
             id: "statusbar-route",

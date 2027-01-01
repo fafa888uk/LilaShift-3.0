@@ -23,6 +23,11 @@ struct KernelJournalEntry: Equatable, Sendable, Identifiable {
         /// One wake-animation settings object in SpringBoard whose
         /// backlight fade duration was zeroed.
         case backlightFade(settingsObject: UInt64)
+        /// One 64-bit slot on a SpringBoard object whose value the
+        /// wake-animation payload changed; the slot is identified
+        /// by its ivar byte offset inside the object, so slots on
+        /// different classes can share one restore path.
+        case wakeSlot(object: UInt64, offset: UInt64)
     }
 
     let id: UUID
@@ -38,6 +43,8 @@ struct KernelJournalEntry: Equatable, Sendable, Identifiable {
         switch payload {
         case .backlightFade(let object):
             return "backlight fade (settings 0x\(String(object, radix: 16)))"
+        case .wakeSlot(let object, let offset):
+            return "wake animation (object 0x\(String(object, radix: 16)) +\(offset))"
         }
     }
 }
