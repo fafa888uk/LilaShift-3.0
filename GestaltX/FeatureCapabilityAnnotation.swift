@@ -267,11 +267,11 @@ struct FeatureCapabilitySignals: Equatable, Sendable {
 
 /// The DVT pairing verify outcome for this process, as the
 /// shared location view model reports it: a verify passed
-/// (`pairingConfirmedAt` set), or a channel check completed
-/// without confirming (the 6.4.12 failure shape — probe fine,
+/// (`pairingConfirmedAt` set), or a verify that actually ran
+/// and failed (the 6.4.12 failure shape — probe fine,
 /// handshake refused). Anything else (never checked, tunnel
-/// not up yet) is no outcome at all and stays `nil` in the
-/// signals, never a guessed failure.
+/// not up yet, probe never connected) is no outcome at all
+/// and stays `nil` in the signals, never a guessed failure.
 enum DVTPairingOutcome: Equatable, Sendable {
     case verified
     case checkedFailed
