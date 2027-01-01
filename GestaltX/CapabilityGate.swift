@@ -254,7 +254,7 @@ enum CapabilityHardLines {
         CapabilityHardLine(
             id: "esim-write-window",
             featureIDs: ["page.esimWizard"],
-            statement: "eSIM profile writes are sentinel-gated, not cut off at a version: builds before 24C5049d (through iOS 27.3 beta 1) write directly, and from 24C5049d on (iOS 27.3 beta 2 and later, including 27.3.1) a write still goes through when the live access lease is measured granted on this device. The wizard and its badge judge that dual condition (sentinel + measured lease) per device, so this line alone never decides; already-written profiles stay usable either way.",
+            statement: "eSIM profile writes are sentinel-gated, not cut off at a version: builds before 24C5049d (through iOS 27.3 beta 1) write directly, and from 24C5049d on (iOS 27.3 beta 2 and later, including 27.3.1) a write still goes through when the live access lease is measured granted on this device. The wizard and its badge judge that dual condition (sentinel + measured lease) per device, so this line alone never decides; already-written profiles may keep working either way.",
             source: "GestaltX/MGMonitor.swift (VersionSentinel)"),
         CapabilityHardLine(
             id: "system-font-effect-window",

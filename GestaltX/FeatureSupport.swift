@@ -112,6 +112,20 @@ enum FeatureSupportResolver {
         if let gate {
             switch gate {
             case .available:
+                // Virtual location is the one feature whose
+                // gate pass is not the whole story: with the
+                // tunnel entitlement present (the only way its
+                // gate reads .available), an unavailable
+                // annotation can only be the pairing verdict —
+                // no pairing record, or a verify that failed
+                // its last check. The badge routes that to the
+                // pairing step on the feature's own page instead
+                // of claiming availability the page would
+                // contradict.
+                if id == "page.dvtLocation",
+                   annotation?.availability == .unavailable {
+                    return .actionable(.completePairing)
+                }
                 // A gate pass does not launder an experimental
                 // feature into a plain one: when the annotation
                 // marks it experimental, the badge keeps that
@@ -124,19 +138,6 @@ enum FeatureSupportResolver {
             case .needsPrerequisite(let action):
                 return .actionable(action)
             }
-        }
-
-        // Virtual location is the one feature whose gate pass
-        // is not the whole story: with the tunnel entitlement
-        // present (the only way its gate reads .available), an
-        // unavailable annotation can only be the pairing
-        // verdict — no pairing record, or a verify that failed
-        // its last check. The badge routes that to the pairing
-        // step on the feature's own page instead of claiming
-        // availability the page would contradict.
-        if id == "page.dvtLocation", gate == .available,
-           annotation?.availability == .unavailable {
-            return .actionable(.completePairing)
         }
 
         guard let annotation else { return .unverified }
@@ -229,13 +230,25 @@ final class FeatureSupportCenter: ObservableObject {
         // the main actor with the view model, so it refines
         // the pairing signals from the real thing: the
         // effective provider (pairing gates only the built-in
-        // loopback route) and this process's verify outcome —
-        // confirmed, or a completed check that never confirmed.
+        // loopback route) and this process's verify outcome.
+        // "Checked and failed" is claimed only when a verify
+        // actually ran and failed — the pair-verify mechanism's
+        // latest recorded outcome is a failure, or the standing
+        // error is a pair-verify error. The tunnel-check stamp
+        // cannot testify to that: it is also written on paths
+        // where the verify never ran (loopback down at the top
+        // of the check, a probe that never connected), and
+        // calling those a failed handshake would misstate what
+        // happened; they stay outcome-less here and the
+        // annotation falls back to the pairing-record reading.
         let dvt = DVTLocationViewModel.shared
         signals.dvtPairingApplicable = dvt.tunnelApp == .builtIn
+        let verifyRanAndFailed = dvt.mechanisms.contains {
+            $0.mechanism == .m6PairVerify && $0.outcome != .success
+        } || dvt.lastError?.mechanism == .m6PairVerify
         if dvt.pairingConfirmedAt != nil {
             signals.dvtPairingOutcome = .verified
-        } else if dvt.pairingState == .paired, dvt.lastTunnelCheck != nil {
+        } else if dvt.pairingState == .paired, verifyRanAndFailed {
             signals.dvtPairingOutcome = .checkedFailed
         } else {
             signals.dvtPairingOutcome = nil
