@@ -1,6 +1,42 @@
 {
   "releases": [
     {
+      "version": "6.4.11",
+      "buildNumber": 60000048,
+      "channel": "beta",
+      "variant": "full",
+      "releaseDate": "2027-01-01T10:26:29Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4.11-60000048/LilaShift_Full_6.4.11_60000048_resign.ipa",
+      "fileSize": 43333429,
+      "sha256": "d73e65963038185dce104ddd24ad5559d1c3e12c81c8573ac153c767c92523d6",
+      "changelog": {
+        "zh": [
+          "6.4.11 测试版 60000048：① 首页排版回到 6.4.9 的紧凑秩序，6.4.10 的功能全部保留：Apple 智能（国行强开）、伪装机型、权限总览、支持徽标都在。② 云备份修复：待核实记录在云端无对应版本时不再楔死、清记录后自动续传；核对先向服务器核实，已在云端只核实不重传；自动备份失败原因留痕并在页面展示。③ 节点名修复：vmess、sing-box、SIP008、Clash 导入的名称做百分号解码并回写入库，显示、导出与分享链接一致，不再出现 %20 与二次编码。④ 应用签名新增出路：扩展与描述文件不匹配时可逐项确认后剥离不匹配扩展只签主程序（隧道扩展不可剥离），剥离集记入签名记录、续签自动复现。⑤ 共享组口径收尾：归档、指纹与诊断改走真实授予组路由，指纹旧数据一次性迁移，诊断不再误报组不可用。⑥ 支持徽标做真聚合：首页 Apple 智能与一键解锁汇聚逐项判定，eSIM 徽标与写卡向导同款判定，资格判定补设备语言封顶，页面讲明「未验证不代表不可用」。\n\n已知事项：本版尚未完成真机逐项验证。"
+        ],
+        "en": [
+          "LilaShift 6.4.11 beta · 60000048: (1) Home returns to the compact 6.4.9 layout while keeping everything 6.4.10 added: Apple Intelligence (China unlock), model spoofing, the permission overview and support badges. (2) Cloud backup: a pending record with no matching server version no longer wedges later attempts; checking asks the server first and never re-uploads what is already stored; automatic-backup failures keep and show their reason. (3) Node names in structured formats (vmess, sing-box, SIP008, Clash) are percent-decoded on import and written back, so display, export and share links agree. (4) App signing gains a second path: mismatched extensions can be stripped one by one with per-extension confirmation (the network-tunnel extension can never be stripped), and the stripped set is recorded for renewal. (5) Shared-group routing resolves through the really-granted groups everywhere, with one-time fingerprint migration. (6) Support badges aggregate for real, eligibility is capped by device language, and the page states that unverified does not mean unavailable.\n\nKnown issues: this build has not yet completed on-device item-by-item acceptance."
+        ]
+      }
+    },
+    {
+      "version": "6.4.11",
+      "buildNumber": 60000048,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2027-01-01T10:26:29Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4.11-60000048/LilaShift_Full_6.4.11_60000048_resign.ipa",
+      "fileSize": 43333429,
+      "sha256": "d73e65963038185dce104ddd24ad5559d1c3e12c81c8573ac153c767c92523d6",
+      "changelog": {
+        "zh": [
+          "紫序 LilaShift 6.4.11 · 60000048\n\n① 首页排版回到 6.4.9 的紧凑秩序，6.4.10 的功能全部保留：Apple 智能（国行强开）、伪装机型、权限总览、支持徽标都在。② 云备份修复：待核实记录在云端无对应版本时不再楔死、清记录后自动续传；核对先向服务器核实，已在云端只核实不重传；自动备份失败原因留痕并在页面展示。③ 节点名修复：vmess、sing-box、SIP008、Clash 导入的名称做百分号解码并回写入库，显示、导出与分享链接一致，不再出现 %20 与二次编码。④ 应用签名新增出路：扩展与描述文件不匹配时可逐项确认后剥离不匹配扩展只签主程序（隧道扩展不可剥离），剥离集记入签名记录、续签自动复现。⑤ 共享组口径收尾：归档、指纹与诊断改走真实授予组路由，指纹旧数据一次性迁移，诊断不再误报组不可用。⑥ 支持徽标做真聚合：首页 Apple 智能与一键解锁汇聚逐项判定，eSIM 徽标与写卡向导同款判定，资格判定补设备语言封顶，页面讲明「未验证不代表不可用」。\n\n已知事项：本版尚未完成真机逐项验证。"
+        ],
+        "en": [
+          "LilaShift 6.4.11 · 60000048\n\n(1) Home returns to the compact 6.4.9 layout while keeping everything 6.4.10 added: Apple Intelligence (China unlock), model spoofing, the permission overview and support badges. (2) Cloud backup: a pending record with no matching server version no longer wedges later attempts; checking asks the server first and never re-uploads what is already stored; automatic-backup failures keep and show their reason. (3) Node names in structured formats (vmess, sing-box, SIP008, Clash) are percent-decoded on import and written back, so display, export and share links agree. (4) App signing gains a second path: mismatched extensions can be stripped one by one with per-extension confirmation (the network-tunnel extension can never be stripped), and the stripped set is recorded for renewal. (5) Shared-group routing resolves through the really-granted groups everywhere, with one-time fingerprint migration. (6) Support badges aggregate for real, eligibility is capped by device language, and the page states that unverified does not mean unavailable.\n\nKnown issues: this build has not yet completed on-device item-by-item acceptance."
+        ]
+      }
+    },
+    {
       "version": "6.4.10",
       "buildNumber": 60000047,
       "channel": "beta",
