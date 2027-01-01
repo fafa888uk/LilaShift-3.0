@@ -314,6 +314,7 @@
 		1E4C01D754C14C8B9BB28F96 /* ItemProviderLoad.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ItemProviderLoad.swift; sourceTree = "<group>"; };
 		2EF2633193BB80FFC35C8F39 /* App-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
 		3657C2D9303730E800908AE2 /* GestaltX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GestaltX.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D15C0DE00000000000000001 /* GestaltXLab.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GestaltXLab.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		46D0711BAB4A7CD14E7A3BEE /* ShareExtension-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "ShareExtension-Bridging-Header.h"; sourceTree = "<group>"; };
 		650DA52892F36D0BD4701C9E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		F18EDE3EC4764E0986CBEBE4 /* IDevice.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = GestaltX/DVTPort/FFI/IDevice.xcframework; sourceTree = "<group>"; };
@@ -513,15 +514,51 @@
 		EA42494581CE49F09906B493 /* DVTDarkContrastTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DVTDarkContrastTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		D15C0DE0000000000000000B /* Exceptions for "KernelChannel" folder in "GestaltX" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Vendor/Backend/third_party/README.md,
+				Vendor/Backend/third_party/libgrabkernel2/LICENSE,
+				Vendor/Backend/third_party/partial/LICENSE,
+			);
+			target = 3657C2D8303730E800908AE2 /* GestaltX */;
+		};
+		D15C0DE0000000000000000C /* Exceptions for "KernelChannel" folder in "GestaltXLab" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Vendor/Backend/third_party/README.md,
+				Vendor/Backend/third_party/libgrabkernel2/LICENSE,
+				Vendor/Backend/third_party/partial/LICENSE,
+			);
+			target = D15C0DE00000000000000002 /* GestaltXLab */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		3657C2DB303730E800908AE2 /* GestaltX */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = GestaltX;
 			sourceTree = "<group>";
 		};
+		D15C0DE00000000000000009 /* KernelChannel */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D15C0DE0000000000000000B /* Exceptions for "KernelChannel" folder in "GestaltX" target */,
+				D15C0DE0000000000000000C /* Exceptions for "KernelChannel" folder in "GestaltXLab" target */,
+			);
+			path = KernelChannel;
+			sourceTree = "<group>";
+		};
+		D15C0DE0000000000000000A /* KernelLabApp */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KernelLabApp;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		D15C0DE00000000000000004 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		B4744A96043D22FABB760007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		B5200000000000000000000A = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B52000000000000000000003, ); runOnlyForDeploymentPostprocessing = 0; };
 		C62000000000000000000023 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
@@ -622,6 +659,8 @@
 			isa = PBXGroup;
 			children = (
 				3657C2DB303730E800908AE2 /* GestaltX */,
+				D15C0DE00000000000000009 /* KernelChannel */,
+				D15C0DE0000000000000000A /* KernelLabApp */,
 				3657C2DA303730E800908AE2 /* Products */,
 				04235207F8C07749339C8AFE /* Frameworks */,
 				114E4B0927714FB5809477BA /* Shared */,
@@ -639,6 +678,7 @@
 			isa = PBXGroup;
 			children = (
 				3657C2D9303730E800908AE2 /* GestaltX.app */,
+				D15C0DE00000000000000001 /* GestaltXLab.app */,
 				9EABFACA1DBDA148BE33107B /* GestaltXShare.appex */,
 				B52000000000000000000005,
 				C6200000000000000000000B /* LilaShiftWidgets.appex */,
@@ -937,11 +977,33 @@
 			);
 			fileSystemSynchronizedGroups = (
 				3657C2DB303730E800908AE2 /* GestaltX */,
+				D15C0DE00000000000000009 /* KernelChannel */,
 			);
 			packageProductDependencies = (A57000000000000000000003 /* SigningEngine */, A11800000000000000000003 /* ZIPFoundation */, A52000000000000000000003 /* NetworkHubCore */, );
 			name = GestaltX;
 			productName = GestaltX;
 			productReference = 3657C2D9303730E800908AE2 /* GestaltX.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D15C0DE00000000000000002 /* GestaltXLab */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D15C0DE00000000000000006 /* Build configuration list for PBXNativeTarget "GestaltXLab" */;
+			buildPhases = (
+				D15C0DE00000000000000003 /* Sources */,
+				D15C0DE00000000000000004 /* Frameworks */,
+				D15C0DE00000000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D15C0DE00000000000000009 /* KernelChannel */,
+				D15C0DE0000000000000000A /* KernelLabApp */,
+			);
+			name = GestaltXLab;
+			productName = GestaltXLab;
+			productReference = D15C0DE00000000000000001 /* GestaltXLab.app */;
 			productType = "com.apple.product-type.application";
 		};
 		E14645B6DD100C2080D40483 /* GestaltXShare */ = {
@@ -994,6 +1056,9 @@
 						CreatedOnToolsVersion = 27.0;
 						LastSwiftMigration = 2700;
 					};
+					D15C0DE00000000000000002 = {
+						CreatedOnToolsVersion = 27.0;
+					};
 					C914A5E979C7D4E0C6FCB22F = {
 						CreatedOnToolsVersion = 27.0;
 						LastSwiftMigration = 2700;
@@ -1025,6 +1090,7 @@
 			projectRoot = "";
 			targets = (
 				3657C2D8303730E800908AE2 /* GestaltX */,
+				D15C0DE00000000000000002 /* GestaltXLab */,
 				E14645B6DD100C2080D40483 /* GestaltXShare */,
 				B5200000000000000000000C,
 				C62000000000000000000025 /* LilaShiftWidgets */,
@@ -1035,6 +1101,7 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		D15C0DE00000000000000005 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		B4744A96043D22FABB760008 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		B5200000000000000000000B = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		C62000000000000000000024 /* Resources */ = {
@@ -1061,6 +1128,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		D15C0DE00000000000000003 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		B4744A96043D22FABB760006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B4744A96043D22FABB760005, ); runOnlyForDeploymentPostprocessing = 0; };
 		B52000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B52000000000000000000002, B52000000000000000000030, E10300000000000000000004 /* InstalledAppGroups.swift in Sources */, E10300000000000000000006 /* GXEntitlementsReader.m in Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
 		C62000000000000000000022 /* Sources */ = {
@@ -1341,6 +1409,73 @@
 /* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
+		D15C0DE00000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				"ARCHS[sdk=iphoneos*]" = arm64e;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "紫序 · 内核实验";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+								"$(inherited)",
+								"@executable_path/Frameworks",
+							);
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora.kernellab;
+				PRODUCT_NAME = GestaltXLab;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "KernelLabApp/KernelLab-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D15C0DE00000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				"ARCHS[sdk=iphoneos*]" = arm64e;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "紫序 · 内核实验";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+								"$(inherited)",
+								"@executable_path/Frameworks",
+							);
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora.kernellab;
+				PRODUCT_NAME = GestaltXLab;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "KernelLabApp/KernelLab-Bridging-Header.h";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		B4744A96043D22FABB760012 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1802,6 +1937,14 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		D15C0DE00000000000000006 /* Build configuration list for PBXNativeTarget "GestaltXLab" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D15C0DE00000000000000007 /* Debug */,
+				D15C0DE00000000000000008 /* Release */,
+			);
+			defaultConfigurationName = Release;
+		};
 		B4744A96043D22FABB760011 = { isa = XCConfigurationList; buildConfigurations = (B4744A96043D22FABB760012, B4744A96043D22FABB760013, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		B52000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (B5200000000000000000000F, B5200000000000000000000E, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		C6200000000000000000002A /* Build configuration list for PBXNativeTarget "LilaShiftWidgets" */ = {

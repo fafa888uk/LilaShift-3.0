@@ -88,6 +88,8 @@ PROJECTS = (
     "LibYAML",
     "HermesEnabler",
     "IPA Watch",
+    "Terminus",
+    "Cyanide",
 )
 
 # Source URL each project must carry in THIRD_PARTY_NOTICES.md.
@@ -114,6 +116,8 @@ PROJECT_URLS = (
     "https://github.com/yaml/libyaml",
     "https://github.com/pookjw/HermesEnabler",
     "https://github.com/ahalotaibi/IPA-Watch",
+    "https://github.com/Revealer-team/Terminus",
+    "https://github.com/kolbicz/Cyanide",
 )
 
 # Files that must not contain the old patch-based distribution statement.

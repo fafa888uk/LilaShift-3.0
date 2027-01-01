@@ -1,0 +1,389 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Static wiring checks for the experimental kernel channel (milestone 1).
+
+Pins the invariants the channel was designed around, so a later
+merge cannot silently weaken them:
+
+- the vendored backend is complete, unmodified in structure, and
+  fully covered by its per-file provenance manifest;
+- the profile gate admits only recorded (product type, build)
+  pairs, grades the maintainer's Air pair unverified, and fails
+  closed on unknown pairs and out-of-window builds;
+- the session state machine gates backend setup behind the
+  profile verdict and the user's risk consent, rolls the undo
+  journal back before teardown, and reports an unclean previous
+  session as expired instead of active;
+- the backlight payload reads every original before writing and
+  restores by reverse-order verified writes;
+- the three gate states stay distinct all the way into
+  CapabilityGate, and no upstream name reaches a user-facing
+  surface;
+- the channel tree lives at the repository root and is shared by
+  the shipping app target and the standalone lab app target as a
+  synchronized folder: arm64e is set on the lab target only (the
+  app target's build configurations carry no architecture
+  narrowing), and the lab target attaches no package that would
+  drag the signing stack's binary dependency into its graph.
+"""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CHANNEL = ROOT / "KernelChannel"
+LAB_APP_DIR = ROOT / "KernelLabApp"
+VENDOR = CHANNEL / "Vendor"
+BACKEND_M = CHANNEL / "KernelBackend.m"
+GATE = CHANNEL / "KernelProfileGate.swift"
+SESSION = CHANNEL / "KernelSession.swift"
+JOURNAL = CHANNEL / "KernelUndoJournal.swift"
+LAB_VIEW = CHANNEL / "KernelChannelLabView.swift"
+CAPABILITY = ROOT / "GestaltX" / "CapabilityGate.swift"
+CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
+DESTINATION = ROOT / "GestaltX" / "AuroraDestination.swift"
+HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
+BRIDGING = ROOT / "GestaltX" / "GestaltX-Bridging-Header.h"
+NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
+LICENSES = ROOT / "GestaltX" / "Licenses"
+PBXPROJ = ROOT / "GestaltX.xcodeproj" / "project.pbxproj"
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+class KernelChannelVendoringTests(unittest.TestCase):
+    def test_backend_tree_complete(self):
+        backend = VENDOR / "Backend"
+        self.assertTrue((backend / "LICENSE.txt").is_file())
+        self.assertIn("GNU GENERAL PUBLIC LICENSE",
+                      read(backend / "LICENSE.txt"))
+        vendored = read(backend / "VENDORED.md")
+        self.assertIn("ab98ffe002422df52f26d3480f6e839ac982f51f", vendored)
+        for rel in ("sources/krw/krw.h", "sources/krw/krw.m",
+                    "sources/kaslr/kaslr_slide.c",
+                    "sources/kaslr/kernel_layout.c",
+                    "third_party/libgrabkernel2/LICENSE",
+                    "third_party/partial/LICENSE"):
+            self.assertTrue((backend / rel).is_file(), rel)
+        # All twelve sealed carrier templates ship: the backend
+        # looks them up in the app bundle by name at init time.
+        templates = sorted(p.name for p in
+                           (backend / "resources").glob("*.hwx"))
+        self.assertEqual(len(templates), 12)
+
+    def test_remotecall_engine_vendored(self):
+        remote = VENDOR / "RemoteCall"
+        for rel in ("demo_target.h", "demo_target.m",
+                    "remotecall/layout.h",
+                    "remotecall/duo_milestone.h",
+                    "remotecall/duo_milestone.m",
+                    "remotecall/duo_worker_io.h",
+                    "remotecall/duo_worker_io.m"):
+            self.assertTrue((remote / rel).is_file(), rel)
+        # The additive operation API is the payload's entry point.
+        self.assertIn("krw_duo_perform_operation",
+                      read(remote / "remotecall" / "duo_milestone.h"))
+
+    def test_manifest_covers_every_vendored_file(self):
+        manifest = read(VENDOR / "VENDORED-MANIFEST.md")
+        on_disk = sorted(
+            str(p.relative_to(VENDOR))
+            for p in VENDOR.rglob("*") if p.is_file()
+            and p.name != "VENDORED-MANIFEST.md")
+        self.assertGreaterEqual(len(on_disk), 60)
+        for rel in on_disk:
+            self.assertIn(f"| {rel} |", manifest, rel)
+
+
+class KernelChannelGateTests(unittest.TestCase):
+    def test_profile_table_pairs_and_grades(self):
+        gate = read(GATE)
+        for pair in ('"iPad16,1", osBuild: "24B156"',
+                     '"iPhone12,1", osBuild: "24B156"',
+                     '"iPhone12,3", osBuild: "24B156"',
+                     '"iPhone12,5", osBuild: "24B156"',
+                     '"iPhone12,8", osBuild: "24A446"',
+                     '"iPhone12,8", osBuild: "24B156"',
+                     '"iPhone19,2", osBuild: "24A446"',
+                     '"iPhone19,4", osBuild: "24A94425"'):
+            self.assertIn(pair, gate)
+        # The maintainer's Air is graded unverified, never verified.
+        air = re.search(r'iPhone18,4.*?grade: \.(\w+)', gate, re.S)
+        self.assertIsNotNone(air)
+        self.assertEqual(air.group(1), "unverified")
+
+    def test_gate_fails_closed(self):
+        gate = read(GATE)
+        self.assertIn("case unknownPair", gate)
+        self.assertIn("case outOfWindow", gate)
+        # Window is iOS 27.0-27.2.1 only: major pinned, minor
+        # capped, 27.2 patch capped at 1.
+        self.assertIn("parts[0] == 27", gate)
+        self.assertIn("minor > 2", gate)
+        self.assertIn("minor == 2 && patch > 1", gate)
+
+    def test_session_gates_backend_behind_verdict_and_consent(self):
+        session = read(SESSION)
+        self.assertIn("guard case .match = profileVerdict", session)
+        self.assertIn("guard consentAccepted", session)
+        self.assertIn("kernelChannel.riskAccepted.v1", session)
+        # An unclean previous session reads as expired.
+        self.assertIn("kernelChannel.sessionWasActive.v1", session)
+        self.assertIn("case expired", session)
+        # Close rolls the journal back before tearing down.
+        close_body = session.split("func close()")[1].split("func ")[0]
+        self.assertLess(close_body.index("restoreBacklightFade()"),
+                        close_body.index("KernelBackendTeardown()"))
+
+    def test_three_states_stay_distinct_in_capability_gate(self):
+        capability = read(CAPABILITY)
+        self.assertIn("case enableExperimentalChannel", capability)
+        self.assertIn('id: "kernel-channel-window"', capability)
+        self.assertIn('"page.kernelLab"', capability)
+        session = read(SESSION)
+        self.assertIn(".needsPrerequisite(.enableExperimentalChannel)",
+                      session)
+        self.assertIn("case channelClosed", session)
+        self.assertIn("case unsupported(reason: String)", session)
+
+
+class KernelChannelPayloadTests(unittest.TestCase):
+    def test_payload_reads_original_before_writing(self):
+        backend = read(BACKEND_M)
+        apply_body = backend.split("KernelBackendApplyBacklightFadeOff")[1]
+        apply_body = apply_body.split("\nBOOL KernelBackendRestoreBacklightFade(")[0]
+        self.assertIn("SBScreenWakeAnimationController", apply_body)
+        self.assertIn("_animationSettingsForBacklightChangeSource:isWake:",
+                      apply_body)
+        # The ivar itself is resolved by the shared helper.
+        self.assertIn("KBBacklightIvarOffset", apply_body)
+        self.assertIn('RCDuoRemoteCreateString(remote,\n        "_backlightFadeDuration"',
+                      backend)
+        self.assertIn('"class_getInstanceVariable"', backend)
+        self.assertIn('"ivar_getOffset"', backend)
+        self.assertLess(apply_body.index("KBRemoteRead64"),
+                        apply_body.index("KBRemoteWrite64"))
+        # A failed apply leaves the caller no journal entries.
+        self.assertIn("KernelBackendRestoreBacklightFade(applied",
+                      apply_body)
+
+    def test_journal_is_memory_only_and_reverse_restored(self):
+        journal = read(JOURNAL)
+        self.assertIn("never written", journal)
+        self.assertNotIn("UserDefaults", journal)
+        self.assertNotIn("FileManager", journal)
+        backend = read(BACKEND_M)
+        restore_body = backend.split(
+            "BOOL KernelBackendRestoreBacklightFade(")[1]
+        self.assertIn("reverseObjectEnumerator", restore_body)
+
+
+class KernelChannelSurfaceTests(unittest.TestCase):
+    def test_catalog_destination_host_wiring(self):
+        catalog = read(CATALOG)
+        self.assertIn('page(id: "page.kernelLab"', catalog)
+        self.assertIn("case kernelLab", read(DESTINATION))
+        self.assertIn("case .kernelLab: KernelChannelLabView()",
+                      read(HOST))
+        self.assertIn('#import "KernelChannel/KernelBackend.h"',
+                      read(BRIDGING))
+
+    def test_no_upstream_names_on_user_surfaces(self):
+        for path in (LAB_VIEW,):
+            text = read(path)
+            for name in ("Terminus", "Revealer", "Cyanide", "Penumbra"):
+                self.assertNotIn(name, text, f"{name} in {path.name}")
+        catalog_entry = read(CATALOG).split('page(id: "page.kernelLab"')[1]
+        catalog_entry = catalog_entry.split("),")[0]
+        for name in ("Terminus", "Revealer", "Cyanide"):
+            self.assertNotIn(name, catalog_entry)
+
+    def test_notices_and_license_texts(self):
+        notices = read(NOTICES)
+        self.assertIn("18. Terminus (bundled code, GPL v3)", notices)
+        self.assertIn("https://github.com/Revealer-team/Terminus", notices)
+        self.assertIn("19. Cyanide (adapted recipe, AGPL-3.0)", notices)
+        self.assertIn("https://github.com/kolbicz/Cyanide", notices)
+        for name in ("Terminus-GPL-3.0.txt", "Cyanide-AGPL-3.0.txt",
+                     "libgrabkernel2-MIT.txt", "partial-MIT.txt"):
+            path = LICENSES / name
+            self.assertTrue(path.is_file(), name)
+            self.assertGreater(path.stat().st_size, 0, name)
+        in_app = read(LICENSES / "ThirdPartyNotices.txt")
+        self.assertEqual(notices, in_app)
+
+APP_TARGET = "3657C2D8303730E800908AE2"
+LAB_TARGET = "D15C0DE00000000000000002"
+KC_GROUP = "D15C0DE00000000000000009"
+KCLAB_GROUP = "D15C0DE0000000000000000A"
+
+
+def _object_block(pbxproj, object_id):
+    match = re.search(
+        re.escape(object_id) + r" /\* [^*]+ \*/ = \{(.*?)\n\t\t\};",
+        pbxproj, re.S)
+    return match.group(1) if match else None
+
+
+def _target_config_blocks(pbxproj, target_id):
+    target = _object_block(pbxproj, target_id)
+    if target is None:
+        return []
+    list_id = re.search(r"buildConfigurationList = (\w+)", target)
+    if list_id is None:
+        return []
+    config_list = _object_block(pbxproj, list_id.group(1))
+    if config_list is None:
+        return []
+    ids = re.findall(r"(\w{24}) /\* (?:Debug|Release) \*/", config_list)
+    return [block for block in
+            (_object_block(pbxproj, cid) for cid in ids) if block]
+
+
+class KernelChannelLabIsolationTests(unittest.TestCase):
+    """Lab isolation (plan one): the backend's arm64e requirement
+    is carried by a standalone lab app target, never by the
+    shipping app. The app target's build configurations must stay
+    free of any architecture narrowing, the lab target must sync
+    the shared channel folder plus its own shell folder, and its
+    package graph must stay clear of the signing stack — the
+    package whose binary dependency has no arm64e slice and
+    failed the whole graph resolution when the app target was
+    narrowed."""
+
+    def test_app_target_has_no_architecture_narrowing(self):
+        blocks = _target_config_blocks(read(PBXPROJ), APP_TARGET)
+        self.assertEqual(len(blocks), 2)
+        for block in blocks:
+            self.assertNotIn("ARCHS[sdk=iphoneos*]", block)
+
+    def test_arm64e_lives_on_the_lab_target_only(self):
+        pbxproj = read(PBXPROJ)
+        self.assertEqual(
+            pbxproj.count('"ARCHS[sdk=iphoneos*]" = arm64e;'), 2)
+        blocks = _target_config_blocks(pbxproj, LAB_TARGET)
+        self.assertEqual(len(blocks), 2)
+        for block in blocks:
+            self.assertIn('"ARCHS[sdk=iphoneos*]" = arm64e;', block)
+
+    def test_lab_target_shape_and_shared_channel_folder(self):
+        pbxproj = read(PBXPROJ)
+        lab = _object_block(pbxproj, LAB_TARGET)
+        self.assertIsNotNone(lab, "no GestaltXLab target")
+        self.assertIn('productType = "com.apple.product-type.application"',
+                      lab)
+        self.assertIn(KC_GROUP + " /* KernelChannel */", lab)
+        self.assertIn(KCLAB_GROUP + " /* KernelLabApp */", lab)
+        # The signing stack stays out of the lab graph entirely.
+        self.assertNotIn("SigningEngine", lab)
+        self.assertNotIn("packageProductDependencies", lab)
+        app = _object_block(pbxproj, APP_TARGET)
+        self.assertIsNotNone(app)
+        self.assertIn(KC_GROUP + " /* KernelChannel */", app)
+
+    def test_lab_shell_and_channel_independence(self):
+        entry = read(LAB_APP_DIR / "KernelLabApp.swift")
+        self.assertIn("@main", entry)
+        self.assertIn("KernelChannelLabView()", entry)
+        copy_helper = read(LAB_APP_DIR / "KernelLabCopy.swift")
+        self.assertIn("enum LilaCopy", copy_helper)
+        self.assertIn("static func localized", copy_helper)
+        bridging = read(LAB_APP_DIR / "KernelLab-Bridging-Header.h")
+        self.assertIn('#import "KernelBackend.h"', bridging)
+        # The channel layer itself never reaches for the signing
+        # stack; its only app-side surface is the copy helper.
+        # Scan the whole tree (glue layer and vendored sources,
+        # Swift and Objective-C alike) for the module name.
+        for path in CHANNEL.rglob("*"):
+            if path.is_file() and path.suffix in (
+                    ".swift", ".m", ".mm", ".h", ".c"):
+                self.assertNotIn("SigningEngine", read(path),
+                                 str(path.relative_to(CHANNEL)))
+        for block in _target_config_blocks(read(PBXPROJ), LAB_TARGET):
+            self.assertIn(
+                'SWIFT_OBJC_BRIDGING_HEADER = '
+                '"KernelLabApp/KernelLab-Bridging-Header.h";', block)
+            self.assertIn(".kernellab;", block)
+            self.assertNotIn("CODE_SIGN_ENTITLEMENTS", block)
+
+
+class KernelChannelResourceCollisionTests(unittest.TestCase):
+    """Synchronized folders copy resource files into an app
+    bundle flattened by basename, so two LICENSE or README files
+    anywhere in a synced tree collide at <App>.app/<name> and
+    Xcode fails the build with "Multiple commands produce". The
+    vendored backend's third-party license/readme files therefore
+    stay in the repository (provenance lives in the manifest, the
+    Licenses folder and the notices) but are excluded from both
+    targets that sync the channel folder — the shipping app and
+    the lab app — through per-target exception sets on the
+    KernelChannel synchronized group."""
+
+    EXCEPTED = (
+        "Vendor/Backend/third_party/README.md",
+        "Vendor/Backend/third_party/libgrabkernel2/LICENSE",
+        "Vendor/Backend/third_party/partial/LICENSE",
+    )
+
+    def _exception_block(self, target_id):
+        pbxproj = read(PBXPROJ)
+        blocks = re.findall(
+            r"isa = PBXFileSystemSynchronizedBuildFileExceptionSet;"
+            r"(.*?)target = (\w+)", pbxproj, re.S)
+        for body, target in blocks:
+            if target == target_id:
+                return body
+        return None
+
+    def test_colliding_vendored_files_excepted_but_kept(self):
+        for target_id in (APP_TARGET, LAB_TARGET):
+            block = self._exception_block(target_id)
+            self.assertIsNotNone(
+                block, f"no exception set for target {target_id}")
+            for rel in self.EXCEPTED:
+                self.assertIn(rel + ",", block, rel)
+                # Exclusion is membership-only: the file itself
+                # stays in the repository for provenance.
+                self.assertTrue((CHANNEL / rel).is_file(), rel)
+        group = _object_block(read(PBXPROJ), KC_GROUP)
+        self.assertIsNotNone(group, "no KernelChannel root group")
+        self.assertIn("exceptions = (", group)
+
+    def test_no_duplicate_resource_basenames_remain(self):
+        # Each target's bundle is the union of every folder it
+        # syncs, so the invariant runs per target over the union,
+        # with that target's exception set applied to the channel
+        # tree paths.
+        memberships = (
+            (APP_TARGET, ((ROOT / "GestaltX", None),
+                          (CHANNEL, APP_TARGET))),
+            (LAB_TARGET, ((CHANNEL, LAB_TARGET),
+                          (LAB_APP_DIR, None))),
+        )
+        for target_id, trees in memberships:
+            producers = {}
+            for tree, exception_target in trees:
+                block = ""
+                if exception_target is not None:
+                    block = self._exception_block(exception_target) or ""
+                for path in tree.rglob("*"):
+                    if not path.is_file():
+                        continue
+                    if not (path.name.startswith("LICENSE")
+                            or path.name.startswith("README")):
+                        continue
+                    rel = str(path.relative_to(tree))
+                    if rel + "," in block:
+                        continue
+                    producers.setdefault(path.name, []).append(
+                        f"{tree.name}/{rel}")
+            for name, rels in producers.items():
+                self.assertEqual(
+                    len(rels), 1,
+                    f"{name} copied more than once into "
+                    f"{target_id}: {rels}")
+
+
+if __name__ == "__main__":
+    unittest.main()

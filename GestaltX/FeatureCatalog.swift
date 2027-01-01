@@ -532,6 +532,17 @@ enum FeatureCatalog {
              title: "Splash Ad Cache Lock",
              subtitle: "Clear and lock other apps' splash-ad cache folders so ad SDKs cannot rebuild them; restore anytime. Needs the container access channel (through iOS 27.3 beta 1); locally cached ads only.",
              destination: .officialTools, symbol: "lock.shield"),
+        // Experimental kernel channel (milestone 1): a temporary,
+        // session-based kernel read/write channel for recorded
+        // iOS 27.0–27.2.1 device/build pairs only. Off by
+        // default; the page itself carries the risk gate, the
+        // three-state capability verdict and the undo journal.
+        page(id: "page.kernelLab", category: .advancedTools,
+             title: "Kernel Channel Lab",
+             subtitle: "Experimental, temporary kernel session for recorded iOS 27.0–27.2.1 device/build pairs. Off by default and risk-gated; everything it changes ends with the session or a reboot.",
+             chineseTitle: "内核实验通道",
+             chineseSubtitle: "实验性质的临时内核会话，仅限 iOS 27.0–27.2.1 已收录的机型/构建组合；默认关闭、开启前有风险确认，它做的改动随会话结束或设备重启失效。",
+             destination: .officialTools, symbol: "cpu"),
         // Guided eSIM wizard (58000061): the settled A3718
         // flow as a step-by-step flow with a device
         // self-check and capability label up front. Filed under

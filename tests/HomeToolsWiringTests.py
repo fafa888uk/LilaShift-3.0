@@ -58,6 +58,7 @@ LEAVES = {
         "pluginInject": "PluginInjectView", "appSourceStore": "AppSourceView",
         "shortcutsActions": "ShortcutsActionsView", "carPlayWallpaper": "CarPlayWallpaperView",
         "adLock": "AdLockView", "esimWizard": "ESIMWizardView", "customResolution": "ResolutionView",
+        "kernelLab": "KernelChannelLabView",
         "profilesTool": "R2ProfilesView", "otaBlock": "R2OTABlockView",
         "screenTime": "R2ScreenTimeView", "airDrop": "R2AirDropView",
         "watchPairing": "R2WatchPairingView",
