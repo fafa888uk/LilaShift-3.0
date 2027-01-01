@@ -13,20 +13,24 @@
 //    they only clear on reboot, and the fresh journal is empty,
 //    so they cannot be rolled back from here)
 //
-//  The profile gate runs before any backend call: an unmatched
-//  device/build pair never reaches backend setup. Closing the
-//  session first rolls the undo journal back, entry by entry,
-//  and only then tears the backend down.
+//  The window check runs before any backend call: a system
+//  outside iOS 27.0–27.2.1 never reaches backend setup. The
+//  device/build pair table is annotation only — an unrecorded
+//  pair inside the window is labelled untested and still
+//  opens. Closing the session first rolls the undo journal
+//  back, entry by entry, and only then tears the backend down.
 //
 
 import Combine
 import Foundation
 
 /// The lab's three display states, kept distinct on purpose:
-/// a matched pair with the channel not yet enabled is not
-/// "unsupported", and an unmatched pair is not "just closed".
+/// an in-window device with the channel not yet enabled is not
+/// "unsupported", and an out-of-window device is not "just
+/// closed". `supported` carries the annotation-layer profile:
+/// the recorded pair, or nil when this pair is untested.
 enum KernelChannelGateState: Equatable, Sendable {
-    case supported(grade: KernelProfileGrade)
+    case supported(profile: KernelDeviceProfile?)
     case unsupported(reason: String)
     case channelClosed
 }
@@ -77,16 +81,12 @@ final class KernelSession: ObservableObject {
 
     var gateState: KernelChannelGateState {
         switch profileVerdict {
-        case .match(let profile):
+        case .inWindow(let profile):
             return consentAccepted
-                ? .supported(grade: profile.grade)
+                ? .supported(profile: profile)
                 : .channelClosed
         case .outOfWindow(let reason):
             return .unsupported(reason: reason)
-        case .unknownPair(let productType, let osBuild):
-            return .unsupported(reason: LilaCopy.localized(
-                "这台设备的机型与系统构建组合（\(productType) / \(osBuild)）不在已收录的内核通道画像内，通道不会启动。",
-                "This device/build pair (\(productType) / \(osBuild)) is not in the recorded kernel-channel profile table, so the channel will not start."))
         }
     }
 
@@ -95,13 +95,16 @@ final class KernelSession: ObservableObject {
     /// channel is off.
     func capabilityVerdict() -> CapabilityVerdict {
         switch gateState {
-        case .supported(let grade):
+        case .supported(let profile):
             return CapabilityVerdict(
                 featureID: KernelChannelFeature.id,
                 state: .available,
-                evidence: ["profile matched",
-                           grade == .verified ? "hardware-verified pair"
-                                              : "pair listed but not hardware-verified"])
+                evidence: ["system version inside the iOS 27.0–27.2.1 supported range",
+                           profile == nil
+                               ? "device/build pair not recorded — untested"
+                               : (profile!.grade == .verified
+                                   ? "recorded pair, hardware-verified"
+                                   : "recorded pair, measured downstream; not hardware-verified on this backend")])
         case .unsupported(let reason):
             return CapabilityVerdict(
                 featureID: KernelChannelFeature.id,
@@ -111,7 +114,7 @@ final class KernelSession: ObservableObject {
             return CapabilityVerdict(
                 featureID: KernelChannelFeature.id,
                 state: .needsPrerequisite(.enableExperimentalChannel),
-                evidence: ["profile matched; experimental channel not enabled"])
+                evidence: ["system version inside the supported range; experimental channel not enabled"])
         }
     }
 
@@ -123,7 +126,7 @@ final class KernelSession: ObservableObject {
     }
 
     func start() async {
-        guard case .match = profileVerdict else { return }
+        guard case .inWindow = profileVerdict else { return }
         guard consentAccepted else { return }
         switch phase {
         case .off, .expired, .failed: break

@@ -6,9 +6,13 @@ merge cannot silently weaken them:
 
 - the vendored backend is complete, unmodified in structure, and
   fully covered by its per-file provenance manifest;
-- the profile gate admits only recorded (product type, build)
-  pairs, grades the maintainer's Air pair unverified, and fails
-  closed on unknown pairs and out-of-window builds;
+- the profile gate's only hard condition is the system window
+  (runtime-measured OS version inside iOS 27.0–27.2.1): an
+  in-window pair the table never recorded still opens, labelled
+  untested, while the table itself keeps its data discipline
+  (only measured pairs are recorded, the maintainer's Air pair
+  graded unverified) and out-of-window systems stay closed with
+  the reason stated (user directive, 2027-01-01);
 - the session state machine gates backend setup behind the
   profile verdict and the user's risk consent, rolls the undo
   journal back before teardown, and reports an unclean previous
@@ -137,10 +141,27 @@ class KernelChannelGateTests(unittest.TestCase):
         # matrix's iOS 27.1 section.)
         self.assertNotIn('"iPhone19,4", osBuild: "24A94232"', gate)
 
-    def test_gate_fails_closed(self):
+    def test_gate_window_is_the_only_hard_gate(self):
         gate = read(GATE)
-        self.assertIn("case unknownPair", gate)
+        # The verdict has exactly two shapes: inside the window
+        # (openable, profile is annotation only) and outside it
+        # (closed, reason stated). There is no third verdict
+        # that blocks an in-window pair for being unrecorded.
+        self.assertIn("case inWindow(profile: KernelDeviceProfile?)",
+                      gate)
         self.assertIn("case outOfWindow", gate)
+        self.assertNotIn("unknownPair", gate)
+        self.assertNotIn("case match", gate)
+        # The verdict is decided by the window check on the OS
+        # version; the pair lookup only fills the annotation.
+        verdict_body = gate.split("static func verdict")[1]
+        self.assertIn("guard inWindow(osVersion: osVersion)",
+                      verdict_body)
+        self.assertIn("return .inWindow(profile: matched)",
+                      verdict_body)
+        # Out-of-window copy states the actual reason: the
+        # system is outside the supported range.
+        self.assertIn("不在内核通道的支持范围内", gate)
         # Window is iOS 27.0-27.2.1 only: major pinned, minor
         # capped, 27.2 patch capped at 1.
         self.assertIn("parts[0] == 27", gate)
@@ -149,8 +170,16 @@ class KernelChannelGateTests(unittest.TestCase):
 
     def test_session_gates_backend_behind_verdict_and_consent(self):
         session = read(SESSION)
-        self.assertIn("guard case .match = profileVerdict", session)
+        self.assertIn("guard case .inWindow = profileVerdict", session)
         self.assertIn("guard consentAccepted", session)
+        # The annotation layer never reaches the session as a
+        # block: no unrecorded-pair rejection survives anywhere
+        # in the session's gate mapping.
+        self.assertNotIn("unknownPair", session)
+        self.assertNotIn("不在已收录", session)
+        self.assertNotIn("通道不会启动", session)
+        self.assertIn("case .inWindow(let profile)", session)
+        self.assertIn(".supported(profile: profile)", session)
         self.assertIn("kernelChannel.riskAccepted.v1", session)
         # An unclean previous session reads as expired.
         self.assertIn("kernelChannel.sessionWasActive.v1", session)
@@ -269,6 +298,34 @@ class KernelChannelSurfaceTests(unittest.TestCase):
                       read(HOST))
         self.assertIn('#import "../KernelChannel/KernelBackend.h"',
                       read(BRIDGING))
+
+    def test_lab_view_labels_measurement_without_blocking(self):
+        lab = read(LAB_VIEW)
+        # Both annotation labels exist and are reachable: a
+        # recorded pair reads measured, an in-window pair with
+        # no record reads untested — as a footnote that says the
+        # channel can still open, never as a rejection.
+        self.assertIn("已实测", lab)
+        self.assertIn("未实测", lab)
+        self.assertIn("通道可以开启", lab)
+        self.assertIn("session.profileVerdict.matchedProfile", lab)
+        # No copy anywhere on the surface may present an
+        # unrecorded pair as a reason the channel cannot open.
+        for phrase in ("不在已收录", "不在内核通道画像内",
+                       "通道不会启动", "not in the recorded"):
+            self.assertNotIn(phrase, lab)
+        # The catalog and the capability hard line tell the
+        # same story as the page: window gates, pairs annotate.
+        catalog_entry = read(CATALOG).split(
+            'page(id: "page.kernelLab"')[1].split("),")[0]
+        self.assertIn("未收录的组合可开启但会标注未实测",
+                      catalog_entry)
+        capability = read(CAPABILITY)
+        hard_line = capability.split(
+            'id: "kernel-channel-window"')[1].split("),")[0]
+        self.assertIn("any device inside that range may open it",
+                      hard_line)
+        self.assertIn("labelled untested", hard_line)
 
     def test_slash_imports_resolve_relative_to_importer(self):
         # Neither app target carries header search paths, and the

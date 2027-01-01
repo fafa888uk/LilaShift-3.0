@@ -6,8 +6,10 @@
 //  The experimental kernel channel's lab page. Honesty rules for
 //  this page: the three gate states (supported / unsupported /
 //  channel not enabled) are always shown as three different
-//  states; an unverified device/build pair is labelled
-//  unverified; a session that ended with the process or a reboot
+//  states; the measurement annotation is always shown as what
+//  it is — a recorded pair is labelled measured, an in-window
+//  pair with no record is labelled untested (and still opens);
+//  a session that ended with the process or a reboot
 //  is shown as expired, never as still active; and the payload
 //  switch reflects the journal's recorded state, not the last
 //  tap.
@@ -52,13 +54,11 @@ struct KernelChannelLabView: View {
     private var statusSection: some View {
         Section(LilaCopy.localized("通道状态", "Channel status")) {
             switch session.gateState {
-            case .supported(let grade):
+            case .supported(let profile):
                 LabeledContent(LilaCopy.localized("门控结论", "Gate"),
                                value: LilaCopy.localized("支持", "Supported"))
-                LabeledContent(LilaCopy.localized("画像等级", "Profile grade"),
-                               value: grade == .verified
-                                   ? LilaCopy.localized("已真机验证", "Hardware-verified")
-                                   : LilaCopy.localized("未验证", "Unverified"))
+                LabeledContent(LilaCopy.localized("实测标注", "Measurement"),
+                               value: measurementText(profile))
             case .unsupported(let reason):
                 LabeledContent(LilaCopy.localized("门控结论", "Gate"),
                                value: LilaCopy.localized("不支持", "Unsupported"))
@@ -71,8 +71,15 @@ struct KernelChannelLabView: View {
                            value: identity.productType ?? "—")
             LabeledContent(LilaCopy.localized("系统构建", "OS build"),
                            value: identity.osBuild ?? "—")
-            if case .match(let profile) = session.profileVerdict {
+            if let profile = session.profileVerdict.matchedProfile {
                 Text(profile.note).font(.footnote).foregroundStyle(.secondary)
+            }
+            if case .inWindow = session.profileVerdict,
+               session.profileVerdict.matchedProfile == nil {
+                Text(LilaCopy.localized(
+                    "这台设备的机型/构建组合还没有实测记录，属于未实测；系统在支持范围内，通道可以开启，只是稳定性没有实测背书。",
+                    "This device/build pair has no measurement record yet, so it counts as untested. The system is inside the supported range and the channel can open; it just has no measurement backing its stability."))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             LabeledContent(LilaCopy.localized("会话", "Session"),
                            value: phaseText)
@@ -83,6 +90,20 @@ struct KernelChannelLabView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// The annotation layer's label for this device/build pair:
+    /// a recorded pair is measured (its grade says where the
+    /// measurement ran); no record inside the window is
+    /// untested — a label, never a block.
+    private func measurementText(_ profile: KernelDeviceProfile?) -> String {
+        guard let profile else {
+            return LilaCopy.localized("未实测", "Untested")
+        }
+        return profile.grade == .verified
+            ? LilaCopy.localized("已实测", "Measured")
+            : LilaCopy.localized("已实测（下游实测记录，本通道未验）",
+                                 "Measured (downstream record; not verified on this channel)")
     }
 
     private var phaseText: String {
@@ -101,8 +122,8 @@ struct KernelChannelLabView: View {
     private var consentSection: some View {
         Section(LilaCopy.localized("风险说明", "Before you enable")) {
             Text(LilaCopy.localized(
-                "这个通道会在当前系统里建立一个临时内核读写会话，只在 iOS 27.0–27.2.1 的已收录机型/构建组合上工作。它可能不稳定，极端情况下可能导致系统或桌面重启；会话在 App 退出或设备重启后结束，它做的改动只存在于桌面进程的内存里，设备重启后恢复原状。它不是越狱，不会安装任何常驻组件。",
-                "This channel opens a temporary kernel read/write session on this system. It only works on recorded device/build pairs on iOS 27.0–27.2.1. It can be unstable and may, in the worst case, restart the system or SpringBoard. The session ends when the app exits or the device reboots; changes it makes live only in the SpringBoard process's memory and are undone when the device reboots. It is not a jailbreak and installs nothing persistent."))
+                "这个通道会在当前系统里建立一个临时内核读写会话，支持 iOS 27.0–27.2.1：系统在这个范围内就能开启，已收录的机型/构建组合有实测记录，未收录的组合属于未实测、开启前会如实标注。它可能不稳定，极端情况下可能导致系统或桌面重启；会话在 App 退出或设备重启后结束，它做的改动只存在于桌面进程的内存里，设备重启后恢复原状。它不是越狱，不会安装任何常驻组件。",
+                "This channel opens a temporary kernel read/write session on this system. It supports iOS 27.0–27.2.1: any system inside that range can open it. Recorded device/build pairs carry measurement records; an unrecorded pair counts as untested and is labelled as such before you enable. It can be unstable and may, in the worst case, restart the system or SpringBoard. The session ends when the app exits or the device reboots; changes it makes live only in the SpringBoard process's memory and are undone when the device reboots. It is not a jailbreak and installs nothing persistent."))
                 .font(.footnote)
             Button(LilaCopy.localized("我了解风险，开启实验通道", "I understand the risk — enable the experimental channel")) {
                 session.acceptConsent()

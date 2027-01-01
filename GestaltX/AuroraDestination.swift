@@ -109,8 +109,10 @@ enum AuroraOfficialPage: String, Equatable {
     // with read-back verification, sentinel-gated.
     case adLock
     // Experimental kernel channel lab: session-based kernel
-    // read/write on recorded iOS 27.0–27.2.1 device/build pairs,
-    // off by default, risk-gated. See KernelChannel/.
+    // read/write on iOS 27.0–27.2.1 (the window is the gate;
+    // recorded pairs are measured, unrecorded pairs open
+    // labelled untested), off by default, risk-gated.
+    // See KernelChannel/.
     case kernelLab
     // Guided eSIM card-writing wizard for the China-mainland
     // iPhone 18 Pro Max (A3718), 58000061: self-check first,

@@ -4,18 +4,23 @@
 //  LilaShift
 //
 //  The device/build gate for the experimental kernel channel.
-//  Support is a property of an exact (product type, OS build)
-//  pair, never of a version range: the channel's backend derives
-//  its target from the exact kernelcache and fails closed on
-//  unknown layouts, so this gate only admits pairs that are
-//  recorded below, each with its verification grade. A pair that
-//  was never hardware-verified is graded .unverified and shown
-//  as such — it is never presented as supported-and-proven.
+//  The only hard gate is the system window, judged on the
+//  runtime-measured OS version: any device whose system is
+//  iOS 27.0–27.2.1 may open the channel (user directive,
+//  2027-01-01: a supported system is enough to open). The
+//  recorded (product type, OS build) pair table below is an
+//  annotation layer, never a gate: a recorded pair means this
+//  combination has measurement records behind it (graded
+//  .verified when this backend hardware-verified it,
+//  .unverified when the measurement ran elsewhere), and an
+//  unrecorded pair inside the window is labelled untested —
+//  shown as such, but never blocked from opening.
 //
 //  The window itself is a hard fact of the channel: the
 //  underlying issue is fixed from iOS 27.3 beta 1 (24C5037i),
-//  and iOS 26.x / 18.x are not affected at all, so builds outside
-//  iOS 27.0–27.2.1 are out of window before any pair lookup.
+//  and iOS 26.x / 18.x are not affected at all, so a system
+//  outside iOS 27.0–27.2.1 is out of window and the channel
+//  stays closed there, with the reason stated.
 //
 
 import Foundation
@@ -36,14 +41,24 @@ struct KernelDeviceProfile: Equatable, Sendable {
 }
 
 enum KernelProfileVerdict: Equatable, Sendable {
-    /// Exact pair recorded; the backend may be asked to start.
-    case match(KernelDeviceProfile)
-    /// Outside the channel's system window; no pair can match.
+    /// Inside the supported window: the channel may be opened.
+    /// `profile` is annotation only — the recorded pair when
+    /// this exact device/build combination has measurement
+    /// records, nil when it does not. A nil profile is labelled
+    /// untested at the surface; it never blocks opening.
+    case inWindow(profile: KernelDeviceProfile?)
+    /// Outside the channel's system window (or the OS version
+    /// could not be read, so window membership cannot be
+    /// established): the channel cannot run here.
     case outOfWindow(reason: String)
-    /// Inside the window, but this exact pair is not recorded.
-    /// The channel fails closed: an unrecorded pair must not
-    /// reach backend setup.
-    case unknownPair(productType: String, osBuild: String)
+
+    /// The recorded pair behind this verdict, when one exists.
+    /// Annotation only; nil both out of window and for an
+    /// in-window pair that was never recorded.
+    var matchedProfile: KernelDeviceProfile? {
+        if case .inWindow(let profile) = self { return profile }
+        return nil
+    }
 }
 
 enum KernelProfileGate {
@@ -135,21 +150,25 @@ enum KernelProfileGate {
         return true
     }
 
+    /// The window is judged on the OS version alone: the
+    /// device/build pair only feeds the annotation lookup, so
+    /// an unreadable model or build degrades the annotation to
+    /// "untested", never the verdict to "closed".
     static func verdict(productType: String?, osBuild: String?,
                         osVersion: String?) -> KernelProfileVerdict {
-        guard let productType, let osBuild else {
+        guard let osVersion else {
             return .outOfWindow(reason: LilaCopy.localized(
-                "读不到这台设备的机型或系统构建号，无法核对内核通道画像。",
-                "This device's model or OS build could not be read, so no kernel-channel profile can be matched."))
+                "读不到这台设备的系统版本，无法确认它是否在内核通道的支持范围内（iOS 27.0–27.2.1）。",
+                "This device's OS version could not be read, so it cannot be confirmed inside the kernel channel's supported range (iOS 27.0–27.2.1)."))
         }
         guard inWindow(osVersion: osVersion) else {
             return .outOfWindow(reason: LilaCopy.localized(
-                "内核通道只存在于 iOS 27.0–27.2.1：这个系统版本不在窗口内，通道起不来。",
-                "The kernel channel exists only on iOS 27.0–27.2.1; this system version is outside that window."))
+                "当前系统不在内核通道的支持范围内：通道支持 iOS 27.0–27.2.1，这个版本不在范围内，无法开启。",
+                "This system is outside the kernel channel's supported range: the channel supports iOS 27.0–27.2.1, this version is outside that range, and the channel cannot open."))
         }
-        if let match = profile(productType: productType, osBuild: osBuild) {
-            return .match(match)
+        let matched = productType.flatMap { type in
+            osBuild.flatMap { profile(productType: type, osBuild: $0) }
         }
-        return .unknownPair(productType: productType, osBuild: osBuild)
+        return .inWindow(profile: matched)
     }
 }
