@@ -59,8 +59,22 @@ extension FeatureCapabilitySignals {
                 uniqueKeysWithValues: report.evaluations.map { ($0.featureID, $0) })
             signals.productType = report.profile.productType.value
             signals.osVersion = report.profile.osVersion.value
+            signals.modelNumber = report.profile.modelNumber.value
+            signals.esimSentinel = report.profile.osBuild.value.map {
+                VersionSentinel.state(forBuild: $0)
+            }
         }
         signals.liveAccessAvailable = liveAccessAvailable
+        // The same device-language reading the eligibility
+        // self-check uses, and the signing overview the support
+        // centre already subscribes to — both are existing
+        // readings, no new probe is opened here.
+        signals.deviceLanguage = Locale.preferredLanguages.first
+        let signing = FeatureCapabilitySignals.signingMaterial(
+            overview: SigningCenter.shared.overview,
+            stale: SigningCenter.shared.overviewStale)
+        signals.signingMaterialUsable = signing.usable
+        signals.signingMaterialBlocker = signing.blocker
         let own = FeatureCapabilityEntitlementCache.snapshot
         signals.packetTunnelEntitlement = own.packetTunnel
         signals.siriEntitlement = own.siri

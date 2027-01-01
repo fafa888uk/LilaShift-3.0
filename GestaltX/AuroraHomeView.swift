@@ -118,6 +118,8 @@ enum AuroraHomeCore {
         [
             Section(id: "common",
                     title: LilaCopy.localized("主要功能", "Main Features"),
+                    note: LilaCopy.localized("徽标「未验证」＝尚未完成逐项判定，不代表不可用；点进功能页可看逐项判定结果。",
+                                             "An \"Unverified\" badge means the per-item verdicts have not been completed yet — it does not mean the feature cannot be used; open the feature page for the per-item verdicts."),
                     entryIDs: ["dash.aiOnly", "page.esimWizard", "page.dvtLocation",
                                signingID, "page.beautify", "extra.modelSpoof"]),
         ]

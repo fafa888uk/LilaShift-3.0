@@ -130,6 +130,31 @@ struct FeatureCapabilitySignals: Equatable, Sendable {
     /// Device facts from the report profile, for evidence lines.
     var productType: String? = nil
     var osVersion: String? = nil
+    /// Regulatory model number from the report profile
+    /// (`DeviceProfile.modelNumber`), for the eSIM wizard's
+    /// A3718 model verdict. `nil` when unread.
+    var modelNumber: String? = nil
+    /// The version sentinel for the report profile's OS build
+    /// (`VersionSentinel.state(forBuild:)` over
+    /// `DeviceProfile.osBuild`). The eSIM annotation pairs this
+    /// with the live-access lease — the wizard's own dual
+    /// condition — instead of any static classification.
+    var esimSentinel: VersionSentinelState? = nil
+    /// The device language exactly as the eligibility
+    /// self-check reads it (`Locale.preferredLanguages.first`).
+    /// Caps AI aggregation: while it is not
+    /// `R2EligibilityCheck.requiredDeviceLanguage`, no AI
+    /// aggregate may claim ready/available.
+    var deviceLanguage: String? = nil
+    /// The signing-material verdict derived from the overview
+    /// `FeatureSupportCenter` already subscribes to
+    /// (`SigningCenter.$overview`), derived by
+    /// `signingMaterial(overview:stale:now:)`. `nil` usable
+    /// means the overview could not judge (stale or unread).
+    var signingMaterialUsable: Bool? = nil
+    /// Why the signing material cannot sign, when
+    /// `signingMaterialUsable == false`.
+    var signingMaterialBlocker: String? = nil
     /// `GestaltManager.liveAccessVerdict`: the live MobileGestalt
     /// access route's merged verdict (`true` verified working,
     /// `false` blocked, `nil` not checked yet).
@@ -150,6 +175,50 @@ struct FeatureCapabilitySignals: Equatable, Sendable {
     var signedAppGroupCount: Int? = nil
 
     static let empty = FeatureCapabilitySignals()
+
+    /// Derives the signing-material verdict from one measured
+    /// overview — the same material facts
+    /// `SigningOverview.manualInstallBlocker` gates signing on
+    /// (material saved, certificate readable and unexpired,
+    /// profiles readable and present or refreshable through a
+    /// signed-in Apple ID). A stale overview judges nothing:
+    /// its facts may no longer describe the saved material.
+    static func signingMaterial(
+        overview: SigningOverview, stale: Bool, now: Date = Date()
+    ) -> (usable: Bool?, blocker: String?) {
+        if stale { return (nil, nil) }
+        if !overview.materialSaved {
+            return (false, LilaCopy.localized(
+                "尚未导入签名材料（证书与描述文件），先在签名页导入并验证保存。",
+                "No signing material (certificate and profiles) has been imported yet; import and validate it on the Signing page first."))
+        }
+        if overview.certificateUnreadable {
+            return (false, LilaCopy.localized(
+                "已保存的证书读取失败，请重新验证证书和密码。",
+                "The saved certificate cannot be read; re-validate the certificate and password."))
+        }
+        guard let expiry = overview.certificateExpiry else {
+            return (false, LilaCopy.localized(
+                "证书有效期未读到，请先导入证书和描述文件并验证保存。",
+                "The certificate expiry could not be read; import the certificate and profiles and validate them first."))
+        }
+        if expiry <= now {
+            return (false, LilaCopy.localized(
+                "签名证书已过期，请先更换。",
+                "The signing certificate has expired; replace it first."))
+        }
+        if overview.profileUnreadableCount > 0 {
+            return (false, LilaCopy.localized(
+                "有已保存的描述文件读取失败，请检查签名资料后重试。",
+                "A saved profile cannot be read; check the signing material and retry."))
+        }
+        if overview.profileCount == 0 && overview.appleIDUsername == nil {
+            return (false, LilaCopy.localized(
+                "没有可用的描述文件，也没有可刷新描述文件的 Apple ID 账号。",
+                "No usable profile is saved and no Apple ID account is available to refresh one."))
+        }
+        return (true, nil)
+    }
 }
 
 /// Resolves the annotation for any feature id — catalog preset,
@@ -172,9 +241,17 @@ struct FeatureCapabilitySignals: Equatable, Sendable {
 /// 7. The hotd0g-channel pages (the unified card's
 ///    `needsDeviceConditionPageIDs` set), gated on the token
 ///    verdict.
-/// 8. The unified card's static page classification (preview-only
+/// 8. Measured special pages and aggregates: the eSIM wizard
+///    (model verdict + sentinel/lease dual condition, shared
+///    with the wizard's own self-check), the beautify centre
+///    (an aggregate page judged per item inside the page), the
+///    signing entry (the subscribed overview's material
+///    verdict), and the aggregate entries (`dash.aiOnly`,
+///    `dash.unlock`, `extra.modelSpoof`), whose verdicts are
+///    aggregated from their members' real evaluations.
+/// 9. The unified card's static page classification (preview-only
 ///    and read-only pages).
-/// 9. Fallback: undetermined, with the feature's own description
+/// 10. Fallback: undetermined, with the feature's own description
 ///    as the static note.
 enum FeatureCapabilityAnnotationResolver {
     static func annotation(
@@ -330,7 +407,92 @@ enum FeatureCapabilityAnnotationResolver {
             }
         }
 
-        // 8. The unified card's static page classification:
+        // 8a. eSIM wizard: NEVER the static page classification.
+        // Its real verdict is the wizard's own dual condition —
+        // the model verdict (A3718) plus `writeBlocked`
+        // (sentinel-gated build AND no live lease) from
+        // `ESIMWizardEligibility`, built here from the same
+        // readings the wizard page builds it from.
+        if id == "page.esimWizard" {
+            return esimAnnotation(signals: signals, evidence: evidence,
+                                  fallbackNote: fallbackNote)
+        }
+
+        // 8b. Beautify centre: an aggregate page whose children
+        // (glass, status bar, wallpapers, …) DO write system
+        // configuration, so the static "does not write" reason
+        // would be false. Its availability is judged per item
+        // by the page's own on-open check; no app-wide signal
+        // aggregates those, so this stays honestly undetermined.
+        if id == "page.beautify" {
+            return make(.undetermined, recommendation: .undetermined,
+                        reason: LilaCopy.localized("聚合页：可用性以美化中心页内逐项自检为准——其下属玻璃、状态栏、壁纸等子项均写入系统配置，打开页面时会逐项检测本机状态，此处不做静态判定。",
+                                                   "Aggregate page: availability follows the Beautify Centre's own per-item check — its glass, status-bar and wallpaper children all write system configuration and are checked on this device when the page opens; no static verdict is given here."))
+        }
+
+        // 8c. Aggregate entries: aggregate the members' real
+        // per-item evaluations instead of never judging.
+        if id == "dash.aiOnly" || id == "extra.modelSpoof" {
+            // Model spoofing's measured surface is the Apple
+            // Intelligence page's identity staging — the same
+            // AI member set as `dash.aiOnly`.
+            if let aggregate = aggregateAnnotation(
+                id: id, memberIDs: ChinaUnlock.aiCapabilityIDs,
+                applyLanguageCap: true,
+                signals: signals, evidence: evidence, fallbackNote: fallbackNote) {
+                return aggregate
+            }
+            return make(.undetermined, recommendation: .undetermined,
+                        reason: Self.unverifiedAggregationReason)
+        }
+        if id == "dash.unlock" {
+            let memberIDs = [FeatureEligibilityEvaluator.regionCodeFeatureID,
+                             FeatureEligibilityEvaluator.esimFeatureID]
+                + ChinaUnlock.aiCapabilityIDs
+            if let aggregate = aggregateAnnotation(
+                id: id, memberIDs: memberIDs,
+                applyLanguageCap: true,
+                signals: signals, evidence: evidence, fallbackNote: fallbackNote) {
+                return aggregate
+            }
+            return make(.undetermined,
+                        prerequisites: [
+                            FeatureCapabilityPrerequisite(
+                                title: LilaCopy.localized("MobileGestalt 实时访问通道", "MobileGestalt live access"),
+                                satisfied: signals.liveAccessAvailable),
+                            FeatureCapabilityPrerequisite(
+                                title: LilaCopy.localized("签名 App Group", "Signed App Group"),
+                                satisfied: signals.signedAppGroupCount.map { $0 > 0 }),
+                        ],
+                        recommendation: .undetermined,
+                        reason: Self.unverifiedAggregationReason)
+        }
+
+        // 8d. Signing: consume the overview signal the support
+        // centre already subscribes to (derived in
+        // `FeatureCapabilitySignals.signingMaterial`).
+        if id == "home.signing" {
+            let prereq = FeatureCapabilityPrerequisite(
+                title: LilaCopy.localized("签名材料（证书与描述文件）", "Signing material (certificate and profiles)"),
+                satisfied: signals.signingMaterialUsable)
+            switch signals.signingMaterialUsable {
+            case true:
+                return make(.available, prerequisites: [prereq], recommendation: .asNeeded,
+                            reason: LilaCopy.localized("签名概览实测：证书未过期且有可用描述文件（或可经已登录的 Apple ID 刷新），可按需签名。",
+                                                       "The signing overview reads a live certificate with a usable profile (or an Apple ID that can refresh one), so signing is available as needed."))
+            case false:
+                return make(.unavailable, prerequisites: [prereq], recommendation: .notRecommended,
+                            reason: signals.signingMaterialBlocker
+                                ?? LilaCopy.localized("签名材料存在阻断，见签名页概览。",
+                                                      "The signing material is blocked; see the Signing page overview."))
+            case nil:
+                return make(.undetermined, prerequisites: [prereq], recommendation: .undetermined,
+                            reason: LilaCopy.localized("未能自动判定：签名概览尚未成功读取（或已过期），以签名页的实时概览为准。",
+                                                       "Not automatically determined: the signing overview has not been read successfully (or is stale); the Signing page's live overview decides."))
+            }
+        }
+
+        // 9. The unified card's static page classification:
         // preview-only pages never write anything; pages outside
         // every writing set are read-only.
         if FeatureCardDetailBuilder.previewOnlyPageIDs.contains(id) {
@@ -351,29 +513,6 @@ enum FeatureCapabilityAnnotationResolver {
                         reason: LilaCopy.localized("仅导入与管理订阅和节点，不建立隧道连接，不依赖 packet-tunnel 权限。",
                                                    "Importing and managing subscriptions and nodes only — no tunnel is started and no packet-tunnel entitlement is needed."))
         }
-        if id == "home.signing" {
-            return make(.undetermined,
-                        prerequisites: [FeatureCapabilityPrerequisite(
-                            title: LilaCopy.localized("签名材料（证书与描述文件）", "Signing material (certificate and profiles)"),
-                            satisfied: nil)],
-                        recommendation: .undetermined,
-                        reason: LilaCopy.localized("未能自动判定：签名能力以签名页的实时概览为准（证书、描述文件与权限逐项实读）。",
-                                                   "Not automatically determined: signing ability is whatever the Signing page's live overview reads — certificate, profiles and entitlements, item by item."))
-        }
-        if id == "dash.unlock" {
-            return make(.undetermined,
-                        prerequisites: [
-                            FeatureCapabilityPrerequisite(
-                                title: LilaCopy.localized("MobileGestalt 实时访问通道", "MobileGestalt live access"),
-                                satisfied: signals.liveAccessAvailable),
-                            FeatureCapabilityPrerequisite(
-                                title: LilaCopy.localized("签名 App Group", "Signed App Group"),
-                                satisfied: signals.signedAppGroupCount.map { $0 > 0 }),
-                        ],
-                        recommendation: .undetermined,
-                        reason: LilaCopy.localized("未能自动判定：逐项预设的判定在功能目录中按本机报告逐项给出，此处不汇总猜测。",
-                                                   "Not automatically determined: each preset's verdict is given per item in the feature catalog from the device report; nothing is aggregated or guessed here."))
-        }
         if id == "classic.fields" {
             return make(.undetermined,
                         prerequisites: [FeatureCapabilityPrerequisite(
@@ -384,11 +523,158 @@ enum FeatureCapabilityAnnotationResolver {
                                                    "Not automatically determined: per-key verdicts are given on the MG Control page from model/iOS scope, live values and the sentinel state (MGKeyCompatibility)."))
         }
 
-        // 9. Fallback: no real signal and no grounded static
+        // 10. Fallback: no real signal and no grounded static
         // classification covers this feature.
         return make(.undetermined, recommendation: .undetermined,
                     reason: LilaCopy.localized("未能自动判定：暂无真实信号覆盖此功能，按页面说明按需使用。",
                                                "Not automatically determined: no real signal covers this feature yet; follow the page's own description."))
+    }
+
+    // MARK: - eSIM wizard (dual condition, shared with the wizard)
+
+    /// The eSIM wizard's annotation, built from the SAME pure
+    /// eligibility the wizard page itself uses
+    /// (`ESIMWizardEligibility`): the model verdict plus
+    /// `writeBlocked` (sentinel gates this build AND no live
+    /// lease was granted). An unmeasured lease never resolves
+    /// to available: on a sentinel-gated build it stays
+    /// undetermined until the access check has run.
+    private static func esimAnnotation(
+        signals: FeatureCapabilitySignals, evidence: [String],
+        fallbackNote: String?
+    ) -> FeatureCapabilityAnnotation {
+        let eligibility = ESIMWizardEligibility(
+            productType: signals.productType,
+            modelNumber: signals.modelNumber,
+            regionCode: nil,
+            salesRegionSuffix: nil,
+            sentinel: signals.esimSentinel ?? .unknownBuild(build: ""),
+            liveAccessAvailable: signals.liveAccessAvailable == true)
+        func make(_ availability: FeatureCapabilityAvailability,
+                  recommendation: FeatureCapabilityRecommendation,
+                  reason: String) -> FeatureCapabilityAnnotation {
+            FeatureCapabilityAnnotation(
+                featureID: "page.esimWizard", availability: availability,
+                prerequisites: [
+                    FeatureCapabilityPrerequisite(
+                        title: LilaCopy.localized("机型为国行 iPhone 18 Pro Max（A3718）",
+                                                  "China-mainland iPhone 18 Pro Max (A3718)"),
+                        satisfied: eligibility.modelVerdict == .mismatch
+                            ? false
+                            : (eligibility.modelVerdict == .unknown ? nil : true)),
+                    FeatureCapabilityPrerequisite(
+                        title: LilaCopy.localized("核心写入通道（哨兵＋实测租约）",
+                                                  "Core write channel (sentinel + measured lease)"),
+                        satisfied: signals.liveAccessAvailable == nil
+                            && VersionSentinel.gatesFunction(eligibility.sentinel)
+                            ? nil : !eligibility.writeBlocked),
+                ],
+                recommendation: recommendation, recommendationReason: reason,
+                evidence: evidence, staticNote: fallbackNote)
+        }
+        switch eligibility.modelVerdict {
+        case .mismatch:
+            return make(.unavailable, recommendation: .notRecommended,
+                        reason: LilaCopy.localized("本向导只适用于国行 iPhone 18 Pro Max（A3718），本机机型不符，不要照此流程写卡（与向导页内自检同一判定）。",
+                                                   "This wizard only applies to the China-mainland iPhone 18 Pro Max (A3718); this device's model does not match (the same verdict as the wizard's own self-check)."))
+        case .unknown:
+            return make(.undetermined, recommendation: .undetermined,
+                        reason: LilaCopy.localized("未能自动判定：机型尚未读到，先等设备信息读取完成再看（与向导页内自检同一判定）。",
+                                                   "Not automatically determined: the model has not been read yet; wait for the device read to finish (the same verdict as the wizard's own self-check)."))
+        case .confirmed, .likely:
+            if eligibility.canStart {
+                return make(.available, recommendation: .asNeeded,
+                            reason: eligibility.modelVerdict == .likely
+                                ? LilaCopy.localized("机型像是 18 Pro Max，但监管型号没读到：开始前请到「设置 → 通用 → 关于本机」核对型号是 A3718（与向导页内自检同一判定）。",
+                                                     "The model looks like an 18 Pro Max but the regulatory model could not be read: check in Settings → General → About that the model is A3718 before starting (the same verdict as the wizard's own self-check).")
+                                : LilaCopy.localized("机型与写入通道双条件均已实测通过：国行 iPhone 18 Pro Max（A3718），且核心写入未被哨兵封堵或实测租约已拿到（与向导页内自检同一判定）。",
+                                                     "Both measured conditions pass: China-mainland iPhone 18 Pro Max (A3718), and core writes are not sentinel-blocked or a live lease was granted (the same verdict as the wizard's own self-check)."))
+            }
+            if signals.liveAccessAvailable == nil {
+                // The wizard shows a neutral "checking" state in
+                // exactly this situation; the badge must not
+                // conclude either way before the lease is read.
+                return make(.undetermined, recommendation: .undetermined,
+                            reason: LilaCopy.localized("未能自动判定：本机系统构建被哨兵封堵旧通道，实测租约尚未出结果——租约实测通过才可用，未通过则不可用（与向导页内自检同一判定）。",
+                                                       "Not automatically determined: this build's legacy channel is sentinel-blocked and the live lease has not been measured yet — a granted lease makes it available, a denied one makes it unavailable (the same verdict as the wizard's own self-check)."))
+            }
+            return make(.unavailable, recommendation: .notRecommended,
+                        reason: LilaCopy.localized("系统版本已封堵核心写入且实测租约未拿到，新卡写不进去；已写好的 eSIM 可能还能用。想写卡须用停留在 iOS 27.0–27.2.1 的设备（与向导页内自检同一判定）。",
+                                                   "Core writes are blocked on this iOS build and no live lease was granted, so no new eSIM can be written; eSIMs already written may keep working. Use a device still on iOS 27.0–27.2.1 (the same verdict as the wizard's own self-check)."))
+        }
+    }
+
+    // MARK: - Aggregation
+
+    /// The standing note for aggregate entries: an unverified
+    /// badge means the per-item verdicts have not been
+    /// completed — it never means the feature cannot be used.
+    static var unverifiedAggregationReason: String {
+        LilaCopy.localized(
+            "未验证＝尚未完成逐项判定，不代表不可用；点进页面可看逐项判定结果。",
+            "Unverified means the per-item verdicts have not been completed yet — it does not mean the feature cannot be used; open the page for the per-item verdicts.")
+    }
+
+    /// Aggregates member evaluations into one entry's
+    /// annotation. Returns `nil` when no member has any
+    /// evaluation at all (nothing to aggregate — the caller
+    /// falls back to undetermined). Rules, in order:
+    /// any member `.conflict`/`.unsupported` → unavailable with
+    /// the first such member's reason; the AI language cap (a
+    /// device language other than en-US caps the aggregate at
+    /// not-ready, mirroring `R2EligibilityCheck`); unknowns in
+    /// the majority → undetermined; any `.eligibleToEnable` →
+    /// available; all `.nativeSupported`/`.alreadyConfigured`
+    /// → available (already in place).
+    private static func aggregateAnnotation(
+        id: String, memberIDs: [String], applyLanguageCap: Bool,
+        signals: FeatureCapabilitySignals, evidence: [String],
+        fallbackNote: String?
+    ) -> FeatureCapabilityAnnotation? {
+        let members = memberIDs.compactMap { signals.evaluations[$0] }
+        guard !members.isEmpty else { return nil }
+        func make(_ availability: FeatureCapabilityAvailability,
+                  recommendation: FeatureCapabilityRecommendation,
+                  reason: String) -> FeatureCapabilityAnnotation {
+            FeatureCapabilityAnnotation(
+                featureID: id, availability: availability,
+                prerequisites: [FeatureCapabilityPrerequisite(
+                    title: LilaCopy.localized("成员逐项资格判定（\(members.count)/\(memberIDs.count) 项已判定）",
+                                              "Per-item member verdicts (\(members.count)/\(memberIDs.count) judged)"),
+                    satisfied: availability == .undetermined ? nil : availability == .available)],
+                recommendation: recommendation, recommendationReason: reason,
+                evidence: evidence, staticNote: fallbackNote)
+        }
+        if let blocked = members.first(where: {
+            $0.eligibility == .conflict || $0.eligibility == .unsupported
+        }) {
+            return make(.unavailable, recommendation: .notRecommended,
+                        reason: LilaCopy.localized("逐项判定中有待处理项：", "A member verdict needs attention: ")
+                            + blocked.title + " — " + blocked.reason)
+        }
+        if applyLanguageCap, let language = signals.deviceLanguage,
+           language != R2EligibilityCheck.requiredDeviceLanguage {
+            return make(.unavailable, recommendation: .notRecommended,
+                        reason: LilaCopy.localized("待处理：设备语言需 English (US)——资格判定要求设备语言为 English (US)，当前为 \(language)；到系统设置 → 通用 → 语言与地区把 English (US) 排到第一位（与详情页自检同一口径）。",
+                                                   "Needs a step: the device language must be English (US) — eligibility requires it and the current language is \(language); in Settings → General → Language & Region, put English (US) first (the same rule as the detail page's self-check)."))
+        }
+        let unknownCount = members.filter { $0.eligibility == .unknown }.count
+        if unknownCount * 2 > members.count {
+            return make(.undetermined, recommendation: .undetermined,
+                        reason: Self.unverifiedAggregationReason)
+        }
+        if members.contains(where: { $0.eligibility == .eligibleToEnable }) {
+            return make(.available, recommendation: .recommended,
+                        reason: LilaCopy.localized("逐项判定汇总：成员项均可开启或已就绪，无冲突项（逐项结果在页面内查看）。",
+                                                   "Aggregated from the per-item verdicts: every member can be enabled or is already in place, with no conflicts (per-item results are on the page)."))
+        }
+        if unknownCount > 0 {
+            return make(.undetermined, recommendation: .undetermined,
+                        reason: Self.unverifiedAggregationReason)
+        }
+        return make(.available, recommendation: .asNeeded,
+                    reason: LilaCopy.localized("逐项判定汇总：成员项已全部就绪（原生支持或已配置），无冲突项（逐项结果在页面内查看）。",
+                                               "Aggregated from the per-item verdicts: every member is already in place (natively supported or configured), with no conflicts (per-item results are on the page)."))
     }
 
     // MARK: - Presets

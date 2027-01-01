@@ -309,7 +309,8 @@ enum FeatureEligibilityEvaluator {
         document: DocumentSnapshot?,
         layout: MobileGestaltCacheLayout?,
         liveAIEnabled: Bool?,
-        userConfirmedUnverifiedCombination: Bool
+        userConfirmedUnverifiedCombination: Bool,
+        deviceLanguage: String? = nil
     ) -> (eligibility: FeatureEligibility, reason: String) {
         // 1. siriOnDevice is keep-only: the unlock deliberately preserves
         // its device-specific value, so the evaluator never auto-stages
@@ -352,7 +353,8 @@ enum FeatureEligibilityEvaluator {
         if ChinaUnlock.aiCapabilityIDs.contains(featureID) {
             return evaluateAI(featureID: featureID, profile: profile, document: document,
                               layout: layout, liveAIEnabled: liveAIEnabled,
-                              userConfirmedUnverifiedCombination: userConfirmedUnverifiedCombination)
+                              userConfirmedUnverifiedCombination: userConfirmedUnverifiedCombination,
+                              deviceLanguage: deviceLanguage)
         }
 
         // 8-9. Dynamic Island and every other capability need the
@@ -462,7 +464,8 @@ enum FeatureEligibilityEvaluator {
     private static func evaluateAI(
         featureID: String, profile: DeviceProfile, document: DocumentSnapshot?,
         layout: MobileGestaltCacheLayout?, liveAIEnabled: Bool?,
-        userConfirmedUnverifiedCombination: Bool
+        userConfirmedUnverifiedCombination: Bool,
+        deviceLanguage: String? = nil
     ) -> (eligibility: FeatureEligibility, reason: String) {
         let productType = profile.productType.value ?? ""
         let isNativeHardware = profile.isNativeAppleIntelligence.value
@@ -510,6 +513,21 @@ enum FeatureEligibilityEvaluator {
         }
         if capability.isEnabled(in: snapshot.document) {
             return (.alreadyConfigured, L("Configured"))
+        }
+        // Language cap (audit AUDIT-6411-APP §4.3): eligibilityd
+        // also reads the device language, and the self-check
+        // (`R2EligibilityCheck`) fails any language other than
+        // en-US. Without this cap this layer could call an AI
+        // item eligible on a device whose language the real
+        // gate rejects — a false positive the two layers would
+        // disagree on. Only the not-yet-enabled verdict is
+        // capped: native support and already-staged values are
+        // facts about the device, not promises that staging
+        // will pass eligibility. An unread language (nil) caps
+        // nothing — no reading, no verdict.
+        if let deviceLanguage,
+           deviceLanguage != R2EligibilityCheck.requiredDeviceLanguage {
+            return (.conflict, L("Eligibility requires the device language to be English (US); the current device language is \(deviceLanguage). In Settings → General → Language & Region, put English (US) first."))
         }
         return (.eligibleToEnable, L(capability.effectHint))
     }
@@ -1377,7 +1395,8 @@ enum LilaIntelligence {
         regionMode: ChinaUnlockRegionMode = .regionCodeOnly,
         userConfirmedUnverifiedCombination: Bool = false,
         profile: DeviceProfile? = nil,
-        identity: any DeviceIdentitySource = SystemDeviceIdentitySource()
+        identity: any DeviceIdentitySource = SystemDeviceIdentitySource(),
+        deviceLanguage: String? = nil
     ) -> LilaDeviceReport {
         struct StaticBackups: BackupInventorySource {
             let records: [BackupRecord]
@@ -1396,7 +1415,10 @@ enum LilaIntelligence {
             let result = FeatureEligibilityEvaluator.evaluate(
                 featureID: id, profile: profile, document: snapshot, layout: layout,
                 liveAIEnabled: nil,
-                userConfirmedUnverifiedCombination: userConfirmedUnverifiedCombination)
+                userConfirmedUnverifiedCombination: userConfirmedUnverifiedCombination,
+                // The same reading the eligibility self-check
+                // uses; injectable so tests can pin the cap.
+                deviceLanguage: deviceLanguage ?? Locale.preferredLanguages.first)
             evaluationMap[id] = result
             let entry = CapabilityEntry.entry(for: id)
             evaluations.append(LilaFeatureEvaluation(

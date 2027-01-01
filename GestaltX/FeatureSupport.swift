@@ -314,6 +314,14 @@ struct FeatureSupportBadgeView: View {
         switch state {
         case .unsupported(let requirement):
             return LilaCopy.localized("系统不支持", "Not supported") + "：" + requirement
+        case .unverified:
+            // The standing口径, also printed under the home
+            // section: unverified is a missing verdict, never a
+            // verdict of unusable — the row itself navigates to
+            // the page carrying the per-item verdicts.
+            return label + "：" + LilaCopy.localized(
+                "尚未完成逐项判定，不代表不可用，点进页面可看逐项判定",
+                "The per-item verdicts have not been completed yet; this does not mean it cannot be used — open the page for the per-item verdicts")
         default:
             return label
         }

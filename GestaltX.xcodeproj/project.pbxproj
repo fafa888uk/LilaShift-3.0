@@ -163,6 +163,7 @@
 		2626D3584530BA06A2CCC380 /* SystemHealthScoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 093F094BCB46F978E3A84937 /* SystemHealthScoreTests.swift */; };
 		E28B04032B5F8FE4FF1B9276 /* SmartFaultDiagnosisTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B9F2EE54417F1ED12123955 /* SmartFaultDiagnosisTests.swift */; };
 		A512000004E2000000000011 /* FeatureCardDetailTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A512000004E2000000000012 /* FeatureCardDetailTests.swift */; };
+		A512000004E2000000000051 /* FeatureCapabilityAggregationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A512000004E2000000000052 /* FeatureCapabilityAggregationTests.swift */; };
 		A512000004E2000000000021 /* FeatureCategoryGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A512000004E2000000000022 /* FeatureCategoryGroupTests.swift */; };
 		A512000004E2000000000031 /* Stage345UITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A512000004E2000000000032 /* Stage345UITests.swift */; };
 		A512000004E2000000000041 /* ToolGroupMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A512000004E2000000000042 /* ToolGroupMappingTests.swift */; };
@@ -431,6 +432,7 @@
 		093F094BCB46F978E3A84937 /* SystemHealthScoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SystemHealthScoreTests.swift; sourceTree = "<group>"; };
 		8B9F2EE54417F1ED12123955 /* SmartFaultDiagnosisTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmartFaultDiagnosisTests.swift; sourceTree = "<group>"; };
 		A512000004E2000000000012 /* FeatureCardDetailTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FeatureCardDetailTests.swift; sourceTree = "<group>"; };
+		A512000004E2000000000052 /* FeatureCapabilityAggregationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FeatureCapabilityAggregationTests.swift; sourceTree = "<group>"; };
 		A512000004E2000000000022 /* FeatureCategoryGroupTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FeatureCategoryGroupTests.swift; sourceTree = "<group>"; };
 		A512000004E2000000000032 /* Stage345UITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Stage345UITests.swift; sourceTree = "<group>"; };
 		A512000004E2000000000042 /* ToolGroupMappingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ToolGroupMappingTests.swift; sourceTree = "<group>"; };
@@ -802,6 +804,7 @@
 				60AC8DCDF7514C3A80B2C54E /* SlotRestoreTests.swift */,
 				8B9F2EE54417F1ED12123955 /* SmartFaultDiagnosisTests.swift */,
 				A512000004E2000000000012 /* FeatureCardDetailTests.swift */,
+				A512000004E2000000000052 /* FeatureCapabilityAggregationTests.swift */,
 				A512000004E2000000000022 /* FeatureCategoryGroupTests.swift */,
 				A512000004E2000000000032 /* Stage345UITests.swift */,
 				A512000004E2000000000042 /* ToolGroupMappingTests.swift */,
@@ -1229,6 +1232,7 @@
 				EA6A79271C1B4903BD1DC513 /* SlotRestoreTests.swift in Sources */,
 				E28B04032B5F8FE4FF1B9276 /* SmartFaultDiagnosisTests.swift in Sources */,
 				A512000004E2000000000011 /* FeatureCardDetailTests.swift in Sources */,
+				A512000004E2000000000051 /* FeatureCapabilityAggregationTests.swift in Sources */,
 				A512000004E2000000000021 /* FeatureCategoryGroupTests.swift in Sources */,
 				A512000004E2000000000031 /* Stage345UITests.swift in Sources */,
 				A512000004E2000000000041 /* ToolGroupMappingTests.swift in Sources */,

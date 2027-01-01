@@ -273,6 +273,42 @@ final class LilaIntelligenceTests: XCTestCase {
                        "eSIM on a CH device with a resolved layout and restricted flags must be eligible")
     }
 
+    /// Language cap (AUDIT-6411-APP §4.3): the eligibility gate
+    /// reads the device language, so an AI item must not be
+    /// judged eligible-to-enable while the device language is
+    /// not en-US — the same rule `R2EligibilityCheck` applies.
+    /// An en-US language, or no language reading at all, leaves
+    /// the verdict untouched.
+    func testAILanguageCap() throws {
+        let (layout, document) = try CoreModuleFixtures.scannedLayoutAndDocument(
+            audioSlot: false, translatorSlot: true)
+        let profile = CoreModuleFixtures.profile(
+            productType: "iPhone19,1", isNativeAI: false, layout: layout)
+        let snapshot = CoreModuleFixtures.snapshot(document: document)
+        let capped = FeatureEligibilityEvaluator.evaluate(
+            featureID: "ai", profile: profile, document: snapshot,
+            layout: layout, liveAIEnabled: nil,
+            userConfirmedUnverifiedCombination: false,
+            deviceLanguage: "zh-Hans-CN")
+        XCTAssertEqual(capped.eligibility, .conflict,
+                       "A non-en-US device language must cap an AI item below eligible")
+        XCTAssertTrue(capped.reason.contains("English (US)"),
+                      "The cap reason must name the en-US requirement, got: \(capped.reason)")
+        let passing = FeatureEligibilityEvaluator.evaluate(
+            featureID: "ai", profile: profile, document: snapshot,
+            layout: layout, liveAIEnabled: nil,
+            userConfirmedUnverifiedCombination: false,
+            deviceLanguage: "en-US")
+        XCTAssertEqual(passing.eligibility, .eligibleToEnable,
+                       "An en-US device language leaves the AI verdict untouched")
+        let unread = FeatureEligibilityEvaluator.evaluate(
+            featureID: "ai", profile: profile, document: snapshot,
+            layout: layout, liveAIEnabled: nil,
+            userConfirmedUnverifiedCombination: false)
+        XCTAssertEqual(unread.eligibility, .eligibleToEnable,
+                       "No language reading caps nothing")
+    }
+
     /// The report is per-device: a native-AI device reports its AI
     /// capabilities as native, and the China Unlock recommendation
     /// carries blockers for them instead of staging steps.
