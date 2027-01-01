@@ -216,7 +216,7 @@ struct AccessProbeCard: View {
             verdict: verdict,
             detail: String(format: LilaCopy.localized("探针结果：%@ · 生效路线：%@ · 最近记录的失败：%@", "Probe outcome: %@ · Effective route: %@ · Last recorded failure: %@"),
                            "\(outcome)",
-                           effectiveRoute?.rawValue ?? LilaCopy.localized("尚无", "none yet"),
+                           effectiveRoute?.displayName ?? LilaCopy.localized("尚无", "none yet"),
                            DeviceAccessProvider.lastLiveReadFailureText ?? LilaCopy.localized("无", "none"))))
 
         // 4a. MG token layer diagnostics.
@@ -269,7 +269,8 @@ struct AccessProbeCard: View {
         out.append(AccessProbeCheck(
             id: "customization", title: LilaCopy.localized("定制路线", "Customization route"),
             verdict: .unknown,
-            detail: String(format: LilaCopy.localized("已选路线：%@", "Selected route: %@"), routeName)))
+            detail: String(format: LilaCopy.localized("已选路线：%@", "Selected route: %@"),
+                           displayName(forDiagnosticsValue: routeName))))
 
         // 6. Persistence self-check: fingerprints recorded by
         // the unified write entry (GestaltFileStore.commit) vs
@@ -321,10 +322,34 @@ struct AccessProbeCard: View {
             .filter { $0.value is NSNumber || $0.value is String }
             .sorted { $0.key < $1.key }
             .prefix(12)
-            .map { "\($0.key)=\($0.value)" }
+            .map { "\($0.key)=\(displayName(forDiagnosticsValue: $0.value))" }
         return AccessProbeCheck(
             id: id, title: title, verdict: verdict,
             detail: scalars.isEmpty ? LilaCopy.localized("尚无诊断记录。", "No diagnostics recorded yet.")
                                     : scalars.joined(separator: " · "))
+    }
+
+    /// Display-layer naming for the GX layer's internal route
+    /// values. The diagnostics dictionaries and the GX route-name
+    /// helper carry upstream codenames as values ("splork",
+    /// "worse_query", and the combined "splork+legacy" mode);
+    /// this page is a user surface, so the values are mapped to
+    /// neutral route names here, at display time only. The
+    /// internal values are parsed by other consumers
+    /// (CacheTokenAccess reads `mode` for its legacyWin flag,
+    /// GestaltManager reads `mode == "race"`), so they are never
+    /// rewritten at the source.
+    private static func displayName(forDiagnosticsValue value: Any) -> String {
+        guard let string = value as? String else { return "\(value)" }
+        switch string {
+        case "splork":
+            return LilaCopy.localized("缓存路线", "Cache route")
+        case "worse_query":
+            return LilaCopy.localized("查询路线", "Query route")
+        case "splork+legacy":
+            return LilaCopy.localized("缓存路线+旧查询", "Cache route + legacy query")
+        default:
+            return string
+        }
     }
 }

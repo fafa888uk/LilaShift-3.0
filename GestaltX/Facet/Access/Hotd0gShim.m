@@ -71,7 +71,7 @@ static void L(NSString *format, ...) {
     va_start(args, format);
     NSString *line = [[NSString alloc] initWithFormat:format arguments:args];
     va_end(args);
-    NSLog(@"[hotd0g] %@", line);
+    NSLog(@"[access] %@", line);
     HDLogCallback log = gLog;
     const char *message = line.UTF8String;
     if (log && message) log(NULL, message);

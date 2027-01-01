@@ -41,6 +41,74 @@ enum AccessRouteKind: String, CaseIterable, Sendable {
     /// The splork D layer (GXMGTokenAccess): hotd0g parent
     /// grant + single-group race on 27.3+, legacy query below.
     case mgCache = "mgcache"
+
+    /// Neutral user-facing name for the route. The rawValue is
+    /// an internal identifier — route-evidence strings are parsed
+    /// against it (`AccessRouteState.feed`) — so it keeps its
+    /// codename values; surfaces that show the route to the user
+    /// (the access probe's "effective route" line) use this
+    /// display name instead.
+    var displayName: String {
+        switch self {
+        case .worseQuery: return LilaCopy.localized("查询路线", "Query route")
+        case .mgCache: return LilaCopy.localized("缓存路线", "Cache route")
+        }
+    }
+
+    /// The one display mapping for internal route values, shared
+    /// by every surface that renders a route value for the user.
+    /// This is the same mapping `AccessProbeView`'s
+    /// `displayName(forDiagnosticsValue:)` applies at display
+    /// time (its three cases return exactly these names — the
+    /// two route cases resolve through `displayName` above, and
+    /// the combined mode literal is identical), extended with
+    /// the `mgcache` rawValue itself. Values that are not route
+    /// codenames pass through unchanged.
+    static func displayName(forDiagnosticsValue value: String) -> String {
+        switch value {
+        case "splork", "mgcache":
+            return AccessRouteKind.mgCache.displayName
+        case "worse_query":
+            return AccessRouteKind.worseQuery.displayName
+        case "splork+legacy":
+            return LilaCopy.localized("缓存路线+旧查询", "Cache route + legacy query")
+        default:
+            return value
+        }
+    }
+
+    /// Sanitizes a free-form detail string for the session log:
+    /// internal route values embedded inside a longer string
+    /// (route-evidence strings such as
+    /// "route=worse_query, …" or "via=fallback after
+    /// worse_query") are replaced with their neutral display
+    /// names, longest literals first so "splork+legacy" is
+    /// mapped before "splork". This is display-only: the
+    /// evidence string itself, its generation and its parsing
+    /// (`feed`) keep the internal values untouched. The
+    /// `hotd0g` / `NeoSpring` replacements follow the neutral
+    /// wording already used for log lines elsewhere ("access"
+    /// / "respring"); neither literal occurs in any current
+    /// route-evidence string, they are covered defensively so
+    /// a future evidence string cannot leak them into the log.
+    static func logDisplayText(_ text: String) -> String {
+        var out = text
+        out = out.replacingOccurrences(
+            of: "splork+legacy",
+            with: displayName(forDiagnosticsValue: "splork+legacy"))
+        out = out.replacingOccurrences(
+            of: "worse_query",
+            with: AccessRouteKind.worseQuery.displayName)
+        out = out.replacingOccurrences(
+            of: "splork",
+            with: AccessRouteKind.mgCache.displayName)
+        out = out.replacingOccurrences(
+            of: "mgcache",
+            with: AccessRouteKind.mgCache.displayName)
+        out = out.replacingOccurrences(of: "hotd0g", with: "access")
+        out = out.replacingOccurrences(of: "NeoSpring", with: "respring")
+        return out
+    }
 }
 
 /// The recorded outcome of the most recent attempt on a route.
@@ -75,7 +143,12 @@ final class AccessRouteState: @unchecked Sendable {
         if succeeded { effective = route }
         let changed = previous?.succeeded != succeeded
         if changed {
-            let line = "Access route \(route.rawValue): \(succeeded ? "available" : "failed") — \(detail)"
+            // Session-log line: the route is named by its
+            // neutral display name and the detail is sanitized
+            // at this generation point only — the stored
+            // outcome and the evidence string keep the internal
+            // values their parsers and tests rely on.
+            let line = "Access route \(route.displayName): \(succeeded ? "available" : "failed") — \(AccessRouteKind.logDisplayText(detail))"
             transitionLines.append(line)
             if transitionLines.count > 100 {
                 transitionLines.removeFirst(transitionLines.count - 100)

@@ -98,9 +98,9 @@ final class FacetModuleModel: ObservableObject {
             self.toolAvailability[probePath] = result
             switch result {
             case .available:
-                FacetLog.shared.append("[facet] hotd0g tool probe \(probePath): available")
+                FacetLog.shared.append("[facet] access tool probe \(probePath): available")
             case .unavailable(let reason):
-                FacetLog.shared.append("[facet] hotd0g tool probe \(probePath): unavailable — \(reason)")
+                FacetLog.shared.append("[facet] access tool probe \(probePath): unavailable — \(reason)")
             case .checking:
                 break
             }
@@ -110,7 +110,7 @@ final class FacetModuleModel: ObservableObject {
     /// Present the WebKit-based NeoSpring respring.
     func respring() {
         guard !isRespringing else { return }
-        FacetLog.shared.append("[springboard] respring requested (NeoSpring)")
+        FacetLog.shared.append("[springboard] respring requested")
         isRespringing = true
     }
 
@@ -141,9 +141,9 @@ final class FacetModuleModel: ObservableObject {
             self.availability = result
             switch result {
             case .available:
-                FacetLog.shared.append("[facet] hotd0g access probe: available")
+                FacetLog.shared.append("[facet] access probe: available")
             case .unavailable(let reason):
-                FacetLog.shared.append("[facet] hotd0g access probe: unavailable — \(reason)")
+                FacetLog.shared.append("[facet] access probe: unavailable — \(reason)")
             case .checking:
                 break
             }

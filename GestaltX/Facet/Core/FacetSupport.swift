@@ -32,7 +32,7 @@ final class FacetLog: ObservableObject {
             queue: nil
         ) { note in
             guard let message = note.userInfo?["message"] as? String else { return }
-            FacetLog.shared.append("[hotd0g] \(message)")
+            FacetLog.shared.append("[access] \(message)")
         }
     }
 

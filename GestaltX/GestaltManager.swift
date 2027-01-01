@@ -588,7 +588,13 @@ enum DeviceAccessProvider {
                 fields.append("parentRoute=\(route)")
             }
             if let mode = diagnostics["mode"] as? String, !mode.isEmpty {
-                fields.append("mode=\(mode)")
+                // This evidence reaches user surfaces (the
+                // recorded failure text, and through it the
+                // access probe's session-log line), so the mode
+                // is named by the shared route display mapping
+                // at this generation point only; the diagnostics
+                // value itself is unchanged for its parsers.
+                fields.append("mode=\(AccessRouteKind.displayName(forDiagnosticsValue: mode))")
             }
             if let canRace = diagnostics["canRace"] as? Bool {
                 fields.append("canRace=\(canRace)")

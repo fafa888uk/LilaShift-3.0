@@ -544,7 +544,7 @@ enum Hotd0g {
         }
         if done.wait(timeout: .now() + timeout) == .timedOut {
             FacetLog.shared.append(
-                "[hotd0g] \(label) timed out after \(Int(timeout))s; thread abandoned")
+                "[access] \(label) timed out after \(Int(timeout))s; thread abandoned")
             return nil
         }
         return box.result
@@ -608,7 +608,7 @@ enum Hotd0g {
             // Targeted alert: one log line + one notification per
             // trip, not one per failure.
             FacetLog.shared.append(
-                "[hotd0g] 4097 circuit breaker tripped after \(circuitBreakerThreshold) interrupted failures; cooling down \(Int(circuitBreakerCooldown))s, background scans stopped")
+                "[access] 4097 circuit breaker tripped after \(circuitBreakerThreshold) interrupted failures; cooling down \(Int(circuitBreakerCooldown))s, background scans stopped")
             NotificationCenter.default.post(name: circuitBreakerTrippedNotification, object: nil)
         }
     }
@@ -645,14 +645,14 @@ enum Hotd0g {
         guard reconnectAttemptsSinceSuccess == 0 else {
             reconnectGuardLock.unlock()
             FacetLog.shared.append(
-                "[hotd0g] interrupted grant: reconnect already spent, not retrying")
+                "[access] interrupted grant: reconnect already spent, not retrying")
             return false
         }
         reconnectAttemptsSinceSuccess += 1
         totalReconnectAttempts += 1
         reconnectGuardLock.unlock()
         FacetLog.shared.append(
-            "[hotd0g] interrupted grant: resetting the connection once and retrying")
+            "[access] interrupted grant: resetting the connection once and retrying")
         return connect()
     }
 
@@ -1454,7 +1454,7 @@ enum Hotd0g {
         loggerInstalled = true
         hd_set_logger { _, message in
             guard let message else { return }
-            FacetLog.shared.append("[hotd0g] " + String(cString: message))
+            FacetLog.shared.append("[access] " + String(cString: message))
         }
     }
 }

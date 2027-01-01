@@ -72,7 +72,7 @@ static int64_t MAAcquireToken(NSMutableArray<NSString *> *lines, NSMutableDictio
     NSDictionary *lastGrant = [hdDiag[@"lastGrant"] isKindOfClass:NSDictionary.class]
         ? hdDiag[@"lastGrant"] : nil;
     if (lastGrant.count) {
-        MLog(lines, @"hotd0g backend %@ lastGrant route=%@ provider=%@ handle=%@",
+        MLog(lines, @"access backend %@ lastGrant route=%@ provider=%@ handle=%@",
              [GXHotd0gAccess backendTag], lastGrant[@"route"] ?: @"-",
              lastGrant[@"provider"] ?: @"-", lastGrant[@"handle"] ?: @"-");
     }
