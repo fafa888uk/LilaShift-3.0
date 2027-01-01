@@ -58,10 +58,11 @@ enum HomeTokenStatus: Equatable {
     /// Pure verdict from observed facts, kept separate from the
     /// reader so it is unit-testable without a device.
     ///
-    /// `libraryCovered` defaults to true so callers that cannot
-    /// observe root coverage (the capability annotation) keep
-    /// their previous semantics; the home card and 签名体检 pass
-    /// the real `Hotd0g.hasTokenCoverage` result, because a
+    /// `libraryCovered` defaults to true only for callers that
+    /// cannot observe root coverage (tests and previews); every
+    /// production caller — the home card, 签名体检 and the
+    /// capability annotation — passes the real
+    /// `Hotd0g.hasTokenCoverage` result, because a
     /// token set without Library made the old any-path verdict
     /// declare "全部功能可正常使用" while every Facet tool was
     /// in fact gated off.

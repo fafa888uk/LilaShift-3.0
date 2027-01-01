@@ -128,6 +128,56 @@ final class HomeTokenCertStatusTests: XCTestCase {
         XCTAssertFalse(HomeSigningMethod.unread.grantsWithoutToken)
     }
 
+    // MARK: Verdict callsite chain (classify -> signingDirect)
+
+    /// The chain every verdict callsite must follow: classify
+    /// the installed entitlements, feed `method.grantsWithoutToken`
+    /// into the verdict as `signingDirect`. A bound-bundle
+    /// signing (the profile's app id IS this app's bundle id)
+    /// with no token anywhere must come out as
+    /// notNeededForSigning — the tier the 系统调整 banner and
+    /// the signing check both misreported as notImported while
+    /// their callsites dropped the flag.
+    func testBoundBundleWithoutTokenVerdictIsNotNeededForSigning() {
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements(appID: "TEAM123456.com.example.app"),
+            bundleID: "com.example.app", expiry: nil)
+        XCTAssertEqual(snap.method, .boundBundle)
+        let status = HomeTokenStatus.verdict(
+            unsandboxed: false, savedCount: 0, activeCount: 0,
+            signingDirect: snap.method.grantsWithoutToken)
+        XCTAssertEqual(status, .notNeededForSigning)
+        XCTAssertTrue(status.label.contains("无需令牌"))
+        XCTAssertNil(status.isHealthy)
+    }
+
+    func testWildcardWithoutTokenVerdictIsNotNeededForSigning() {
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements(appID: "TEAM123456.*"),
+            bundleID: "com.example.app", expiry: nil)
+        XCTAssertEqual(snap.method, .wildcard)
+        let status = HomeTokenStatus.verdict(
+            unsandboxed: false, savedCount: 0, activeCount: 0,
+            signingDirect: snap.method.grantsWithoutToken)
+        XCTAssertEqual(status, .notNeededForSigning)
+        XCTAssertTrue(status.label.contains("无需令牌"))
+    }
+
+    /// The control case: a random-bundle signing really does
+    /// depend on a pasted token, so the same no-token facts
+    /// must still report notImported through the same chain.
+    func testRandomBundleWithoutTokenVerdictStaysNotImported() {
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements(appID: "TEAM123456.com.3QEef.vBeLt"),
+            bundleID: "com.example.app", expiry: nil)
+        XCTAssertEqual(snap.method, .randomBundle)
+        let status = HomeTokenStatus.verdict(
+            unsandboxed: false, savedCount: 0, activeCount: 0,
+            signingDirect: snap.method.grantsWithoutToken)
+        XCTAssertEqual(status, .notImported)
+        XCTAssertEqual(status.isHealthy, false)
+    }
+
     // MARK: Certificate classification
 
     private func entitlements(

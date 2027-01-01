@@ -85,8 +85,12 @@ class TokenLibraryCoverageWiringTests(unittest.TestCase):
         self.assertIn("case .partial(let coveredCount):", view)
         # One verdict feeds both the summary and details. Keep the real
         # coverage check, but keep raw filesystem paths out of status copy.
-        reader = view.split("private static func currentVerdict()", 1)[1].split("private var verdictText:", 1)[0]
-        self.assertIn("verdict = Self.currentVerdict()", view)
+        # The verdict is tiered by the classify snapshot's signing
+        # method (signingDirect), sourced from the installed-access
+        # model at every recomputation.
+        reader = view.split("private static func currentVerdict(signingDirect: Bool)", 1)[1].split("private var verdictText:", 1)[0]
+        self.assertIn("verdict = Self.currentVerdict(", view)
+        self.assertIn("signingDirect: installedAccess.snapshot.method.grantsWithoutToken", view)
         self.assertEqual(view.count("libraryCovered: Hotd0g.hasTokenCoverage("), 1)
         self.assertIn("libraryCovered: Hotd0g.hasTokenCoverage(", reader)
         self.assertIn('for: "/private/var/mobile/Library"', reader)

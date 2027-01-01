@@ -8,8 +8,10 @@
 //    live access verdict, the signed entitlements of the running
 //    executable (the same read `HomeTokenCertStatus` performs,
 //    classified by its pure `classify`), the hotd0g token verdict
-//    (`HomeTokenStatus.verdict` over the current token state —
-//    observed only, this never consumes or imports a token), and
+//    (`HomeTokenStatus.verdict` over the token state, tiered by
+//    the classify snapshot's signing method and judged over the
+//    consumed dual-ledger state exactly like the home read —
+//    it consumes saved tokens but never imports new ones), and
 //    the signed App Group list. The entitlement facts of the
 //    running binary cannot change mid-process, so they are read
 //    once and cached; everything else is read per build.
@@ -24,8 +26,10 @@ import SwiftUI
 
 /// Process-cached entitlement facts of the running build.
 /// `HomeTokenCertSnapshot.classify` is pure; the read itself
-/// mirrors `HomeTokenCertStatus.read` minus the token-consume
-/// step (observing must not mutate token state). Held in a
+/// mirrors the classification half of `HomeTokenCertStatus.read`;
+/// the token-consume half lives with the verdict in
+/// `FeatureCapabilitySignals.live`, which judges the same
+/// consumed, dual-ledger state the home card shows. Held in a
 /// file-scope namespace because extensions cannot store
 /// properties.
 private enum FeatureCapabilityEntitlementCache {
@@ -87,10 +91,40 @@ extension FeatureCapabilitySignals {
         signals.packetTunnelEntitlement = own.packetTunnel
         signals.siriEntitlement = own.siri
         signals.healthKitEntitlement = own.healthKit
+        // The token verdict, judged with the same full inputs
+        // as the home snapshot read (HomeTokenCertStatus.read):
+        // consume the saved tokens first — with the same single
+        // forced retry — so a saved-but-unconsumed token is not
+        // misread as missing; tier by the signing method (a
+        // signing that grants by itself — wildcard, bound-bundle,
+        // free/dev, per the cached classify snapshot above —
+        // must not be reported as a missing token); and pass the
+        // real Library coverage, so a token set without Library
+        // lands on the neutral .partial instead of reading as
+        // fully usable here while the feature pages stay gated.
+        // Liveness is judged across BOTH token ledgers: the GX
+        // layer consumes the same saved strings at launch and
+        // may own the live record, so either ledger's active
+        // paths count — the union FacetAccessTier's liveness
+        // uses. Judging from the Hotd0g ledger alone, without
+        // consuming, reported live tokens as stale here while
+        // the home card showed them usable.
+        if !Hotd0g.isUnsandboxed, Hotd0g.activeTokenPaths.isEmpty,
+           !Hotd0g.savedTokenStrings.isEmpty {
+            Hotd0g.consumeSavedTokens()
+            if Hotd0g.activeTokenPaths.isEmpty {
+                Hotd0g.consumeSavedTokens(force: true)
+            }
+        }
+        let liveTokenPaths = Set(Hotd0g.activeTokenPaths)
+            .union(GXSandboxToken.activeTokenPaths())
         signals.hotd0gTokenUsable = HomeTokenStatus.verdict(
             unsandboxed: Hotd0g.isUnsandboxed,
             savedCount: Hotd0g.savedTokenStrings.count,
-            activeCount: Hotd0g.activeTokenPaths.count).isHealthy
+            activeCount: liveTokenPaths.count,
+            libraryCovered: Hotd0g.hasTokenCoverage(
+                for: "/private/var/mobile/Library"),
+            signingDirect: own.method.grantsWithoutToken).isHealthy
         signals.signedAppGroupCount = FeatureCapabilityEntitlementCache.signedGroupCount
         return signals
     }

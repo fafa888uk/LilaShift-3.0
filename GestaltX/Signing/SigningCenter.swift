@@ -213,6 +213,50 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
         }
         return result
     }
+
+    /// Why the strip path is closed for these checks, or nil
+    /// when it is open — or when no extension blocks, so there
+    /// is nothing to explain. `strippableComponents` stays the
+    /// single decision-maker; this only names the first guard
+    /// that closed the path, walking the same conditions in the
+    /// same order, so the page can state the blocker instead of
+    /// silently offering no way out. (On device, a single-ID
+    /// profile with rename unconfirmed left every extension at
+    /// .wrongIdentifier and the strip section simply absent:
+    /// the closing guard was the main app's own status, and
+    /// nothing on the page said so.)
+    enum StripClosure: Equatable, Sendable {
+        /// The main app cannot sign as currently configured
+        /// (identifier, team, certificate, expiry or device),
+        /// so stripping extensions cannot unblock the install.
+        case mainNotSignable(Status)
+        /// An extension blocks for a material reason stripping
+        /// must not hide (team, certificate, expiry, device).
+        case unstrippableBlocker(id: String, status: Status)
+        /// A blocking extension is a packet tunnel. The strip
+        /// section already carries a dedicated notice for this
+        /// case when the type table knows the extension's kind.
+        case tunnelBlocker(id: String)
+    }
+
+    static func stripClosure(checks: [Self], pending: PendingImport,
+                             extensionPoints: [String: String]?) -> StripClosure? {
+        let blockers = checks.dropFirst().filter { $0.status.blocks }
+        guard !blockers.isEmpty else { return nil }
+        guard let main = checks.first,
+              main.status == .matched || main.status == .deviceUnknown else {
+            return .mainNotSignable(checks.first?.status ?? .unmapped)
+        }
+        for row in blockers {
+            guard strippableStatuses.contains(row.status) else {
+                return .unstrippableBlocker(id: row.id, status: row.status)
+            }
+            if extensionPointIsTunnel(extensionPoints?[row.id]) {
+                return .tunnelBlocker(id: row.id)
+            }
+        }
+        return nil
+    }
 }
 
 extension SigningOverview {
@@ -220,6 +264,23 @@ extension SigningOverview {
         guard pending == pendingImport, appleIDUsername == nil, !pending.isLilaShiftUpdate,
               let checks = pendingProfileChecks else { return [] }
         return SigningComponentCheck.evaluate(pending, renameTo: renameTarget, profiles: checks, now: now)
+    }
+
+    /// The usable wildcard profile pattern covering this
+    /// package's main identifier, when the saved material signs
+    /// the package as-is: the original identifier is kept,
+    /// extensions match by pattern, and the rights written at
+    /// signing all come from the profile. Explicit
+    /// single-identifier profiles never qualify — they are the
+    /// rename path, not this one.
+    func wildcardSigningPattern(for pending: PendingImport, now: Date = Date()) -> String? {
+        guard pending == pendingImport, appleIDUsername == nil, !pending.isLilaShiftUpdate,
+              let checks = pendingProfileChecks else { return nil }
+        return checks.lazy.filter {
+            $0.facts.containsCertificate && $0.facts.expiration > now
+                && !SigningPolicy.isExplicitIdentifier($0.facts.identifier)
+                && SigningPolicy.matches(pattern: $0.facts.identifier, id: pending.bundleID)
+        }.map(\.facts.identifier).first
     }
 
     func pendingMemoryGrant(for pending: PendingImport, renameTarget: String?, now: Date = Date()) -> Bool? {
