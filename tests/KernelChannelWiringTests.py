@@ -22,6 +22,10 @@ merge cannot silently weaken them:
 - the three gate states stay distinct all the way into
   CapabilityGate, and no upstream name reaches a user-facing
   surface;
+- the lab target's source set is self-contained: it names no
+  type that only the app target defines (the bridge into the
+  gate vocabulary lives with the gate layer instead, and the
+  device identity source has a lab-local definition);
 - the channel tree lives at the repository root and is shared by
   the shipping app target and the standalone lab app target as a
   synchronized folder: arm64e is set on the lab target only (the
@@ -43,6 +47,8 @@ SESSION = CHANNEL / "KernelSession.swift"
 JOURNAL = CHANNEL / "KernelUndoJournal.swift"
 LAB_VIEW = CHANNEL / "KernelChannelLabView.swift"
 CAPABILITY = ROOT / "GestaltX" / "CapabilityGate.swift"
+BRIDGE = ROOT / "GestaltX" / "KernelSessionCapabilityBridge.swift"
+LAB_IDENTITY = LAB_APP_DIR / "KernelLabIdentity.swift"
 CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
 DESTINATION = ROOT / "GestaltX" / "AuroraDestination.swift"
 HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
@@ -197,10 +203,14 @@ class KernelChannelGateTests(unittest.TestCase):
         self.assertIn('id: "kernel-channel-window"', capability)
         self.assertIn('"page.kernelLab"', capability)
         session = read(SESSION)
-        self.assertIn(".needsPrerequisite(.enableExperimentalChannel)",
-                      session)
         self.assertIn("case channelClosed", session)
         self.assertIn("case unsupported(reason: String)", session)
+        # The mapping into gate vocabulary itself lives with the
+        # gate layer (see KernelChannelLabSourceSetTests): the
+        # shared session only carries the gate state.
+        bridge = read(BRIDGE)
+        self.assertIn(".needsPrerequisite(.enableExperimentalChannel)",
+                      bridge)
 
 
 class KernelChannelPayloadTests(unittest.TestCase):
@@ -548,6 +558,77 @@ class KernelChannelResourceCollisionTests(unittest.TestCase):
                     len(rels), 1,
                     f"{name} copied more than once into "
                     f"{target_id}: {rels}")
+
+
+class KernelChannelLabSourceSetTests(unittest.TestCase):
+    """The lab target compiles only the channel tree and its own
+    shell folder (see KernelChannelLabIsolationTests), so every
+    symbol those files name must be defined inside that set, in
+    the system frameworks, or in the channel's ObjC backend.
+    This broke twice in ways the shipping build cannot see: the
+    session's bridge into the app's three-state gate vocabulary
+    named types that live only in the app target's gate layer,
+    and the shared channel files read the device identity
+    through a type the app target defines with its profiler
+    stack. These checks pin both repairs and the rule behind
+    them, so the next app-only type cannot drift into the
+    shared tree unnoticed."""
+
+    def _lab_swift_files(self):
+        files = sorted(CHANNEL.rglob("*.swift"))
+        files += sorted(LAB_APP_DIR.glob("*.swift"))
+        return files
+
+    def test_lab_sources_name_no_app_gate_layer_types(self):
+        # The gate layer's vocabulary belongs to the app target:
+        # its verdict struct, its state enums and the verdict
+        # inputs it adjudicates must never be named from the
+        # lab-compiled set.
+        for token in ("CapabilityVerdict", "CapabilityGateState",
+                      "PrerequisiteAction", "CapabilityGate",
+                      "CapabilityContextFingerprint",
+                      "HomeTokenStatus", "HomeSigningMethod",
+                      "CompatibilityStatus",
+                      "FeatureCapabilityAvailability"):
+            for path in self._lab_swift_files():
+                self.assertNotIn(
+                    token, read(path),
+                    f"{token} named in {path.relative_to(ROOT)}")
+
+    def test_capability_bridge_lives_with_the_gate_layer(self):
+        bridge = read(BRIDGE)
+        self.assertIn("extension KernelSession", bridge)
+        self.assertIn("func capabilityVerdict() -> CapabilityVerdict",
+                      bridge)
+        self.assertIn(".available", bridge)
+        self.assertIn(".blocked(reason: reason)", bridge)
+        self.assertIn(
+            ".needsPrerequisite(.enableExperimentalChannel)", bridge)
+        self.assertIn("KernelChannelFeature.id", bridge)
+        # The shared session carries the gate state only; the
+        # bridge itself no longer sits in the channel tree.
+        self.assertNotIn("func capabilityVerdict", read(SESSION))
+
+    def test_lab_identity_source_is_defined_inside_the_lab_set(self):
+        lab_identity = read(LAB_IDENTITY)
+        self.assertIn("struct SystemDeviceIdentitySource",
+                      lab_identity)
+        for prop in ("var productType", "var osVersion",
+                     "var osBuild"):
+            self.assertIn(prop, lab_identity)
+        # The lab copy is a parallel definition, not a move: the
+        # app target keeps its own, with its profiler stack.
+        app_side = read(ROOT / "GestaltX" / "LilaIntelligenceCore.swift")
+        self.assertIn("struct SystemDeviceIdentitySource", app_side)
+        self.assertIn("protocol DeviceIdentitySource", app_side)
+
+    def test_lab_target_does_not_sync_the_app_folder(self):
+        lab = _object_block(read(PBXPROJ), LAB_TARGET)
+        self.assertIsNotNone(lab, "no GestaltXLab target")
+        # 3657C2DB... is the GestaltX folder's synchronized root
+        # group: the lab target must never pull the app folder
+        # (and with it the whole app layer) into its source set.
+        self.assertNotIn("3657C2DB303730E800908AE2", lab)
 
 
 if __name__ == "__main__":
