@@ -15,7 +15,14 @@ Pins:
 - an unresolvable group root stays an explicit nil (the caller
   reports the source as unresolvable), never a faked source;
 - repo-wide, no Swift source resolves a container or a defaults
-  suite straight from `GestaltKeys.group` anymore.
+  suite straight from `GestaltKeys.group` anymore;
+- `SystemSigningStateSource.appGroupAvailable` in
+  `LilaIntelligence.swift` reports availability from ANY usable
+  granted group (`!usableAppGroups().isEmpty`), never from a
+  membership check against the source-declared group name:
+  neither re-signing line grants that name, so the check was
+  permanently false and diagnostics showed "Unavailable" while
+  granted groups were in fact usable.
 """
 import unittest
 from pathlib import Path
@@ -55,6 +62,19 @@ class AppArchiveGroupRoutingWiringTests(unittest.TestCase):
         self.assertIn("guard let container = InstalledAppGroups.shareContainers.first else { return nil }", src)
         view = read("GestaltX/AppArchiveViews.swift")
         self.assertIn('L("The archive source could not be resolved.")', view)
+
+    def test_lila_intelligence_app_group_availability_uses_any_usable_group(self):
+        src = read("GestaltX/LilaIntelligence.swift")
+        # Reverse: no membership check of the usable groups against
+        # a hardcoded group name — neither the GestaltKeys.group
+        # constant nor a group-name string literal.
+        self.assertNotIn("usableAppGroups().contains(GestaltKeys.group)", src)
+        self.assertNotIn("GestaltKeys.group", src)
+        self.assertNotIn('usableAppGroups().contains("group.com.', src)
+        self.assertNotIn("usableAppGroups().contains(", src)
+        # Positive: availability is pinned to "at least one usable
+        # (signed and container-resolvable) group exists".
+        self.assertIn("!GXEntitlementsReader.usableAppGroups().isEmpty", src)
 
     def test_repo_wide_no_direct_group_resolution(self):
         offenders = []

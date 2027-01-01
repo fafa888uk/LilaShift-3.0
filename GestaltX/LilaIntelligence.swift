@@ -68,7 +68,7 @@ protocol SigningStateSource: Sendable {
 /// is unknown, not absent.
 struct SystemSigningStateSource: SigningStateSource {
     var appGroupAvailable: Bool? {
-        GXEntitlementsReader.usableAppGroups().contains(GestaltKeys.group)
+        !GXEntitlementsReader.usableAppGroups().isEmpty
     }
 
     var shareExtensionPresent: Bool? {
