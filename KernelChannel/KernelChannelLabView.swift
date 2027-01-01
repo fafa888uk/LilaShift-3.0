@@ -183,7 +183,7 @@ struct KernelChannelLabView: View {
             ForEach(session.lastRollbackOutcomes, id: \.entryID) { outcome in
                 Text("\(outcome.label)：\(outcome.restored ? "已恢复" : "未恢复")（\(outcome.detail)）")
                     .font(.footnote)
-                    .foregroundStyle(outcome.restored ? .secondary : .red)
+                    .foregroundStyle(outcome.restored ? Color.secondary : Color.red)
             }
         }
     }
