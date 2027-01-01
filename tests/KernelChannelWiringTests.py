@@ -293,9 +293,13 @@ class KernelChannelLabIsolationTests(unittest.TestCase):
         self.assertIn('#import "KernelBackend.h"', bridging)
         # The channel layer itself never reaches for the signing
         # stack; its only app-side surface is the copy helper.
-        for path in CHANNEL.glob("*.swift"):
-            self.assertNotIn("import SigningEngine", read(path),
-                             path.name)
+        # Scan the whole tree (glue layer and vendored sources,
+        # Swift and Objective-C alike) for the module name.
+        for path in CHANNEL.rglob("*"):
+            if path.is_file() and path.suffix in (
+                    ".swift", ".m", ".mm", ".h", ".c"):
+                self.assertNotIn("SigningEngine", read(path),
+                                 str(path.relative_to(CHANNEL)))
         for block in _target_config_blocks(read(PBXPROJ), LAB_TARGET):
             self.assertIn(
                 'SWIFT_OBJC_BRIDGING_HEADER = '
