@@ -2,7 +2,7 @@
 workflows:
   lilashift-ios:
     name: Aurora iOS validation and signed candidate (M4)
-    instance_type: mac_mini_m4
+    instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       xcode: "27.2"
@@ -198,7 +198,7 @@ workflows:
       - $CM_BUILD_DIR/ipa/signing-report.json
   lilashift-ios-package:
     name: Aurora iOS package only, no tests (M4)
-    instance_type: mac_mini_m4
+    instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       xcode: "27.2"
@@ -295,7 +295,7 @@ workflows:
       - $CM_BUILD_DIR/ipa/full/build-manifest.json
   lilashift-snapshot-record:
     name: LilaShift snapshot re-record for 55000020 (one-off, M4)
-    instance_type: mac_mini_m4
+    instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       xcode: "27.2"
@@ -409,7 +409,7 @@ workflows:
       - $CM_BUILD_DIR/ci-evidence/*.zip
   lilashift-unsigned:
     name: LilaShift Free/Full unsigned IPAs (M4)
-    instance_type: mac_mini_m4
+    instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       xcode: "27.2"
@@ -459,3 +459,65 @@ workflows:
       - unsigned-output/free/*
       - unsigned-output/full/*
       - unsigned-output/SHA256SUMS
+  lilashift-kernel-lab:
+    name: Kernel channel lab package only (M2)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: "27.2"
+    scripts:
+      - name: Record toolchain
+        script: |
+          set -euo pipefail
+          mkdir -p "$CM_BUILD_DIR/ci-evidence/lab"
+          git rev-parse HEAD | tee "$CM_BUILD_DIR/ci-evidence/lab/source-commit.txt"
+          xcodebuild -version | tee "$CM_BUILD_DIR/ci-evidence/lab/xcode-version.txt"
+          grep -Fx 'Xcode 27.2' "$CM_BUILD_DIR/ci-evidence/lab/xcode-version.txt"
+      - name: Apply the Xcode 27.2 frozen package lock
+        script: |
+          set -euo pipefail
+          lock='GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+          cp .github/locks/xcode-27.2-Package.resolved "$lock"
+      - name: Build IDevice xcframework
+        script: |
+          set -euo pipefail
+          bash .github/scripts/build-idevice-xcframework.sh
+      - name: Run license check and kernel channel wiring tests
+        script: |
+          set -euo pipefail
+          python3 scripts/check-licenses.py 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/lab/license-check.log"
+          python3 -X utf8 -m unittest discover -s tests -p 'KernelChannelWiringTests.py' 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/lab/kernel-wiring-tests.log"
+      - name: Build the GestaltXLab target (unsigned, arm64e)
+        script: |
+          set -euo pipefail
+          xcodebuild build \
+            -project GestaltX.xcodeproj \
+            -target GestaltXLab \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$CM_BUILD_DIR/lab-derived" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee "$CM_BUILD_DIR/ci-evidence/lab/lab-build.log"
+          app="$CM_BUILD_DIR/lab-derived/Build/Products/Release-iphoneos/GestaltXLab.app"
+          test -d "$app"
+          # bundle 结构核对：.hwx 模板须落在 bundle 内
+          find "$app" -name '*.hwx' | tee "$CM_BUILD_DIR/ci-evidence/lab/hwx-in-bundle.txt"
+          test -s "$CM_BUILD_DIR/ci-evidence/lab/hwx-in-bundle.txt"
+          # 架构核对：主可执行必须是 arm64e
+          bin="$app/GestaltXLab"
+          lipo -archs "$bin" | tee "$CM_BUILD_DIR/ci-evidence/lab/lab-archs.txt"
+          grep -qw arm64e "$CM_BUILD_DIR/ci-evidence/lab/lab-archs.txt"
+      - name: Stage the unsigned lab IPA
+        script: |
+          set -euo pipefail
+          app="$CM_BUILD_DIR/lab-derived/Build/Products/Release-iphoneos/GestaltXLab.app"
+          stage="$CM_BUILD_DIR/ipa/lab"
+          mkdir -p "$stage/Payload"
+          cp -R "$app" "$stage/Payload/"
+          (cd "$stage" && zip -qry LilaShift-KernelLab-unsigned.ipa Payload && rm -rf Payload)
+          (cd "$stage" && shasum -a 256 LilaShift-KernelLab-unsigned.ipa | tee LilaShift-KernelLab-unsigned.ipa.sha256)
+    artifacts:
+      - $CM_BUILD_DIR/ipa/lab/*.ipa
+      - $CM_BUILD_DIR/ipa/lab/*.sha256
+      - $CM_BUILD_DIR/ci-evidence/lab/*.txt
+      - $CM_BUILD_DIR/ci-evidence/lab/*.log
