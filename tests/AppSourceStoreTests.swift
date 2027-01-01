@@ -578,6 +578,65 @@ final class AppSourceStoreTests: XCTestCase {
             app: esign, version: version, info: info("com.huami.facet", "0.4.8")))
     }
 
+    func testAnnotationMismatchVerifiedCorrections() {
+        // The coda catalog printed wrong annotations for six
+        // entries; a full audit (2027-01-02) established each
+        // IPA's real identity. Only the exact audited pairs,
+        // and only from that catalog, are forgiven.
+        let coda = URL(string: AppSourceCenter.codaCatalog)!
+        func info(_ bundleID: String, _ version: String?) -> DVTIPAPackageInfo {
+            DVTIPAPackageInfo(bundleID: bundleID, version: version, build: nil,
+                              isFairPlayEncrypted: false)
+        }
+        let pairs: [(advertisedID: String, advertisedVersion: String,
+                     actualID: String, actualVersion: String)] = [
+            ("com.demo.app", "1.0", "com.example.dongmangongheguo", "1.0.0"),
+            ("com.facet.app", "0.4.9", "com.huami.facet", "0.4.9"),
+            ("com.reloc.app", "1.0.7", "dev.reloc.ios", "1.0.7"),
+            ("com.wclab.app", "2.0.5", "com.huami.wclab", "2.0.5"),
+            ("com.meow.player", "1.7.0", "com.meow.player.ios", "1.7.0"),
+            ("org.ppsspp.ppsspp", "2.0.2", "org.ppsspp.ppsspp", "20000.2.0"),
+        ]
+        for pair in pairs {
+            let app = AppSourceApp(name: "Entry", bundleIdentifier: pair.advertisedID)
+            let version = AppSourceVersion(version: pair.advertisedVersion)
+            // The audited IPA from the coda catalog: no mismatch.
+            XCTAssertFalse(AppSourceReader.annotationMismatch(
+                app: app, version: version,
+                info: info(pair.actualID, pair.actualVersion), sourceURL: coda),
+                pair.advertisedID)
+            // The same pair with no source, or from any other
+            // source, is still judged by the ordinary rules.
+            XCTAssertTrue(AppSourceReader.annotationMismatch(
+                app: app, version: version,
+                info: info(pair.actualID, pair.actualVersion)),
+                pair.advertisedID)
+            XCTAssertTrue(AppSourceReader.annotationMismatch(
+                app: app, version: version,
+                info: info(pair.actualID, pair.actualVersion),
+                sourceURL: URL(string: "https://example.com/apps.json")!),
+                pair.advertisedID)
+            // The same advertised error with a different actual
+            // package behind it: still a mismatch.
+            XCTAssertTrue(AppSourceReader.annotationMismatch(
+                app: app, version: version,
+                info: info("com.example.impostor", pair.actualVersion), sourceURL: coda),
+                pair.advertisedID)
+            // The right bundle at an unaudited version: still a
+            // mismatch (covers both version-correction rows).
+            XCTAssertTrue(AppSourceReader.annotationMismatch(
+                app: app, version: version,
+                info: info(pair.actualID, "9.9.9"), sourceURL: coda),
+                pair.advertisedID)
+        }
+        // The key includes the advertised version: a newer
+        // Facet listing is not covered by the 0.4.9 row.
+        let facet = AppSourceApp(name: "Facet", bundleIdentifier: "com.facet.app")
+        XCTAssertTrue(AppSourceReader.annotationMismatch(
+            app: facet, version: AppSourceVersion(version: "0.5.0"),
+            info: info("com.huami.facet", "0.4.9"), sourceURL: coda))
+    }
+
     func testValidatedSourceURL() {
         XCTAssertNotNil(AppSourceFormat.validatedSourceURL(
             " https://example.com/apps.json "))
