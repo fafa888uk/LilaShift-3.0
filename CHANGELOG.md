@@ -2,6 +2,14 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.4.12] - Build 60000049
+
+- Signing keeps the original bundle ID by default: renaming only happens after explicit confirmation when the chosen profile does not cover the original ID, and the signing page states up front whether this run renames, and to what. Wildcard profiles are recognized automatically — the original ID, every extension and the profile's full entitlements are used as-is.
+- The extension-strip path no longer dead-ends silently: when stripping cannot open, the page names the exact condition that blocks it, and legacy imports without an extension-point table get a one-tap re-import entry that rebuilds the record instead of a warning with nowhere to go.
+- Token verdict fixed: every verdict call site now receives the signing classification, so bound-bundle and wildcard installs read "no token needed for this signing" on the system-tweaks page and in the feature badges instead of a false "token not imported or stale" banner.
+- Virtual location (DVT loopback): the channel check keeps its in-progress state instead of resetting, a dropped pair-verify is retried once automatically, and verified pairing evidence survives leaving and re-entering the page. A failed check now shows the dialed port, the discovered candidate ports, the failing stage and the underlying error code.
+- The experimental kernel channel ships in the build as its own lab app (separate target, arm64e): the entry stays off by default behind the device-profile gate, with session consent and the undo journal in place; the release app itself is unchanged.
+
 ## [6.4.11] - Build 60000048
 
 - Home returns to the compact single-section layout of 6.4.9 (compact rows for the main features, hero card beside the main section on wide screens) while keeping everything 6.4.10 added: the Apple Intelligence rename with its China-unlock subtitle, model spoofing, the permission overview and the support badges.
