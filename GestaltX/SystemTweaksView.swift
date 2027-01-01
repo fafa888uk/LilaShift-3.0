@@ -633,12 +633,12 @@ struct SigningHealthView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("signing-health-to-overview")
-                // Parent-grant state (60000003): when the D layer's
-                // last attempt recorded canRace == false, the device
-                // read failure is a signing-profile problem. Show
-                // the same dedicated copy the home device card uses
-                // here, where the user is already looking at the
-                // signature, instead of a generic "read failed".
+                // Parent-grant state: when the D layer's last
+                // attempt recorded canRace == false, show the same
+                // evidence-split copy the home device card uses
+                // (GestaltManager's failure key) here, where the
+                // user is already looking at the signature, instead
+                // of a generic "read failed".
                 if let parentGrantNote {
                     Text(parentGrantNote)
                         .font(.subheadline)
@@ -687,13 +687,20 @@ struct SigningHealthView: View {
                                      detail: expiryText ?? LilaCopy.localized("未读取到", "Not read"),
                                      state: expiryResolved ? true : nil)
                         }
-                        // Registration requirement (60000003),
-                        // aligned with the upstream signing guide:
-                        // the parent grant behind device reading
-                        // only takes effect when the App ID carries
-                        // these capabilities, so say so where the
-                        // certificate state is judged.
-                        Text(L("Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect."))
+                        // Registration note (60000049): what the
+                        // signing actually decides is bundle-id
+                        // consistency — a mismatched application
+                        // identifier is refused outright (4097) —
+                        // while the 27.3+ read itself stays an
+                        // intermittent race even with every
+                        // capability enabled. State those two
+                        // facts where the certificate state is
+                        // judged, instead of presenting the Siri /
+                        // App Groups checkboxes as the deciding
+                        // requirement (the 60000003 claim, which
+                        // sent fully-enabled partner signatures
+                        // back to re-register for no reason).
+                        Text(L("Registration note: device reading can only start when the signing's application identifier matches the installed bundle id — a mismatch is refused by the system service (error 4097). On iOS 27.3 and later the read is a race that succeeds only intermittently, even with every App ID capability enabled."))
                             .font(.subheadline)
                             .foregroundStyle(LilaColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -765,18 +772,23 @@ struct SigningHealthView: View {
     }
 
     /// The D layer's last attempt diagnostics say whether the
-    /// hotd0g parent grant took effect: when the grant fails,
-    /// canRace stays false and the 27.3+ race never starts, so the
-    /// read failure is a signing-profile problem (missing Siri
-    /// entitlement or VoiceShortcuts exception), not a generic
-    /// denial. Surface the same dedicated copy the home device
-    /// card shows (the GestaltManager failure key) when that is
-    /// the recorded state. No attempt yet — empty diagnostics —
-    /// shows nothing: unknown, never a guessed verdict.
+    /// hotd0g parent grant yielded access: when it does not,
+    /// canRace stays false and the 27.3+ race never starts. That
+    /// signal does not by itself prove a signing-profile problem —
+    /// the grant also fails intermittently under the system limit
+    /// on fully-enabled signatures — so, exactly like the home
+    /// device card's failure key, the note splits on the one
+    /// provable signature defect (a bundle-id mismatch, refused
+    /// with 4097) and otherwise reports the intermittent race.
+    /// No attempt yet — empty diagnostics — shows nothing:
+    /// unknown, never a guessed verdict.
     private static func parentGrantFailureNote() -> String? {
         let diagnostics = GXMGTokenAccess.diagnostics()
         guard let canRace = diagnostics["canRace"] as? Bool, !canRace else { return nil }
-        return L("Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.")
+        if Hotd0g.bundleMismatch() {
+            return L("The signing's application identifier belongs to a different bundle id, so the system service refused the connection (error 4097) and device reading cannot start. Reinstall from the official direct-install page so the installed bundle id matches the signing; signing again under another mismatched bundle id fails the same way.")
+        }
+        return L("Device reading did not get through this time. On iOS 27.3 and later it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.")
     }
 
     /// Refresh optional access only on explicit state changes.

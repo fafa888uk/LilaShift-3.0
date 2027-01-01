@@ -65345,6 +65345,70 @@
         }
       }
     },
+    "Device reading did not get through this time. On iOS 27.3 and later it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device reading did not get through this time. On iOS 27.3 and later it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次设备读取没有成功。iOS 27.3 以后，读取只能走系统父授权竞速，本身就是概率成功，所以这次失败不是签名问题：保持手机解锁、屏幕亮着，再读一次即可。重签、换证书、重装都解决不了。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lectura del dispositivo no se completó esta vez. En iOS 27.3 y posteriores depende de una carrera de autorización parental del sistema que solo tiene éxito de forma intermitente, por lo que este fallo no es un problema de firma: mantén el iPhone desbloqueado con la pantalla encendida y vuelve a leer. Volver a firmar, cambiar de certificado o reinstalar no servirá de nada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن دستگاه این بار انجام نشد. در iOS 27.3 و جدیدتر، خواندن به یک رقابت مجوز والد سیستم وابسته است که فقط گاهی موفق می‌شود، پس این خطا مشکل امضا نیست: آیفون را باز و صفحه را روشن نگه دارید و دوباره بخوانید. امضای دوباره، تعویض گواهی یا نصب دوباره کمکی نمی‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回はデバイスの読み取りが完了しませんでした。iOS 27.3以降、読み取りはシステムの親承認レースに依存しており、成功は断続的です。つまり今回の失敗は署名の問題ではありません。iPhoneのロックを解除し、画面を点けたまま、もう一度読み取ってください。再署名、証明書の変更、再インストールでは解決しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번에는 기기 읽기가 완료되지 않았습니다. iOS 27.3 이상에서는 읽기가 시스템 부모 승인 경쟁에 의존하며 간헐적으로만 성공하므로, 이번 실패는 서명 문제가 아닙니다. iPhone을 잠금 해제하고 화면을 켠 상태로 유지한 채 다시 읽어 보세요. 재서명, 인증서 교체, 재설치로는 해결되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этот раз чтение устройства не удалось. В iOS 27.3 и новее чтение зависит от системной гонки родительского разрешения, которая срабатывает лишь время от времени, поэтому эта ошибка — не проблема подписи: держите iPhone разблокированным с включённым экраном и повторите чтение. Переподпись, смена сертификата или переустановка не помогут."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần này việc đọc thiết bị không thành công. Trên iOS 27.3 trở đi, việc đọc dựa vào cuộc đua ủy quyền phụ huynh của hệ thống vốn chỉ thành công không liên tục, nên lỗi này không phải vấn đề chữ ký: giữ iPhone mở khóa, màn hình sáng và đọc lại. Ký lại, đổi chứng chỉ hay cài lại đều không giúp ích."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這次設備讀取沒有成功。iOS 27.3 以後，讀取只能走系統父授權競速，本身就是概率成功，所以這次失敗不是簽名問題：保持手機解鎖、螢幕亮著，再讀一次即可。重簽、換憑證、重裝都解決不了。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這次設備讀取沒有成功。iOS 27.3 以後，讀取只能走系統父授權競速，本身就是概率成功，所以這次失敗不是簽名問題：保持手機解鎖、螢幕亮著，再讀一次即可。重簽、換憑證、重裝都解決不了。"
+          }
+        }
+      }
+    },
     "Device reading timed out before access could be confirmed. Try reading again.": {
       "localizations": {
         "en": {
@@ -154753,70 +154817,6 @@
         }
       }
     },
-    "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "父授权未生效：这份签名的描述文件缺 Siri 声明或 VoiceShortcuts 例外。请在注册 App ID 时勾选 Siri 与 App Groups 后重新签名。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La autorización principal no está en vigor: el perfil de firma carece del permiso de Siri o de la excepción de VoiceShortcuts. Registra el App ID con Siri y App Groups activados y vuelve a firmar."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مجوز والد اعمال نشده است: نمایهٔ امضا فاقد مجوز Siri یا استثنای VoiceShortcuts است. هنگام ثبت App ID گزینه‌های Siri و App Groups را فعال کنید و دوباره امضا کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "親認証が有効になっていません：署名プロファイルに Siri 権限または VoiceShortcuts 例外がありません。App ID の登録時に Siri と App Groups を有効にして、再度署名してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "상위 승인이 적용되지 않았습니다: 서명 프로파일에 Siri 권한 또는 VoiceShortcuts 예외가 없습니다. App ID를 등록할 때 Siri와 App Groups를 활성화한 뒤 다시 서명하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Родительская авторизация не вступила в силу: в профиле подписи нет разрешения Siri или исключения VoiceShortcuts. При регистрации App ID включите Siri и App Groups и подпишите заново."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ủy quyền gốc chưa có hiệu lực: hồ sơ ký thiếu quyền Siri hoặc ngoại lệ VoiceShortcuts. Khi đăng ký App ID, hãy bật Siri và App Groups rồi ký lại."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "父授權未生效：這份簽名的描述文件缺 Siri 聲明或 VoiceShortcuts 例外。請在註冊 App ID 時勾選 Siri 與 App Groups 後重新簽名。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "父授權未生效：這份簽名的描述文件缺 Siri 聲明或 VoiceShortcuts 例外。請在註冊 App ID 時勾選 Siri 與 App Groups 後重新簽名。"
-          }
-        }
-      }
-    },
     "Partially verified": {
       "localizations": {
         "en": {
@@ -171521,66 +171521,66 @@
         }
       }
     },
-    "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": {
+    "Registration note: device reading can only start when the signing's application identifier matches the installed bundle id — a mismatch is refused by the system service (error 4097). On iOS 27.3 and later the read is a race that succeeds only intermittently, even with every App ID capability enabled.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect."
+            "value": "Registration note: device reading can only start when the signing's application identifier matches the installed bundle id — a mismatch is refused by the system service (error 4097). On iOS 27.3 and later the read is a race that succeeds only intermittently, even with every App ID capability enabled."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "注册要求：签名用的 App ID 必须开启 Siri 与 App Groups，否则父授权无法生效。"
+            "value": "注册说明：设备读取能否开始，取决于签名应用标识与安装包名是否一致——不一致会被系统服务拒绝（错误 4097）。iOS 27.3 以后，读取是概率成功的竞速，App ID 的能力全部勾选也一样。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requisito de registro: el App ID usado para firmar debe tener Siri y App Groups activados; de lo contrario, la autorización principal no puede aplicarse."
+            "value": "Nota de registro: la lectura del dispositivo solo puede comenzar cuando el identificador de aplicación de la firma coincide con el bundle id instalado; si no coincide, el servicio del sistema rechaza la conexión (error 4097). En iOS 27.3 y posteriores, la lectura es una carrera que solo tiene éxito de forma intermitente, incluso con todas las capacidades del App ID activadas."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "الزام ثبت: App ID مورد استفاده برای امضا باید Siri و App Groups فعال داشته باشد، وگرنه مجوز والد اعمال نمی‌شود."
+            "value": "یادداشت ثبت: خواندن دستگاه فقط وقتی می‌تواند شروع شود که شناسهٔ برنامهٔ امضا با bundle id نصب‌شده یکسان باشد — ناهماهنگی توسط سرویس سیستم رد می‌شود (خطای 4097). در iOS 27.3 و جدیدتر، خواندن رقابتی است که فقط گاهی موفق می‌شود، حتی وقتی همهٔ قابلیت‌های App ID فعال باشند."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "登録要件：署名に使う App ID では Siri と App Groups を有効にする必要があります。有効でない場合、親認証は適用されません。"
+            "value": "登録に関する注意：デバイスの読み取りは、署名側のアプリケーション識別子とインストールされたバンドルIDが一致する場合にのみ開始できます。不一致の場合、システムサービスが接続を拒否します（エラー4097）。iOS 27.3以降、読み取りはApp IDのすべての機能が有効でも断続的にしか成功しないレースです。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "등록 요구 사항: 서명에 사용하는 App ID에서 Siri와 App Groups를 활성화해야 합니다. 그렇지 않으면 상위 승인이 적용되지 않습니다."
+            "value": "등록 참고: 기기 읽기는 서명의 애플리케이션 식별자가 설치된 번들 ID와 일치할 때만 시작할 수 있습니다. 일치하지 않으면 시스템 서비스가 연결을 거부합니다(오류 4097). iOS 27.3 이상에서는 App ID의 모든 기능이 활성화되어 있어도 읽기는 간헐적으로만 성공하는 경쟁입니다."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Требование к регистрации: для App ID, используемого при подписи, должны быть включены Siri и App Groups, иначе родительская авторизация не сработает."
+            "value": "Примечание о регистрации: чтение устройства может начаться только когда идентификатор приложения в подписи совпадает с установленным bundle id — при несовпадении системная служба отклоняет подключение (ошибка 4097). В iOS 27.3 и новее чтение — это гонка, которая срабатывает лишь время от времени, даже если у App ID включены все возможности."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yêu cầu đăng ký: App ID dùng để ký phải bật Siri và App Groups, nếu không ủy quyền gốc sẽ không có hiệu lực."
+            "value": "Lưu ý đăng ký: việc đọc thiết bị chỉ có thể bắt đầu khi định danh ứng dụng của chữ ký khớp với bundle id đã cài — nếu không khớp, dịch vụ hệ thống sẽ từ chối kết nối (lỗi 4097). Trên iOS 27.3 trở đi, việc đọc là một cuộc đua chỉ thành công không liên tục, ngay cả khi mọi khả năng của App ID đều được bật."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "註冊要求：簽名用的 App ID 必須開啟 Siri 與 App Groups，否則父授權無法生效。"
+            "value": "註冊說明：設備讀取能否開始，取決於簽名應用標識與安裝包名是否一致——不一致會被系統服務拒絕（錯誤 4097）。iOS 27.3 以後，讀取是概率成功的競速，App ID 的能力全部勾選也一樣。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "註冊要求：簽名用的 App ID 必須開啟 Siri 與 App Groups，否則父授權無法生效。"
+            "value": "註冊說明：設備讀取能否開始，取決於簽名應用標識與安裝包名是否一致——不一致會被系統服務拒絕（錯誤 4097）。iOS 27.3 以後，讀取是概率成功的競速，App ID 的能力全部勾選也一樣。"
           }
         }
       }
@@ -228673,66 +228673,66 @@
         }
       }
     },
-    "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.": {
+    "The iOS 27.3 MobileGestalt cache race did not obtain access this time. Under the system limit it succeeds only intermittently: keep the iPhone unlocked with the screen on and try reading again.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel."
+            "value": "The iOS 27.3 MobileGestalt cache race did not obtain access this time. Under the system limit it succeeds only intermittently: keep the iPhone unlocked with the screen on and try reading again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS 27.3 的 MobileGestalt 缓存竞态通道未能取得访问权限。请重新读取一次；若反复失败，可能是当前 iOS 版本或签名不支持这条新通道。"
+            "value": "iOS 27.3 的设备读取竞速这次没有拿到访问权。它在系统限制下只是概率成功：保持手机解锁、屏幕亮着，再试一次读取。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carrera de la caché de MobileGestalt de iOS 27.3 no obtuvo acceso. Intenta leer de nuevo. Si sigue fallando, es posible que esta versión de iOS o la firma no admitan el nuevo canal de caché."
+            "value": "La carrera de la caché de MobileGestalt de iOS 27.3 no obtuvo acceso esta vez. Bajo el límite del sistema solo tiene éxito de forma intermitente: mantén el iPhone desbloqueado con la pantalla encendida e inténtalo de nuevo."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "رقابت کش MobileGestalt در iOS 27.3 نتوانست دسترسی بگیرد. دوباره خواندن را امتحان کنید. اگر همچنان ناموفق بود، ممکن است این نسخهٔ iOS یا امضا از کانال جدید کش پشتیبانی نکند."
+            "value": "رقابت کش MobileGestalt در iOS 27.3 این بار به دسترسی نرسید. این رقابت زیر محدودیت سیستم فقط گاهی موفق می‌شود: آیفون را باز و صفحه را روشن نگه دارید و دوباره تلاش کنید."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS 27.3 の MobileGestalt キャッシュ競合ではアクセスを取得できませんでした。もう一度読み取ってください。繰り返し失敗する場合は、この iOS ビルドまたは署名が新しいキャッシュチャネルに対応していない可能性があります。"
+            "value": "iOS 27.3のMobileGestaltキャッシュレースは今回はアクセスを取得できませんでした。システムの制限下では成功は断続的です。iPhoneのロックを解除し、画面を点けたまま、もう一度読み取りを試してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS 27.3의 MobileGestalt 캐시 경합에서 접근 권한을 얻지 못했습니다. 다시 읽어 보세요. 계속 실패하면 이 iOS 빌드나 서명이 새 캐시 채널을 지원하지 않을 수 있습니다."
+            "value": "iOS 27.3 MobileGestalt 캐시 경쟁이 이번에는 액세스를 얻지 못했습니다. 시스템 제한 하에서는 간헐적으로만 성공합니다. iPhone을 잠금 해제하고 화면을 켠 상태로 유지한 채 다시 읽기를 시도하세요."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Гонка кэша MobileGestalt в iOS 27.3 не получила доступ. Попробуйте прочитать ещё раз. Если ошибка повторяется, эта сборка iOS или подпись может не поддерживать новый канал кэша."
+            "value": "Гонка кэша MobileGestalt в iOS 27.3 в этот раз не получила доступ. Под системным ограничением она срабатывает лишь время от времени: держите iPhone разблокированным с включённым экраном и повторите чтение."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuộc đua bộ nhớ đệm MobileGestalt trên iOS 27.3 không lấy được quyền truy cập. Hãy thử đọc lại. Nếu vẫn thất bại, bản dựng iOS hoặc chữ ký này có thể không hỗ trợ kênh bộ nhớ đệm mới."
+            "value": "Cuộc đua bộ nhớ đệm MobileGestalt của iOS 27.3 lần này không lấy được quyền truy cập. Dưới giới hạn hệ thống, nó chỉ thành công không liên tục: giữ iPhone mở khóa, màn hình sáng và thử đọc lại."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS 27.3 的 MobileGestalt 快取競態通道未能取得存取權限。請重新讀取一次；若反覆失敗，可能是目前 iOS 版本或簽名不支援這條新通道。"
+            "value": "iOS 27.3 的設備讀取競速這次沒有拿到訪問權。它在系統限制下只是概率成功：保持手機解鎖、螢幕亮著，再試一次讀取。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS 27.3 的 MobileGestalt 快取競態通道未能取得存取權限。請重新讀取一次；若反覆失敗，可能是目前 iOS 版本或簽名不支援這條新通道。"
+            "value": "iOS 27.3 的設備讀取競速這次沒有拿到訪問權。它在系統限制下只是概率成功：保持手機解鎖、螢幕亮著，再試一次讀取。"
           }
         }
       }
@@ -235517,6 +235517,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
+          }
+        }
+      }
+    },
+    "The signing's application identifier belongs to a different bundle id, so the system service refused the connection (error 4097) and device reading cannot start. Reinstall from the official direct-install page so the installed bundle id matches the signing; signing again under another mismatched bundle id fails the same way.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signing's application identifier belongs to a different bundle id, so the system service refused the connection (error 4097) and device reading cannot start. Reinstall from the official direct-install page so the installed bundle id matches the signing; signing again under another mismatched bundle id fails the same way."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名里的应用标识属于另一个包名，系统服务因此拒绝连接（错误 4097），设备读取无法开始。请到官网直装页重新安装，让安装包名与签名对齐；换一个对不上的包名再签，还是会同样失败。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El identificador de aplicación de la firma pertenece a otro bundle id, por lo que el servicio del sistema rechazó la conexión (error 4097) y la lectura del dispositivo no puede comenzar. Reinstala desde la página oficial de instalación directa para que el bundle id instalado coincida con la firma; firmar de nuevo con otro bundle id que no coincida fallará igual."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شناسهٔ برنامهٔ امضا متعلق به یک bundle id دیگر است، بنابراین سرویس سیستم اتصال را رد کرد (خطای 4097) و خواندن دستگاه نمی‌تواند شروع شود. از صفحهٔ نصب مستقیم رسمی دوباره نصب کنید تا bundle id نصب‌شده با امضا یکسان شود؛ امضای دوباره با bundle id ناهماهنگ دیگری به همان شکل ناموفق خواهد بود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名側のアプリケーション識別子が別のバンドルIDに属しているため、システムサービスが接続を拒否し（エラー4097）、デバイスの読み取りを開始できません。公式の直接インストールページから再インストールして、インストールされるバンドルIDと署名を一致させてください。別の不一致なバンドルIDで再署名しても同じように失敗します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명의 애플리케이션 식별자가 다른 번들 ID에 속해 있어 시스템 서비스가 연결을 거부했고(오류 4097) 기기 읽기를 시작할 수 없습니다. 공식 직접 설치 페이지에서 다시 설치해 설치된 번들 ID가 서명과 일치하도록 하세요. 일치하지 않는 다른 번들 ID로 다시 서명해도 같은 방식으로 실패합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Идентификатор приложения в подписи принадлежит другому bundle id, поэтому системная служба отклонила подключение (ошибка 4097), и чтение устройства не может начаться. Переустановите приложение с официальной страницы прямой установки, чтобы установленный bundle id совпадал с подписью; повторная подпись с другим несовпадающим bundle id даст тот же результат."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Định danh ứng dụng của chữ ký thuộc về một bundle id khác, nên dịch vụ hệ thống đã từ chối kết nối (lỗi 4097) và việc đọc thiết bị không thể bắt đầu. Hãy cài lại từ trang cài đặt trực tiếp chính thức để bundle id đã cài khớp với chữ ký; ký lại bằng một bundle id khác không khớp cũng sẽ thất bại tương tự."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名裡的應用標識屬於另一個包名，系統服務因此拒絕連接（錯誤 4097），設備讀取無法開始。請到官網直裝頁重新安裝，讓安裝包名與簽名對齊；換一個對不上的包名再簽，還是會同樣失敗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名裡的應用標識屬於另一個包名，系統服務因此拒絕連接（錯誤 4097），設備讀取無法開始。請到官網直裝頁重新安裝，讓安裝包名與簽名對齊；換一個對不上的包名再簽，還是會同樣失敗。"
           }
         }
       }
