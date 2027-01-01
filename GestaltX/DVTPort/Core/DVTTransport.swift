@@ -88,26 +88,37 @@ final class DVTFFITransport: DVTTransport, @unchecked Sendable {
     // MARK: - M6 standalone pair-verify
 
     func verifyPairing() async throws -> DVTPairingVerification {
-        let file = try loadPairingFileHandle()
-        return try await withDVTTimeout(stage: .pairVerify) {
-            try await DVTFFIRunner.run {
-                var peerPointer: UnsafeMutablePointer<RpPairingPeerDeviceC>?
-                let err = dvtWithLoopbackSockaddr { sock, len in
-                    rppairing_pair_network(
-                        sock, len,
-                        DVTLoopbackEndpoint.hostname,
-                        file.raw,
-                        nil, nil,
-                        &peerPointer)
+        // Log the endpoint actually dialled and, on failure,
+        // the mapped error with its raw FFI codes: a bare TCP
+        // probe can pass while this call still dies at the
+        // socket layer, and without the codes that failure is
+        // indistinguishable from a dead tunnel.
+        DVTLogger.info("pair-verify: dialing \(DVTLoopbackEndpoint.host):\(DVTLoopbackEndpoint.effectivePort)")
+        do {
+            let file = try loadPairingFileHandle()
+            return try await withDVTTimeout(stage: .pairVerify) {
+                try await DVTFFIRunner.run {
+                    var peerPointer: UnsafeMutablePointer<RpPairingPeerDeviceC>?
+                    let err = dvtWithLoopbackSockaddr { sock, len in
+                        rppairing_pair_network(
+                            sock, len,
+                            DVTLoopbackEndpoint.hostname,
+                            file.raw,
+                            nil, nil,
+                            &peerPointer)
+                    }
+                    try dvtThrowIfFFIError(err, stage: .pairVerify)
+                    let peer = DVTFFIPeerDevice.fromFFI(peerPointer)
+                    if peer != nil {
+                        self.lock.withLock { self.pairingFileDirty = true }
+                    }
+                    return DVTPairingVerification(
+                        didRunPairSetup: peer != nil, peerDevice: peer)
                 }
-                try dvtThrowIfFFIError(err, stage: .pairVerify)
-                let peer = DVTFFIPeerDevice.fromFFI(peerPointer)
-                if peer != nil {
-                    self.lock.withLock { self.pairingFileDirty = true }
-                }
-                return DVTPairingVerification(
-                    didRunPairSetup: peer != nil, peerDevice: peer)
             }
+        } catch let error as DVTError {
+            DVTLogger.error("pair-verify failed", detail: error.diagnosticLabel)
+            throw error
         }
     }
 

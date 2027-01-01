@@ -90,6 +90,30 @@ enum DVTVPNProbe {
         case interfaceOnly
     }
 
+    /// What one combined-probe run actually did, kept so a
+    /// failure can be attributed instead of guessed at: which
+    /// ports were dialled, whether the Bonjour fallback ran and
+    /// what it produced, and which port answered if any did.
+    /// Ports are non-secret metadata (see `DVTLogger.info`), so
+    /// the whole report is safe to log and to show on the page.
+    struct ProbeReport: Sendable, Equatable {
+        let result: Result
+        /// Every port dialled during the poll, in first-dial
+        /// order, de-duplicated.
+        let attemptedPorts: [UInt16]
+        /// The port that answered, when `result == .connected`.
+        let answeredPort: UInt16?
+        /// Layer A ever saw a 10.7.x.x utun interface.
+        let sawInterface: Bool
+        /// The Bonjour discovery round ran (only paid when the
+        /// poll spent its budget without an answer).
+        let discoveryRan: Bool
+        /// Candidate ports discovery produced AND this check
+        /// actually probed (empty when discovery did not run
+        /// or found nothing).
+        let discoveredCandidates: [UInt16]
+    }
+
     // MARK: - Layer A (interface)
 
     /// True when a `utun*` interface holds an address in
@@ -133,6 +157,18 @@ enum DVTVPNProbe {
         budget: TimeInterval = probeBudget,
         discoverer: DVTPairingPortDiscovering = DVTPairingPortDiscovery()
     ) async -> Result {
+        await probeCombinedDetailed(budget: budget, discoverer: discoverer).result
+    }
+
+    /// `probeCombined` with its working kept: the report says
+    /// which ports were dialled, whether discovery ran and what
+    /// it found, and which port answered. A completed run logs
+    /// one summary line to `DVTLogger`, so a failed check on a
+    /// real device leaves the evidence behind.
+    static func probeCombinedDetailed(
+        budget: TimeInterval = probeBudget,
+        discoverer: DVTPairingPortDiscovering = DVTPairingPortDiscovery()
+    ) async -> ProbeReport {
         // TCP-first (2026-12-22): proxy tunnels (Shadowrocket
         // Include Route, Stash, Egern, sing-box) route
         // 10.7.0.1/32 back without a 10.7.x utun address, so
@@ -146,6 +182,7 @@ enum DVTVPNProbe {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: .seconds(max(0, budget)))
         var sawInterface = false
+        var attempted: [UInt16] = []
         let cached = DVTLoopbackEndpoint.effectivePort
         var firstPass = true
         while clock.now < deadline && !Task.isCancelled {
@@ -156,21 +193,50 @@ enum DVTVPNProbe {
                 let remaining = clock.now.duration(to: deadline).components
                 let seconds = Double(remaining.seconds) + Double(remaining.attoseconds) / 1e18
                 guard seconds > 0, !Task.isCancelled else { break }
+                if !attempted.contains(candidate) { attempted.append(candidate) }
                 if await DVTLoopbackProbe.probe(port: candidate, timeout: min(seconds, layerBAttemptTimeout)) {
-                    guard !Task.isCancelled else { return .noInterface }
+                    guard !Task.isCancelled else {
+                        return ProbeReport(
+                            result: .noInterface, attemptedPorts: attempted,
+                            answeredPort: nil, sawInterface: sawInterface,
+                            discoveryRan: false, discoveredCandidates: [])
+                    }
                     if candidate == DVTLoopbackEndpoint.port { DVTLoopbackEndpoint.resetDiscoveredPort() }
-                    return .connected
+                    let report = ProbeReport(
+                        result: .connected, attemptedPorts: attempted,
+                        answeredPort: candidate, sawInterface: sawInterface,
+                        discoveryRan: false, discoveredCandidates: [])
+                    DVTLogger.info("probe: \(report.summary)")
+                    return report
                 }
             }
             if clock.now < deadline {
                 try? await clock.sleep(until: min(deadline, clock.now.advanced(by: .seconds(pollInterval))))
             }
         }
-        if !Task.isCancelled,
-           await probeDiscoveredEndpoint(discoverer: discoverer) != nil {
-            return .connected
+        if !Task.isCancelled {
+            let outcome = await probeDiscoveredEndpointDetailed(discoverer: discoverer)
+            if let answered = outcome.answeredPort {
+                let report = ProbeReport(
+                    result: .connected, attemptedPorts: attempted,
+                    answeredPort: answered, sawInterface: sawInterface,
+                    discoveryRan: true, discoveredCandidates: outcome.candidates)
+                DVTLogger.info("probe: \(report.summary)")
+                return report
+            }
+            let report = ProbeReport(
+                result: sawInterface ? .interfaceOnly : .noInterface,
+                attemptedPorts: attempted, answeredPort: nil,
+                sawInterface: sawInterface, discoveryRan: true,
+                discoveredCandidates: outcome.candidates)
+            DVTLogger.info("probe: \(report.summary)")
+            return report
         }
-        return sawInterface ? .interfaceOnly : .noInterface
+        return ProbeReport(
+            result: sawInterface ? .interfaceOnly : .noInterface,
+            attemptedPorts: attempted, answeredPort: nil,
+            sawInterface: sawInterface, discoveryRan: false,
+            discoveredCandidates: [])
     }
 
     /// The port-discovery fallback: asks `discoverer` for
@@ -186,17 +252,44 @@ enum DVTVPNProbe {
                 port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
         }
     ) async -> UInt16? {
+        await probeDiscoveredEndpointDetailed(discoverer: discoverer, probe: probe).answeredPort
+    }
+
+    /// What one discovery round produced: the candidate ports
+    /// it actually probed (discovery can yield more than the
+    /// per-check cap; unprobed candidates are not reported, so
+    /// no surface can claim they were tried) and the one that
+    /// answered, if any. Split out so the probe report can name
+    /// the candidates even when none of them answered.
+    struct DiscoveredProbeOutcome: Sendable, Equatable {
+        let answeredPort: UInt16?
+        let candidates: [UInt16]
+    }
+
+    static func probeDiscoveredEndpointDetailed(
+        discoverer: DVTPairingPortDiscovering,
+        probe: (UInt16) async -> Bool = { port in
+            await DVTLoopbackProbe.probe(
+                port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
+        }
+    ) async -> DiscoveredProbeOutcome {
         let candidates = await discoverer.discoverCandidatePorts(
             timeout: discoveryTimeout)
+        DVTLogger.info("probe discovery: \(candidates.count) candidate(s)"
+            + (candidates.isEmpty ? "" : " \(candidates.map { String($0) }.joined(separator: ","))"))
+        var probed: [UInt16] = []
         for candidate in candidates.prefix(maxDiscoveredCandidates) {
-            if Task.isCancelled { return nil }
+            if Task.isCancelled { return DiscoveredProbeOutcome(answeredPort: nil, candidates: probed) }
+            probed.append(candidate)
             if await probe(candidate) {
-                guard !Task.isCancelled else { return nil }
+                guard !Task.isCancelled else {
+                    return DiscoveredProbeOutcome(answeredPort: nil, candidates: probed)
+                }
                 DVTLoopbackEndpoint.noteDiscoveredPort(candidate)
-                return candidate
+                return DiscoveredProbeOutcome(answeredPort: candidate, candidates: probed)
             }
         }
-        return nil
+        return DiscoveredProbeOutcome(answeredPort: nil, candidates: probed)
     }
 
     // MARK: - Opening LocalDevVPN
@@ -228,5 +321,23 @@ enum DVTVPNProbe {
     static func openAppStorePage() {
         guard let url = URL(string: appStoreURLString) else { return }
         UIApplication.shared.open(url)
+    }
+}
+
+extension DVTVPNProbe.ProbeReport {
+    /// One-line, non-secret rendering for the log and the
+    /// page's diagnostic line: ports dialled, interface seen,
+    /// discovery outcome, and the verdict.
+    var summary: String {
+        let ports = attemptedPorts.map { String($0) }.joined(separator: ",")
+        var line = "result=\(result) ports=[\(ports)] interface=\(sawInterface ? "yes" : "no")"
+        if discoveryRan {
+            let found = discoveredCandidates.map { String($0) }.joined(separator: ",")
+            line += " discovery=[\(found)]"
+        } else {
+            line += " discovery=skipped"
+        }
+        if let answeredPort { line += " answered=\(answeredPort)" }
+        return line
     }
 }
