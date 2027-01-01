@@ -522,6 +522,78 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(node.displayName, "洛杉矶 双ISP 节点")
     }
 
+    func testVMessNameRewrittenIntoStoredConfigurationExportAndShareLink() throws {
+        // 真机形态：ps 含 %20 的中文名，其余字段按 vmess 惯例齐备。
+        let json = #"{"v":"2","ps":"洛杉矶%20双ISP%20节点","add":"example.test","port":"443","id":"a4f0665f-8f72-4f9b-b278-f61a2e85e567","aid":"0","net":"ws","type":"none","host":"example.org","path":"/ws","tls":"tls"}"#
+        let info = Data(json.utf8)
+        let node = try XCTUnwrap(parse("vmess://" + info.base64EncodedString()).nodes.first)
+        XCTAssertEqual(node.name, "洛杉矶 双ISP 节点")
+
+        func decodedVMessFields(_ link: String) throws -> [String: Any] {
+            let trimmed = link.trimmingCharacters(in: .whitespacesAndNewlines)
+            XCTAssertTrue(trimmed.hasPrefix("vmess://"), trimmed)
+            let payload = String(trimmed.dropFirst("vmess://".count))
+            let data = try XCTUnwrap(Data(base64Encoded: payload))
+            return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        }
+
+        // 入库 configuration 已是重组链接：ps 为解码名、其余字段不变。
+        let stored = try decodedVMessFields(node.configuration)
+        XCTAssertEqual(stored["ps"] as? String, "洛杉矶 双ISP 节点")
+        XCTAssertFalse(node.configuration.contains("%20"), node.configuration)
+        XCTAssertEqual(stored["add"] as? String, "example.test")
+        XCTAssertEqual(stored["port"] as? String, "443")
+        XCTAssertEqual(stored["id"] as? String, id)
+        XCTAssertEqual(stored["aid"] as? String, "0")
+        XCTAssertEqual(stored["net"] as? String, "ws")
+        XCTAssertEqual(stored["host"] as? String, "example.org")
+        XCTAssertEqual(stored["path"] as? String, "/ws")
+        XCTAssertEqual(stored["tls"] as? String, "tls")
+        XCTAssertEqual(stored["v"] as? String, "2")
+        XCTAssertEqual(stored.count, 11)
+
+        // 导出与分享链接同源：解开 base64 后 ps 同为解码名、字段不变。
+        let exported = try decodedVMessFields(node.export)
+        XCTAssertEqual(exported["ps"] as? String, "洛杉矶 双ISP 节点")
+        XCTAssertEqual(exported["add"] as? String, "example.test")
+        XCTAssertEqual(exported["id"] as? String, id)
+        let shareLink = try XCTUnwrap(HubShareLink.uri(for: node))
+        let shared = try decodedVMessFields(shareLink)
+        XCTAssertEqual(shared["ps"] as? String, "洛杉矶 双ISP 节点")
+        XCTAssertEqual(shared["port"] as? String, "443")
+        XCTAssertEqual(shared["id"] as? String, id)
+        // 分享链接可被导入端原样再解析，名称/端点不漂移。
+        let reparsed = try XCTUnwrap(parse(shareLink).nodes.first)
+        XCTAssertEqual(reparsed.name, "洛杉矶 双ISP 节点")
+        XCTAssertEqual(reparsed.host, "example.test")
+        XCTAssertEqual(reparsed.port, 443)
+    }
+
+    func testVMessRewriteLeavesOtherURIsAndBadPayloadsUntouched() throws {
+        // 非 vmess 的 .uri 一律不被改动：入库配置与分享链接都原样。
+        let trojan = "trojan://fixture@example.test:443#Trojan%20Name"
+        let trojanNode = try XCTUnwrap(parse(trojan).nodes.first)
+        XCTAssertEqual(trojanNode.configuration, trojan)
+        XCTAssertEqual(HubShareLink.uri(for: trojanNode), trojan)
+        let vlessNode = try XCTUnwrap(parse(reality).nodes.first)
+        XCTAssertEqual(HubNode.configurationReplacingName(vlessNode.configuration, format: .uri, with: "新名字"),
+                       vlessNode.configuration)
+
+        // 坏 base64：不崩溃、原样返回（直接调重组函数与经分享路径各一）。
+        let bad = "vmess://%%%not-base64%%%"
+        XCTAssertEqual(HubNode.vmessLinkReplacingName(bad, with: "新名字"), bad)
+        XCTAssertEqual(HubNode.configurationReplacingName(bad, format: .uri, with: "新名字"), bad)
+        let badNode = HubNode(name: "坏链", scheme: "vmess", host: "example.test", port: 443,
+                              format: .uri, configuration: bad)
+        XCTAssertEqual(HubShareLink.uri(for: badNode), bad)
+
+        // base64 合法但不是 JSON 对象、或 JSON 里没有字符串 ps：原样返回。
+        let notJSON = "vmess://" + Data("hello".utf8).base64EncodedString()
+        XCTAssertEqual(HubNode.vmessLinkReplacingName(notJSON, with: "新名字"), notJSON)
+        let noPS = "vmess://" + Data(#"{"add":"example.test","port":"443"}"#.utf8).base64EncodedString()
+        XCTAssertEqual(HubNode.vmessLinkReplacingName(noPS, with: "新名字"), noPS)
+    }
+
     func testSingBoxTagPercentEncodedNameDecodes() throws {
         let json = #"{"outbounds":[{"type":"socks","tag":"洛杉矶%20双ISP%20207.67.129.219%20①","server":"example.test","server_port":1080}]}"#
         let node = try XCTUnwrap(parse(json).nodes.first)

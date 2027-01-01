@@ -96,18 +96,50 @@ public struct HubNode: Codable, Identifiable, Sendable {
         return decoded
     }
 
+    /// vmess 链接是 base64(JSON) 形态、名称在 JSON 的 `ps` 字段
+    /// 里：解开后只替换 `ps`、其余键值原样保留，再按 vmess 惯例
+    /// 重新 base64 编码回 `vmess://` 链接。非 vmess 链接、base64
+    /// 或 JSON 解不开、解开不是 JSON 对象、或没有字符串 `ps` 时
+    /// 一律原样返回，永不崩溃、绝不凭空造字段。重组时 JSON 键序
+    /// 改为 sortedKeys 的字典序（vmess 客户端按字段名取值，键序
+    /// 无语义），其余字段的值与类型不变。入库回写
+    /// （configurationReplacingName 的 .uri 分支）与分享导出
+    /// （HubShareLink.uri）共用此函数，不另写第二套。
+    static func vmessLinkReplacingName(_ link: String, with newName: String) -> String {
+        guard let separator = link.range(of: "://"),
+              link[..<separator.lowerBound].lowercased() == "vmess" else { return link }
+        let rest = link[separator.upperBound...]
+        // base64 字母表不含 ? 与 #，其后若有查询/片段后缀原样保留。
+        let suffixStart = rest.firstIndex(where: { $0 == "?" || $0 == "#" }) ?? rest.endIndex
+        let payload = String(rest[..<suffixStart])
+        let suffix = String(rest[suffixStart...])
+        guard let decoded = HubSubscriptionParser.base64(payload),
+              let decodedText = String(data: decoded, encoding: .utf8),
+              decodedText.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{"),
+              var record = try? JSONSerialization.jsonObject(with: decoded) as? [String: Any],
+              record["ps"] is String else { return link }
+        record["ps"] = newName
+        guard let out = try? JSONSerialization.data(
+            withJSONObject: record, options: [.sortedKeys, .withoutEscapingSlashes])
+        else { return link }
+        return String(link[..<separator.lowerBound]) + "://" + out.base64EncodedString() + suffix
+    }
+
     /// 把模型层名称回写进结构化配置文本的名称字段（Clash 的
     /// `name`、sing-box 的 `tag`/`name`；SIP008 入库时 remarks 已
     /// 落成 sing-box 的 `tag`，同路由）。名称只取模型字段本身：
     /// 配置原文里可能残留的百分号编码名从不被再解码一遍，所以
     /// 不会二次解码。配置里没有名称字段时原样返回，绝不凭空
-    /// 造字段；URI 形式的配置即链接本身，原样返回。
+    /// 造字段；URI 形式的配置即链接本身：vmess 走
+    /// vmessLinkReplacingName 重组链接内的 `ps`，其余 URI 链接
+    /// （vless/trojan/ss 等名称在片段里、导入时已在链接层处理）
+    /// 原样返回。
     static func configurationReplacingName(_ configuration: String,
                                            format: HubNodeFormat,
                                            with newName: String) -> String {
         switch format {
         case .uri:
-            return configuration
+            return vmessLinkReplacingName(configuration, with: newName)
         case .clash:
             guard let data = configuration.data(using: .utf8),
                   var array = try? JSONSerialization.jsonObject(with: data) as? [Any],

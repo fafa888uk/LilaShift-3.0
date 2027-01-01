@@ -13,7 +13,11 @@ public enum HubShareLink {
         case .uri:
             let link = node.configuration.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !link.isEmpty, !link.contains(where: \.isNewline) else { return nil }
-            return link
+            // vmess 的名称在 base64(JSON) 的 ps 里：与入库回写共用
+            // 同一个重组函数，按模型 displayName 替换 ps 后再分享，
+            // 存量节点（configuration 里仍是编码名）同样只带解码名；
+            // 非 vmess 的 URI 链接由该函数原样返回。
+            return HubNode.vmessLinkReplacingName(link, with: node.displayName)
         case .clash:
             guard let data = node.configuration.data(using: .utf8),
                   let array = try? JSONSerialization.jsonObject(with: data) as? [Any],
