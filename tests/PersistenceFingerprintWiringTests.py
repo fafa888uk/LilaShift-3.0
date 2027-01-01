@@ -35,15 +35,25 @@ class PersistenceFingerprintWiringTests(unittest.TestCase):
                       "recordedAt"):
             self.assertIn(token, src, token)
 
-    def test_no_hardcoded_group_suite(self):
-        # The store must resolve its suite through the really
+    def test_declared_group_suite_only_in_migration_read(self):
+        # The LIVE store must resolve its suite through the really
         # granted group routes, never the source-declared group
-        # name: neither re-signing line grants GestaltKeys.group,
-        # so a suite named by it silently resolved to nothing.
+        # name. The declared group suite may appear exactly once,
+        # as the one-time migration read inside load(): an
+        # ungranted suite still persists as the calling process's
+        # private defaults domain, and every fingerprint write/read
+        # happened in the main app process, so the shipped
+        # 6.3-6.4.10 history lives there.
         src = read("GestaltX/PersistenceFingerprint.swift")
-        self.assertNotIn("UserDefaults(suiteName: GestaltKeys.group)", src)
-        self.assertNotIn("suiteName: GestaltKeys", src)
-        self.assertNotIn("UserDefaults(suiteName:", src)
+        self.assertEqual(src.count("UserDefaults(suiteName:"), 1)
+        self.assertIn("legacyDeclaredGroupSuiteName = GestaltKeys.group", src)
+        load = src.split("private static func load()")[1].split("\n    }")[0]
+        self.assertIn("UserDefaults(suiteName: legacyDeclaredGroupSuiteName)", load)
+        # The live store definition itself must not resolve any
+        # suite directly.
+        live = src.split("private static var defaults")[1].split("}")[0]
+        self.assertNotIn("suiteName", live)
+        self.assertIn("InstalledAppGroups.defaults(for: .share)", live)
         # The no-route degradation stays the documented standard
         # defaults fallback, not a fabricated group store.
         self.assertIn("?? .standard", src)
@@ -56,6 +66,18 @@ class PersistenceFingerprintWiringTests(unittest.TestCase):
         # key) or leaves an explicit suite-reset marker.
         src = read("GestaltX/PersistenceFingerprint.swift")
         load = src.split("private static func load()")[1].split("\n    }")[0]
+        # Primary migration source: the source-declared group
+        # suite (the shipped 6.3-6.4.10 landing point). A value
+        # there is carried into the new store and the old key
+        # removed, same one-time semantics as the standard leg.
+        self.assertIn("UserDefaults(suiteName: legacyDeclaredGroupSuiteName)", load)
+        self.assertIn("legacySuite.data(forKey: defaultsKey)", load)
+        self.assertIn("legacySuite.removeObject(forKey: defaultsKey)", load)
+        # Secondary source: standard defaults, tried after the
+        # declared group suite (it only ever held the fallback /
+        # intermediate-build history).
+        self.assertLess(load.index("UserDefaults(suiteName: legacyDeclaredGroupSuiteName)"),
+                        load.index("UserDefaults.standard.data(forKey: defaultsKey)"))
         self.assertIn("UserDefaults.standard.data(forKey: defaultsKey)", load)
         self.assertIn("store.set(data, forKey: defaultsKey)", load)
         self.assertIn("UserDefaults.standard.removeObject(forKey: defaultsKey)", load)
@@ -66,9 +88,22 @@ class PersistenceFingerprintWiringTests(unittest.TestCase):
         # Recording real history clears the marker again.
         save = src.split("private static func save(")[1].split("\n    }")[0]
         self.assertIn("store.removeObject(forKey: suiteResetMarkerKey)", save)
-        # The migration deliberately does NOT resurrect direct
-        # resolution of the source-declared group suite.
-        self.assertNotIn("UserDefaults(suiteName:", src)
+
+    def test_probe_consumes_suite_reset_marker(self):
+        # P2-4: the reset marker must have a consumer. The probe's
+        # fingerprint row, when records are empty and the marker
+        # exists, reports the migration reset instead of claiming
+        # no write ever landed; without the marker the original
+        # no-record wording stands.
+        view = read("GestaltX/AccessProbeView.swift")
+        self.assertIn("PersistenceFingerprint.suiteResetMarkedAt != nil", view)
+        self.assertIn("指纹存储已随版本迁移重置，此前记录未结转。", view)
+        self.assertIn("Fingerprint storage was reset by the version migration", view)
+        # The marker branch is checked before the no-record
+        # wording inside the empty-records branch.
+        empty_branch = view.split("if fpRecords.isEmpty")[1].split("} else if")[0]
+        self.assertLess(empty_branch.index("suiteResetMarkedAt"),
+                        empty_branch.index("尚无写入指纹记录"))
 
     def test_recording_hook_at_unified_entry(self):
         doc = read("GestaltX/GestaltDocument.swift")

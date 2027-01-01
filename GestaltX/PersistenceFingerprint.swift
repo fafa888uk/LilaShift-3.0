@@ -47,6 +47,11 @@ enum PersistenceFingerprint {
     }
 
     private static let defaultsKey = "Persistence.fingerprints.v1"
+    /// Name of the source-declared group suite the original
+    /// store resolved (`GestaltKeys.group`). Referenced ONLY by
+    /// the one-time migration read in `load()`; the live store
+    /// below never resolves it.
+    private static let legacyDeclaredGroupSuiteName = GestaltKeys.group
     /// Written once into the current store the first time it is
     /// read empty after the suite change, when there was no
     /// migratable legacy value: an explicit "history was reset by
@@ -59,14 +64,18 @@ enum PersistenceFingerprint {
     /// really granted share route, resolved through
     /// `InstalledAppGroups` (host ∩ share-extension granted-group
     /// intersection). The source-declared group name
-    /// (`GestaltKeys.group`) is never used as a suite directly:
-    /// neither re-signing line grants it, so that suite silently
-    /// resolved to nothing there. With no granted route the store
-    /// degrades to standard defaults — a real, readable store,
-    /// just not shared — exactly the fallback this file has
-    /// always documented; it never pretends a group write landed.
-    /// The first empty read of this store runs the one-time
-    /// legacy migration / suite-reset marking in `load()`.
+    /// (`GestaltKeys.group`) is never used as the live store:
+    /// neither re-signing line grants it as a group route. (An
+    /// ungranted suite still exists as a private, persistent
+    /// defaults domain of the calling process — which is exactly
+    /// where the shipped pre-move history lives, and why `load()`
+    /// migration-reads that suite exactly once; see there.) With
+    /// no granted route the store degrades to standard defaults —
+    /// a real, readable store, just not shared — exactly the
+    /// fallback this file has always documented; it never
+    /// pretends a group write landed. The first empty read of
+    /// this store runs the one-time legacy migration /
+    /// suite-reset marking in `load()`.
     private static var defaults: UserDefaults {
         InstalledAppGroups.defaults(for: .share).first ?? .standard
     }
@@ -155,18 +164,41 @@ enum PersistenceFingerprint {
            let decoded = try? JSONDecoder().decode([String: Record].self, from: data) {
             return decoded
         }
-        // One-time suite migration: the store moved from the old
-        // suite to the granted share-route suite. On the first
-        // read that finds the new store empty, look for a legacy
-        // value in standard defaults (the documented no-route
-        // fallback store of the previous shape); if one exists,
-        // carry it into the new store and remove the old key, so
-        // the pre-move history keeps its readback comparison.
-        // The source-declared group suite is deliberately NOT
-        // re-read here: resolving it directly is the exact route
-        // the group sweep removed (neither re-signing line grants
-        // it), so on current installs that read would resolve to
-        // nothing anyway.
+        // One-time suite migration: the store moved to the
+        // granted share-route suite. On the first read that finds
+        // the new store empty, the legacy sources below are tried
+        // in order; the first non-empty value is carried into the
+        // new store and its old key removed, so the pre-move
+        // history keeps its readback comparison. These reads are
+        // migration-only — the live store above never resolves
+        // either legacy source, and nothing writes back to them.
+        //
+        // First source: the source-declared group suite. The
+        // original store was the suite named by GestaltKeys.group
+        // with a standard-defaults fallback, and a suite does not
+        // need the group entitlement to exist: ungranted, it
+        // degrades to a private-but-persistent defaults domain of
+        // the calling process (only containerURL resolution is
+        // entitlement-gated). Every fingerprint write and read
+        // happens in the main app process, so the history shipped
+        // in 6.3–6.4.10 actually lives in this suite even on lines
+        // that never granted the group — it is the primary
+        // historical landing point, which is why it is tried
+        // before standard defaults.
+        if let legacySuite = UserDefaults(suiteName: legacyDeclaredGroupSuiteName),
+           let legacy = legacySuite.data(forKey: defaultsKey),
+           let decoded = try? JSONDecoder().decode([String: Record].self, from: legacy),
+           !decoded.isEmpty {
+            if let data = try? JSONEncoder().encode(decoded) {
+                store.set(data, forKey: defaultsKey)
+            }
+            legacySuite.removeObject(forKey: defaultsKey)
+            return decoded
+        }
+        // Second source: standard defaults (the documented
+        // no-route fallback store of the previous shape — the
+        // suite-init-nil fallback and unreleased intermediate
+        // builds only, hence second).
         if store !== UserDefaults.standard,
            let legacy = UserDefaults.standard.data(forKey: defaultsKey),
            let decoded = try? JSONDecoder().decode([String: Record].self, from: legacy),

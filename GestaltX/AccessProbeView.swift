@@ -280,7 +280,15 @@ struct AccessProbeCard: View {
         let fpMismatches = PersistenceFingerprint.mismatchesAgainstCurrentCache()
         let fpDetail: String
         if fpRecords.isEmpty {
-            fpDetail = LilaCopy.localized("尚无写入指纹记录（还没有经统一入口成功写入过）。", "No write fingerprints recorded yet (no write through the unified entry has succeeded).")
+            if PersistenceFingerprint.suiteResetMarkedAt != nil {
+                // The store was emptied by the suite move and the
+                // reset is on record: say so, instead of claiming
+                // no write ever landed — pre-move history existed
+                // for upgraded installs and simply did not carry.
+                fpDetail = LilaCopy.localized("指纹存储已随版本迁移重置，此前记录未结转。", "Fingerprint storage was reset by the version migration; earlier records were not carried over.")
+            } else {
+                fpDetail = LilaCopy.localized("尚无写入指纹记录（还没有经统一入口成功写入过）。", "No write fingerprints recorded yet (no write through the unified entry has succeeded).")
+            }
         } else if fpMismatches.isEmpty {
             fpDetail = LilaCopy.localized("已记录的写入与当前缓存一致，未发现被系统恢复的键。", "Recorded writes still match the current cache; no key looks reverted by the system.")
         } else {
