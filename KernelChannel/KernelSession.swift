@@ -90,33 +90,13 @@ final class KernelSession: ObservableObject {
         }
     }
 
-    /// The CapabilityGate vocabulary for this channel, so the
-    /// catalog and the lab page can never disagree about why the
-    /// channel is off.
-    func capabilityVerdict() -> CapabilityVerdict {
-        switch gateState {
-        case .supported(let profile):
-            return CapabilityVerdict(
-                featureID: KernelChannelFeature.id,
-                state: .available,
-                evidence: ["system version inside the iOS 27.0–27.2.1 supported range",
-                           profile == nil
-                               ? "device/build pair not recorded — untested"
-                               : (profile!.grade == .verified
-                                   ? "recorded pair, hardware-verified"
-                                   : "recorded pair, measured downstream; not hardware-verified on this backend")])
-        case .unsupported(let reason):
-            return CapabilityVerdict(
-                featureID: KernelChannelFeature.id,
-                state: .blocked(reason: reason),
-                evidence: [reason])
-        case .channelClosed:
-            return CapabilityVerdict(
-                featureID: KernelChannelFeature.id,
-                state: .needsPrerequisite(.enableExperimentalChannel),
-                evidence: ["system version inside the supported range; experimental channel not enabled"])
-        }
-    }
+    // The bridge from this gate state into the app's three-state
+    // capability vocabulary lives in
+    // GestaltX/KernelSessionCapabilityBridge.swift: that
+    // vocabulary belongs to the app target's gate layer, so the
+    // bridge sits there, not in this shared channel tree (the
+    // standalone lab target has no gate layer and presents the
+    // gate state directly).
 
     // MARK: - Lifecycle
 
