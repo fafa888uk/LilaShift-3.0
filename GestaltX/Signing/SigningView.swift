@@ -204,11 +204,13 @@ struct SigningView: View {
     @State private var lastProfileAdded = 0
     @State private var confirmRemoveApp: SignedAppRecord?
     @State private var copiedDeviceID = false
-    /// Rename-to-bound-identifier confirmation for a manual
+    /// Rename-to-bound-identifier opt-in for a manual
     /// import the saved certificate cannot sign as-is.
-    /// Default on; the confirm dialog still names the
-    /// original and new identifiers before anything runs.
-    @State private var renameEnabled = true
+    /// Default off: the original identifier is kept unless
+    /// the user turns rename on; the confirm dialog still
+    /// names the original and new identifiers before
+    /// anything runs.
+    @State private var renameEnabled = false
     @State private var renameTargetSelection = ""
     /// Sign-time enhancements for the pending import
     /// (120 Hz, memory, rename, icon, Info.plist edits).
@@ -497,8 +499,18 @@ struct SigningView: View {
                             .accessibilityIdentifier("signing-rename-note")
                     }
                 }
+                if !pending.isLilaShiftUpdate, confirmedRenameTarget == nil,
+                   let pattern = center.overview.wildcardSigningPattern(for: pending) {
+                    Label(signCopy("通配全量签：描述文件 \(pattern) 覆盖原包名，按原包名签名，扩展按通配自动匹配，权限按描述文件全量写入。",
+                                   "Wildcard full signing: profile \(pattern) covers the original identifier — signed under the original ID, extensions matched by pattern, rights written in full from the profile."),
+                          systemImage: "asterisk.circle")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("signing-wildcard-full")
+                }
                 if !pending.isLilaShiftUpdate && !center.overviewStale {
                     componentChecklist(pending)
+                    signingPlanSummary(pending)
                 }
                 if pending.isLilaShiftUpdate {
                     Text(signCopy("紫序更新仅安装已校验的原包，不应用额外增强或插件。安装后请重新打开核对版本。",
@@ -600,6 +612,53 @@ struct SigningView: View {
         }
     }
 
+    /// What this signing run will actually do, stated before
+    /// the user taps anything: rename or not (and to what),
+    /// wildcard full signing when it applies, and whether
+    /// extensions are kept or stripped. Derived from the same
+    /// checks the checklist renders, so the summary cannot
+    /// promise what the checklist denies.
+    @ViewBuilder private func signingPlanSummary(_ pending: PendingImport) -> some View {
+        let checks = center.overview.componentChecks(for: pending, renameTarget: confirmedRenameTarget)
+        let strippable = SigningComponentCheck.strippableComponents(
+            checks: checks, pending: pending,
+            extensionPoints: pending.componentExtensionPoints)
+        let blockingExtensions = checks.dropFirst().filter { $0.status.blocks }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(signCopy("本次签名", "This signing run"))
+                .font(.subheadline.bold())
+            if let target = confirmedRenameTarget {
+                Text(signCopy("包名：改为 \(target)（描述文件绑定包名）",
+                              "Bundle ID: renamed to \(target) (the profile's bound identifier)"))
+            } else if let pattern = center.overview.wildcardSigningPattern(for: pending) {
+                Text(signCopy("包名：保留原包名 \(pending.bundleID)，通配全量签（\(pattern)）",
+                              "Bundle ID: original \(pending.bundleID) kept, wildcard full signing (\(pattern))"))
+            } else {
+                Text(signCopy("包名：保留原包名 \(pending.bundleID)",
+                              "Bundle ID: original \(pending.bundleID) kept"))
+            }
+            if checks.isEmpty {
+                Text(signCopy("扩展：尚未完成逐项预检，签名时按原包校验。",
+                              "Extensions: per-component preflight not ready; the original package is verified at signing."))
+            } else if blockingExtensions.isEmpty {
+                Text(signCopy("扩展：全部保留（\(checks.count - 1) 个）。",
+                              "Extensions: all kept (\(checks.count - 1))."))
+            } else if !strippable.isEmpty && stripSelection == Set(strippable) {
+                Text(signCopy("扩展：将剥离 \(strippable.count) 个，只签主程序。",
+                              "Extensions: \(strippable.count) will be stripped; main app only."))
+            } else if !strippable.isEmpty {
+                Text(signCopy("扩展：\(blockingExtensions.count) 个不匹配，可在上方清单里剥离后只签主程序。",
+                              "Extensions: \(blockingExtensions.count) unmatched; strip them in the checklist above to sign the main app only."))
+            } else {
+                Text(signCopy("扩展：\(blockingExtensions.count) 个不匹配，且当前无法剥离（原因见上方清单）。",
+                              "Extensions: \(blockingExtensions.count) unmatched and cannot be stripped right now (see the checklist above for why)."))
+            }
+        }
+        .font(.footnote).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityIdentifier("signing-plan-summary")
+    }
+
     @ViewBuilder private func componentChecklist(_ pending: PendingImport) -> some View {
         let checks = center.overview.componentChecks(for: pending, renameTarget: confirmedRenameTarget)
         if !checks.isEmpty {
@@ -637,9 +696,15 @@ struct SigningView: View {
             .padding(.vertical, 6)
             .accessibilityIdentifier("signing-components")
         } else if pending.componentIDs == nil {
-            Text(signCopy("旧导入记录没有组件清单。如需逐项预检，请重新导入原 IPA。",
-                          "This legacy import has no component inventory. Import the original IPA again to check each component."))
-                .font(.footnote).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(signCopy("旧导入记录没有组件清单：逐项预检与扩展剥离都依赖组件清单，两项当前都不可用，剥离入口不会出现。重新导入原 IPA 会重建组件清单与扩展类型表，剥离入口随即恢复。",
+                              "This legacy import has no component inventory: the per-component preflight and extension stripping both depend on it, so neither is available and no strip entry appears. Importing the original IPA again rebuilds the inventory and the extension type table, and the strip entry returns."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(signCopy("重新导入原 IPA", "Import the original IPA again")) { pick(.app) }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("signing-reimport-ipa")
+            }
         }
     }
 
@@ -687,6 +752,12 @@ struct SigningView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityIdentifier("signing-strip-tunnel-blocked")
+        }
+        if strippable.isEmpty,
+           let closure = SigningComponentCheck.stripClosure(
+               checks: checks, pending: pending,
+               extensionPoints: pending.componentExtensionPoints) {
+            stripClosureNotice(closure, pending: pending)
         }
         if !strippable.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
@@ -736,6 +807,46 @@ struct SigningView: View {
                 .accessibilityIdentifier("signing-strip-continue")
             }
             .accessibilityIdentifier("signing-strip-section")
+        }
+    }
+
+    /// The strip path is closed: say which condition closed
+    /// it and what opens it, in place. A silently missing
+    /// strip section left users with no way to tell a closed
+    /// path from a missing feature (the single-ID profile
+    /// case: rename unconfirmed, the main app itself
+    /// unsignable under the original identifier, and nothing
+    /// on the page naming that as the reason).
+    @ViewBuilder private func stripClosureNotice(
+        _ closure: SigningComponentCheck.StripClosure,
+        pending: PendingImport
+    ) -> some View {
+        switch closure {
+        case .mainNotSignable(let status):
+            if (status == .wrongIdentifier || status == .wrongIdentifierAndCertificate),
+               confirmedRenameTarget == nil, let target = renameTarget {
+                Text(signCopy("为什么不能剥离：主程序按原包名不可签（描述文件绑定的是 \(target)），剥离只能解决扩展的不匹配，主程序不过关时这条路径关闭。打开上方「改包名重签」后，回到这里即可剥离不匹配的扩展；不想改包名，就换用匹配原包名的描述文件。",
+                              "Why stripping is unavailable: the main app cannot sign under its original identifier (the profile is bound to \(target)), and stripping only fixes extension mismatches — the path stays closed while the main app itself is unsignable. Turn on Rename bundle ID above and the strip option appears here; or use a profile matching the original identifier."))
+                    .font(.footnote).foregroundStyle(LilaColors.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("signing-strip-closure")
+            } else {
+                Text(signCopy("为什么不能剥离：主程序本身还不能签（\(status.label)），剥离扩展解决不了主程序的问题。先按上方清单处理主程序，再回到这里剥离不匹配的扩展。",
+                              "Why stripping is unavailable: the main app itself cannot sign yet (\(status.label)), and stripping extensions cannot fix the main app. Resolve the main app in the checklist above first, then strip unmatched extensions here."))
+                    .font(.footnote).foregroundStyle(LilaColors.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("signing-strip-closure")
+            }
+        case .unstrippableBlocker(let id, let status):
+            Text(signCopy("为什么不能剥离：扩展 \(id) 的问题是「\(status.label)」，属于签名资料本身的问题，剥离会把它掩盖掉，本版本不提供剥离。请更换匹配的证书与描述文件。",
+                          "Why stripping is unavailable: extension \(id) fails with “\(status.label)”, a signing-material problem that stripping would only hide. Replace the certificate and profiles with a matching set."))
+                .font(.footnote).foregroundStyle(LilaColors.warning)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("signing-strip-closure")
+        case .tunnelBlocker:
+            // The dedicated tunnel notice above already names
+            // this case; a second explanation would duplicate it.
+            EmptyView()
         }
     }
 
@@ -974,8 +1085,10 @@ struct SigningView: View {
             selectedPluginIDs = []
             pluginWeakDowngrade = false
             // Each newly imported package starts from the
-            // default: rename on, first candidate selected.
-            renameEnabled = true
+            // default: keep the original identifier (rename
+            // off), first candidate preselected for when the
+            // user opts in.
+            renameEnabled = false
             renameTargetSelection = ""
             enhanceDraft = SigningEnhanceDraft()
         }

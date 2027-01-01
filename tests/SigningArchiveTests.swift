@@ -351,6 +351,119 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertTrue(soloChecks.allSatisfy { $0.status == .matched })
     }
 
+    // The on-device strip case: a single-ID profile and a
+    // package it cannot cover. With rename confirmed, the main
+    // app matches and every extension is strippable. With
+    // rename unconfirmed, the main app itself evaluates
+    // .wrongIdentifier under the original identifier and the
+    // strip path closes — the closure must name that guard
+    // (the main app's own status), not stay silent.
+    func testStripClosureNamesTheMainIdentifierGuard() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func profile(_ id: String) -> SigningComponentCheck.Profile {
+            .init(facts: .init(identifier: id, expiration: now.addingTimeInterval(60),
+                               containsCertificate: true),
+                  deviceCovered: true)
+        }
+        let ids = ["com.example.store", "com.example.store.share", "com.example.store.widget"]
+        let pending = PendingImport(bundleID: ids[0], version: "1", build: "1",
+                                    importedAt: now, componentIDs: ids)
+        let bound = "app.random1234.target5678"
+
+        let unrenamed = SigningComponentCheck.evaluate(
+            pending, renameTo: nil, profiles: [profile(bound)], now: now)
+        XCTAssertEqual(unrenamed.first?.status, .wrongIdentifier)
+        XCTAssertTrue(unrenamed.dropFirst().allSatisfy { $0.status == .wrongIdentifier })
+        XCTAssertTrue(SigningComponentCheck.strippableComponents(
+            checks: unrenamed, pending: pending, extensionPoints: nil).isEmpty)
+        XCTAssertEqual(SigningComponentCheck.stripClosure(
+            checks: unrenamed, pending: pending, extensionPoints: nil),
+            .mainNotSignable(.wrongIdentifier))
+
+        let renamed = SigningComponentCheck.evaluate(
+            pending, renameTo: bound, profiles: [profile(bound)], now: now)
+        XCTAssertEqual(renamed.first?.status, .matched)
+        XCTAssertEqual(Set(SigningComponentCheck.strippableComponents(
+            checks: renamed, pending: pending, extensionPoints: nil)),
+            Set(ids.dropFirst()))
+        XCTAssertNil(SigningComponentCheck.stripClosure(
+            checks: renamed, pending: pending, extensionPoints: nil))
+    }
+
+    func testStripClosureNamesMaterialAndTunnelBlockers() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let ids = ["fixture.app", "fixture.app.share", "fixture.app.vpn"]
+        let pending = PendingImport(bundleID: ids[0], version: "1", build: "1",
+                                    importedAt: now, componentIDs: ids)
+        typealias Check = SigningComponentCheck
+        let teamBlocked = [
+            Check(id: ids[0], target: ids[0], status: .matched),
+            Check(id: ids[1], target: ids[1], status: .wrongTeam),
+            Check(id: ids[2], target: ids[2], status: .wrongIdentifier),
+        ]
+        XCTAssertTrue(Check.strippableComponents(
+            checks: teamBlocked, pending: pending, extensionPoints: nil).isEmpty)
+        XCTAssertEqual(Check.stripClosure(
+            checks: teamBlocked, pending: pending, extensionPoints: nil),
+            .unstrippableBlocker(id: ids[1], status: .wrongTeam))
+
+        let tunnelBlocked = [
+            Check(id: ids[0], target: ids[0], status: .matched),
+            Check(id: ids[1], target: ids[1], status: .wrongIdentifier),
+            Check(id: ids[2], target: ids[2], status: .wrongIdentifier),
+        ]
+        let points = [ids[2]: "com.apple.networkextension.packet-tunnel"]
+        XCTAssertTrue(Check.strippableComponents(
+            checks: tunnelBlocked, pending: pending, extensionPoints: points).isEmpty)
+        XCTAssertEqual(Check.stripClosure(
+            checks: tunnelBlocked, pending: pending, extensionPoints: points),
+            .tunnelBlocker(id: ids[2]))
+
+        // Nothing blocking: no closure to explain.
+        let clear = [
+            Check(id: ids[0], target: ids[0], status: .matched),
+            Check(id: ids[1], target: ids[1], status: .matched),
+            Check(id: ids[2], target: ids[2], status: .deviceUnknown),
+        ]
+        XCTAssertNil(Check.stripClosure(
+            checks: clear, pending: pending, extensionPoints: nil))
+    }
+
+    func testWildcardSigningPatternRecognition() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func profile(_ id: String, expires: TimeInterval = 60,
+                     cert: Bool = true) -> SigningComponentCheck.Profile {
+            .init(facts: .init(identifier: id, expiration: now.addingTimeInterval(expires),
+                               containsCertificate: cert),
+                  deviceCovered: true)
+        }
+        let ids = ["fixture.app", "fixture.app.share"]
+        let pending = PendingImport(bundleID: ids[0], version: "1", build: "1",
+                                    importedAt: now, componentIDs: ids)
+        var overview = SigningOverview()
+        overview.pendingImport = pending
+
+        // A `.*` pattern covers the identifiers below its
+        // prefix (fixture.* covers fixture.app), not the
+        // prefix itself — SigningPolicy.matches semantics.
+        overview.pendingProfileChecks = [profile("fixture.*")]
+        XCTAssertEqual(overview.wildcardSigningPattern(for: pending, now: now), "fixture.*")
+        overview.pendingProfileChecks = [profile("*")]
+        XCTAssertEqual(overview.wildcardSigningPattern(for: pending, now: now), "*")
+        // An explicit profile is the rename path, never the
+        // wildcard path — even when it matches as-is.
+        overview.pendingProfileChecks = [profile("fixture.app")]
+        XCTAssertNil(overview.wildcardSigningPattern(for: pending, now: now))
+        // A wildcard for another subtree does not cover.
+        overview.pendingProfileChecks = [profile("fixture.other.*")]
+        XCTAssertNil(overview.wildcardSigningPattern(for: pending, now: now))
+        // Expired or certificate-less wildcards are not usable.
+        overview.pendingProfileChecks = [profile("fixture.*", expires: -1)]
+        XCTAssertNil(overview.wildcardSigningPattern(for: pending, now: now))
+        overview.pendingProfileChecks = [profile("fixture.*", cert: false)]
+        XCTAssertNil(overview.wildcardSigningPattern(for: pending, now: now))
+    }
+
     func testSigningPreflightKeepsTeamDeviceAndMemoryWithTheChosenProfile() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         func profile(_ id: String, after: TimeInterval = 120, team: String = "A", device: Bool? = true,
