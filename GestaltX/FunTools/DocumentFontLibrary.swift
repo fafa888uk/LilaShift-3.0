@@ -212,7 +212,7 @@ actor DocumentFontLibrary {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let data = try DocumentFont.read(url)
-        let digest = Data(SHA256.hash(data: data))
+        let digest = Data(BackupEngine.sha256Digest(of: data))
         try ensureFolder()
         // A missing copy should be repairable by reimporting the same file.
         for prior in items where prior.fingerprint == digest {
@@ -241,7 +241,7 @@ actor DocumentFontLibrary {
         guard FileManager.default.fileExists(atPath: source.path) else { throw FontLibraryIssue.changed }
         let data = try DocumentFont.read(source)
         if let fingerprint = item.fingerprint {
-            guard Data(SHA256.hash(data: data)) == fingerprint else { throw FontLibraryIssue.changed }
+            guard Data(BackupEngine.sha256Digest(of: data)) == fingerprint else { throw FontLibraryIssue.changed }
         } else {
             let actual = try DocumentFont.faces(data, fileType: item.fileType)
             guard actual.map(\.info.postScriptName) == item.faces.map(\.postScriptName) else {
