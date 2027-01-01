@@ -571,5 +571,58 @@ class CloudBackupAutoFailureReasonTests(unittest.TestCase):
                         VIEW.index("if let failureReason = CloudBackupAuto.lastFailureReason"))
 
 
+class CloudBackupReceiptPendingRecoveryTests(unittest.TestCase):
+    """ROUND1 B1: a pending *receipt* whose version has vanished from
+    the server wedged all three backup entrances, because
+    confirm(_ receipt:) folded every failure into uploadUnverified
+    and never produced the pendingNotOnServer verdict the clearing
+    paths wait for. Pin the repair: on a failed readback the receipt
+    path consults the server list first, throws pendingNotOnServer
+    only when no listed row matches the receipt, and keeps
+    uploadUnverified whenever the list check itself cannot prove
+    absence."""
+
+    def test_receipt_readback_failure_checks_the_list_before_the_verdict(self):
+        check = function_body(CORE, "static func confirm(_ receipt:")
+        ordered = ["try await download(version: receipt.version, expectedToken: token)",
+                   "versions = try await list()",
+                   "receipt.matchesListedVersion($0, token: token)",
+                   "throw CloudBackupError.pendingNotOnServer"]
+        positions = [check.index(s) for s in ordered]
+        self.assertEqual(positions, sorted(positions))
+        # A listed match keeps the unverified verdict, and that guard
+        # is decided before the not-on-server throw.
+        guard = check.index("guard !versions.contains(where:")
+        self.assertLess(guard, check.index("throw CloudBackupError.pendingNotOnServer"))
+        self.assertIn("throw CloudBackupError.uploadUnverified",
+                      check[guard:check.index("throw CloudBackupError.pendingNotOnServer")])
+
+    def test_failed_list_check_is_never_treated_as_absence(self):
+        check = function_body(CORE, "static func confirm(_ receipt:")
+        failed = check[check.index("versions = try await list()"):
+                       check.index("guard !versions.contains(where:")]
+        self.assertIn("throw CloudBackupError.uploadUnverified", failed)
+        self.assertNotIn("pendingNotOnServer", failed)
+
+    def test_downloaded_but_mismatched_receipt_stays_unverified(self):
+        check = function_body(CORE, "static func confirm(_ receipt:")
+        proof = check[check.index("try receipt.confirm(remote, token: token, key: key"):]
+        self.assertIn("throw CloudBackupError.uploadUnverified", proof)
+        self.assertNotIn("pendingNotOnServer", proof)
+
+    def test_listed_match_uses_the_intent_match_fields(self):
+        listed = function_body(CORE, "func matchesListedVersion(")
+        for field in ("row.version == version", "row.size == intent.size",
+                      "row.belongs(to: token)", "row.sha256",
+                      "intent.envelopeDigest"):
+            self.assertIn(field, listed)
+
+    def test_pending_entry_still_routes_receipts_through_the_repaired_path(self):
+        pending = function_body(CORE, "static func confirm(pending:")
+        self.assertLess(pending.index("decode(CloudUploadReceipt.self, from: pending)"),
+                        pending.index("decode(CloudUploadIntent.self, from: pending)"))
+        self.assertIn("try await confirm(prior, token: token, key: key)", pending)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -93,6 +93,50 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertFalse(CloudUploadIntent.definitelyUnsent(CloudBackupError.pendingNotOnServer))
     }
 
+    private func listedVersion(version: Int, size: Int, sha256: String?,
+                                 token: String) throws -> CloudBackupService.RemoteVersion {
+        var row: [String: Any] = ["version": version, "size": size,
+                                  "created_at": Date().timeIntervalSince1970,
+                                  "app_version": "test"]
+        if let sha256 { row["sha256"] = sha256 }
+        let bytes = try JSONSerialization.data(withJSONObject: row)
+        return try JSONDecoder().decode(CloudBackupService.RemoteVersion.self, from: bytes).scoped(to: token)
+    }
+
+    func testReceiptMatchesOnlyItsOwnListedVersion() throws {
+        let body = Data("synthetic-encrypted-envelope".utf8)
+        let token = UUID().uuidString
+        let intent = try CloudUploadIntent(envelope: body, contentDigest: BackupEngine.sha256Hex(of: body),
+                                           token: token)
+        let receipt = try CloudUploadReceipt(version: 9, size: body.count, intent: intent)
+        // The exact row: version, size, binding and the reported
+        // envelope digest all agree.
+        XCTAssertTrue(receipt.matchesListedVersion(
+            try listedVersion(version: 9, size: body.count, sha256: intent.envelopeDigest, token: token),
+            token: token))
+        // A server predating the digest field can still prove the row
+        // by version, size and binding alone.
+        XCTAssertTrue(receipt.matchesListedVersion(
+            try listedVersion(version: 9, size: body.count, sha256: nil, token: token),
+            token: token))
+        // Version alone is not evidence: a different version, a
+        // different size, another binding, or a different stored
+        // digest each mean this receipt's upload is not that row.
+        XCTAssertFalse(receipt.matchesListedVersion(
+            try listedVersion(version: 10, size: body.count, sha256: intent.envelopeDigest, token: token),
+            token: token))
+        XCTAssertFalse(receipt.matchesListedVersion(
+            try listedVersion(version: 9, size: body.count + 1, sha256: intent.envelopeDigest, token: token),
+            token: token))
+        XCTAssertFalse(receipt.matchesListedVersion(
+            try listedVersion(version: 9, size: body.count, sha256: intent.envelopeDigest, token: token),
+            token: UUID().uuidString))
+        XCTAssertFalse(receipt.matchesListedVersion(
+            try listedVersion(version: 9, size: body.count,
+                              sha256: BackupEngine.sha256Hex(of: Data("other".utf8)), token: token),
+            token: token))
+    }
+
     func testClearPendingRemovesOnlyThePendingRecord() throws {
         let name = "test.cloud.clearpending." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))

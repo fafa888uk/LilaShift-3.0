@@ -739,6 +739,17 @@ struct CloudUploadReceipt: Codable, Equatable, Sendable {
             && !intent.contentDigest.isEmpty && intent.belongs(to: token)
     }
 
+    /// The list-row counterpart of `CloudUploadIntent.matches`: a listed
+    /// version counts as this receipt's upload only when the version
+    /// number, the envelope size and the binding all agree, and — when
+    /// the server reports the stored envelope's SHA-256 — that digest
+    /// agrees too. A row that matches on version alone (or on size
+    /// alone) is not evidence this upload is still on the server.
+    func matchesListedVersion(_ row: CloudBackupService.RemoteVersion, token: String) -> Bool {
+        row.version == version && row.size == intent.size && row.belongs(to: token)
+            && (row.sha256.map { $0.lowercased() == intent.envelopeDigest.lowercased() } ?? true)
+    }
+
     func stage(in defaults: UserDefaults) throws {
         let bytes = try JSONEncoder().encode(self)
         defaults.set(bytes, forKey: CloudBackupAuto.pendingUploadKey)
@@ -1120,11 +1131,35 @@ enum CloudBackupService {
     }
 
     static func confirm(_ receipt: CloudUploadReceipt, token: String, key: SymmetricKey) async throws {
+        guard receipt.belongs(to: token), CloudBackupKeyStore.loadKey() == key else {
+            throw CloudBackupError.uploadUnverified
+        }
+        let remote: Data
         do {
-            guard receipt.belongs(to: token), CloudBackupKeyStore.loadKey() == key else {
+            remote = try await download(version: receipt.version, expectedToken: token)
+        } catch {
+            // The exact version can no longer be read back. That alone
+            // does not prove it is gone — a transient read failure must
+            // stay unverified — so ask the server's own list, the same
+            // authority the intent path trusts: only a list that holds
+            // no row matching this receipt (version, size, binding and,
+            // when reported, the envelope digest) proves the version
+            // was removed, and only then may callers clear the pending
+            // record and upload afresh instead of wedging every retry.
+            let versions: [RemoteVersion]
+            do {
+                versions = try await list()
+            } catch {
+                // The list check itself failed, so absence is unproven:
+                // never treat "could not check" as "not on the server".
                 throw CloudBackupError.uploadUnverified
             }
-            let remote = try await download(version: receipt.version, expectedToken: token)
+            guard !versions.contains(where: { receipt.matchesListedVersion($0, token: token) }) else {
+                throw CloudBackupError.uploadUnverified
+            }
+            throw CloudBackupError.pendingNotOnServer
+        }
+        do {
             try receipt.confirm(remote, token: token, key: key, in: .standard) {
                 CloudBackupKeyStore.loadToken()?.token == token && CloudBackupKeyStore.loadKey() == key
             }
