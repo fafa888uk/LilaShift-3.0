@@ -165,6 +165,18 @@ struct FeatureCapabilitySignals: Equatable, Sendable {
     var packetTunnelEntitlement: Bool? = nil
     var siriEntitlement: Bool? = nil
     var healthKitEntitlement: Bool? = nil
+    /// The measured signing method of the running build, from
+    /// the same classify snapshot the entitlement facts above
+    /// come from (`HomeTokenCertSnapshot.method`). `nil` when
+    /// no snapshot has been classified.
+    var signingMethod: HomeSigningMethod? = nil
+    /// Whether the running bundle actually contains the
+    /// packet-tunnel extension component — the Free/Full
+    /// package-variant fact in `SigningPolicy.variant` terms
+    /// (a Free package's component set has no tunnel
+    /// extension). `nil` when the bundle's PlugIns could not
+    /// be listed.
+    var tunnelComponentBundled: Bool? = nil
     /// `HomeTokenStatus.isHealthy` for the CURRENT token state
     /// (not-needed / usable → true; not-imported / stale → false;
     /// unchecked → nil). The token channel's real gate.
@@ -246,9 +258,11 @@ struct FeatureCapabilitySignals: Equatable, Sendable {
 ///    with the wizard's own self-check), the beautify centre
 ///    (an aggregate page judged per item inside the page), the
 ///    signing entry (the subscribed overview's material
-///    verdict), and the aggregate entries (`dash.aiOnly`,
-///    `dash.unlock`, `extra.modelSpoof`), whose verdicts are
-///    aggregated from their members' real evaluations.
+///    verdict), the kernel lab (undetermined here — its own
+///    session gives the live verdict), and the aggregate
+///    entries (`dash.aiOnly`, `dash.unlock`, `extra.modelSpoof`),
+///    whose verdicts are aggregated from their members' real
+///    evaluations.
 /// 9. The unified card's static page classification (preview-only
 ///    and read-only pages).
 /// 10. Fallback: undetermined, with the feature's own description
@@ -492,6 +506,20 @@ enum FeatureCapabilityAnnotationResolver {
             }
         }
 
+        // 8e. Kernel lab: the channel's own gate lives in
+        // KernelSession (the system window plus the live
+        // session state), and the badge layer resolves this
+        // entry from the hard-line registry — the annotation
+        // must not pre-empt either with the static page
+        // classification below, so it stays undetermined and
+        // carries the hard line's own statement as its note.
+        if id == "page.kernelLab" {
+            return make(.undetermined, recommendation: .undetermined,
+                        reason: LilaCopy.localized("未能自动判定：内核通道的开启判定由实验页内的会话按本机系统范围实时给出，此处不预判。",
+                                                   "Not automatically determined: the kernel channel's verdict is given live by the session on the lab page from this device's system range; no verdict is pre-judged here."),
+                        note: CapabilityHardLines.line(forFeature: id)?.statement ?? fallbackNote)
+        }
+
         // 9. The unified card's static page classification:
         // preview-only pages never write anything; pages outside
         // every writing set are read-only.
@@ -679,6 +707,19 @@ enum FeatureCapabilityAnnotationResolver {
 
     // MARK: - Presets
 
+    /// Presets whose subject is Siri itself. Their annotation
+    /// carries the measured Siri entitlement as a prerequisite,
+    /// in the same three-state shape as the channel
+    /// prerequisite (met / not met / not read). It is evidence,
+    /// not a gate: nothing in these presets' own code blocks
+    /// on the app's Siri entitlement, so availability still
+    /// comes from the evaluation alone — but a missing
+    /// entitlement is now visible with its state instead of
+    /// the signal being produced and never consumed.
+    private static let siriDependentPresetIDs: Set<String> = [
+        "preset.siriAIMode", ChinaUnlock.siriAIModeID,
+    ]
+
     private static func presetAnnotation(
         id: String, evaluation: LilaFeatureEvaluation,
         signals: FeatureCapabilitySignals, evidence: [String],
@@ -687,12 +728,18 @@ enum FeatureCapabilityAnnotationResolver {
         let channelPrereq = FeatureCapabilityPrerequisite(
             title: LilaCopy.localized("MobileGestalt 实时访问通道", "MobileGestalt live access"),
             satisfied: signals.liveAccessAvailable)
+        var prerequisites = [channelPrereq]
+        if siriDependentPresetIDs.contains(id) {
+            prerequisites.append(FeatureCapabilityPrerequisite(
+                title: LilaCopy.localized("Siri 签名权限", "Siri entitlement"),
+                satisfied: signals.siriEntitlement))
+        }
         func make(_ availability: FeatureCapabilityAvailability,
                   recommendation: FeatureCapabilityRecommendation,
                   reason: String) -> FeatureCapabilityAnnotation {
             FeatureCapabilityAnnotation(
                 featureID: id, availability: availability,
-                prerequisites: [channelPrereq], recommendation: recommendation,
+                prerequisites: prerequisites, recommendation: recommendation,
                 recommendationReason: reason, evidence: evidence,
                 staticNote: fallbackNote)
         }
