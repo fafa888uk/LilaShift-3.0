@@ -1,4 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
+//
+//  demo_target.h
+//
+//  Part of Terminus, https://github.com/Revealer-team/Terminus
+//  Copyright (C) 2026 Terminus contributors. License: GPL-3.0.
+//
+//  Upgraded 2027-01-02 with the live-proof layer of the
+//  Cyanide-terminus vendored Terminus tree (its rc_layout, a
+//  Cyanide-owned addition inside that GPL-3.0 tree, modified for
+//  Cyanide since 2026-12-28; see PROVENANCE in
+//  Vendor/Backend/VENDORED.md and entry 20 of
+//  THIRD_PARTY_NOTICES.md). The file keeps its upstream name and
+//  location: the resolver lineage is demo_target -> rc_layout,
+//  and this tree's remote-call engine includes this header as
+//  "../demo_target.h".
+//
 #import <Foundation/Foundation.h>
 #import <sys/types.h>
 
@@ -64,6 +80,26 @@ typedef struct {
     uint32_t ipc_entry_object;
     uint32_t ipc_entry_size;
     uint32_t ipc_port_kobject;
+
+    // Reserved for a future safe file/vnode/sandbox proof. The old
+    // candidate-pointer proof was removed upstream: a stale
+    // candidate caused a fatal kernel tag-check/data-abort instead
+    // of a recoverable read error. The flag therefore stays 0 and
+    // no consumer may treat these fields as proven. Any future
+    // proof must set the flag only after proving every field from
+    // objects already validated by the structural resolver.
+    uint32_t fileOffsetsReady;
+    uint32_t proc_p_fd;
+    uint32_t proc_p_flag;
+    uint32_t proc_p_textvp;
+    uint32_t ucred_cr_label;
+    uint32_t fd_ofiles;
+    uint32_t fd_cdir;
+    uint32_t fp_glob;
+    uint32_t fg_data;
+    uint32_t vnode_v_name;
+    uint32_t vnode_v_data;
+    uint32_t vnode_v_parent;
 } RCDemoLayout;
 
 /// Resolves and validates the current boot's RemoteCall layout. KRW must be

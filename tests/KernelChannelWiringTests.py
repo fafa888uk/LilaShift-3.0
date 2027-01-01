@@ -633,3 +633,196 @@ class KernelChannelLabSourceSetTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# MARK: - Live-proof layer and facade primitives (2027-01-02)
+
+DEMO_TARGET_M = VENDOR / "RemoteCall" / "demo_target.m"
+DEMO_TARGET_H = VENDOR / "RemoteCall" / "demo_target.h"
+PRIMITIVES_H = CHANNEL / "KernelPrimitives.h"
+PRIMITIVES_M = CHANNEL / "KernelPrimitives.m"
+LIVE_PROOF = CHANNEL / "KernelLiveProof.swift"
+MANIFEST = VENDOR / "VENDORED-MANIFEST.md"
+BACKEND_VENDORED = VENDOR / "Backend" / "VENDORED.md"
+LAB_BRIDGING = LAB_APP_DIR / "KernelLab-Bridging-Header.h"
+
+
+class KernelChannelLiveProofPortTests(unittest.TestCase):
+    """The rc_layout live-proof layer, ported into demo_target."""
+
+    def test_kstackptr_is_proven_not_hardcoded(self):
+        src = read(DEMO_TARGET_M)
+        self.assertIn("RCResolveKstackPtrOffset", src)
+        self.assertNotIn("thread_machine_kstackptr = 0x150", src)
+
+    def test_snapshot_scans_present(self):
+        src = read(DEMO_TARGET_M)
+        self.assertIn("RCSnapPointer", src)
+        self.assertIn("threadTRO = 0x3d0", src)
+        self.assertIn("threadTRO <= 0x448", src)
+
+    def test_mte_canonicalization_uses_backend_flag(self):
+        src = read(DEMO_TARGET_M)
+        self.assertIn("KRWTargetHasHardwareMTE", src)
+        self.assertIn("RCKernelUsesMTE", src)
+
+    def test_file_offsets_stay_unproven(self):
+        header = read(DEMO_TARGET_H)
+        body = read(DEMO_TARGET_M)
+        self.assertIn("fileOffsetsReady", header)
+        self.assertIn("layout.fileOffsetsReady = 0", body)
+        self.assertNotIn("fileOffsetsReady = 1", body)
+
+    def test_newer_process_walk_present(self):
+        src = read(DEMO_TARGET_M)
+        self.assertIn("proc_list_next + 8", src)
+        self.assertIn("newer side of the", src)
+
+    def test_slide_scan_is_page_bounded(self):
+        src = read(DEMO_TARGET_M)
+        self.assertIn("taskPageEnd", src)
+        self.assertIn("structuralCandidates", src)
+
+    def test_legacy_offsets_system_not_imported(self):
+        src = read(DEMO_TARGET_M)
+        self.assertNotIn("offsets_24a94425", src)
+        self.assertNotIn("KRWDuoRemoteCallOffsetsEffective", src)
+        self.assertNotIn("ForceLiveOffsets", src)
+
+    def test_facet_target_semantics_retained(self):
+        src = read(DEMO_TARGET_M)
+        self.assertIn("layout->thread_rop_pid = 0x1d0", src)
+        self.assertIn("layout->target = RCDemoTargetDuo", src)
+
+    def test_resolver_wired_into_facade(self):
+        backend = read(BACKEND_M)
+        self.assertIn("RCDemoResolveTarget", backend)
+        self.assertIn("KernelBackendLiveProofPassed", backend)
+        self.assertIn("KernelBackendRunLiveProof", backend)
+
+    def test_remote_call_surface_requires_proof(self):
+        backend = read(BACKEND_M)
+        gate = backend.split("KernelBackendRemoteCallAvailable")[1]
+        gate = gate.split("}")[0]
+        self.assertIn("gKBLiveProofPassed", gate)
+
+    def test_provenance_recorded(self):
+        manifest = read(MANIFEST)
+        self.assertIn("rc_layout", manifest)
+        self.assertIn("Cyanide-terminus", manifest)
+        vendored = read(BACKEND_VENDORED)
+        self.assertIn("Live-proof layer upgrade (2027-01-02)", vendored)
+        self.assertIn("Deliberately NOT ported", vendored)
+        notices = read(NOTICES)
+        self.assertIn("20. Cyanide-terminus (bundled code, GPL v3)",
+                      notices)
+        self.assertIn("https://github.com/kolbicz/Cyanide-terminus",
+                      notices)
+
+
+class KernelChannelPrimitiveTests(unittest.TestCase):
+    """The four facade primitives and their shared contract."""
+
+    def test_primitive_files_and_api(self):
+        header = read(PRIMITIVES_H)
+        for name in (
+            "KernelPrimitiveSendMessage",
+            "KernelPrimitiveDispatchToMainThread",
+            "KernelPrimitiveResolveSymbol",
+            "KernelPrimitiveCallFunction",
+            "KernelPrimitiveReplaceImplementation",
+            "KernelPrimitiveForceReturnsFalse",
+            "KernelPrimitiveRestoreImplementation",
+            "KernelPrimitiveReadMemory",
+            "KernelPrimitiveWriteMemory",
+            "KernelIMPChange",
+        ):
+            self.assertIn(name, header)
+
+    def test_unproven_is_its_own_error(self):
+        header = read(PRIMITIVES_H)
+        body = read(PRIMITIVES_M)
+        self.assertIn("KernelPrimitiveErrorUnproven = 200", header)
+        self.assertIn("KPRequireProven", body)
+        self.assertIn("KernelBackendLiveProofPassed", body)
+
+    def test_every_entry_point_gates_on_proof(self):
+        body = read(PRIMITIVES_M)
+        entries = (
+            "KernelPrimitiveSendMessage(",
+            "KernelPrimitiveDispatchToMainThread(",
+            "KernelPrimitiveResolveSymbol(",
+            "KernelPrimitiveCallFunction(",
+            "KernelPrimitiveCreateString(",
+            "KernelPrimitiveCreateIntegerNumber(",
+            "KernelPrimitiveCreateArray(",
+            "KernelPrimitiveMethodImplementation(",
+            "KernelPrimitiveReplaceImplementation(",
+            "KernelPrimitiveForceReturnsFalse(",
+            "KernelPrimitiveRestoreImplementation(",
+            "KernelPrimitiveReadMemory(",
+            "KernelPrimitiveWriteMemory(",
+        )
+        for entry in entries:
+            start = body.index(entry)
+            segment = body[start:start + 2400]
+            self.assertIn("KPRequireProven(error)", segment, entry)
+
+    def test_imp_replacement_verifies_and_records(self):
+        body = read(PRIMITIVES_M)
+        self.assertIn("method_setImplementation", body)
+        self.assertIn("method_getImplementation", body)
+        self.assertIn("isProxy", body)
+        self.assertIn("originalIMP", body)
+
+    def test_main_thread_dispatch_shape(self):
+        body = read(PRIMITIVES_M)
+        self.assertIn(
+            "performSelectorOnMainThread:withObject:waitUntilDone:",
+            body)
+
+    def test_primitives_imported_by_both_targets(self):
+        self.assertIn("KernelPrimitives.h", read(BRIDGING))
+        self.assertIn("KernelPrimitives.h", read(LAB_BRIDGING))
+
+
+class KernelChannelAdmissionStateTests(unittest.TestCase):
+    """The proof state machine layered over the unchanged gate."""
+
+    def test_state_machine_file_and_outcomes(self):
+        src = read(LIVE_PROOF)
+        self.assertIn("enum KernelLiveProofOutcome", src)
+        self.assertIn("case proven", src)
+        self.assertIn("case failed", src)
+        self.assertIn("enum KernelProofAnnotation", src)
+        self.assertIn("case liveProven", src)
+        self.assertIn("case proofFailed", src)
+        self.assertIn("case untested", src)
+
+    def test_failure_revokes_promotion(self):
+        src = read(LIVE_PROOF)
+        self.assertIn("func markFailed", src)
+        failed = src.split("func markFailed")[1][:600]
+        self.assertIn('"proven": false', failed)
+        self.assertIn("kernelChannel.liveProof.", src)
+
+    def test_gate_file_has_no_proof_coupling(self):
+        # The gate's verdict semantics are user-fixed: two states,
+        # hard condition on the window alone. The proof layer must
+        # never leak into it.
+        self.assertNotIn("LiveProof", read(GATE))
+        self.assertNotIn("liveProof", read(GATE))
+
+    def test_session_folds_proof_outcome(self):
+        src = read(SESSION)
+        self.assertIn("liveProof", src)
+        self.assertIn("refreshLiveProof", src)
+        self.assertIn("runLiveProof", src)
+        self.assertIn("proofAnnotation", src)
+        self.assertIn("KernelLiveProofStore", src)
+
+    def test_lab_view_shows_proof_state(self):
+        src = read(LAB_VIEW)
+        self.assertIn("liveProofText", src)
+        self.assertIn("proofAnnotation", src)
+        self.assertIn("runLiveProof", src)

@@ -22,6 +22,7 @@ struct KernelChannelLabView: View {
     @State private var isBusy = false
     @State private var actionError: String?
     @State private var selfTestResult: String?
+    @State private var proofResult: String?
 
     private var identity: SystemDeviceIdentitySource { SystemDeviceIdentitySource() }
 
@@ -54,11 +55,11 @@ struct KernelChannelLabView: View {
     private var statusSection: some View {
         Section(LilaCopy.localized("通道状态", "Channel status")) {
             switch session.gateState {
-            case .supported(let profile):
+            case .supported:
                 LabeledContent(LilaCopy.localized("门控结论", "Gate"),
                                value: LilaCopy.localized("支持", "Supported"))
                 LabeledContent(LilaCopy.localized("实测标注", "Measurement"),
-                               value: measurementText(profile))
+                               value: measurementText())
             case .unsupported(let reason):
                 LabeledContent(LilaCopy.localized("门控结论", "Gate"),
                                value: LilaCopy.localized("不支持", "Unsupported"))
@@ -94,16 +95,40 @@ struct KernelChannelLabView: View {
 
     /// The annotation layer's label for this device/build pair:
     /// a recorded pair is measured (its grade says where the
-    /// measurement ran); no record inside the window is
-    /// untested — a label, never a block.
-    private func measurementText(_ profile: KernelDeviceProfile?) -> String {
-        guard let profile else {
+    /// measurement ran); a pair with no record whose live proof
+    /// passed on this channel is measured by this channel; a
+    /// failed proof is labelled failed, with its reason in the
+    /// session section; no record and no proof is untested —
+    /// a label, never a block.
+    private func measurementText() -> String {
+        switch session.proofAnnotation {
+        case .recordedProfile(let profile):
+            return profile.grade == .verified
+                ? LilaCopy.localized("已实测", "Measured")
+                : LilaCopy.localized("已实测（下游实测记录，本通道未验）",
+                                     "Measured (downstream record; not verified on this channel)")
+        case .liveProven:
+            return LilaCopy.localized("已实测（本通道活证通过）",
+                                     "Measured (live proof passed on this channel)")
+        case .proofFailed:
+            return LilaCopy.localized("活证失败", "Live proof failed")
+        case .untested:
             return LilaCopy.localized("未实测", "Untested")
         }
-        return profile.grade == .verified
-            ? LilaCopy.localized("已实测", "Measured")
-            : LilaCopy.localized("已实测（下游实测记录，本通道未验）",
-                                 "Measured (downstream record; not verified on this channel)")
+    }
+
+    /// This session's live-proof standing, shown in the session
+    /// section: not run yet, proven (with the backend's summary),
+    /// or failed with the resolver's own reason.
+    private var liveProofText: String {
+        switch session.liveProof {
+        case .notRun:
+            return LilaCopy.localized("未运行", "Not run")
+        case .proven(let summary):
+            return LilaCopy.localized("已通过", "Passed") + " · " + summary
+        case .failed(let reason):
+            return LilaCopy.localized("失败", "Failed") + " · " + reason
+        }
     }
 
     private var phaseText: String {
@@ -140,6 +165,23 @@ struct KernelChannelLabView: View {
                                value: session.remoteCallAvailable
                                    ? LilaCopy.localized("可用", "Available")
                                    : LilaCopy.localized("不可用", "Unavailable"))
+                LabeledContent(LilaCopy.localized("活证状态", "Live proof"),
+                               value: liveProofText)
+                if case .proven = session.liveProof {
+                    // Already proven this session; no re-run offered.
+                } else {
+                    Button(LilaCopy.localized("运行活证", "Run live proof")) {
+                        run { proofResult = await session.runLiveProof() }
+                    }
+                    .disabled(isBusy)
+                    Text(LilaCopy.localized(
+                        "活证通过前，远程调用面保持关闭：未证明的布局不会被当作可用。",
+                        "Until the live proof passes, the remote-call surface stays off: an unproven layout is never treated as usable."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if let proofResult {
+                    Text(proofResult).font(.footnote).foregroundStyle(.secondary)
+                }
                 Button(LilaCopy.localized("运行远程调用自检", "Run remote-call self test")) {
                     run { selfTestResult = await session.runRemoteSelfTest() }
                 }

@@ -21,6 +21,7 @@
 #import "KernelBackend.h"
 
 #import "krw.h"
+#import "Vendor/RemoteCall/demo_target.h"
 #import "Vendor/RemoteCall/remotecall/duo_milestone.h"
 
 #import <libkern/OSAtomic.h>
@@ -29,6 +30,73 @@
 static NSError *KBError(NSInteger code, NSString *message) {
     return [NSError errorWithDomain:@"LilaShift.KernelChannel" code:code
                            userInfo:@{NSLocalizedDescriptionKey: message}];
+}
+
+// MARK: - Live proof state
+
+static BOOL gKBLiveProofPassed = NO;
+static NSString *gKBLiveProofFailureReason = nil;
+static NSString *gKBLiveProofSummary = nil;
+
+static void KBRecordLiveProofOutcome(BOOL passed, NSString *reason,
+                                     NSString *summary) {
+    gKBLiveProofPassed = passed;
+    gKBLiveProofFailureReason = [reason copy];
+    gKBLiveProofSummary = [summary copy];
+}
+
+static NSString *KBBuildLiveProofSummary(void) {
+    const RCDemoLayout *layout = RCDemoCurrentLayout();
+    if (!layout) return nil;
+    return [NSString stringWithFormat:
+        @"target=%@ va=%u self_proc=0x%llx self_task=0x%llx "
+         "kstackptr=0x%x slide=0x%x tro=0x%x",
+        layout->target == RCDemoTargetDuo ? @"duo" : @"other",
+        layout->kernel_va_bits,
+        (unsigned long long)layout->self_proc,
+        (unsigned long long)layout->self_task,
+        layout->thread_machine_kstackptr,
+        layout->task_shared_region_slide,
+        layout->thread_t_tro];
+}
+
+BOOL KernelBackendRunLiveProof(KernelBackendLogBlock logger,
+                               NSError **error) {
+    if (!krw_is_ready()) {
+        if (error) *error = KBError(2, @"kernel session is not ready");
+        return NO;
+    }
+    NSString *reason = nil;
+    BOOL passed = RCDemoResolveTarget(&reason);
+    if (passed) {
+        NSString *summary = KBBuildLiveProofSummary();
+        KBRecordLiveProofOutcome(YES, nil, summary);
+        if (logger) {
+            logger([NSString stringWithFormat:
+                @"live proof passed (%@)",
+                summary ?: @"layout resolved"]);
+        }
+        return YES;
+    }
+    NSString *detail = reason.length
+        ? reason : @"live layout proof failed";
+    KBRecordLiveProofOutcome(NO, detail, nil);
+    if (logger) logger([NSString stringWithFormat:
+        @"live proof failed: %@", detail]);
+    if (error) *error = KBError(3, detail);
+    return NO;
+}
+
+BOOL KernelBackendLiveProofPassed(void) {
+    return gKBLiveProofPassed;
+}
+
+NSString *KernelBackendLiveProofFailureReason(void) {
+    return gKBLiveProofFailureReason;
+}
+
+NSString *KernelBackendLiveProofSummary(void) {
+    return gKBLiveProofSummary;
 }
 
 BOOL KernelBackendInitialize(KernelBackendLogBlock logger, NSError **error) {
@@ -41,10 +109,22 @@ BOOL KernelBackendInitialize(KernelBackendLogBlock logger, NSError **error) {
         }
         return NO;
     }
+    // The raw kernel session is up. Run the live proof before
+    // anything may use the remote-call surface: until the resolver
+    // has proven the layout against the live kernel, the surface
+    // and the facade primitives report "undetermined" instead of
+    // acting on unproven offsets. A failed proof does not fail
+    // the session itself — the raw session stays usable and the
+    // proof can be re-run — but nothing downstream may treat the
+    // layout as proven.
+    if (!gKBLiveProofPassed) {
+        (void)KernelBackendRunLiveProof(logger, NULL);
+    }
     return YES;
 }
 
 void KernelBackendTeardown(void) {
+    KBRecordLiveProofOutcome(NO, nil, nil);
     if (krw_is_ready()) (void)krw_deinit();
 }
 
@@ -53,7 +133,8 @@ BOOL KernelBackendIsReady(void) {
 }
 
 BOOL KernelBackendRemoteCallAvailable(void) {
-    return krw_is_ready() && krw_duo_remotecall_milestone_is_supported();
+    return krw_is_ready() && gKBLiveProofPassed &&
+        krw_duo_remotecall_milestone_is_supported();
 }
 
 BOOL KernelBackendRemoteSelfTest(pid_t *remotePID,
