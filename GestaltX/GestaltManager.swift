@@ -116,8 +116,12 @@ enum DeviceAccessProvider {
     /// acquisition had reported success, the real open was
     /// refused). Upstream GestaltX never consults worse_query for
     /// the cache on this OS: its customization access dispatches
-    /// straight to GXMGTokenAccess. So on 27.3+ this acquisition
-    /// does the same and never enters the loop below. Below 27.3
+    /// straight to GXMGTokenAccess. So inside the race window
+    /// (see `mgCacheRouteRequired`: iOS 27.3.0, and the later OS
+    /// lines that keep the window until field evidence says
+    /// otherwise) this acquisition does the same and never enters
+    /// the loop below. Outside the window — below 27.3, and on
+    /// 27.3.1, whose stable channel field reports show restored —
     /// the loop keeps its order and call shape, but a granted
     /// lease is now accepted only after `leaseCoversCacheTarget`
     /// proves the handle really reaches the cache file — the
@@ -143,15 +147,16 @@ enum DeviceAccessProvider {
         failureStateLock.lock()
         lastGrantedRouteIsDLayer = false
         failureStateLock.unlock()
-        // iOS 27.3+ (60000005): never enter the worse_query loop.
-        // The legacy lease can fake-succeed on this OS — a handle
-        // whose scope covers only the group container's own
-        // Library/Caches — so the loop's "denied, fall back"
-        // contract no longer holds; upstream GestaltX dispatches
-        // the cache path straight to GXMGTokenAccess, and so does
-        // this acquisition. The D layer verifies the token path
-        // itself before consuming, so a handle returned here is
-        // coverage-checked by construction.
+        // Race window (60000005, patch-aware): never enter the
+        // worse_query loop. The legacy lease can fake-succeed on
+        // iOS 27.3.0 — a handle whose scope covers only the group
+        // container's own Library/Caches — so the loop's "denied,
+        // fall back" contract no longer holds there; upstream
+        // GestaltX dispatches the cache path straight to
+        // GXMGTokenAccess, and so does this acquisition. The D
+        // layer verifies the token path itself before consuming,
+        // so a handle returned here is coverage-checked by
+        // construction.
         if mgCacheRouteRequired {
             if let dHandle = acquireMGCacheAccess(target: target) {
                 failureStateLock.lock()
@@ -222,13 +227,14 @@ enum DeviceAccessProvider {
         // verification above. Fall back to the splork D-layer
         // route (GXMGTokenAccess) before giving up. The D layer
         // honours the selected GX access route and picks its own
-        // method by OS version (27.3+ race after a hotd0g parent
-        // grant; the same legacy query through the
-        // container-manager API below 27.3). Since 60000005 this
-        // point is only reached below iOS 27.3 — 27.3+ dispatches
+        // method by OS version (race after a hotd0g parent grant
+        // inside the race window; the legacy query through the
+        // container-manager API outside it, with the race kept
+        // behind it on 27.3.1). Since 60000005 this point is only
+        // reached outside the race window — the window dispatches
         // to the D layer directly, above — and a working,
-        // coverage-verified 27.0–27.2.1 lease is taken in the
-        // loop and never gets here.
+        // coverage-verified lease is taken in the loop and never
+        // gets here.
         if let dHandle = acquireMGCacheAccess(target: target) {
             failureStateLock.lock()
             lastGrantedRouteIsDLayer = true
@@ -245,16 +251,39 @@ enum DeviceAccessProvider {
     }
 
     /// Whether this OS dispatches the cache acquisition straight
-    /// to the D layer (60000005): iOS 27.3 is where
+    /// to the D layer (60000005): iOS 27.3.0 is where
     /// canonicalURLForPart normalisation broke the legacy symlink
     /// lease — and, per build 60000002 field evidence, turned its
     /// failure into a possible fake success — and it is the OS
     /// from which upstream GestaltX's own cache route is
-    /// GXMGTokenAccess alone. Below 27.3 the legacy lease is the
-    /// upstream-verified primary and keeps that place.
+    /// GXMGTokenAccess alone. The window is patch-aware: field
+    /// reports (2027-01-01) show iOS 27.3.1 reading through the
+    /// stable channel again, so 27.3.1 leaves the window and the
+    /// verified legacy loop below runs first there, exactly as
+    /// below 27.3. Leaving the window does not weaken the
+    /// anti-fake-success discipline: a granted lease on 27.3.1 is
+    /// still accepted only after `leaseCoversCacheTarget` proves
+    /// it reaches the cache file, because a handle alone was
+    /// never success — that is the whole lesson of 60000005, and
+    /// 27.3.1's lease behaviour is not device-verified yet, so
+    /// the trial read is what makes trying the stable route
+    /// there safe. OS lines past the 27.3 line keep the window
+    /// until field evidence says otherwise.
     private static var mgCacheRouteRequired: Bool {
         let version = ProcessInfo.processInfo.operatingSystemVersion
+        if version.majorVersion == 27, version.minorVersion == 3 {
+            return version.patchVersion == 0
+        }
         return (version.majorVersion, version.minorVersion) >= (27, 3)
+    }
+
+    /// Whether this OS is in the band where the stable reading
+    /// route is restored (iOS 27.3.1 within the 27.3 line): the
+    /// failure copy keys off it, because a failure there is a
+    /// stable-route failure, not the iOS 27.3.0 race.
+    private static var mgStableRouteRestored: Bool {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return version.majorVersion == 27 && version.minorVersion == 3 && version.patchVersion >= 1
     }
 
     /// Coverage proof for a worse_query lease, in the equivalent
@@ -481,7 +510,7 @@ enum DeviceAccessProvider {
 
     /// Maps a GXMGTokenAccess result onto the human reason for the
     /// failure, as a Localizable key. The parent-grant case is read
-    /// from the attempt diagnostics: on the 27.3+ route a failed
+    /// from the attempt diagnostics: on the race route a failed
     /// parent grant surfaces as a race-failure code with
     /// canRace == false. That signal alone does not say why the
     /// grant did not yield access, so the copy splits on the one
@@ -516,22 +545,34 @@ enum DeviceAccessProvider {
             //   signing-health page runs); the fix is reinstalling
             //   from the official direct-install page so the
             //   installed bundle id matches the signing.
-            // - Everything else: on 27.3+ the read rides the
-            //   parent-authorization race, which succeeds only
-            //   intermittently under the system limit — a perfect
-            //   signature still loses it. The copy says retry with
-            //   the device unlocked and the screen on, and says
-            //   plainly that re-signing, switching certificates or
-            //   reinstalling will not help.
+            // - Everything else splits on the OS band. On iOS
+            //   27.3.0 the read rides the parent-authorization
+            //   race, which succeeds only intermittently under the
+            //   system limit — a perfect signature still loses it.
+            //   On iOS 27.3.1 the stable route is restored and
+            //   runs first, so a failure there is a stable-route
+            //   failure, not the 27.3.0 race. Either way the copy
+            //   says retry with the device unlocked and the screen
+            //   on, and says plainly that re-signing, switching
+            //   certificates or reinstalling will not help.
             if Hotd0g.bundleMismatch() {
                 return "The signing's application identifier belongs to a different bundle id, so the system service refused the connection (error 4097) and device reading cannot start. Reinstall from the official direct-install page so the installed bundle id matches the signing; signing again under another mismatched bundle id fails the same way."
             }
-            return "Device reading did not get through this time. On iOS 27.3 and later it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help."
+            if mgStableRouteRestored {
+                return "Device reading did not get through this time. iOS 27.3.1 reads through the stable route that release restored — not the iOS 27.3 race — so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help."
+            }
+            return "Device reading did not get through this time. On iOS 27.3 it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help."
         }
         if code == Int64(GXMGTokenError.raceFailed.rawValue) {
-            // The grant landed and the race itself lost: the same
-            // intermittent system limit as above, so the copy stays
-            // on retry — no signing blame here either.
+            // The grant landed and the race itself lost: on
+            // 27.3.0 that is the intermittent system limit, so the
+            // copy stays on retry — no signing blame there either.
+            // On 27.3.1 the race only ran as the fallback behind
+            // the restored stable route, and the copy says both
+            // routes were tried.
+            if mgStableRouteRestored {
+                return "Device reading did not get through this time. The stable route restored in iOS 27.3.1 did not get through, and the fallback race did not obtain access either: keep the iPhone unlocked with the screen on and try reading again."
+            }
             return "The iOS 27.3 MobileGestalt cache race did not obtain access this time. Under the system limit it succeeds only intermittently: keep the iPhone unlocked with the screen on and try reading again."
         }
         return "MobileGestalt access was denied. Check the OS version and App Group signing."

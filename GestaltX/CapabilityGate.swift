@@ -268,6 +268,11 @@ enum CapabilityHardLines {
             featureIDs: ["page.facetStatusBar"],
             statement: "Status bar uses the archive route on iOS 27 and the classic structure on iOS 26 — a route choice, not a gate.",
             source: "GestaltX/Facet/App/StatusBarTool.swift"),
+        CapabilityHardLine(
+            id: "device-read-route-window",
+            featureIDs: [],
+            statement: "Device reading uses the stable query route through iOS 27.2.1 and again from iOS 27.3.1; iOS 27.3.0 alone reads through the parent-authorization race, which succeeds only intermittently. Registered for the record: the route is an access-layer choice, not a per-feature gate, and a granted handle on the stable route still has to prove coverage before it counts as a read.",
+            source: "GestaltX/GestaltManager.swift (mgCacheRouteRequired); GestaltX/Splork/GXMGTokenAccess.m (GXMGNeedsRace)"),
     ]
 
     static func line(forFeature featureID: String) -> CapabilityHardLine? {

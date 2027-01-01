@@ -19,13 +19,15 @@ GX*.m / worse_query.m files are deliberately untouched):
   or VoiceShortcuts exception, re-register the App ID with Siri
   and App Groups. Field evidence overturned that reading
   (60000049): canRace == false also fires intermittently on
-  fully-enabled partner signatures, because on 27.3+ the read is
-  a probabilistic parent-authorization race, and the attempt
+  fully-enabled partner signatures, because on iOS 27.3 the read
+  is a probabilistic parent-authorization race, and the attempt
   diagnostics carry no missing-entitlement evidence. The key now
   splits on the one provable signature defect — a bundle-id
   mismatch, refused by siriactionsd with 4097 — and otherwise
-  reports the intermittent race and says re-signing will not
-  help. These tests pin the split.
+  splits on the OS band: the intermittent race on 27.3, a
+  stable-route failure on 27.3.1 (whose release restored the
+  stable route; the version-matrix revision). Either way it
+  says re-signing will not help. These tests pin the split.
 - The protected-group refusal (-47) must name the protected
   groups from the attempt diagnostics, not just describe them.
 - The live-access probe is throttled: views re-evaluate it on
@@ -48,9 +50,16 @@ GENERATOR = ROOT / "scripts" / "generate_localization.py"
 CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
 
 PARENT_RACE_KEY = (
-    "Device reading did not get through this time. On iOS 27.3 and "
-    "later it relies on a system parent-authorization race that "
-    "succeeds only intermittently, so this failure is not a signing "
+    "Device reading did not get through this time. On iOS 27.3 it "
+    "relies on a system parent-authorization race that succeeds "
+    "only intermittently, so this failure is not a signing "
+    "problem: keep the iPhone unlocked with the screen on and read "
+    "again. Re-signing, switching certificates or reinstalling will "
+    "not help.")
+STABLE_PARENT_KEY = (
+    "Device reading did not get through this time. iOS 27.3.1 "
+    "reads through the stable route that release restored — not "
+    "the iOS 27.3 race — so this failure is not a signing "
     "problem: keep the iPhone unlocked with the screen on and read "
     "again. Re-signing, switching certificates or reinstalling will "
     "not help.")
@@ -71,8 +80,9 @@ REGISTRATION_KEY = (
     "Registration note: device reading can only start when the "
     "signing's application identifier matches the installed bundle "
     "id — a mismatch is refused by the system service (error 4097). "
-    "On iOS 27.3 and later the read is a race that succeeds only "
-    "intermittently, even with every App ID capability enabled.")
+    "On iOS 27.3 the read is a race that succeeds only "
+    "intermittently, even with every App ID capability enabled; "
+    "iOS 27.3.1 restored the stable reading route.")
 OLD_GENERIC_KEY = "Could not obtain access through the hotd0g sandbox escape."
 ALL_LOCALES = {"en", "es", "fa", "ja", "ko", "ru", "vi",
                "zh-Hans", "zh-Hant-HK", "zh-Hant-TW"}
@@ -106,6 +116,10 @@ class ClosedLoopFailureWiringTests(unittest.TestCase):
         self.assertIn("Hotd0g.bundleMismatch()", mapping)
         self.assertIn(MISMATCH_KEY, mapping)
         self.assertIn(PARENT_RACE_KEY, mapping)
+        # On iOS 27.3.1 the stable route is restored, so the
+        # non-mismatch copy splits on the OS band there too.
+        self.assertIn("mgStableRouteRestored", mapping)
+        self.assertIn(STABLE_PARENT_KEY, mapping)
         self.assertNotIn(OLD_PARENT_GRANT_KEY, mapping)
         # The generic escape sentence no longer stands in for the
         # parent-grant blocker in the manager's mapping (the Facet
@@ -158,6 +172,8 @@ class ClosedLoopFailureWiringTests(unittest.TestCase):
         self.assertIn("Hotd0g.bundleMismatch()", note)
         self.assertIn('L("' + MISMATCH_KEY + '")', note)
         self.assertIn('L("' + PARENT_RACE_KEY + '")', note)
+        self.assertIn('L("' + STABLE_PARENT_KEY + '")', note)
+        self.assertIn("stableRouteRestored", note)
         self.assertNotIn(OLD_PARENT_GRANT_KEY, note)
         self.assertIn("if let parentGrantNote", view)
         self.assertIn("parentGrantNote = Self.parentGrantFailureNote()", view)
@@ -169,7 +185,7 @@ class ClosedLoopFailureWiringTests(unittest.TestCase):
     def test_new_copy_is_fully_localized(self):
         generator = read(GENERATOR)
         catalog = json.loads(read(CATALOG))["strings"]
-        for key in (PARENT_RACE_KEY, MISMATCH_KEY,
+        for key in (PARENT_RACE_KEY, STABLE_PARENT_KEY, MISMATCH_KEY,
                     PROTECTED_GROUPS_KEY, REGISTRATION_KEY):
             with self.subTest(key=key[:40]):
                 self.assertIn(key, generator)

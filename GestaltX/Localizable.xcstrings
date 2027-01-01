@@ -65345,66 +65345,194 @@
         }
       }
     },
-    "Device reading did not get through this time. On iOS 27.3 and later it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.": {
+    "Device reading did not get through this time. On iOS 27.3 it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Device reading did not get through this time. On iOS 27.3 and later it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help."
+            "value": "Device reading did not get through this time. On iOS 27.3 it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这次设备读取没有成功。iOS 27.3 以后，读取只能走系统父授权竞速，本身就是概率成功，所以这次失败不是签名问题：保持手机解锁、屏幕亮着，再读一次即可。重签、换证书、重装都解决不了。"
+            "value": "这次设备读取没有成功。iOS 27.3 上，读取只能走系统父授权竞速，本身就是概率成功，所以这次失败不是签名问题：保持手机解锁、屏幕亮着，再读一次即可。重签、换证书、重装都解决不了。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La lectura del dispositivo no se completó esta vez. En iOS 27.3 y posteriores depende de una carrera de autorización parental del sistema que solo tiene éxito de forma intermitente, por lo que este fallo no es un problema de firma: mantén el iPhone desbloqueado con la pantalla encendida y vuelve a leer. Volver a firmar, cambiar de certificado o reinstalar no servirá de nada."
+            "value": "La lectura del dispositivo no se completó esta vez. En iOS 27.3 depende de una carrera de autorización parental del sistema que solo tiene éxito de forma intermitente, por lo que este fallo no es un problema de firma: mantén el iPhone desbloqueado con la pantalla encendida y vuelve a leer. Volver a firmar, cambiar de certificado o reinstalar no servirá de nada."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "خواندن دستگاه این بار انجام نشد. در iOS 27.3 و جدیدتر، خواندن به یک رقابت مجوز والد سیستم وابسته است که فقط گاهی موفق می‌شود، پس این خطا مشکل امضا نیست: آیفون را باز و صفحه را روشن نگه دارید و دوباره بخوانید. امضای دوباره، تعویض گواهی یا نصب دوباره کمکی نمی‌کند."
+            "value": "خواندن دستگاه این بار انجام نشد. در iOS 27.3، خواندن به یک رقابت مجوز والد سیستم وابسته است که فقط گاهی موفق می‌شود، پس این خطا مشکل امضا نیست: آیفون را باز و صفحه را روشن نگه دارید و دوباره بخوانید. امضای دوباره، تعویض گواهی یا نصب دوباره کمکی نمی‌کند."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今回はデバイスの読み取りが完了しませんでした。iOS 27.3以降、読み取りはシステムの親承認レースに依存しており、成功は断続的です。つまり今回の失敗は署名の問題ではありません。iPhoneのロックを解除し、画面を点けたまま、もう一度読み取ってください。再署名、証明書の変更、再インストールでは解決しません。"
+            "value": "今回はデバイスの読み取りが完了しませんでした。iOS 27.3では、読み取りはシステムの親承認レースに依存しており、成功は断続的です。つまり今回の失敗は署名の問題ではありません。iPhoneのロックを解除し、画面を点けたまま、もう一度読み取ってください。再署名、証明書の変更、再インストールでは解決しません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이번에는 기기 읽기가 완료되지 않았습니다. iOS 27.3 이상에서는 읽기가 시스템 부모 승인 경쟁에 의존하며 간헐적으로만 성공하므로, 이번 실패는 서명 문제가 아닙니다. iPhone을 잠금 해제하고 화면을 켠 상태로 유지한 채 다시 읽어 보세요. 재서명, 인증서 교체, 재설치로는 해결되지 않습니다."
+            "value": "이번에는 기기 읽기가 완료되지 않았습니다. iOS 27.3에서는 읽기가 시스템 부모 승인 경쟁에 의존하며 간헐적으로만 성공하므로, 이번 실패는 서명 문제가 아닙니다. iPhone을 잠금 해제하고 화면을 켠 상태로 유지한 채 다시 읽어 보세요. 재서명, 인증서 교체, 재설치로는 해결되지 않습니다."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В этот раз чтение устройства не удалось. В iOS 27.3 и новее чтение зависит от системной гонки родительского разрешения, которая срабатывает лишь время от времени, поэтому эта ошибка — не проблема подписи: держите iPhone разблокированным с включённым экраном и повторите чтение. Переподпись, смена сертификата или переустановка не помогут."
+            "value": "В этот раз чтение устройства не удалось. В iOS 27.3 чтение зависит от системной гонки родительского разрешения, которая срабатывает лишь время от времени, поэтому эта ошибка — не проблема подписи: держите iPhone разблокированным с включённым экраном и повторите чтение. Переподпись, смена сертификата или переустановка не помогут."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lần này việc đọc thiết bị không thành công. Trên iOS 27.3 trở đi, việc đọc dựa vào cuộc đua ủy quyền phụ huynh của hệ thống vốn chỉ thành công không liên tục, nên lỗi này không phải vấn đề chữ ký: giữ iPhone mở khóa, màn hình sáng và đọc lại. Ký lại, đổi chứng chỉ hay cài lại đều không giúp ích."
+            "value": "Lần này việc đọc thiết bị không thành công. Trên iOS 27.3, việc đọc dựa vào cuộc đua ủy quyền phụ huynh của hệ thống vốn chỉ thành công không liên tục, nên lỗi này không phải vấn đề chữ ký: giữ iPhone mở khóa, màn hình sáng và đọc lại. Ký lại, đổi chứng chỉ hay cài lại đều không giúp ích."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這次設備讀取沒有成功。iOS 27.3 以後，讀取只能走系統父授權競速，本身就是概率成功，所以這次失敗不是簽名問題：保持手機解鎖、螢幕亮著，再讀一次即可。重簽、換憑證、重裝都解決不了。"
+            "value": "這次設備讀取沒有成功。iOS 27.3 上，讀取只能走系統父授權競速，本身就是概率成功，所以這次失敗不是簽名問題：保持手機解鎖、螢幕亮著，再讀一次即可。重簽、換憑證、重裝都解決不了。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "這次設備讀取沒有成功。iOS 27.3 以後，讀取只能走系統父授權競速，本身就是概率成功，所以這次失敗不是簽名問題：保持手機解鎖、螢幕亮著，再讀一次即可。重簽、換憑證、重裝都解決不了。"
+            "value": "這次設備讀取沒有成功。iOS 27.3 上，讀取只能走系統父授權競速，本身就是概率成功，所以這次失敗不是簽名問題：保持手機解鎖、螢幕亮著，再讀一次即可。重簽、換憑證、重裝都解決不了。"
+          }
+        }
+      }
+    },
+    "Device reading did not get through this time. The stable route restored in iOS 27.3.1 did not get through, and the fallback race did not obtain access either: keep the iPhone unlocked with the screen on and try reading again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device reading did not get through this time. The stable route restored in iOS 27.3.1 did not get through, and the fallback race did not obtain access either: keep the iPhone unlocked with the screen on and try reading again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次设备读取没有成功。iOS 27.3.1 恢复的稳定路线没能读通，兜底的竞速也没拿到访问权：保持手机解锁、屏幕亮着，再试一次读取。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lectura del dispositivo no se completó esta vez. La ruta estable restaurada en iOS 27.3.1 no lo logró, y la carrera de respaldo tampoco obtuvo acceso: mantén el iPhone desbloqueado con la pantalla encendida e inténtalo de nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن دستگاه این بار انجام نشد. مسیر پایدار بازگردانده‌شده در iOS 27.3.1 موفق نشد و رقابت پشتیبان هم دسترسی نگرفت: آیفون را باز و صفحه را روشن نگه دارید و دوباره تلاش کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回はデバイスの読み取りが完了しませんでした。iOS 27.3.1で復活した安定経路でも読み取れず、予備の競合でもアクセスは得られませんでした。iPhoneのロックを解除し、画面を点けたまま、もう一度読み取りをお試しください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번에는 기기 읽기가 완료되지 않았습니다. iOS 27.3.1에서 복원된 안정적인 경로로도 읽지 못했고, 예비 경합으로도 접근 권한을 얻지 못했습니다. iPhone을 잠금 해제하고 화면을 켠 상태로 유지한 뒤 다시 읽기를 시도해 보세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этот раз чтение устройства не удалось. Стабильный маршрут, восстановленный в iOS 27.3.1, не сработал, и запасная гонка тоже не получила доступ: держите iPhone разблокированным с включённым экраном и попробуйте прочитать снова."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần này việc đọc thiết bị không thành công. Tuyến ổn định được khôi phục trong iOS 27.3.1 đã không đọc được, và cuộc đua dự phòng cũng không giành được quyền truy cập: giữ iPhone mở khóa, màn hình sáng và thử đọc lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這次設備讀取沒有成功。iOS 27.3.1 恢復的穩定路線沒能讀通，兜底的競速也沒拿到存取權：保持手機解鎖、螢幕亮著，再試一次讀取。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這次設備讀取沒有成功。iOS 27.3.1 恢復的穩定路線沒能讀通，兜底的競速也沒拿到存取權：保持手機解鎖、螢幕亮著，再試一次讀取。"
+          }
+        }
+      }
+    },
+    "Device reading did not get through this time. iOS 27.3.1 reads through the stable route that release restored — not the iOS 27.3 race — so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device reading did not get through this time. iOS 27.3.1 reads through the stable route that release restored — not the iOS 27.3 race — so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次设备读取没有成功。iOS 27.3.1 已恢复稳定读取路线，走的不是 iOS 27.3 的竞速，所以这次失败不是签名问题：保持手机解锁、屏幕亮着，再读一次即可。重签、换证书、重装都解决不了。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lectura del dispositivo no se completó esta vez. iOS 27.3.1 lee a través de la ruta estable que esa versión restauró —no la carrera de iOS 27.3—, por lo que este fallo no es un problema de firma: mantén el iPhone desbloqueado con la pantalla encendida y vuelve a leer. Volver a firmar, cambiar de certificado o reinstalar no servirá de nada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن دستگاه این بار انجام نشد. iOS 27.3.1 از مسیر پایداری می‌خواند که همان نسخه بازگرداند — نه رقابت iOS 27.3 — بنابراین این خطا مشکل امضا نیست: آیفون را باز و صفحه را روشن نگه دارید و دوباره بخوانید. امضای دوباره، تعویض گواهی یا نصب دوباره کمکی نمی‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回はデバイスの読み取りが完了しませんでした。iOS 27.3.1は、そのリリースで復活した安定した読み取り経路を使います（iOS 27.3の競合ではありません）。そのため、この失敗は署名の問題ではありません。iPhoneのロックを解除し、画面を点けたまま、もう一度読み取ってください。再署名、証明書の変更、再インストールでは解決しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번에는 기기 읽기가 완료되지 않았습니다. iOS 27.3.1은 해당 릴리스에서 복원된 안정적인 읽기 경로를 사용합니다 — iOS 27.3의 경합이 아닙니다 — 따라서 이 실패는 서명 문제가 아닙니다. iPhone을 잠금 해제하고 화면을 켠 상태로 유지한 채 다시 읽어 보세요. 재서명, 인증서 교체, 재설치로는 해결되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этот раз чтение устройства не удалось. iOS 27.3.1 читает через стабильный маршрут, восстановленный в этом выпуске, — а не через гонку iOS 27.3, — поэтому эта ошибка не связана с подписью: держите iPhone разблокированным с включённым экраном и повторите чтение. Переподпись, смена сертификата или переустановка не помогут."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần này việc đọc thiết bị không thành công. iOS 27.3.1 đọc qua tuyến ổn định mà bản phát hành đó đã khôi phục — không phải cuộc đua của iOS 27.3 — vì vậy lỗi này không phải vấn đề chữ ký: giữ iPhone mở khóa, màn hình sáng và đọc lại. Ký lại, đổi chứng chỉ hay cài lại đều không giúp ích."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這次設備讀取沒有成功。iOS 27.3.1 已恢復穩定讀取路線，走的不是 iOS 27.3 的競速，所以這次失敗不是簽名問題：保持手機解鎖、螢幕亮著，再讀一次即可。重簽、換憑證、重裝都解決不了。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這次設備讀取沒有成功。iOS 27.3.1 已恢復穩定讀取路線，走的不是 iOS 27.3 的競速，所以這次失敗不是簽名問題：保持手機解鎖、螢幕亮著，再讀一次即可。重簽、換憑證、重裝都解決不了。"
           }
         }
       }
@@ -171521,66 +171649,66 @@
         }
       }
     },
-    "Registration note: device reading can only start when the signing's application identifier matches the installed bundle id — a mismatch is refused by the system service (error 4097). On iOS 27.3 and later the read is a race that succeeds only intermittently, even with every App ID capability enabled.": {
+    "Registration note: device reading can only start when the signing's application identifier matches the installed bundle id — a mismatch is refused by the system service (error 4097). On iOS 27.3 the read is a race that succeeds only intermittently, even with every App ID capability enabled; iOS 27.3.1 restored the stable reading route.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registration note: device reading can only start when the signing's application identifier matches the installed bundle id — a mismatch is refused by the system service (error 4097). On iOS 27.3 and later the read is a race that succeeds only intermittently, even with every App ID capability enabled."
+            "value": "Registration note: device reading can only start when the signing's application identifier matches the installed bundle id — a mismatch is refused by the system service (error 4097). On iOS 27.3 the read is a race that succeeds only intermittently, even with every App ID capability enabled; iOS 27.3.1 restored the stable reading route."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "注册说明：设备读取能否开始，取决于签名应用标识与安装包名是否一致——不一致会被系统服务拒绝（错误 4097）。iOS 27.3 以后，读取是概率成功的竞速，App ID 的能力全部勾选也一样。"
+            "value": "注册说明：设备读取能否开始，取决于签名应用标识与安装包名是否一致——不一致会被系统服务拒绝（错误 4097）。iOS 27.3 上，读取是概率成功的竞速，App ID 的能力全部勾选也一样；iOS 27.3.1 已恢复稳定读取路线。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nota de registro: la lectura del dispositivo solo puede comenzar cuando el identificador de aplicación de la firma coincide con el bundle id instalado; si no coincide, el servicio del sistema rechaza la conexión (error 4097). En iOS 27.3 y posteriores, la lectura es una carrera que solo tiene éxito de forma intermitente, incluso con todas las capacidades del App ID activadas."
+            "value": "Nota de registro: la lectura del dispositivo solo puede comenzar cuando el identificador de aplicación de la firma coincide con el bundle id instalado; si no coincide, el servicio del sistema rechaza la conexión (error 4097). En iOS 27.3, la lectura es una carrera que solo tiene éxito de forma intermitente, incluso con todas las capacidades del App ID activadas; iOS 27.3.1 restauró la ruta estable de lectura."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "یادداشت ثبت: خواندن دستگاه فقط وقتی می‌تواند شروع شود که شناسهٔ برنامهٔ امضا با bundle id نصب‌شده یکسان باشد — ناهماهنگی توسط سرویس سیستم رد می‌شود (خطای 4097). در iOS 27.3 و جدیدتر، خواندن رقابتی است که فقط گاهی موفق می‌شود، حتی وقتی همهٔ قابلیت‌های App ID فعال باشند."
+            "value": "یادداشت ثبت: خواندن دستگاه فقط وقتی می‌تواند شروع شود که شناسهٔ برنامهٔ امضا با bundle id نصب‌شده یکسان باشد — ناهماهنگی توسط سرویس سیستم رد می‌شود (خطای 4097). در iOS 27.3، خواندن رقابتی است که فقط گاهی موفق می‌شود، حتی وقتی همهٔ قابلیت‌های App ID فعال باشند؛ iOS 27.3.1 مسیر پایدار خواندن را بازگرداند."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "登録に関する注意：デバイスの読み取りは、署名側のアプリケーション識別子とインストールされたバンドルIDが一致する場合にのみ開始できます。不一致の場合、システムサービスが接続を拒否します（エラー4097）。iOS 27.3以降、読み取りはApp IDのすべての機能が有効でも断続的にしか成功しないレースです。"
+            "value": "登録に関する注意：デバイスの読み取りは、署名側のアプリケーション識別子とインストールされたバンドルIDが一致する場合にのみ開始できます。不一致の場合、システムサービスが接続を拒否します（エラー4097）。iOS 27.3では、読み取りはApp IDのすべての機能が有効でも断続的にしか成功しないレースです。iOS 27.3.1では安定した読み取り経路が復活しました。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "등록 참고: 기기 읽기는 서명의 애플리케이션 식별자가 설치된 번들 ID와 일치할 때만 시작할 수 있습니다. 일치하지 않으면 시스템 서비스가 연결을 거부합니다(오류 4097). iOS 27.3 이상에서는 App ID의 모든 기능이 활성화되어 있어도 읽기는 간헐적으로만 성공하는 경쟁입니다."
+            "value": "등록 참고: 기기 읽기는 서명의 애플리케이션 식별자가 설치된 번들 ID와 일치할 때만 시작할 수 있습니다. 일치하지 않으면 시스템 서비스가 연결을 거부합니다(오류 4097). iOS 27.3에서는 App ID의 모든 기능이 활성화되어 있어도 읽기는 간헐적으로만 성공하는 경쟁입니다. iOS 27.3.1에서는 안정적인 읽기 경로가 복원되었습니다."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Примечание о регистрации: чтение устройства может начаться только когда идентификатор приложения в подписи совпадает с установленным bundle id — при несовпадении системная служба отклоняет подключение (ошибка 4097). В iOS 27.3 и новее чтение — это гонка, которая срабатывает лишь время от времени, даже если у App ID включены все возможности."
+            "value": "Примечание о регистрации: чтение устройства может начаться только когда идентификатор приложения в подписи совпадает с установленным bundle id — при несовпадении системная служба отклоняет подключение (ошибка 4097). В iOS 27.3 чтение — это гонка, которая срабатывает лишь время от времени, даже если у App ID включены все возможности; в iOS 27.3.1 стабильный маршрут чтения восстановлен."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lưu ý đăng ký: việc đọc thiết bị chỉ có thể bắt đầu khi định danh ứng dụng của chữ ký khớp với bundle id đã cài — nếu không khớp, dịch vụ hệ thống sẽ từ chối kết nối (lỗi 4097). Trên iOS 27.3 trở đi, việc đọc là một cuộc đua chỉ thành công không liên tục, ngay cả khi mọi khả năng của App ID đều được bật."
+            "value": "Lưu ý đăng ký: việc đọc thiết bị chỉ có thể bắt đầu khi định danh ứng dụng của chữ ký khớp với bundle id đã cài — nếu không khớp, dịch vụ hệ thống sẽ từ chối kết nối (lỗi 4097). Trên iOS 27.3, việc đọc là một cuộc đua chỉ thành công không liên tục, ngay cả khi mọi khả năng của App ID đều được bật; iOS 27.3.1 đã khôi phục tuyến đọc ổn định."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "註冊說明：設備讀取能否開始，取決於簽名應用標識與安裝包名是否一致——不一致會被系統服務拒絕（錯誤 4097）。iOS 27.3 以後，讀取是概率成功的競速，App ID 的能力全部勾選也一樣。"
+            "value": "註冊說明：設備讀取能否開始，取決於簽名應用標識與安裝包名是否一致——不一致會被系統服務拒絕（錯誤 4097）。iOS 27.3 上，讀取是概率成功的競速，App ID 的能力全部勾選也一樣；iOS 27.3.1 已恢復穩定讀取路線。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "註冊說明：設備讀取能否開始，取決於簽名應用標識與安裝包名是否一致——不一致會被系統服務拒絕（錯誤 4097）。iOS 27.3 以後，讀取是概率成功的競速，App ID 的能力全部勾選也一樣。"
+            "value": "註冊說明：設備讀取能否開始，取決於簽名應用標識與安裝包名是否一致——不一致會被系統服務拒絕（錯誤 4097）。iOS 27.3 上，讀取是概率成功的競速，App ID 的能力全部勾選也一樣；iOS 27.3.1 已恢復穩定讀取路線。"
           }
         }
       }

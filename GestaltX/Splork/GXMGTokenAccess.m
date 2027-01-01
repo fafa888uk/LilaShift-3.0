@@ -658,15 +658,51 @@ static int64_t GXMGRaceTokenForGroup(NSString *group, NSMutableDictionary<NSStri
     return GXMGTokenErrorRaceFailed;
 }
 
-static BOOL GXMGLegacyNeedsRace(void) {
+/// The race window, patch-aware. iOS 27.3.0 is where
+/// canonicalURLForPart normalisation broke the legacy symlink
+/// lease and turned its failure into a possible fake success
+/// (60000005), so 27.3.0 reads only through the parent-grant
+/// race (or the SystemGroup direct route when the signature
+/// carries the privilege). Field reports (2027-01-01) show
+/// iOS 27.3.1 reading through the stable channel again, so
+/// 27.3.1 leaves the window: the legacy query runs first
+/// there, with the race kept behind it as the Auto fallback.
+/// OS lines past the 27.3 line keep the window until field
+/// evidence says otherwise.
+///
+/// Leaving the window does not weaken the anti-fake-success
+/// discipline: the legacy branch below refuses a token whose
+/// path does not cover the cache directory before consuming
+/// it (the token-path prefix check), so a handle is handed
+/// out only after its coverage is proven — a handle alone is
+/// never treated as success. That check is what makes trying
+/// the stable route on 27.3.1 safe: that OS's legacy behaviour
+/// is not device-verified yet, so read correctness there
+/// still has to be proven on a real device, not assumed from
+/// a granted handle.
+static BOOL GXMGNeedsRace(void) {
     NSOperatingSystemVersion os = NSProcessInfo.processInfo.operatingSystemVersion;
-    return (os.majorVersion > 27) || (os.majorVersion == 27 && os.minorVersion >= 3);
+    if (os.majorVersion == 27 && os.minorVersion == 3) return os.patchVersion == 0;
+    return (os.majorVersion > 27) || (os.majorVersion == 27 && os.minorVersion > 3);
+}
+
+/// Whether this OS is in the band where the stable reading
+/// route is restored (iOS 27.3.1 within the 27.3 line): Auto
+/// tries the legacy query first there and keeps the race as
+/// the fallback instead of giving up.
+static BOOL GXMGStableRouteRestored(void) {
+    NSOperatingSystemVersion os = NSProcessInfo.processInfo.operatingSystemVersion;
+    return os.majorVersion == 27 && os.minorVersion == 3 && os.patchVersion >= 1;
+}
+
+static BOOL GXMGLegacyNeedsRace(void) {
+    return GXMGNeedsRace();
 }
 
 /// On iOS < 27.3 the legacy path only swaps `<AppGroup>/Library/Caches` for a
 /// symlink to the MG Caches directory; it never touches the container root,
 /// Preferences plist or LiveContainer data. Allow that narrow path to use
-/// LiveContainer's active App Group while keeping 27.3+ root races protected.
+/// LiveContainer's active App Group while keeping the race window's root races protected.
 static BOOL GXMGLegacyProtectedGroupAllowed(NSString *group, NSString * _Nullable containerPath) {
     if (![GXMGTokenAccess isProtectedAppGroup:group containerPath:containerPath]) return YES;
     if (GXMGLegacyNeedsRace()) return NO;
@@ -903,12 +939,12 @@ static int64_t GXMGLegacyTokenForGroup(NSString *group, NSMutableDictionary<NSSt
         if (protectedGroups.count) diagnostics[@"protectedGroups"] = protectedGroups;
         if (safeGroups.count) diagnostics[@"safeGroups"] = safeGroups;
         NSOperatingSystemVersion os = NSProcessInfo.processInfo.operatingSystemVersion;
-        BOOL needRace = (os.majorVersion > 27) || (os.majorVersion == 27 && os.minorVersion >= 3);
+        BOOL needRace = GXMGNeedsRace();
         NSString *osText = [NSString stringWithFormat:@"%ld.%ld.%ld", (long)os.majorVersion, (long)os.minorVersion, (long)os.patchVersion];
         diagnostics[@"os"] = osText;
         // LilaShift addition (2027-01-01): the direct SystemGroup route
         // (GXSystemGroupAccess, GestaltX 1.2.4) is the only route that
-        // reaches the MG cache on iOS 27.3+ without an App Group race,
+        // reaches the MG cache in the race window without an App Group race,
         // and it exists only when the effective signature carries a
         // container-manager privilege. Partner-line certificates carry
         // every permission, so try it first there; signatures without
@@ -958,7 +994,7 @@ static int64_t GXMGLegacyTokenForGroup(NSString *group, NSMutableDictionary<NSSt
             return GXMGTokenErrorNoGroup;
         }
 
-        // Manual hotd0g on pre-27.3: hotd0g parent grant (Photos route) plus the
+        // Manual hotd0g outside the race window: hotd0g parent grant (Photos route) plus the
         // legacy App Group container query that produces the MG scope on this OS.
         if (selectedRoute == GXAccessRouteHotd0g && !needRace) {
             gMGLogTag = @"splork";
@@ -996,7 +1032,9 @@ static int64_t GXMGLegacyTokenForGroup(NSString *group, NSMutableDictionary<NSSt
             return handle;
         }
 
-        // Worse_query route (manual), or Auto on iOS < 27.3.
+        // Worse_query route (manual), or Auto outside the race
+        // window (below 27.3, and on 27.3.1 where the stable
+        // route is restored).
         if (selectedRoute == GXAccessRouteWorseQuery || !needRace) {
             gMGLogTag = @"worse_query";
             diagnostics[@"mode"] = @"legacy";
@@ -1015,11 +1053,25 @@ static int64_t GXMGLegacyTokenForGroup(NSString *group, NSMutableDictionary<NSSt
                 GXMLog(@"granted handle=%lld cachesWritable=%d", (long long)handle, writable);
                 return handle;
             }
-            GXMLog(@"failed: %@ (%lld)", [self descriptionForError:handle], (long long)handle);
-            return handle;
+            if (selectedRoute == GXAccessRouteAuto && GXMGStableRouteRestored() &&
+                handle != GXMGTokenErrorProtectedGroup) {
+                // iOS 27.3.1+: the stable query is this band's
+                // primary route, but it is not device-verified
+                // yet — when it grants nothing, keep the race
+                // behind it rather than giving up. Manual routes
+                // keep their chosen method and stop here.
+                diagnostics[@"stableFirst"] = @YES;
+                GXMLog(@"legacy route granted nothing on restored-stable OS %@; falling back to the parent-grant race", osText);
+            } else {
+                GXMLog(@"failed: %@ (%lld)", [self descriptionForError:handle], (long long)handle);
+                return handle;
+            }
         }
 
-        // iOS 27.3+: hotd0g parent grant + single-group race.
+        // Race window (iOS 27.3.0, and the later OS lines that
+        // keep it), or the Auto fallback behind the restored
+        // stable route on 27.3.1+: hotd0g parent grant +
+        // single-group race.
         gMGLogTag = @"splork";
         diagnostics[@"mode"] = @"race";
         GXMLog(@"acquire path=%@ os=%@ selected=%@ mode=race groups=%@",
@@ -1051,8 +1103,9 @@ static int64_t GXMGLegacyTokenForGroup(NSString *group, NSMutableDictionary<NSSt
             return handle;
         }
         if (selectedRoute == GXAccessRouteAuto) {
-            // Legacy Caches-only symlinks do not work on iOS 27.3+; do not
-            // touch the App Group Library after a failed race.
+            // Legacy Caches-only symlinks do not work on iOS 27.3.0; do not
+            // touch the App Group Library after a failed race. (On 27.3.1
+            // the legacy attempt already ran before the race, never after it.)
             if (handle != GXMGTokenErrorProtectedGroup) handle = GXMGTokenErrorRaceFailed;
         }
         diagnostics[@"handle"] = @(handle);

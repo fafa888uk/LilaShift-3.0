@@ -45,6 +45,25 @@ worse_query.m untouched):
   (`lastAcquireRouteEvidence`): route taken + coverage
   verdict, beside the existing recorded-failure channel, so
   the next field log settles the route in one look.
+
+Patch-aware revision (2027-01-01, version-matrix check): the
+two route gates originally compared (major, minor) only, so
+iOS 27.3.1 was swept into the 27.3 race window with 27.3.0.
+Field reports show 27.3.1 reading through the stable channel
+again, so both gates are now patch-aware — exactly 27.3.0
+stays in the race window within the 27.3 line (later OS lines
+keep the window until field evidence says otherwise), and
+27.3.1 returns to the verified legacy loop first, in the
+Swift layer and in the D layer alike (GXMGNeedsRace mirrors
+mgCacheRouteRequired; Auto in the D layer keeps the race
+behind the legacy query there as a fallback). The
+anti-fake-success discipline is unchanged by the move: a
+lease on 27.3.1 is still accepted only after
+`leaseCoversCacheTarget` proves coverage, and the D layer's
+legacy branch still refuses a token whose path does not
+cover the cache directory — a handle alone is never success,
+and 27.3.1's read correctness still needs a real-device
+check, not an assumption from a granted handle.
 """
 import unittest
 from pathlib import Path
@@ -64,21 +83,56 @@ def acquire_body(manager):
 
 
 class AcquireRouteWiringTests(unittest.TestCase):
-    def test_version_gate_targets_27_3(self):
+    def test_version_gate_is_patch_aware(self):
         manager = read(MANAGER)
         gate = manager.split("private static var mgCacheRouteRequired: Bool {", 1)[1]
         gate = gate.split("\n    }", 1)[0]
         self.assertIn("ProcessInfo.processInfo.operatingSystemVersion", gate)
+        # The 27.3 line is decided on the patch number: exactly
+        # 27.3.0 stays in the race window, 27.3.1 leaves it.
+        self.assertIn("version.majorVersion == 27, version.minorVersion == 3",
+                      gate)
+        self.assertIn("return version.patchVersion == 0", gate)
+        # OS lines outside the 27.3 line keep the previous rule.
         self.assertIn("(version.majorVersion, version.minorVersion) >= (27, 3)",
                       gate)
+        # The restored-stable band has its own named predicate,
+        # which the failure copy keys off.
+        band = manager.split("private static var mgStableRouteRestored: Bool {", 1)[1]
+        band = band.split("\n    }", 1)[0]
+        self.assertIn("version.patchVersion >= 1", band)
+
+    def test_d_layer_gate_is_patch_aware_with_race_fallback(self):
+        gxmg = read(GXMG)
+        gate = gxmg.split("static BOOL GXMGNeedsRace(void) {", 1)[1]
+        gate = gate.split("\n}", 1)[0]
+        # Same window as the Swift gate: 27.3.0 races, 27.3.1
+        # does not, later lines keep the window.
+        self.assertIn("os.majorVersion == 27 && os.minorVersion == 3", gate)
+        self.assertIn("return os.patchVersion == 0", gate)
+        self.assertIn("os.minorVersion > 3", gate)
+        # The legacy protected-group gate goes through the same
+        # patch-aware helper, and the acquire entry uses it too.
+        self.assertIn("static BOOL GXMGLegacyNeedsRace(void) {\n"
+                      "    return GXMGNeedsRace();\n}", gxmg)
+        self.assertIn("BOOL needRace = GXMGNeedsRace();", gxmg)
+        # On the restored-stable band Auto does not give up when
+        # the legacy query grants nothing: the race stays behind
+        # it as the fallback, and the attempt is marked so the
+        # diagnostics show the stable route ran first.
+        self.assertIn("GXMGStableRouteRestored()", gxmg)
+        self.assertIn("selectedRoute == GXAccessRouteAuto && GXMGStableRouteRestored()",
+                      gxmg)
+        self.assertIn('diagnostics[@"stableFirst"] = @YES', gxmg)
+        self.assertIn("falling back to the parent-grant race", gxmg)
 
     def test_27_3_dispatches_straight_to_d_layer(self):
         acquire = acquire_body(read(MANAGER))
         dispatch_at = acquire.index("if mgCacheRouteRequired")
         loop_at = acquire.index("for signedGroup in signedGroups")
         # The direct dispatch precedes the legacy loop, and the
-        # first worse_query call sits inside the loop — on 27.3+
-        # the loop is never entered.
+        # first worse_query call sits inside the loop — inside
+        # the race window the loop is never entered.
         self.assertLess(dispatch_at, loop_at)
         self.assertLess(loop_at,
                         acquire.index("worse_query(target, signedGroup"))
