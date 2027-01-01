@@ -227,7 +227,7 @@ struct AccessProbeCard: View {
 
         // 4b. hotd0g parent-grant diagnostics.
         out.append(diagnosticsCheck(
-            id: "hotd0g", title: LilaCopy.localized("父目录授权（hotd0g）", "Parent grant (hotd0g)"),
+            id: "hotd0g", title: LilaCopy.localized("父目录授权", "Parent grant"),
             diagnostics: GXHotd0gAccess.diagnostics() as? [String: Any] ?? [:],
             boolKeys: ["granted", "parentGranted"]))
 

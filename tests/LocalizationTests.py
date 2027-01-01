@@ -123,6 +123,23 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("Network settings and other customizations have separate restore options.", intro)
         self.assertIn("Save Backup Note", catalog["strings"])
 
+    def test_no_upstream_project_names_in_any_localized_value(self):
+        # Brand rule: no user-visible string names an upstream
+        # project. The Aurora-only GestaltX assertion above missed
+        # the Localizable catalog, whose zh-Hans values named the
+        # hotd0g upstream project in eight entries (ROUND2 B1), so
+        # this guard covers every shipped catalog and every locale.
+        # The name list stays aligned with the existing assertion:
+        # "GestaltX" plus "hotd0g", the subject of the B1 fix.
+        for path in sorted((ROOT / "GestaltX").glob("*.xcstrings")):
+            catalog = json.loads(path.read_text(encoding="utf-8"))
+            for key, entry in catalog["strings"].items():
+                for language, localization in entry.get("localizations", {}).items():
+                    value = localization.get("stringUnit", {}).get("value", "")
+                    for name in ("GestaltX", "hotd0g"):
+                        with self.subTest(table=path.stem, key=key, language=language, name=name):
+                            self.assertNotIn(name, value)
+
     def test_all_locales_have_complete_valid_translations(self):
         catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text(encoding="utf-8"))
         self.assertEqual(catalog["sourceLanguage"], "en")

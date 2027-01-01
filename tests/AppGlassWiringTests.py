@@ -258,6 +258,20 @@ class AppGlassWiringTests(unittest.TestCase):
         restore = writers.split("static func restoreWeCom()", 1)[1]
         self.assertIn("setWeComEnabled(false)", restore)
 
+    def test_jd_store_visible_copy_names_no_upstream_project(self):
+        # ZBJDStore's GLText literals land in the result dict's
+        # message field, which AppGlassNewStores rethrows as
+        # AppGlassError.underlying and AppGlassView shows verbatim
+        # in its failure alert — so no upstream project name may
+        # appear in any of them. The grant-failure copy keeps its
+        # meaning with the neutral channel wording.
+        jd = (APPGLASS / "Upstream" / "ZBJDStore.m").read_text(encoding="utf-8")
+        literals = re.findall(r'GLText\(@"((?:[^"\\]|\\.)*)"\)', jd)
+        self.assertTrue(literals)
+        for literal in literals:
+            self.assertNotIn("hotd0g", literal)
+        self.assertIn("未取得京东文件访问权限。请检查连接设置里的 App Groups 或设备文件访问通道。", jd)
+
     def test_third_party_notices_credit_sources(self):
         for path in ("THIRD_PARTY_NOTICES.md",
                      "GestaltX/Licenses/ThirdPartyNotices.txt"):

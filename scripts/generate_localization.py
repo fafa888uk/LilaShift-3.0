@@ -2607,7 +2607,7 @@ Clearing all badges…	正在清除全部角标…
 Clock text	时钟文字
 Could not list cards:	未能读取卡片列表：
 Could not obtain a lease:	未能取得访问许可：
-Could not obtain access through the sandbox token channel. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.	无法通过 hotd0g 沙盒逃逸取得访问权限。此 iOS 版本可能已修复该漏洞，或应用签名不被辅助服务接受。紫序的其他功能不受影响。
+Could not obtain access through the sandbox token channel. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.	无法通过沙盒令牌通道取得访问权限。此 iOS 版本可能已修复该通道，或应用签名不被辅助服务接受。紫序的其他功能不受影响。
 Could not obtain access:	未获得访问权限：
 Could not reach the helper service:	未能连接辅助服务：
 Crop & Preview	裁剪与预览
@@ -2634,7 +2634,7 @@ Icon Image	图标图片
 Later	稍后
 Loading app badges…	正在读取应用角标…
 Moves the original app icon into the App Library and places the custom icon in its exact Home Screen spot after a SpringBoard refresh.	刷新 SpringBoard 后，原应用图标将自动移入 App 资源库，新图标直接出现在原位置。
-Needs the token access channel; if this iOS version has patched it, the page explains why it is unavailable.	需要 hotd0g 访问通道；若此 iOS 版本已修复该漏洞，页面会说明不可用原因。
+Needs the token access channel; if this iOS version has patched it, the page explains why it is unavailable.	需要令牌访问通道；若此 iOS 版本已修复该通道，页面会说明不可用原因。
 Network type	网络制式
 New Custom Icon	新建自定义图标
 No .pkpass found in the Passes directory	Passes 目录里没有 .pkpass
@@ -2646,7 +2646,7 @@ Original preferences restored on disk. Reboot your device immediately without re
 Original preferences restored. Refresh SpringBoard to apply.	已还原原始偏好，刷新 SpringBoard 生效。
 Original status bar restored. Restart your device without refreshing SpringBoard.	已还原原始状态栏。请直接重启设备，不要刷新 SpringBoard。
 Output	输出
-Override the carrier name, clock, battery and signal bars, or hide status icons. Needs the token access channel; originals are backed up in place.	覆盖运营商名称、时钟、电量与信号格，或隐藏状态图标。需要 hotd0g 访问通道；原始状态原地备份。
+Override the carrier name, clock, battery and signal bars, or hide status icons. Needs the token access channel; originals are backed up in place.	覆盖运营商名称、时钟、电量与信号格，或隐藏状态图标。需要令牌访问通道；原始状态原地备份。
 Override the cellular name shown in the status bar. The second SIM only appears on a dual-SIM device.	覆盖状态栏里显示的运营商名称。副卡只在双卡设备上显示。
 Personalization Backups	个性化备份
 Puts the original pre-write artwork files back.	把写入前的原始卡面文件放回去。
@@ -2660,8 +2660,8 @@ Refresh SpringBoard now?	现在重新整理 SpringBoard？
 Reloads the Home Screen process	重新载入主画面进程
 Refreshing SpringBoard…	正在刷新 SpringBoard…
 Remove All Custom Icons & Restore Layout	移除所有自定义图标并还原布局
-Replace Home Screen app icons with your own images via WebClips. Needs the token access channel; the original layout is backed up in place.	用 WebClip 把主屏幕应用图标换成自己的图片。需要 hotd0g 访问通道；原始布局原地备份。
-Replace the artwork of a real Wallet card. Needs the token access channel; the original artwork is backed up in place before writing.	替换钱包里真实卡片的卡面。需要 hotd0g 访问通道；写入前原始卡面原地备份。
+Replace Home Screen app icons with your own images via WebClips. Needs the token access channel; the original layout is backed up in place.	用 WebClip 把主屏幕应用图标换成自己的图片。需要令牌访问通道；原始布局原地备份。
+Replace the artwork of a real Wallet card. Needs the token access channel; the original artwork is backed up in place before writing.	替换钱包里真实卡片的卡面。需要令牌访问通道；写入前原始卡面原地备份。
 Replaces the back-to-app breadcrumb shown at the top left.	替换左上角显示的返回应用面包屑。
 Reset Crop	重置裁剪
 Respring did not finish.	刷新未完成。
@@ -2685,7 +2685,7 @@ Scanning Wallet…	正在扫描钱包…
 Search apps or Bundle ID	搜索应用名或 Bundle ID
 Second SIM bars	副卡信号格数
 Second SIM name	副卡名称
-Set, change or clear the red notification badge on any app. Needs the token access channel; current badges are backed up before every change.	设置、修改或清除任意应用的红点角标。需要 hotd0g 访问通道；每次修改前先备份当前角标。
+Set, change or clear the red notification badge on any app. Needs the token access channel; current badges are backed up before every change.	设置、修改或清除任意应用的红点角标。需要令牌访问通道；每次修改前先备份当前角标。
 Shown value	显示值
 Status Bar	状态栏
 Status bar archive removed. Reboot your device immediately without respringing — respringing causes SpringBoard to write the old override back from systemstatusd.	已删除状态栏覆盖归档。请立刻重启手机，切勿刷新 SpringBoard——刷新会让 SpringBoard 把 systemstatusd 内存里的旧覆盖重新写回磁盘。
@@ -2759,9 +2759,9 @@ Open LilaShift to finish importing in App Signing.	打开紫序，在应用签�
 WeChat Liquid Glass	微信液态玻璃
 Liquid Glass Customization	液态玻璃定制
 System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the token access channel; reboot to apply.	系统级液态玻璃开关，写入全局偏好域：灰底回退材质、分区去亮边、Dock 与锁屏玻璃、强制老 App 启用、高光与边框透明度；原值备份、回读确认、可重置全部。需要 令牌通道，重启生效。
-Turn on the Liquid Glass interface inside WeChat and other apps by writing each app's own local experiment switch. Needs the token access channel; the original state is backed up before the first write.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。需要 hotd0g 访问通道；首次写入前会备份原始状态。
+Turn on the Liquid Glass interface inside WeChat and other apps by writing each app's own local experiment switch. Needs the token access channel; the original state is backed up before the first write.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。需要令牌访问通道；首次写入前会备份原始状态。
 Turn on the Liquid Glass interface inside WeChat and other apps, by writing each app's own local experiment switch. No injection and no re-signing of the target app.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。不注入、不重签目标应用。
-Needs the token access channel; if this iOS version has patched it, this page explains why it is unavailable.	需要 hotd0g 访问通道；若当前 iOS 版本已修复该通道，本页会说明不可用的原因。
+Needs the token access channel; if this iOS version has patched it, this page explains why it is unavailable.	需要令牌访问通道；若当前 iOS 版本已修复该通道，本页会说明不可用的原因。
 New Feature	新功能
 Turn on Liquid Glass inside WeChat and QQ. Backs up the original switch first.	开启微信与 QQ 内的液态玻璃。会先备份原始开关状态。
 WeChat	微信

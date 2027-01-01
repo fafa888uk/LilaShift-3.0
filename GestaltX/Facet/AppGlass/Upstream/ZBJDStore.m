@@ -104,7 +104,7 @@ static BOOL JDSave(NSDictionary *record,NSString *path) {
 static NSDictionary *JDWithRoot(NSString *container,NSDictionary *(^operation)(NSString *)) {
     NSString *root=JDNormalize(container);if(!root)return JDFailure(GLText(@"京东数据容器路径无效"));
     NSString *method=nil;int64_t token=[ZBBackend.shared grantAccess:root];
-    if(token<0)return JDFailure([NSString stringWithFormat:GLText(@"未取得京东文件访问权限。请检查连接设置里的 App Groups 或 hotd0g。%@"),method.length?[@"\n" stringByAppendingString:method]:@""]);
+    if(token<0)return JDFailure([NSString stringWithFormat:GLText(@"未取得京东文件访问权限。请检查连接设置里的 App Groups 或设备文件访问通道。%@"),method.length?[@"\n" stringByAppendingString:method]:@""]);
     @try{return operation(root);}@finally{[ZBBackend.shared releaseAccess:token];}
 }
 NSDictionary *ZBJDDiscover(void) {
