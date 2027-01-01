@@ -76,5 +76,5 @@
 // Experimental kernel channel (milestone 1): Swift sees only the
 // LilaShift facade over the vendored kernel backend and its
 // remote-call session — never the vendored internals directly.
-// See GestaltX/KernelChannel/ and Vendor/VENDORED-MANIFEST.md.
+// See KernelChannel/ and Vendor/VENDORED-MANIFEST.md.
 #import "KernelChannel/KernelBackend.h"

@@ -17,14 +17,21 @@ merge cannot silently weaken them:
   restores by reverse-order verified writes;
 - the three gate states stay distinct all the way into
   CapabilityGate, and no upstream name reaches a user-facing
-  surface.
+  surface;
+- the channel tree lives at the repository root and is shared by
+  the shipping app target and the standalone lab app target as a
+  synchronized folder: arm64e is set on the lab target only (the
+  app target's build configurations carry no architecture
+  narrowing), and the lab target attaches no package that would
+  drag the signing stack's binary dependency into its graph.
 """
 import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CHANNEL = ROOT / "GestaltX" / "KernelChannel"
+CHANNEL = ROOT / "KernelChannel"
+LAB_APP_DIR = ROOT / "KernelLabApp"
 VENDOR = CHANNEL / "Vendor"
 BACKEND_M = CHANNEL / "KernelBackend.m"
 GATE = CHANNEL / "KernelProfileGate.swift"
@@ -206,70 +213,172 @@ class KernelChannelSurfaceTests(unittest.TestCase):
         in_app = read(LICENSES / "ThirdPartyNotices.txt")
         self.assertEqual(notices, in_app)
 
-    def test_app_target_builds_arm64e_for_device(self):
+APP_TARGET = "3657C2D8303730E800908AE2"
+LAB_TARGET = "D15C0DE00000000000000002"
+KC_GROUP = "D15C0DE00000000000000009"
+KCLAB_GROUP = "D15C0DE0000000000000000A"
+
+
+def _object_block(pbxproj, object_id):
+    match = re.search(
+        re.escape(object_id) + r" /\* [^*]+ \*/ = \{(.*?)\n\t\t\};",
+        pbxproj, re.S)
+    return match.group(1) if match else None
+
+
+def _target_config_blocks(pbxproj, target_id):
+    target = _object_block(pbxproj, target_id)
+    if target is None:
+        return []
+    list_id = re.search(r"buildConfigurationList = (\w+)", target)
+    if list_id is None:
+        return []
+    config_list = _object_block(pbxproj, list_id.group(1))
+    if config_list is None:
+        return []
+    ids = re.findall(r"(\w{24}) /\* (?:Debug|Release) \*/", config_list)
+    return [block for block in
+            (_object_block(pbxproj, cid) for cid in ids) if block]
+
+
+class KernelChannelLabIsolationTests(unittest.TestCase):
+    """Lab isolation (plan one): the backend's arm64e requirement
+    is carried by a standalone lab app target, never by the
+    shipping app. The app target's build configurations must stay
+    free of any architecture narrowing, the lab target must sync
+    the shared channel folder plus its own shell folder, and its
+    package graph must stay clear of the signing stack — the
+    package whose binary dependency has no arm64e slice and
+    failed the whole graph resolution when the app target was
+    narrowed."""
+
+    def test_app_target_has_no_architecture_narrowing(self):
+        blocks = _target_config_blocks(read(PBXPROJ), APP_TARGET)
+        self.assertEqual(len(blocks), 2)
+        for block in blocks:
+            self.assertNotIn("ARCHS[sdk=iphoneos*]", block)
+
+    def test_arm64e_lives_on_the_lab_target_only(self):
         pbxproj = read(PBXPROJ)
         self.assertEqual(
             pbxproj.count('"ARCHS[sdk=iphoneos*]" = arm64e;'), 2)
+        blocks = _target_config_blocks(pbxproj, LAB_TARGET)
+        self.assertEqual(len(blocks), 2)
+        for block in blocks:
+            self.assertIn('"ARCHS[sdk=iphoneos*]" = arm64e;', block)
+
+    def test_lab_target_shape_and_shared_channel_folder(self):
+        pbxproj = read(PBXPROJ)
+        lab = _object_block(pbxproj, LAB_TARGET)
+        self.assertIsNotNone(lab, "no GestaltXLab target")
+        self.assertIn('productType = "com.apple.product-type.application"',
+                      lab)
+        self.assertIn(KC_GROUP + " /* KernelChannel */", lab)
+        self.assertIn(KCLAB_GROUP + " /* KernelLabApp */", lab)
+        # The signing stack stays out of the lab graph entirely.
+        self.assertNotIn("SigningEngine", lab)
+        self.assertNotIn("packageProductDependencies", lab)
+        app = _object_block(pbxproj, APP_TARGET)
+        self.assertIsNotNone(app)
+        self.assertIn(KC_GROUP + " /* KernelChannel */", app)
+
+    def test_lab_shell_and_channel_independence(self):
+        entry = read(LAB_APP_DIR / "KernelLabApp.swift")
+        self.assertIn("@main", entry)
+        self.assertIn("KernelChannelLabView()", entry)
+        copy_helper = read(LAB_APP_DIR / "KernelLabCopy.swift")
+        self.assertIn("enum LilaCopy", copy_helper)
+        self.assertIn("static func localized", copy_helper)
+        bridging = read(LAB_APP_DIR / "KernelLab-Bridging-Header.h")
+        self.assertIn('#import "KernelBackend.h"', bridging)
+        # The channel layer itself never reaches for the signing
+        # stack; its only app-side surface is the copy helper.
+        for path in CHANNEL.glob("*.swift"):
+            self.assertNotIn("import SigningEngine", read(path),
+                             path.name)
+        for block in _target_config_blocks(read(PBXPROJ), LAB_TARGET):
+            self.assertIn(
+                'SWIFT_OBJC_BRIDGING_HEADER = '
+                '"KernelLabApp/KernelLab-Bridging-Header.h";', block)
+            self.assertIn(".kernellab;", block)
+            self.assertNotIn("CODE_SIGN_ENTITLEMENTS", block)
 
 
 class KernelChannelResourceCollisionTests(unittest.TestCase):
-    """The synchronized GestaltX folder copies resource files into
-    the app bundle flattened by basename, so two LICENSE or README
-    files anywhere in the tree collide at GestaltX.app/<name> and
+    """Synchronized folders copy resource files into an app
+    bundle flattened by basename, so two LICENSE or README files
+    anywhere in a synced tree collide at <App>.app/<name> and
     Xcode fails the build with "Multiple commands produce". The
     vendored backend's third-party license/readme files therefore
     stay in the repository (provenance lives in the manifest, the
-    Licenses folder and the notices) but are excluded from the app
-    target through a synchronized-folder exception set."""
+    Licenses folder and the notices) but are excluded from both
+    targets that sync the channel folder — the shipping app and
+    the lab app — through per-target exception sets on the
+    KernelChannel synchronized group."""
 
     EXCEPTED = (
-        "KernelChannel/Vendor/Backend/third_party/README.md",
-        "KernelChannel/Vendor/Backend/third_party/libgrabkernel2/LICENSE",
-        "KernelChannel/Vendor/Backend/third_party/partial/LICENSE",
+        "Vendor/Backend/third_party/README.md",
+        "Vendor/Backend/third_party/libgrabkernel2/LICENSE",
+        "Vendor/Backend/third_party/partial/LICENSE",
     )
-    APP_TARGET = "3657C2D8303730E800908AE2"
 
-    def _exception_block(self):
+    def _exception_block(self, target_id):
         pbxproj = read(PBXPROJ)
         blocks = re.findall(
             r"isa = PBXFileSystemSynchronizedBuildFileExceptionSet;"
             r"(.*?)target = (\w+)", pbxproj, re.S)
         for body, target in blocks:
-            if target == self.APP_TARGET:
+            if target == target_id:
                 return body
         return None
 
     def test_colliding_vendored_files_excepted_but_kept(self):
-        block = self._exception_block()
-        self.assertIsNotNone(block, "no exception set for GestaltX target")
-        for rel in self.EXCEPTED:
-            self.assertIn(rel + ",", block, rel)
-            # Exclusion is membership-only: the file itself stays
-            # in the repository for provenance.
-            self.assertTrue((ROOT / "GestaltX" / rel).is_file(), rel)
-        root_group = re.search(
-            r"isa = PBXFileSystemSynchronizedRootGroup;(.*?)sourceTree",
-            read(PBXPROJ), re.S)
-        self.assertIsNotNone(root_group)
-        self.assertIn("exceptions = (", root_group.group(1))
+        for target_id in (APP_TARGET, LAB_TARGET):
+            block = self._exception_block(target_id)
+            self.assertIsNotNone(
+                block, f"no exception set for target {target_id}")
+            for rel in self.EXCEPTED:
+                self.assertIn(rel + ",", block, rel)
+                # Exclusion is membership-only: the file itself
+                # stays in the repository for provenance.
+                self.assertTrue((CHANNEL / rel).is_file(), rel)
+        group = _object_block(read(PBXPROJ), KC_GROUP)
+        self.assertIsNotNone(group, "no KernelChannel root group")
+        self.assertIn("exceptions = (", group)
 
     def test_no_duplicate_resource_basenames_remain(self):
-        block = self._exception_block() or ""
-        gestaltx = ROOT / "GestaltX"
-        producers = {}
-        for path in gestaltx.rglob("*"):
-            if not path.is_file():
-                continue
-            if not (path.name.startswith("LICENSE")
-                    or path.name.startswith("README")):
-                continue
-            rel = str(path.relative_to(gestaltx))
-            if rel + "," in block:
-                continue
-            producers.setdefault(path.name, []).append(rel)
-        for name, rels in producers.items():
-            self.assertEqual(len(rels), 1,
-                             f"{name} copied more than once: {rels}")
+        # Each target's bundle is the union of every folder it
+        # syncs, so the invariant runs per target over the union,
+        # with that target's exception set applied to the channel
+        # tree paths.
+        memberships = (
+            (APP_TARGET, ((ROOT / "GestaltX", None),
+                          (CHANNEL, APP_TARGET))),
+            (LAB_TARGET, ((CHANNEL, LAB_TARGET),
+                          (LAB_APP_DIR, None))),
+        )
+        for target_id, trees in memberships:
+            producers = {}
+            for tree, exception_target in trees:
+                block = ""
+                if exception_target is not None:
+                    block = self._exception_block(exception_target) or ""
+                for path in tree.rglob("*"):
+                    if not path.is_file():
+                        continue
+                    if not (path.name.startswith("LICENSE")
+                            or path.name.startswith("README")):
+                        continue
+                    rel = str(path.relative_to(tree))
+                    if rel + "," in block:
+                        continue
+                    producers.setdefault(path.name, []).append(
+                        f"{tree.name}/{rel}")
+            for name, rels in producers.items():
+                self.assertEqual(
+                    len(rels), 1,
+                    f"{name} copied more than once into "
+                    f"{target_id}: {rels}")
 
 
 if __name__ == "__main__":
