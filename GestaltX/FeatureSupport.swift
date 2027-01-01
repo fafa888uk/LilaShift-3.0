@@ -62,17 +62,18 @@ enum FeatureSupportState: Equatable, Sendable {
 enum FeatureSupportResolver {
     /// The kernel channel's supported range, stated once
     /// here and in the hard-line table (CapabilityHardLines'
-    /// system-font-effect-window line): iOS 27.0–27.2.1.
+    /// kernel-channel-window line): iOS 27.0–27.2.1.
     static let kernelRangeText = "iOS 27.0–27.2.1"
 
     /// Feature IDs riding the kernel channel, taken from the
     /// hard-line table so the registry lives in exactly one
-    /// place: when the font-effect surface registers its
-    /// feature ID on that line, its badge follows with no
-    /// change here.
+    /// place: the kernel-channel-window line registers the
+    /// lab entry (page.kernelLab); when another kernel-class
+    /// surface registers its feature ID on that line, its
+    /// badge follows with no change here.
     static var kernelFeatureIDs: Set<String> {
         guard let line = CapabilityHardLines.all.first(where: {
-            $0.id == "system-font-effect-window"
+            $0.id == "kernel-channel-window"
         }) else { return [] }
         return Set(line.featureIDs)
     }
@@ -199,11 +200,17 @@ final class FeatureSupportCenter: ObservableObject {
         // The gate's L1 tunnel verdicts, from the same
         // entitlement reading the annotation layer uses.
         // (isFreePackage only changes the gate's reason text,
-        // which badges do not render; the state is unaffected.)
+        // which badges do not render; the state is unaffected.
+        // It is derived from measured facts — a free/dev
+        // signing method, or a bundle whose component set
+        // carries no packet-tunnel extension, the Free
+        // package variant — never a written-down constant.)
+        let isFreePackage = signals.signingMethod == .freeOrDev
+            || signals.tunnelComponentBundled == false
         var gateByFeature: [String: CapabilityGateState] = [:]
         for verdict in CapabilitySigningGate.tunnelVerdicts(
             packetTunnelAvailable: signals.packetTunnelEntitlement == true,
-            isFreePackage: false) {
+            isFreePackage: isFreePackage) {
             gateByFeature[verdict.featureID] = verdict.state
         }
         var next: [String: FeatureSupportState] = [:]
