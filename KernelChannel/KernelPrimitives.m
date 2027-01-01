@@ -155,6 +155,9 @@ BOOL KernelPrimitiveSendMessage(
     uint64_t packed[6] = {0};
     NSUInteger count = 0;
     if (!KPPackArguments(arguments, packed, 6, &count, error)) return NO;
+    // Blocks cannot capture a C array by value; capture a pointer to it
+    // instead. The callee only reads through the pointer.
+    uint64_t *packedArgs = packed;
     __block BOOL ok = NO;
     __block NSError *inner = nil;
     BOOL ran = krw_duo_perform_operation(
@@ -162,7 +165,7 @@ BOOL KernelPrimitiveSendMessage(
             uint64_t value = 0;
             if (!RCDuoRemoteSendMessage(remote, receiver,
                                         selector.UTF8String,
-                                        packed, count, &value, opError)) {
+                                        packedArgs, count, &value, opError)) {
                 return NO;
             }
             if (result) *result = value;
@@ -261,11 +264,14 @@ BOOL KernelPrimitiveCallFunction(
     uint64_t packed[6] = {0};
     NSUInteger count = 0;
     if (!KPPackArguments(arguments, packed, 6, &count, error)) return NO;
+    // Blocks cannot capture a C array by value; capture a pointer to it
+    // instead. The callee only reads through the pointer.
+    uint64_t *packedArgs = packed;
     __block NSError *inner = nil;
     BOOL ran = krw_duo_perform_operation(
         ^BOOL(RCDuoRemoteContext *remote, NSError **opError) {
             return RCDuoRemoteCallFunction(remote, symbolName.UTF8String,
-                                           packed, count, result, opError);
+                                           packedArgs, count, result, opError);
         }, logger, &inner);
     if (!ran) return KPWrapRemoteError(inner, error);
     return YES;
