@@ -128,10 +128,8 @@ enum GestaltBrand {
     static let tutorial = URL(string: "https://fafa888.uk/tutorial/")!
     static let englishName = "LilaShift"
     static let markAsset = "AppMark"
-    static let developer = "Telegram"
     static let website = URL(string: "https://fafa888.uk/")!
     static let updates = URL(string: "https://t.me/LilaShiftUpdates")!
-    static let contact = URL(string: "https://t.me/steam8871")!
     static let discussion = (Bundle.main.object(forInfoDictionaryKey: "LilaTelegramDiscussionURL") as? String)
         .flatMap { URL(string: $0) }
     static let lilashift = URL(string: "https://github.com/fafa888uk/LilaShift-3.0")!

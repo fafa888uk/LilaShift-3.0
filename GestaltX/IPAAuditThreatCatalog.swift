@@ -114,7 +114,7 @@ enum IPAAuditThreatCatalog {
             needle: "libsystem_containermanager.dylib",
             source: .dylib,
             title: "Container Manager linkage",
-            detail: "Direct linkage to the private libsystem_containermanager.dylib, used for containermanagerd IPC and sandbox-token acquisition (worse_query / bad_query).",
+            detail: "Direct linkage to the private libsystem_containermanager.dylib, used for containermanagerd IPC and sandbox-token acquisition (the query-route / bad_query primitives).",
             severity: .highRisk,
             relatedCVE: nil),
         IPAAuditRule(
@@ -168,14 +168,14 @@ enum IPAAuditThreatCatalog {
     ]
 
     /// Private-API symbol rules. The eleven `container_query_*`
-    /// symbols are the worse_query primitive set.
+    /// symbols are the query-route primitive set.
     static let symbolRules: [IPAAuditRule] = [
         IPAAuditRule(
             id: "SYM_QUERY_CREATE",
             needle: "container_query_create",
             source: .symbol,
             title: "Private API: container_query_create",
-            detail: "Private containermanager API that allocates a container query object — the entry point of the worse_query primitive set.",
+            detail: "Private containermanager API that allocates a container query object — the entry point of the query-route primitive set.",
             severity: .highRisk,
             relatedCVE: nil),
         IPAAuditRule(
@@ -287,7 +287,7 @@ enum IPAAuditThreatCatalog {
             needle: "com.apple.containermanagerd",
             source: .string,
             title: "XPC service: containermanagerd",
-            detail: "References the containermanagerd XPC service. Combined with container_query symbols this is the worse_query IPC path; alone it is only a reference.",
+            detail: "References the containermanagerd XPC service. Combined with container_query symbols this is the query-route IPC path; alone it is only a reference.",
             severity: .highRisk,
             relatedCVE: nil),
         IPAAuditRule(

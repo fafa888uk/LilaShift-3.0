@@ -166,7 +166,7 @@ enum IPAAuditCVERadar {
 
     static let entries: [IPAAuditCVEEntry] = [
         IPAAuditCVEEntry(
-            id: "0day:worse_query",
+            id: "0day:query-route",
             title: "containermanagerd cross-sandbox token escape (worse_query / bad_query)",
             subsystem: "Darwin Sandbox / containermanagerd",
             verifiedCVSS: nil,
@@ -457,7 +457,7 @@ enum IPAAuditCVERadar {
     /// no CVE record, and its boundary is LilaShift's own 27.3
     /// beta 2 sentinel (see the entry's verification note).
     static func exposure(of entry: IPAAuditCVEEntry, for version: IPAAuditOSVersion) -> IPAAuditExposure {
-        if entry.id == "0day:worse_query" {
+        if entry.id == "0day:query-route" {
             if version.major < 26 { return .patched }
             if version.major == 26 { return .exposed }
             if version.major == 27 {

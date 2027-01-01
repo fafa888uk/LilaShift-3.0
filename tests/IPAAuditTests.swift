@@ -977,8 +977,8 @@ final class IPAAuditTests: XCTestCase {
         // Upstream claimed 8.8; NVD says 10.0.
         XCTAssertEqual(byID["CVE-2026-113897"]?.verifiedCVSS, 10.0)
         // The two entries with no CVE number carry no score.
-        XCTAssertNil(byID["0day:worse_query"]?.verifiedCVSS)
-        XCTAssertEqual(byID["0day:worse_query"]?.verification, .unverified)
+        XCTAssertNil(byID["0day:query-route"]?.verifiedCVSS)
+        XCTAssertEqual(byID["0day:query-route"]?.verification, .unverified)
         XCTAssertNil(byID["PoC:BookRestore"]?.verifiedCVSS)
         XCTAssertEqual(byID["PoC:BookRestore"]?.verification, .unverified)
     }
@@ -1025,7 +1025,7 @@ final class IPAAuditTests: XCTestCase {
     }
 
     func testWorseQueryExposureFollows273Beta2Sentinel() {
-        let entry = IPAAuditCVERadar.entries.first(where: { $0.id == "0day:worse_query" })!
+        let entry = IPAAuditCVERadar.entries.first(where: { $0.id == "0day:query-route" })!
         XCTAssertEqual(
             IPAAuditCVERadar.exposure(of: entry, for: IPAAuditOSVersion(major: 27, minor: 2, patch: 1)),
             .exposed)
@@ -1395,7 +1395,7 @@ final class IPAAuditTests: XCTestCase {
         XCTAssertTrue(report.markdown().contains("com.test.clean"))
         XCTAssertTrue(report.markdown().contains("Unverified"))
         XCTAssertTrue(report.plainText().contains("Safe & Compliant"))
-        XCTAssertTrue(report.plainText().contains("0day:worse_query"))
+        XCTAssertTrue(report.plainText().contains("0day:query-route"))
     }
 
     // MARK: - W3 registration
