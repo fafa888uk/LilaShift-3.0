@@ -13,20 +13,24 @@
 //    they only clear on reboot, and the fresh journal is empty,
 //    so they cannot be rolled back from here)
 //
-//  The profile gate runs before any backend call: an unmatched
-//  device/build pair never reaches backend setup. Closing the
-//  session first rolls the undo journal back, entry by entry,
-//  and only then tears the backend down.
+//  The window check runs before any backend call: a system
+//  outside iOS 27.0–27.2.1 never reaches backend setup. The
+//  device/build pair table is annotation only — an unrecorded
+//  pair inside the window is labelled untested and still
+//  opens. Closing the session first rolls the undo journal
+//  back, entry by entry, and only then tears the backend down.
 //
 
 import Combine
 import Foundation
 
 /// The lab's three display states, kept distinct on purpose:
-/// a matched pair with the channel not yet enabled is not
-/// "unsupported", and an unmatched pair is not "just closed".
+/// an in-window device with the channel not yet enabled is not
+/// "unsupported", and an out-of-window device is not "just
+/// closed". `supported` carries the annotation-layer profile:
+/// the recorded pair, or nil when this pair is untested.
 enum KernelChannelGateState: Equatable, Sendable {
-    case supported(grade: KernelProfileGrade)
+    case supported(profile: KernelDeviceProfile?)
     case unsupported(reason: String)
     case channelClosed
 }
@@ -45,6 +49,7 @@ final class KernelSession: ObservableObject {
     @Published private(set) var phase: Phase
     @Published private(set) var remoteCallAvailable = false
     @Published private(set) var backlightFadeApplied = false
+    @Published private(set) var wakeAnimationApplied = false
     @Published private(set) var logLines: [String] = []
     @Published private(set) var lastRollbackOutcomes: [KernelRollbackOutcome] = []
 
@@ -76,16 +81,12 @@ final class KernelSession: ObservableObject {
 
     var gateState: KernelChannelGateState {
         switch profileVerdict {
-        case .match(let profile):
+        case .inWindow(let profile):
             return consentAccepted
-                ? .supported(grade: profile.grade)
+                ? .supported(profile: profile)
                 : .channelClosed
         case .outOfWindow(let reason):
             return .unsupported(reason: reason)
-        case .unknownPair(let productType, let osBuild):
-            return .unsupported(reason: LilaCopy.localized(
-                "这台设备的机型与系统构建组合（\(productType) / \(osBuild)）不在已收录的内核通道画像内，通道不会启动。",
-                "This device/build pair (\(productType) / \(osBuild)) is not in the recorded kernel-channel profile table, so the channel will not start."))
         }
     }
 
@@ -94,13 +95,16 @@ final class KernelSession: ObservableObject {
     /// channel is off.
     func capabilityVerdict() -> CapabilityVerdict {
         switch gateState {
-        case .supported(let grade):
+        case .supported(let profile):
             return CapabilityVerdict(
                 featureID: KernelChannelFeature.id,
                 state: .available,
-                evidence: ["profile matched",
-                           grade == .verified ? "hardware-verified pair"
-                                              : "pair listed but not hardware-verified"])
+                evidence: ["system version inside the iOS 27.0–27.2.1 supported range",
+                           profile == nil
+                               ? "device/build pair not recorded — untested"
+                               : (profile!.grade == .verified
+                                   ? "recorded pair, hardware-verified"
+                                   : "recorded pair, measured downstream; not hardware-verified on this backend")])
         case .unsupported(let reason):
             return CapabilityVerdict(
                 featureID: KernelChannelFeature.id,
@@ -110,7 +114,7 @@ final class KernelSession: ObservableObject {
             return CapabilityVerdict(
                 featureID: KernelChannelFeature.id,
                 state: .needsPrerequisite(.enableExperimentalChannel),
-                evidence: ["profile matched; experimental channel not enabled"])
+                evidence: ["system version inside the supported range; experimental channel not enabled"])
         }
     }
 
@@ -122,7 +126,7 @@ final class KernelSession: ObservableObject {
     }
 
     func start() async {
-        guard case .match = profileVerdict else { return }
+        guard case .inWindow = profileVerdict else { return }
         guard consentAccepted else { return }
         switch phase {
         case .off, .expired, .failed: break
@@ -153,13 +157,23 @@ final class KernelSession: ObservableObject {
     func close() async {
         guard phase == .ready else { return }
         phase = .closing
-        if journal.pendingCount > 0 {
+        if journal.entries.contains(where: { entry in
+            if case .wakeSlot = entry.payload { return !entry.restored }
+            return false
+        }) {
+            _ = await restoreWakeAnimation()
+        }
+        if journal.entries.contains(where: { entry in
+            if case .backlightFade = entry.payload { return !entry.restored }
+            return false
+        }) {
             _ = await restoreBacklightFade()
         }
         await Task.detached { KernelBackendTeardown() }.value
         UserDefaults.standard.set(false, forKey: Self.wasActiveKey)
         remoteCallAvailable = false
         backlightFadeApplied = false
+        wakeAnimationApplied = false
         journal.pruneRestored()
         phase = .off
     }
@@ -195,7 +209,11 @@ final class KernelSession: ObservableObject {
 
     @discardableResult
     func restoreBacklightFade() async -> String? {
-        let pending = journal.entries.filter { !$0.restored }
+        let pending = journal.entries.filter { entry in
+            guard !entry.restored else { return false }
+            if case .backlightFade = entry.payload { return true }
+            return false
+        }
         guard !pending.isEmpty else {
             backlightFadeApplied = false
             return nil
@@ -237,6 +255,119 @@ final class KernelSession: ObservableObject {
                                   detail: result.1 ?? "restore failed")
         }
         return result.1
+    }
+
+    // MARK: - Wake animation payload
+
+    func applyWakeAnimationOff() async -> String? {
+        guard phase == .ready, remoteCallAvailable else {
+            return LilaCopy.localized(
+                "会话或远程调用面未就绪，无法应用。",
+                "The session or its remote-call surface is not ready.")
+        }
+        let sink = KernelLogSink()
+        let logger: @Sendable (String) -> Void = { sink.append($0) }
+        let result = await Task.detached(priority: .userInitiated) {
+            var changes: NSArray?
+            var error: NSError?
+            let ok = KernelBackendApplyWakeAnimationOff(
+                &changes, { logger($0) }, &error)
+            let recorded = (changes as? [KernelWakeSlotChange]) ?? []
+            return (ok, recorded, error?.localizedDescription)
+        }.value
+        logLines = sink.lines
+        guard result.0 else { return result.2 }
+        for change in result.1 {
+            journal.record(
+                payload: .wakeSlot(object: change.targetObject,
+                                   offset: change.ivarOffset),
+                originalBits: change.originalBits,
+                appliedBits: change.appliedBits)
+        }
+        wakeAnimationApplied = true
+        return nil
+    }
+
+    @discardableResult
+    func restoreWakeAnimation() async -> String? {
+        let pending = journal.entries.filter { entry in
+            guard !entry.restored else { return false }
+            if case .wakeSlot = entry.payload { return true }
+            return false
+        }
+        guard !pending.isEmpty else {
+            wakeAnimationApplied = false
+            return nil
+        }
+        let changes = pending.map { entry -> KernelWakeSlotChange in
+            let change = KernelWakeSlotChange()
+            if case .wakeSlot(let object, let offset) = entry.payload {
+                change.targetObject = object
+                change.ivarOffset = offset
+            }
+            change.originalBits = entry.originalBits
+            return change
+        }
+        let sink = KernelLogSink()
+        let logger: @Sendable (String) -> Void = { sink.append($0) }
+        let result = await Task.detached(priority: .userInitiated) {
+            var error: NSError?
+            let ok = KernelBackendRestoreWakeSlots(
+                changes, { logger($0) }, &error)
+            return (ok, error?.localizedDescription)
+        }.value
+        logLines = sink.lines
+        if result.0 {
+            for entry in pending { journal.markRestored(entryID: entry.id) }
+            lastRollbackOutcomes = pending.map {
+                KernelRollbackOutcome(entryID: $0.id, label: $0.label,
+                                      restored: true,
+                                      detail: "original value written back and verified")
+            }
+            wakeAnimationApplied = false
+            return nil
+        }
+        // Same honesty rule as the backlight restore: the backend
+        // stops at the first slot that does not verify, and which
+        // earlier slots already landed is not knowable from here,
+        // so every pending entry stays marked unrestored.
+        lastRollbackOutcomes = pending.map {
+            KernelRollbackOutcome(entryID: $0.id, label: $0.label,
+                                  restored: false,
+                                  detail: result.1 ?? "restore failed")
+        }
+        return result.1
+    }
+
+    // MARK: - Remote-call self test
+
+    /// Runs the backend's cross-process getpid self test against
+    /// SpringBoard and returns a user-facing result line: the
+    /// remote PID on success, the failure reason otherwise. The
+    /// test changes nothing on the device.
+    func runRemoteSelfTest() async -> String {
+        guard phase == .ready, remoteCallAvailable else {
+            return LilaCopy.localized(
+                "会话或远程调用面未就绪，无法自检。",
+                "The session or its remote-call surface is not ready.")
+        }
+        let sink = KernelLogSink()
+        let logger: @Sendable (String) -> Void = { sink.append($0) }
+        let result = await Task.detached(priority: .userInitiated) {
+            var pid: pid_t = 0
+            var error: NSError?
+            let ok = KernelBackendRemoteSelfTest(
+                &pid, { logger($0) }, &error)
+            return (ok, pid, error?.localizedDescription)
+        }.value
+        logLines = sink.lines
+        if result.0 {
+            return LilaCopy.localized(
+                "自检通过：远程调用读到 SpringBoard 进程号 \(result.1)。",
+                "Self test passed: the remote call read SpringBoard's PID \(result.1).")
+        }
+        return result.2 ?? LilaCopy.localized(
+            "自检失败。", "Self test failed.")
     }
 }
 

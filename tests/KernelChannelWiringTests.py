@@ -6,9 +6,13 @@ merge cannot silently weaken them:
 
 - the vendored backend is complete, unmodified in structure, and
   fully covered by its per-file provenance manifest;
-- the profile gate admits only recorded (product type, build)
-  pairs, grades the maintainer's Air pair unverified, and fails
-  closed on unknown pairs and out-of-window builds;
+- the profile gate's only hard condition is the system window
+  (runtime-measured OS version inside iOS 27.0–27.2.1): an
+  in-window pair the table never recorded still opens, labelled
+  untested, while the table itself keeps its data discipline
+  (only measured pairs are recorded, the maintainer's Air pair
+  graded unverified) and out-of-window systems stay closed with
+  the reason stated (user directive, 2027-01-01);
 - the session state machine gates backend setup behind the
   profile verdict and the user's risk consent, rolls the undo
   journal back before teardown, and reports an unclean previous
@@ -112,11 +116,52 @@ class KernelChannelGateTests(unittest.TestCase):
         air = re.search(r'iPhone18,4.*?grade: \.(\w+)', gate, re.S)
         self.assertIsNotNone(air)
         self.assertEqual(air.group(1), "unverified")
+        # Downstream-measured pairs (Cyanide SUPPORT-MATRIX:
+        # Supported with Tested = yes) are recorded, each graded
+        # unverified — the measurements ran on a newer backend
+        # core, not on this one — and each carrying its source.
+        for pair in ('"iPad13,17", osBuild: "24A437"',
+                     '"iPhone13,1", osBuild: "24A446"',
+                     '"iPhone16,1", osBuild: "24A446"',
+                     '"iPhone14,3", osBuild: "24A446"',
+                     '"iPhone13,4", osBuild: "24A446"',
+                     '"iPad13,17", osBuild: "24A446"',
+                     '"iPhone16,1", osBuild: "24B156"',
+                     '"iPhone18,4", osBuild: "24B156"',
+                     '"iPhone14,7", osBuild: "24B156"'):
+            self.assertIn(pair, gate)
+            row = re.search(re.escape(pair) + r'.*?grade: \.(\w+)',
+                            gate, re.S)
+            self.assertIsNotNone(row, pair)
+            self.assertEqual(row.group(1), "unverified", pair)
+        self.assertIn("Cyanide SUPPORT-MATRIX", gate)
+        # Pairs the matrix lists as Supported without a test
+        # confirmation are NOT recorded: the table must not grow
+        # by inference. (Sample: a Tested = no pair from the
+        # matrix's iOS 27.1 section.)
+        self.assertNotIn('"iPhone19,4", osBuild: "24A94232"', gate)
 
-    def test_gate_fails_closed(self):
+    def test_gate_window_is_the_only_hard_gate(self):
         gate = read(GATE)
-        self.assertIn("case unknownPair", gate)
+        # The verdict has exactly two shapes: inside the window
+        # (openable, profile is annotation only) and outside it
+        # (closed, reason stated). There is no third verdict
+        # that blocks an in-window pair for being unrecorded.
+        self.assertIn("case inWindow(profile: KernelDeviceProfile?)",
+                      gate)
         self.assertIn("case outOfWindow", gate)
+        self.assertNotIn("unknownPair", gate)
+        self.assertNotIn("case match", gate)
+        # The verdict is decided by the window check on the OS
+        # version; the pair lookup only fills the annotation.
+        verdict_body = gate.split("static func verdict")[1]
+        self.assertIn("guard inWindow(osVersion: osVersion)",
+                      verdict_body)
+        self.assertIn("return .inWindow(profile: matched)",
+                      verdict_body)
+        # Out-of-window copy states the actual reason: the
+        # system is outside the supported range.
+        self.assertIn("不在内核通道的支持范围内", gate)
         # Window is iOS 27.0-27.2.1 only: major pinned, minor
         # capped, 27.2 patch capped at 1.
         self.assertIn("parts[0] == 27", gate)
@@ -125,8 +170,16 @@ class KernelChannelGateTests(unittest.TestCase):
 
     def test_session_gates_backend_behind_verdict_and_consent(self):
         session = read(SESSION)
-        self.assertIn("guard case .match = profileVerdict", session)
+        self.assertIn("guard case .inWindow = profileVerdict", session)
         self.assertIn("guard consentAccepted", session)
+        # The annotation layer never reaches the session as a
+        # block: no unrecorded-pair rejection survives anywhere
+        # in the session's gate mapping.
+        self.assertNotIn("unknownPair", session)
+        self.assertNotIn("不在已收录", session)
+        self.assertNotIn("通道不会启动", session)
+        self.assertIn("case .inWindow(let profile)", session)
+        self.assertIn(".supported(profile: profile)", session)
         self.assertIn("kernelChannel.riskAccepted.v1", session)
         # An unclean previous session reads as expired.
         self.assertIn("kernelChannel.sessionWasActive.v1", session)
@@ -134,6 +187,8 @@ class KernelChannelGateTests(unittest.TestCase):
         # Close rolls the journal back before tearing down.
         close_body = session.split("func close()")[1].split("func ")[0]
         self.assertLess(close_body.index("restoreBacklightFade()"),
+                        close_body.index("KernelBackendTeardown()"))
+        self.assertLess(close_body.index("restoreWakeAnimation()"),
                         close_body.index("KernelBackendTeardown()"))
 
     def test_three_states_stay_distinct_in_capability_gate(self):
@@ -156,9 +211,13 @@ class KernelChannelPayloadTests(unittest.TestCase):
         self.assertIn("SBScreenWakeAnimationController", apply_body)
         self.assertIn("_animationSettingsForBacklightChangeSource:isWake:",
                       apply_body)
-        # The ivar itself is resolved by the shared helper.
+        # The ivar itself is resolved by the shared helper, which
+        # the backlight offset resolution delegates to with the
+        # fade ivar's name.
         self.assertIn("KBBacklightIvarOffset", apply_body)
-        self.assertIn('RCDuoRemoteCreateString(remote,\n        "_backlightFadeDuration"',
+        self.assertIn('KBIvarOffset(remote, settings, '
+                      '"_backlightFadeDuration"', backend)
+        self.assertIn("RCDuoRemoteCreateString(remote, ivarName,",
                       backend)
         self.assertIn('"class_getInstanceVariable"', backend)
         self.assertIn('"ivar_getOffset"', backend)
@@ -167,6 +226,57 @@ class KernelChannelPayloadTests(unittest.TestCase):
         # A failed apply leaves the caller no journal entries.
         self.assertIn("KernelBackendRestoreBacklightFade(applied",
                       apply_body)
+
+    def test_wake_payload_slots_and_journal(self):
+        backend = read(BACKEND_M)
+        apply_body = backend.split("KernelBackendApplyWakeAnimationOff")[1]
+        apply_body = apply_body.split(
+            "\nBOOL KernelBackendRestoreWakeSlots(")[0]
+        # Same settings-object enumeration as the backlight payload.
+        self.assertIn("SBScreenWakeAnimationController", apply_body)
+        self.assertIn("_animationSettingsForBacklightChangeSource:isWake:",
+                      apply_body)
+        # The recipe's slots: two outer speed multipliers plus the
+        # nested content settings' duration/speed/delay.
+        for slot in ('"_speedMultiplierForWake"',
+                     '"_speedMultiplierForLiftToWake"',
+                     '"_contentWakeSettings"', '"_duration"',
+                     '"_speed"', '"_delay"'):
+            self.assertIn(slot, backend)
+        # The backlight fade slot belongs to the backlight payload;
+        # the wake payload must never write it (journal conflicts).
+        self.assertNotIn("_backlightFadeDuration", apply_body)
+        # Slots are read before they are written, and a failed
+        # apply restores what it already wrote.
+        poke_body = backend.split("static BOOL KBPokeDoubleSlot")[1]
+        poke_body = poke_body.split(
+            "\nBOOL KernelBackendApplyWakeAnimationOff(")[0]
+        self.assertLess(poke_body.index("KBRemoteRead64"),
+                        poke_body.index("KBRemoteWrite64"))
+        self.assertIn("KernelBackendRestoreWakeSlots(applied", apply_body)
+        # Restore walks the recorded slots newest-first.
+        restore_body = backend.split(
+            "BOOL KernelBackendRestoreWakeSlots(")[1]
+        self.assertIn("reverseObjectEnumerator", restore_body)
+        # Journal, session and surface are wired for the payload.
+        self.assertIn("case wakeSlot(object: UInt64, offset: UInt64)",
+                      read(JOURNAL))
+        session = read(SESSION)
+        self.assertIn("func applyWakeAnimationOff()", session)
+        self.assertIn("func restoreWakeAnimation()", session)
+        self.assertIn("KernelBackendApplyWakeAnimationOff", session)
+        self.assertIn("KernelBackendRestoreWakeSlots", session)
+        lab = read(LAB_VIEW)
+        self.assertIn("session.applyWakeAnimationOff()", lab)
+        self.assertIn("session.restoreWakeAnimation()", lab)
+
+    def test_remote_self_test_has_an_entry(self):
+        # The backend's getpid self test existed with no caller;
+        # the session wraps it and the lab page surfaces it.
+        session = read(SESSION)
+        self.assertIn("func runRemoteSelfTest()", session)
+        self.assertIn("KernelBackendRemoteSelfTest", session)
+        self.assertIn("session.runRemoteSelfTest()", read(LAB_VIEW))
 
     def test_journal_is_memory_only_and_reverse_restored(self):
         journal = read(JOURNAL)
@@ -188,6 +298,34 @@ class KernelChannelSurfaceTests(unittest.TestCase):
                       read(HOST))
         self.assertIn('#import "../KernelChannel/KernelBackend.h"',
                       read(BRIDGING))
+
+    def test_lab_view_labels_measurement_without_blocking(self):
+        lab = read(LAB_VIEW)
+        # Both annotation labels exist and are reachable: a
+        # recorded pair reads measured, an in-window pair with
+        # no record reads untested — as a footnote that says the
+        # channel can still open, never as a rejection.
+        self.assertIn("已实测", lab)
+        self.assertIn("未实测", lab)
+        self.assertIn("通道可以开启", lab)
+        self.assertIn("session.profileVerdict.matchedProfile", lab)
+        # No copy anywhere on the surface may present an
+        # unrecorded pair as a reason the channel cannot open.
+        for phrase in ("不在已收录", "不在内核通道画像内",
+                       "通道不会启动", "not in the recorded"):
+            self.assertNotIn(phrase, lab)
+        # The catalog and the capability hard line tell the
+        # same story as the page: window gates, pairs annotate.
+        catalog_entry = read(CATALOG).split(
+            'page(id: "page.kernelLab"')[1].split("),")[0]
+        self.assertIn("未收录的组合可开启但会标注未实测",
+                      catalog_entry)
+        capability = read(CAPABILITY)
+        hard_line = capability.split(
+            'id: "kernel-channel-window"')[1].split("),")[0]
+        self.assertIn("any device inside that range may open it",
+                      hard_line)
+        self.assertIn("labelled untested", hard_line)
 
     def test_slash_imports_resolve_relative_to_importer(self):
         # Neither app target carries header search paths, and the
