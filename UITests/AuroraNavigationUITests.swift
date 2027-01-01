@@ -359,7 +359,28 @@ final class AuroraNavigationUITests: XCTestCase {
         let end = home.coordinate(withNormalizedOffset: CGVector(dx: 0.49, dy: 0.78))
         start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.25)
         let refreshed = app.descendants(matching: .any)["home-refresh-receipt"].firstMatch
-        XCTAssertTrue(refreshed.waitForExistence(timeout: 12))
+        let receiptAppeared = refreshed.waitForExistence(timeout: 12)
+        if !receiptAppeared {
+            // Diagnostic only (the assert below is unchanged):
+            // the receipt renders from a single state write —
+            // refreshSummary sets lastSummaryDuration only after
+            // its three reads finish, and all three are local
+            // (disk capacity, the pairing keychain query, the
+            // signing overview's file reads), so they cannot
+            // take 12 s on a fresh simulator. A miss therefore
+            // sits on the gesture side — the pull never engaged
+            // .refreshable, or the refresh was cancelled before
+            // landing — and only the tree at failure time can
+            // tell those apart. CI runs 6b37f215 and 6b380595
+            // both missed with no tree exported; dump it into
+            // the log, the same pattern as open()'s hidden-root
+            // dump, so the next run decides from evidence.
+            print("A11Y-TREE-BEGIN home-refresh-receipt missing after pull")
+            print(app.debugDescription)
+            print("A11Y-TREE-END")
+            attachBrandScreen(app, name: "home-pull-no-receipt")
+        }
+        XCTAssertTrue(receiptAppeared)
         XCTAssertTrue(detail.wait(for: \.isHittable, toEqual: true, timeout: 8))
         detail.tap()
         let receipt = app.descendants(matching: .any)["home-local-refresh-duration"].firstMatch
@@ -568,7 +589,27 @@ final class AuroraNavigationUITests: XCTestCase {
         }
         entry.tap()
         let importButton = app.buttons["signing-ipa"].firstMatch
-        XCTAssertTrue(app.descendants(matching: .any)["signing-installed-banner"].firstMatch.waitForExistence(timeout: 8))
+        let bannerAppeared = app.descendants(matching: .any)["signing-installed-banner"].firstMatch.waitForExistence(timeout: 8)
+        if !bannerAppeared {
+            // Diagnostic only (the assert below is unchanged):
+            // the banner is the first row of signingDashboard
+            // and renders in every overview state — fresh
+            // install included — and the catalog route reached
+            // the same SigningView in the same CI run (the
+            // directory test finds signing-ipa there), so a
+            // miss here isolates the home route. Only the tree
+            // at failure time can tell "the tap never
+            // navigated" from "the page is shown but the banner
+            // is missing". CI runs 6b37f215 and 6b380595 both
+            // missed with no tree exported; dump it into the
+            // log, the same pattern as open()'s hidden-root
+            // dump, so the next run decides from evidence.
+            print("A11Y-TREE-BEGIN signing-installed-banner missing from home route")
+            print(app.debugDescription)
+            print("A11Y-TREE-END")
+            attachBrandScreen(app, name: "signing-from-home-no-banner")
+        }
+        XCTAssertTrue(bannerAppeared)
         // The rebuilt signing page names its primary action by
         // state ("signing-primary-" + the current action, e.g.
         // importing identity material in a fresh install); the
