@@ -565,11 +565,17 @@ final class AppSourceStoreTests: XCTestCase {
         // Missing version in the IPA -> mismatch.
         XCTAssertTrue(AppSourceReader.annotationMismatch(
             app: app, version: version, info: info("com.facet.app", nil)))
-        // ESign (synthetic ID) entries can never mismatch: the
-        // IPA's own identity is authoritative there.
+        // ESign (synthetic ID) entries skip only the identity
+        // comparison: the IPA's own identity is authoritative
+        // there. With a matching version that is no mismatch.
         let esign = AppSourceApp(name: "Facet", bundleIdentifier: "esign.facet", synthetic: true)
         XCTAssertFalse(AppSourceReader.annotationMismatch(
             app: esign, version: version, info: info("com.huami.facet", "0.4.9")))
+        // But the version comparison still applies to them:
+        // a synthetic entry whose IPA carries another version
+        // is a mismatch like any other entry.
+        XCTAssertTrue(AppSourceReader.annotationMismatch(
+            app: esign, version: version, info: info("com.huami.facet", "0.4.8")))
     }
 
     func testValidatedSourceURL() {
