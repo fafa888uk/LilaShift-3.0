@@ -1,9 +1,8 @@
 # Community
 
-LilaShift (紫序) is the China Unlock enhanced version of GestaltX, maintained
-by `@steam8871`, based on upstream [huamidev/GestaltX](https://github.com/huamidev/GestaltX)
-v1.0.7. This page explains where to get news, where to ask, and how to report
-problems — and where *not* to.
+LilaShift (紫序) is an open-source toolkit for iPhone and iPad, developed and
+maintained by the LilaShift project. This page explains where to get news,
+where to ask, and how to report problems — and where *not* to.
 
 ## Official announcement channel (Telegram)
 

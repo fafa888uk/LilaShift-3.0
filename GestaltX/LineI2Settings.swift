@@ -179,7 +179,7 @@ struct LineI2SettingsSection: View {
         Section {
             Toggle(LilaCopy.localized("应用成功后自动刷新 SpringBoard", "Auto-refresh SpringBoard after a successful apply"), isOn: $autoRespring)
         } header: { Text(L("Apply")) } footer: {
-            Text(LilaCopy.localized("默认关闭。开启后，设备应用成功会自动刷新 SpringBoard（NeoSpring），不再询问。", "Off by default. When on, a successful device apply automatically refreshes SpringBoard (NeoSpring) instead of asking."))
+            Text(LilaCopy.localized("默认关闭。开启后，设备应用成功会自动刷新 SpringBoard，不再询问。", "Off by default. When on, a successful device apply automatically refreshes SpringBoard instead of asking."))
         }
         Section {
             Toggle(LilaCopy.localized("保留备份", "Keep backups"), isOn: $keepBackups)

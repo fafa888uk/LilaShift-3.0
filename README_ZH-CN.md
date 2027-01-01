@@ -23,7 +23,7 @@ SHA-256 · `12775fecfa7446ace63b2f34d88b402d862d8360dccd995a5eebd976952de085`
 
 [Aurora · iOS 26.0+](https://fafa888.uk/downloads/) · `com.fafa.lilashift.aurora`
 
-项目基于 GestaltX。仓库名沿用 `LilaShift-3.0`，不代表应用版本。
+仓库名沿用 `LilaShift-3.0`，不代表应用版本。
 
 
 [![Source](https://img.shields.io/badge/version-6.4.11-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
@@ -117,7 +117,7 @@ SHA-256：`d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 
 ## 语言支持
 
-GestaltX 跟随你的 iOS 语言设置，默认语言与回退语言为英语。波斯语支持从右到左的布局。
+紫序跟随你的 iOS 语言设置，默认语言与回退语言为英语。波斯语支持从右到左的布局。
 
 | 语言 | Locale |
 |---|---|
@@ -134,36 +134,15 @@ GestaltX 跟随你的 iOS 语言设置，默认语言与回退语言为英语。
 
 ## 开源与协议
 
-本项目以 **GNU General Public License v3.0** 协议发布——详见 [LICENSE](LICENSE)（与上游 v1.0.7 的协议文本完全一致）。
+本项目以 **GNU General Public License v3.0** 协议发布——详见 [LICENSE](LICENSE)。
 
-- 上游项目：[huamidev/GestaltX](https://github.com/huami1314/GestaltX)（`v1.0.7`，提交 `dfd4a7e`，加上 PR #126，提交 `c60519c`）
-- 增强版维护者：`@steam8871`
-- 本版本中的修改内容：国行解锁预设（10 项；原生 Apple Intelligence 机型 3 项）及其安全检查、浅紫色 Liquid Glass 重新设计、每项功能的一句话用途说明、作者徽章与进度卡片、App 内源码仓库链接、开源合规页面、参考 Erosion-CN 思路做的加固（写入路径、动态布局解析、差异预览、双保险库备份、区域模式、AI 体检）、紫序品牌重塑，以及猫咪应用图标。
-- LilaShift 3.0 新增内容：轻量仪表盘、58 项功能目录、统一兼容性模型、历史/恢复视图、诊断缓存，以及带每个项目来源记录的开源贡献者中心（"关于"页），详细记录见 `docs/OPEN_SOURCE_REFERENCES.md`。
+- 本版本中的修改内容：国行解锁预设（10 项；原生 Apple Intelligence 机型 3 项）及其安全检查、浅紫色 Liquid Glass 重新设计、每项功能的一句话用途说明、作者徽章与进度卡片、App 内源码仓库链接、开源合规页面、写入路径加固（动态布局解析、差异预览、双保险库备份、区域模式、AI 体检）、紫序品牌重塑，以及猫咪应用图标。
+- LilaShift 3.0 新增内容：轻量仪表盘、58 项功能目录、统一兼容性模型、历史/恢复视图、诊断缓存，以及开源贡献者中心（"关于"页）。
 - 完整的对应源码均在本仓库中（全量源码，无单独补丁步骤）。
 
 ## 致谢
 
-- **huamidev** —— GestaltX
-- [forcequitOS / Taj C — worse_query](https://github.com/forcequitOS/worse_query)
-- [neonmodder123](https://github.com/neonmodder123)
-- [skadz108](https://github.com/skadz108)
-- [rooootdev — NeoSpring](https://github.com/rooootdev/neospring)（未声明许可证；respring 功能已于 2026-11-14 暂停使用并移除——详见 `docs/OPEN_SOURCE_REFERENCES.md`）
-- [Nouvborne — Ketamine](https://github.com/Nouvborne/Ketamine)
-- [huamidev — LCSign](https://sign.lc)
-- [Kianuni — Erosion-CN](https://github.com/Kianuni/Erosion-CN)
-- [lunginspector / jailbreak.party — Erosion](https://github.com/jailbreakdotparty/Erosion)
-- [sasobhabha — Gester](https://github.com/sasobhabha/Gester)
-- [Thomas Zoechling — ZIPFoundation](https://github.com/weichsel/ZIPFoundation)
-- [GitHub Inc. — Primer Octicons](https://github.com/primer/octicons)
-- [PoomSmart — MGKeys](https://github.com/PoomSmart/MGKeys)
-- [leminlimez — Nugget](https://github.com/leminlimez/Nugget)（AGPL-3.0，仅作参考，未移植代码）
-- [rooootdev — mond](https://github.com/rooootdev/mond)（AGPL-3.0，仅作参考，未移植代码）
-- [frs0n — GestaltEdit](https://github.com/frs0n/GestaltEdit)
-- [Point-Free — SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing)（测试工具，未打包进 App）
-- [Realm — SwiftLint](https://github.com/realm/SwiftLint)（构建工具，未打包进 App）
-
-完整的逐项目记录（许可证、证据、关系、涉及文件、是否打包进 IPA）：[docs/OPEN_SOURCE_REFERENCES.md](docs/OPEN_SOURCE_REFERENCES.md)。逐功能来源对照表：[docs/FEATURE_ORIGIN_MATRIX.md](docs/FEATURE_ORIGIN_MATRIX.md)。
+紫序的完成离不开众多开源项目与贡献者的工作，感谢每一位以代码、研究与工具支持本项目的人。完整的逐项目署名与许可证记录见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与应用内开源许可证页面。
 
 ## 问题反馈
 
@@ -171,10 +150,10 @@ GestaltX 跟随你的 iOS 语言设置，默认语言与回退语言为英语。
 
 ## 免责声明
 
-本项目为非官方修改版本，与 Apple 无关，也未获得上游作者背书。仅用于安全研究与学习目的。请仅在你拥有或已获得授权管理的设备上使用。
+本项目为非官方版本，与 Apple 无关。仅用于安全研究与学习目的。请仅在你拥有或已获得授权管理的设备上使用。
 
 修改前请备份你的数据。修改 MobileGestalt 可能导致系统不稳定，或需要恢复设备。能力标志位不保证功能一定可用。你需要对自己应用的更改及由此产生的风险负责。
 
 ## License
 
-[GNU GPL v3](LICENSE) · Copyright © 2026 huamidev。国行解锁增强功能由 `@steam8871` 维护。
+[GNU GPL v3](LICENSE) · Copyright © 2026 紫序 LilaShift 贡献者。

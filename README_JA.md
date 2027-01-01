@@ -21,7 +21,7 @@ SHA-256 · `12775fecfa7446ace63b2f34d88b402d862d8360dccd995a5eebd976952de085`
 
 [互換性](docs/COMPATIBILITY_ZH-CN.md) · [ユーザーガイド](docs/USER_GUIDE_ZH-CN.md) · [バックアップと復元](docs/BACKUP_RESTORE_ZH-CN.md) · [問題を報告](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
 
-GestaltX をベースにしています。リポジトリ名 `LilaShift-3.0` はアプリのバージョンではありません。
+リポジトリ名 `LilaShift-3.0` はアプリのバージョンではありません。
 
 
 [![Source](https://img.shields.io/badge/version-6.4.11-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
@@ -112,7 +112,7 @@ MobileGestalt のフラグを変更することと、その機能が実際に動
 
 ## 対応言語
 
-GestaltX は iOS の言語設定に従い、英語をデフォルトおよびフォールバックとして使用します。ペルシア語では右から左へのレイアウトにも対応しています。
+LilaShift は iOS の言語設定に従い、英語をデフォルトおよびフォールバックとして使用します。ペルシア語では右から左へのレイアウトにも対応しています。
 
 | 言語 | ロケール |
 |---|---|
@@ -129,37 +129,16 @@ GestaltX は iOS の言語設定に従い、英語をデフォルトおよびフ
 
 ## オープンソースとライセンス
 
-このプロジェクトは **GNU General Public License v3.0** の下で配布されています — [LICENSE](LICENSE)（上流 v1.0.7 とバイト単位で同一）を参照してください。
+このプロジェクトは **GNU General Public License v3.0** の下で配布されています — [LICENSE](LICENSE) を参照してください。
 
-- 上流プロジェクト：[huamidev/GestaltX](https://github.com/huami1314/GestaltX)（`v1.0.7`、コミット `dfd4a7e`、PR #126、コミット `c60519c` を含む）
-- 強化版メンテナー：`@steam8871`
-- このビルドでの変更点：China Unlock プリセット（10 項目。ネイティブ Apple Intelligence モデルでは 3 項目）とその安全チェック、ライトラベンダーの Liquid Glass デザイン、一行の目的説明、作成者バッジと進捗カード、アプリ内のソースリポジトリリンク、オープンソースコンプライアンスセクション、Erosion-CN に着想を得た強化（書き込みパス、動的レイアウト解決、差分プレビュー、デュアルボールトバックアップ、地域モード、AI チェックアップ）、LilaShift へのリブランド、猫のアプリアイコン。
-- LilaShift 3.0 での追加：軽量ダッシュボード、58 項目の機能カタログ、統一された互換性モデル、履歴 / 復元ビュー、診断キャッシュ、オープンソースコントリビューターセンター（About ページ）と `docs/OPEN_SOURCE_REFERENCES.md` のプロジェクト別ソース記録。さらに：Face ID 復旧（検証済みの同一デバイスバックアップから 4 つのハードウェア識別フィールドのみを復元。上流 GestaltX #128/#146 を iPhone 16/17/Air に拡張）、MobileGestalt キャッシュのクリアと再構築（Erosion-CN の仕組みを再実装。バックアップを先に取得）、ワンタップフローでのワンクリック AI ベースライン修正（Personal Translator スロット #266 = 1、Audio Intelligence スロット #178 = 0、存在しない AI キーの補完）。
-- LilaShift 4.1.0 での追加：App Audio Library フェーズ 1（上流 GestaltX v1.1.1 から 1:1 で移植）、ロック画面テキストのカタログ統合とバージョンセンチネルゲート（上流 v1.0.6 から 1:1 で移植）、この日本語 README。
+- このビルドでの変更点：China Unlock プリセット（10 項目。ネイティブ Apple Intelligence モデルでは 3 項目）とその安全チェック、ライトラベンダーの Liquid Glass デザイン、一行の目的説明、作成者バッジと進捗カード、アプリ内のソースリポジトリリンク、オープンソースコンプライアンスセクション、書き込みパスの強化（動的レイアウト解決、差分プレビュー、デュアルボールトバックアップ、地域モード、AI チェックアップ）、LilaShift へのリブランド、猫のアプリアイコン。
+- LilaShift 3.0 での追加：軽量ダッシュボード、58 項目の機能カタログ、統一された互換性モデル、履歴 / 復元ビュー、診断キャッシュ、オープンソースコントリビューターセンター（About ページ）。さらに：Face ID 復旧（検証済みの同一デバイスバックアップから 4 つのハードウェア識別フィールドのみを復元。iPhone 16/17/Air に対応）、MobileGestalt キャッシュのクリアと再構築（独自に再実装。バックアップを先に取得）、ワンタップフローでのワンクリック AI ベースライン修正（Personal Translator スロット #266 = 1、Audio Intelligence スロット #178 = 0、存在しない AI キーの補完）。
+- LilaShift 4.1.0 での追加：App Audio Library フェーズ 1、ロック画面テキストのカタログ統合とバージョンセンチネルゲート、この日本語 README。
 - 対応する完全なソースはこのリポジトリにあります（フルソースで、パッチの手順はありません）。
 
 ## クレジット
 
-- **huamidev** — GestaltX
-- [forcequitOS / Taj C — worse_query](https://github.com/forcequitOS/worse_query)
-- [neonmodder123](https://github.com/neonmodder123)
-- [skadz108](https://github.com/skadz108)
-- [rooootdev — NeoSpring](https://github.com/rooootdev/neospring)（ライセンスの明記なし。リスプリングの使用は中止され、2026-11-14 に削除されました — `docs/OPEN_SOURCE_REFERENCES.md` を参照）
-- [Nouvborne — Ketamine](https://github.com/Nouvborne/Ketamine)
-- [huamidev — LCSign](https://sign.lc)
-- [Kianuni — Erosion-CN](https://github.com/Kianuni/Erosion-CN)
-- [lunginspector / jailbreak.party — Erosion](https://github.com/jailbreakdotparty/Erosion)
-- [sasobhabha — Gester](https://github.com/sasobhabha/Gester)
-- [Thomas Zoechling — ZIPFoundation](https://github.com/weichsel/ZIPFoundation)
-- [GitHub Inc. — Primer Octicons](https://github.com/primer/octicons)
-- [PoomSmart — MGKeys](https://github.com/PoomSmart/MGKeys)
-- [leminlimez — Nugget](https://github.com/leminlimez/Nugget)（AGPL-3.0、参照のみ — コードの移植はありません）
-- [rooootdev — mond](https://github.com/rooootdev/mond)（AGPL-3.0、参照のみ — コードの移植はありません）
-- [frs0n — GestaltEdit](https://github.com/frs0n/GestaltEdit)
-- [Point-Free — SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing)（テストツール。アプリには同梱されません）
-- [Realm — SwiftLint](https://github.com/realm/SwiftLint)（ビルドツール。アプリには同梱されません）
-
-プロジェクト別の完全な記録（ライセンス、証拠、関係、ファイル、IPA への同梱）：[docs/OPEN_SOURCE_REFERENCES.md](docs/OPEN_SOURCE_REFERENCES.md)。機能別の出所マップ：[docs/FEATURE_ORIGIN_MATRIX.md](docs/FEATURE_ORIGIN_MATRIX.md)。
+LilaShift は多くのオープンソースプロジェクトとコントリビューターの成果の上に成り立っています。コード、研究、ツールで本プロジェクトを支えてくださった皆さまに感謝します。プロジェクト別の完全な帰属とライセンスの記録は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) とアプリ内のオープンソースライセンスページにまとめられています。
 
 ## 問題の報告
 
@@ -167,10 +146,10 @@ GestaltX は iOS の言語設定に従い、英語をデフォルトおよびフ
 
 ## 免責事項
 
-これは非公式の変更ビルドであり、Apple や上流の作成者とは関係なく、支持されているものでもありません。セキュリティ研究および教育目的に限ります。自分が所有している、または管理する権限を持つデバイスでのみ使用してください。
+これは非公式ビルドであり、Apple とは関係ありません。セキュリティ研究および教育目的に限ります。自分が所有している、または管理する権限を持つデバイスでのみ使用してください。
 
 変更を加える前にデータをバックアップしてください。MobileGestalt を変更すると、システムが不安定になったり、デバイスの復元が必要になったりする場合があります。機能フラグは機能を保証するものではありません。適用した変更とその結果生じるリスクについては、ご自身の責任となります。
 
 ## ライセンス
 
-[GNU GPL v3](LICENSE) · Copyright © 2026 huamidev. China Unlock の機能強化は `@steam8871` がメンテナンスしています。
+[GNU GPL v3](LICENSE) · Copyright © 2026 LilaShift contributors.

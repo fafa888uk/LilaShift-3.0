@@ -76,7 +76,7 @@ struct ClearAppBadgeIntent: AppIntent {
 
 struct RefreshSpringBoardIntent: AppIntent {
     static let title: LocalizedStringResource = "Refresh SpringBoard"
-    static let description = IntentDescription("Open LilaShift and refresh SpringBoard (NeoSpring).")
+    static let description = IntentDescription("Open LilaShift and refresh SpringBoard.")
     static let openAppWhenRun = true
 
     @MainActor
@@ -88,7 +88,7 @@ struct RefreshSpringBoardIntent: AppIntent {
 
 struct ClearBadgesAndRespringIntent: AppIntent {
     static let title: LocalizedStringResource = "Clear Badges & Respring"
-    static let description = IntentDescription("Clear every app badge, then open LilaShift and refresh SpringBoard (NeoSpring).")
+    static let description = IntentDescription("Clear every app badge, then open LilaShift and refresh SpringBoard.")
     static let openAppWhenRun = true
 
     @MainActor

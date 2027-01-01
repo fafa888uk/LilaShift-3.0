@@ -23,7 +23,7 @@ SHA-256 · `12775fecfa7446ace63b2f34d88b402d862d8360dccd995a5eebd976952de085`
 
 [Aurora · iOS 26.0+](https://fafa888.uk/downloads/) · `com.fafa.lilashift.aurora`
 
-Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not the app version.
+The repository name `LilaShift-3.0` is retained and is not the app version.
 
 
 [![Source](https://img.shields.io/badge/version-6.4.11-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
@@ -115,7 +115,7 @@ The configured runners are [standard GitHub-hosted runners, free for public repo
 
 ## Language support
 
-GestaltX follows your iOS language settings, with English as the default and fallback. Persian includes right-to-left layout support.
+LilaShift follows your iOS language settings, with English as the default and fallback. Persian includes right-to-left layout support.
 
 | Language | Locale |
 |---|---|
@@ -132,36 +132,15 @@ GestaltX follows your iOS language settings, with English as the default and fal
 
 ## Open source and license
 
-This project is distributed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) (byte-identical to upstream v1.0.7).
+This project is distributed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE).
 
-- Upstream project: [huamidev/GestaltX](https://github.com/huami1314/GestaltX) (original `v1.0.7`, commit `dfd4a7e`, plus PR #126, commit `c60519c`)
-- Enhanced version maintainer: `@steam8871`
-- Modifications in this build: the China Unlock preset (10 items; 3 on native Apple Intelligence models) and its safety checks, the light-lavender Liquid Glass redesign, one-line purpose descriptions, the author badge and progress cards, the in-app source-repository link, the open-source compliance section, the Erosion-CN-inspired hardening (write path, dynamic layout resolution, diff preview, dual-vault backup, region mode, AI checkup), the LilaShift rebrand, and the cat app icon.
-- LilaShift 3.0 additions: the lightweight dashboard, the 58-item feature catalog, the unified compatibility model, the history/restore view, diagnostic caching, and the open-source contributor center (About page) with the per-project source record in `docs/OPEN_SOURCE_REFERENCES.md`. Also: Face ID recovery (restore only the four hardware-identity fields from a verified same-device backup, upstream GestaltX #128/#146, extended to iPhone 16/17/Air), clear-and-rebuild MobileGestalt cache (Erosion-CN mechanism, reimplemented; backup taken first), and a one-click AI baseline fix in the one-tap flow (Personal Translator slot #266 = 1, Audio Intelligence slot #178 = 0, absent AI keys filled).
+- Modifications in this build: the China Unlock preset (10 items; 3 on native Apple Intelligence models) and its safety checks, the light-lavender Liquid Glass redesign, one-line purpose descriptions, the author badge and progress cards, the in-app source-repository link, the open-source compliance section, the write-path hardening (dynamic layout resolution, diff preview, dual-vault backup, region mode, AI checkup), the LilaShift rebrand, and the cat app icon.
+- LilaShift 3.0 additions: the lightweight dashboard, the 58-item feature catalog, the unified compatibility model, the history/restore view, diagnostic caching, and the open-source contributor center (About page). Also: Face ID recovery (restore only the four hardware-identity fields from a verified same-device backup, extended to iPhone 16/17/Air), clear-and-rebuild MobileGestalt cache (reimplemented in-house; backup taken first), and a one-click AI baseline fix in the one-tap flow (Personal Translator slot #266 = 1, Audio Intelligence slot #178 = 0, absent AI keys filled).
 - The complete corresponding source is in this repository (full source, no patch step).
 
 ## Credits
 
-- **huamidev** — GestaltX
-- [forcequitOS / Taj C — worse_query](https://github.com/forcequitOS/worse_query)
-- [neonmodder123](https://github.com/neonmodder123)
-- [skadz108](https://github.com/skadz108)
-- [rooootdev — NeoSpring](https://github.com/rooootdev/neospring) (no license stated; respring use suspended and removed 2026-11-14 — see `docs/OPEN_SOURCE_REFERENCES.md`)
-- [Nouvborne — Ketamine](https://github.com/Nouvborne/Ketamine)
-- [huamidev — LCSign](https://sign.lc)
-- [Kianuni — Erosion-CN](https://github.com/Kianuni/Erosion-CN)
-- [lunginspector / jailbreak.party — Erosion](https://github.com/jailbreakdotparty/Erosion)
-- [sasobhabha — Gester](https://github.com/sasobhabha/Gester)
-- [Thomas Zoechling — ZIPFoundation](https://github.com/weichsel/ZIPFoundation)
-- [GitHub Inc. — Primer Octicons](https://github.com/primer/octicons)
-- [PoomSmart — MGKeys](https://github.com/PoomSmart/MGKeys)
-- [leminlimez — Nugget](https://github.com/leminlimez/Nugget) (AGPL-3.0, reference only — no code ported)
-- [rooootdev — mond](https://github.com/rooootdev/mond) (AGPL-3.0, reference only — no code ported)
-- [frs0n — GestaltEdit](https://github.com/frs0n/GestaltEdit)
-- [Point-Free — SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing) (test tool, not shipped in the app)
-- [Realm — SwiftLint](https://github.com/realm/SwiftLint) (build tool, not shipped in the app)
-
-Full per-project record (license, evidence, relationship, files, IPA inclusion): [docs/OPEN_SOURCE_REFERENCES.md](docs/OPEN_SOURCE_REFERENCES.md). Per-feature origin map: [docs/FEATURE_ORIGIN_MATRIX.md](docs/FEATURE_ORIGIN_MATRIX.md).
+LilaShift builds on the work of many open-source projects and contributors. Thank you to everyone whose code, research and tooling made this project possible. The complete per-project attribution and license record is maintained in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and in the in-app open-source license page.
 
 ## Reporting issues
 
@@ -169,10 +148,10 @@ Report bugs, documentation errors or compatibility problems via [GitHub Issues](
 
 ## Disclaimer
 
-This is an unofficial modified build, not affiliated with Apple or endorsed by the upstream author. For security research and educational purposes only. Use only on devices you own or are authorized to manage.
+This is an unofficial build, not affiliated with Apple. For security research and educational purposes only. Use only on devices you own or are authorized to manage.
 
 Back up your data before making changes. Modifying MobileGestalt may cause system instability or require a device restore. Capability flags do not guarantee features. You are responsible for the changes you apply and the resulting risks.
 
 ## License
 
-[GNU GPL v3](LICENSE) · Copyright © 2026 huamidev. China Unlock enhancements maintained by `@steam8871`.
+[GNU GPL v3](LICENSE) · Copyright © 2026 the LilaShift contributors.

@@ -140,6 +140,36 @@ class LocalizationTests(unittest.TestCase):
                         with self.subTest(table=path.stem, key=key, language=language, name=name):
                             self.assertNotIn(name, value)
 
+    def test_no_upstream_names_in_bilingual_literals_intents_or_front_docs(self):
+        # ROUND-R2 B4/B5: the xcstrings guard above does not reach the
+        # other channels that leaked upstream project names —
+        # LilaCopy.localized bilingual literals and AppIntent
+        # descriptions in Swift sources (B4), and the repository
+        # front-page documents (B5). Attribution is carried by
+        # THIRD_PARTY_NOTICES.md and GestaltX/Licenses/, not by prose.
+        literal = re.compile(r'"((?:[^"\\]|\\.)*)"')
+        for relative in ("GestaltX/LineI2Settings.swift",
+                         "GestaltX/Shortcuts/FacetBadgeShortcuts.swift"):
+            text = (ROOT / relative).read_text(encoding="utf-8")
+            for value in literal.findall(text):
+                with self.subTest(file=relative, literal=value[:40]):
+                    self.assertNotIn("NeoSpring", value)
+        names = ("GestaltX", "huamidev", "steam8871", "Erosion", "NeoSpring",
+                 "worse_query", "Ketamine", "LCSign", "Nugget", "Gester",
+                 "MGKeys", "ZIPFoundation", "Octicons", "GestaltEdit")
+        for relative in ("README.md", "README_ZH-CN.md", "README_JA.md",
+                         "COMMUNITY.md"):
+            text = (ROOT / relative).read_text(encoding="utf-8")
+            # Strip code spans, link destinations and image sources:
+            # repository paths (e.g. the GestaltX/ asset directory) are
+            # internal identifiers, not prose mentions.
+            prose = re.sub(r"`[^`]*`", "", text)
+            prose = re.sub(r"\]\([^)]*\)", "]", prose)
+            prose = re.sub(r'src="[^"]*"', "", prose)
+            for name in names:
+                with self.subTest(file=relative, name=name):
+                    self.assertNotIn(name, prose)
+
     def test_all_locales_have_complete_valid_translations(self):
         catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text(encoding="utf-8"))
         self.assertEqual(catalog["sourceLanguage"], "en")
