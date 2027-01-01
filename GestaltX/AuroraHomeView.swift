@@ -203,7 +203,16 @@ enum AuroraHomeCore {
 
         init(gridEnabled: Bool, shortcuts: String, favoriteIDs: [String], recentIDs: [String]) {
             let actions = gridEnabled ? LilaUsageStore.shortcuts(shortcuts) : []
-            let fixed = AuroraHomeCore.commonIDs.union(actions.map(\.id))
+            // Favorites and recents must not repeat anything Home
+            // already fixes on screen — the common section OR the
+            // fixed surfaces around it (device card, status rows).
+            // fixedDisplayedIDs is that full set; shortcuts() has
+            // always filtered against it, and the layout filters
+            // favorites/recents against the same set so a saved
+            // favorite or a recent visit can never put a second
+            // entry for the network hub or the update center next
+            // to its live status row.
+            let fixed = AuroraHomeCore.fixedDisplayedIDs.union(actions.map(\.id))
             let saved = LilaFeatureRegistry.features(ids: favoriteIDs).filter { !fixed.contains($0.id) }
             let pinned = fixed.union(saved.map(\.id))
             quick = actions

@@ -1077,9 +1077,7 @@ enum CloudBackupService {
         // envelope's own hash before any success is recorded. The
         // read-back confirmation below remains the second gate.
         if let receiptHash = result.sha256 {
-            let envelopeHash = SHA256.hash(data: envelope).map {
-                String(format: "%02x", $0)
-            }.joined()
+            let envelopeHash = BackupEngine.sha256Hex(of: envelope)
             guard receiptHash.lowercased() == envelopeHash,
                   result.id == nil || result.id == result.version else {
                 throw CloudBackupError.uploadUnverified
