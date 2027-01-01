@@ -2,6 +2,16 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.4.11] - Build 60000048
+
+- Home returns to the compact single-section layout of 6.4.9 (compact rows for the main features, hero card beside the main section on wide screens) while keeping everything 6.4.10 added: the Apple Intelligence rename with its China-unlock subtitle, model spoofing, the permission overview and the support badges.
+- Cloud backup: a pending record that has no matching version on the server no longer wedges every later attempt — it is cleared and the backup continues; checking a pending record now asks the server first, and a record that is already stored is only verified, never cleared or re-uploaded; automatic-backup failures keep their reason and show it on the page.
+- Node names: percent-encoded names in structured formats (vmess, sing-box, SIP008, Clash) are decoded on import and written back into the stored configuration, so display, export and share links agree — no literal %20 and no double encoding.
+- App signing gains a second path: when extensions do not match the profile, the user can tick them one by one, confirm the per-extension impact, and sign the main app with the mismatched extensions stripped (network-tunnel extensions can never be stripped); the stripped set is stored on the signing record and reproduced on renewal.
+- Shared-group routing is finished: the archive source, the persistence fingerprints and the diagnostics surface all resolve through the really-granted groups, fingerprint history migrates once (including records held in the source-declared group suite), and diagnostics no longer reports groups as unavailable when they are usable.
+- Support badges aggregate for real: the home Apple Intelligence and one-tap unlock entries roll up the per-item eligibility results, the eSIM badge uses the same eligibility check as the writing wizard, eligibility evaluation is capped by the device language, and the page now states plainly that "unverified" does not mean "unavailable".
+- Upstream follow-up: wallpaper packages skip macOS metadata folders and restore a missing descriptor marker; one diagnostics string is reworded neutrally.
+
 ## [6.4.10] - Build 60000047 · Development candidate
 
 - Feedback fixes from the 6.4.9 device pass: the cloud-backup scope check now recognises every signing line's real group family (direct-install line, partner line's measured random family, self-declared) instead of one hardcoded name; the rename dialog pre-flights extensions against the chosen profile and says plainly when a single-ID profile cannot cover them; provisioning profiles can be imported in bulk (multi-select or a zip) and are matched per component; signing failure records now carry a timestamp so an old result can no longer pose as a fresh failure.
