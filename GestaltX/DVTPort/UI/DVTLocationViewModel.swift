@@ -349,12 +349,23 @@ final class DVTLocationViewModel: ObservableObject {
         refreshFavorites()
     }
 
+    /// Re-reads the stored pairing record only. A verification
+    /// earned earlier (`pairingConfirmedAt`) is evidence, not a
+    /// display cache: a plain refresh — the page reappearing —
+    /// must not throw it away, or the channel drops from ready
+    /// back to "verify pairing" every time the user leaves and
+    /// returns. The evidence dies only with the record it was
+    /// earned against, which is the one change this re-read can
+    /// itself observe; every other invalidation (tunnel switch
+    /// or drop, a fresh check, a new pairing, forgetting the
+    /// record, a failed recheck) clears it at its own site.
     func refreshPairingState() {
-        pairingConfirmedAt = nil
         do {
             guard try pairingStore.hasPairingFile() else {
                 pairingState = .none
                 pairedDeviceDescription = nil
+                pairingConfirmedAt = nil
+                verifiedProvider = nil
                 return
             }
             pairingState = .paired
@@ -1003,6 +1014,7 @@ final class DVTLocationViewModel: ObservableObject {
     func forgetPairing() {
         guard !vpnChecking, !sessionPhase.isBusy, !sessionPhase.isLive, !pairingActive else { return }
         session = nil
+        pairingConfirmedAt = nil
         verifiedProvider = nil
         do {
             try pairingStore.deleteAll()
