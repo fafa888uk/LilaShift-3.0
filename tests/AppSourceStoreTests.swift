@@ -536,6 +536,42 @@ final class AppSourceStoreTests: XCTestCase {
         XCTAssertEqual(expiredRequests.count, 1)
     }
 
+    /// The mismatch definition is shared by both paths: the
+    /// one-tap install throws on it, download-only reports it
+    /// and keeps the file. Pin the truth table so neither path
+    /// can quietly grow its own idea of "mismatch".
+    func testAnnotationMismatchTruthTable() {
+        let app = AppSourceApp(name: "Facet", bundleIdentifier: "com.facet.app")
+        let version = AppSourceVersion(version: "0.4.9")
+        func info(_ bundleID: String, _ version: String?, _ build: String? = nil) -> DVTIPAPackageInfo {
+            DVTIPAPackageInfo(bundleID: bundleID, version: version, build: build, isFairPlayEncrypted: false)
+        }
+        // The Facet incident: source says com.facet.app, the
+        // IPA is really com.huami.facet -> mismatch.
+        XCTAssertTrue(AppSourceReader.annotationMismatch(
+            app: app, version: version, info: info("com.huami.facet", "0.4.9")))
+        // Exact agreement -> no mismatch.
+        XCTAssertFalse(AppSourceReader.annotationMismatch(
+            app: app, version: version, info: info("com.facet.app", "0.4.9")))
+        // Version disagreement -> mismatch.
+        XCTAssertTrue(AppSourceReader.annotationMismatch(
+            app: app, version: version, info: info("com.facet.app", "0.4.8")))
+        // A declared build that disagrees -> mismatch.
+        let built = AppSourceVersion(version: "0.4.9", buildVersion: "41")
+        XCTAssertTrue(AppSourceReader.annotationMismatch(
+            app: app, version: built, info: info("com.facet.app", "0.4.9", "40")))
+        XCTAssertFalse(AppSourceReader.annotationMismatch(
+            app: app, version: built, info: info("com.facet.app", "0.4.9", "41")))
+        // Missing version in the IPA -> mismatch.
+        XCTAssertTrue(AppSourceReader.annotationMismatch(
+            app: app, version: version, info: info("com.facet.app", nil)))
+        // ESign (synthetic ID) entries can never mismatch: the
+        // IPA's own identity is authoritative there.
+        let esign = AppSourceApp(name: "Facet", bundleIdentifier: "esign.facet", synthetic: true)
+        XCTAssertFalse(AppSourceReader.annotationMismatch(
+            app: esign, version: version, info: info("com.huami.facet", "0.4.9")))
+    }
+
     func testValidatedSourceURL() {
         XCTAssertNotNil(AppSourceFormat.validatedSourceURL(
             " https://example.com/apps.json "))

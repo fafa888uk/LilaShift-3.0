@@ -136,6 +136,8 @@ struct SigningView: View {
     @State private var picker: SigningIntake = .identity
     @State private var exportFile: LocalSignedIPA?
     @State private var exportSaved = false
+    @State private var certExport: BoundCertificateExport?
+    @State private var confirmingCertExport = false
     @State private var picking = false
     @State private var archive: Data?
     @State private var certificateInfo: SigningCertificateInfo?
@@ -1123,6 +1125,47 @@ struct SigningView: View {
                 exportFile = nil
             }.ignoresSafeArea()
         }
+        .confirmationDialog(signCopy("导出绑定证书？", "Export the bound certificate?"),
+                            isPresented: $confirmingCertExport, titleVisibility: .visible) {
+            Button(signCopy("导出", "Export")) {
+                Task { certExport = await center.exportBoundCertificate() }
+            }
+            Button(signCopy("取消", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(signCopy("导出包包含当前绑定证书的 P12 文件和全部已保存的描述文件。拿到导出包和密码的人可以用这张证书签名应用，请只保存到自己的设备或发给信任的人。P12 密码是导入证书时随证书保存在本 App 内的密码，导出包生成后会在导出页显示。",
+                          "The export contains the bound certificate's .p12 file and all saved profiles. Anyone holding the package and its password can sign apps with this certificate, so keep it on your own devices or send it only to people you trust. The .p12 password is the one saved in this app when the certificate was imported; it is shown on the export sheet once the package is built."))
+        }
+        .sheet(item: $certExport) { item in
+            NavigationStack {
+                Form {
+                    Section {
+                        LabeledContent(signCopy("文件", "File"), value: item.url.lastPathComponent)
+                        LabeledContent(signCopy("描述文件", "Profiles"), value: "\(item.profileCount)")
+                        if let team = item.teamID {
+                            LabeledContent(signCopy("团队", "Team"), value: team)
+                        }
+                        LabeledContent(signCopy("P12 密码", ".p12 password"), value: item.password)
+                        ShareLink(item: item.url) {
+                            Label(signCopy("分享 / 存到「文件」", "Share / save to Files"),
+                                  systemImage: "square.and.arrow.up")
+                        }
+                        .accessibilityIdentifier("signing-export-certificate-share")
+                    } header: {
+                        Text(signCopy("绑定证书导出包", "Bound certificate export"))
+                    } footer: {
+                        Text(signCopy("在其他签名工具里导入这个 ZIP，并输入上面的 P12 密码，即可配合下载的 IPA 签名。",
+                                      "Import this ZIP in another signing tool and enter the .p12 password above to sign the IPAs you downloaded."))
+                    }
+                }
+                .navigationTitle(signCopy("导出绑定证书", "Export bound certificate"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(L("Done")) { certExport = nil }
+                    }
+                }
+            }
+        }
         .sheet(isPresented: $picking) {
             SigningFilePicker(allowsMultipleSelection: picker == .profiles) { urls in
                 let kind = picker
@@ -1422,6 +1465,21 @@ struct SigningView: View {
                                        + signCopy("（系统决定实际时间）", " (iOS decides the actual time)")
                                } ?? signCopy("暂无已提交的后台任务（无到期对象或调度失败，见上方结果）",
                                              "No background task submitted (nothing due, or scheduling failed; see the result above)"))
+            }
+            if center.overview.usesImportedIdentity {
+                // Explicit one-shot export of the bound
+                // certificate for use in another signing tool:
+                // tap -> confirm (with the risk note and the
+                // password source) -> package is built -> the
+                // export sheet shows the saved .p12 password and
+                // the share action. Nothing is exported silently.
+                Button {
+                    confirmingCertExport = true
+                } label: {
+                    Label(signCopy("导出绑定证书", "Export bound certificate"),
+                          systemImage: "square.and.arrow.up")
+                }
+                .accessibilityIdentifier("signing-export-certificate")
             }
             LabeledContent(signCopy("安装通道", "Install channel"),
                            value: center.overview.installChannelStatus)
