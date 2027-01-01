@@ -2,7 +2,7 @@
 workflows:
   lilashift-ios:
     name: Aurora iOS validation and signed candidate (M4)
-    instance_type: mac_mini_m4
+    instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       xcode: "27.2"
@@ -198,7 +198,7 @@ workflows:
       - $CM_BUILD_DIR/ipa/signing-report.json
   lilashift-ios-package:
     name: Aurora iOS package only, no tests (M4)
-    instance_type: mac_mini_m4
+    instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       xcode: "27.2"
@@ -295,7 +295,7 @@ workflows:
       - $CM_BUILD_DIR/ipa/full/build-manifest.json
   lilashift-snapshot-record:
     name: LilaShift snapshot re-record for 55000020 (one-off, M4)
-    instance_type: mac_mini_m4
+    instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       xcode: "27.2"
@@ -409,7 +409,7 @@ workflows:
       - $CM_BUILD_DIR/ci-evidence/*.zip
   lilashift-unsigned:
     name: LilaShift Free/Full unsigned IPAs (M4)
-    instance_type: mac_mini_m4
+    instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       xcode: "27.2"
