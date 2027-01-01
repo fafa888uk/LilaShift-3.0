@@ -73,7 +73,9 @@ final class WeChatLabTests: XCTestCase {
     }
 
     func testHomeAndRegistryWiring() {
-        XCTAssertTrue(AuroraHomeCore.orderedIDs.contains("page.wechatLab"))
+        // Filed in the Tools directory's apps group since the
+        // 2027-01-01 layout ruling; it is not a Home entry.
+        XCTAssertTrue(LilaToolGroup.apps.orderedIDs.contains("page.wechatLab"))
         XCTAssertNotNil(AuroraDestination.resolve("page.wechatLab"))
         XCTAssertTrue(FeatureCatalog.pageItems.contains { $0.id == "page.wechatLab" })
         XCTAssertFalse(LilaFeatureRegistry.search("微信实验室").isEmpty)
@@ -237,7 +239,10 @@ final class BatteryAdapterAndHistoryTests: XCTestCase {
     }
 
     func testBatteryPowerWiring() {
-        XCTAssertTrue(AuroraHomeCore.orderedIDs.contains("page.batteryPower"))
+        // Battery power left the Home sections with the
+        // 2027-01-01 layout ruling; it is filed in the Tools
+        // directory's device group.
+        XCTAssertTrue(LilaToolGroup.device.orderedIDs.contains("page.batteryPower"))
         XCTAssertNotNil(AuroraDestination.resolve("page.batteryPower"))
     }
 }
@@ -329,7 +334,9 @@ final class WallpaperCatalogTests: XCTestCase {
     }
 
     func testWallpaperCatalogWiring() {
-        XCTAssertTrue(AuroraHomeCore.orderedIDs.contains("page.wallpaperCatalog"))
+        // Filed in the Tools directory's creative group since
+        // the 2027-01-01 layout ruling; it is not a Home entry.
+        XCTAssertTrue(LilaToolGroup.creative.orderedIDs.contains("page.wallpaperCatalog"))
         XCTAssertNotNil(AuroraDestination.resolve("page.wallpaperCatalog"))
     }
 }

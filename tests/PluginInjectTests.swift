@@ -425,12 +425,12 @@ final class PluginInjectTests: XCTestCase {
     }
 
     func testHomeAndCatalogWiring() {
-        // The 58000062 regrouping leads the signing section
-        // with the app source store; the invariant is that the
-        // page sits in the signing section, not that it is first.
-        XCTAssertTrue(AuroraHomeCore.sections
-            .first { $0.id == "signing" }?.entryIDs
-            .contains("page.pluginInject") == true)
+        // The page sits in the Tools directory's signing group
+        // (the Home signing section was retired by the 2027-01-01
+        // layout ruling); the invariant is group membership, not
+        // position within the group.
+        XCTAssertTrue(LilaToolGroup.signing.orderedIDs
+            .contains("page.pluginInject"))
         XCTAssertEqual(
             AuroraDestination.resolve("page.pluginInject"),
             .official(.pluginInject))

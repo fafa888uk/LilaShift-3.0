@@ -300,13 +300,12 @@ final class LiquidGlassCustomTests: XCTestCase {
         let feature = LilaFeatureRegistry.feature(id: "page.liquidGlassCustom")
         XCTAssertNotNil(feature)
         XCTAssertEqual(feature?.category, .home)
-        XCTAssertTrue(AuroraHomeCore.orderedIDs
+        // Filed in the Tools directory's personalization group
+        // since the 2027-01-01 layout ruling retired the Home
+        // beauty section; the invariant is group membership, not
+        // position within the group.
+        XCTAssertTrue(LilaToolGroup.personalization.orderedIDs
             .contains("page.liquidGlassCustom"))
-        let beauty = AuroraHomeCore.sections.first { $0.id == "beauty" }
-        // The 58000062 regrouping leads the beauty section with
-        // the Facet entries; the invariant is that the page sits
-        // in the beauty section, not that it is first.
-        XCTAssertTrue(beauty?.entryIDs.contains("page.liquidGlassCustom") == true)
         XCTAssertTrue(BeautifyCatalog.allEntries.contains {
             $0.id == "beauty.liquidGlassCustom"
                 && $0.targetID == "page.liquidGlassCustom"

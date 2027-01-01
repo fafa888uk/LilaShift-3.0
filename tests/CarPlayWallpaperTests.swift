@@ -191,8 +191,10 @@ final class CarPlayWallpaperTests: XCTestCase {
         let feature = LilaFeatureRegistry.feature(id: "page.carPlayWallpaper")
         XCTAssertNotNil(feature)
         XCTAssertEqual(feature?.auroraDestination, .official(.carPlayWallpaper))
-        let beauty = AuroraHomeCore.sections.first { $0.id == "beauty" }
-        XCTAssertTrue(beauty?.entryIDs.contains("page.carPlayWallpaper") ?? false)
+        // Filed in the Tools directory's creative group since
+        // the 2027-01-01 layout ruling retired the Home beauty
+        // section.
+        XCTAssertTrue(LilaToolGroup.creative.orderedIDs.contains("page.carPlayWallpaper"))
         XCTAssertTrue(BeautifyCatalog.allEntries.contains {
             $0.id == "beauty.carPlayWallpaper" && $0.targetID == "page.carPlayWallpaper"
         })

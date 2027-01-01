@@ -519,7 +519,7 @@ extension BackupRestorePipelineTests {
     func testHomeOrderBackupKeepsLegacyFilesPortableAndPreservesNewerChoices() async throws {
         try await withPreferenceStore { defaults, store, _ in
             let key = LilaUsageStore.essentialsOrderKey
-            let ids = ["home.signing", "page.watchPairing", "page.dvtLocation"]
+            let ids = ["home.signing", "page.beautify", "page.dvtLocation"]
             let legacy = try LilaPreferenceBackup.data(for: store.snapshot())
             XCTAssertEqual(try LilaPreferenceBackup.decode(legacy).payload.version, 1)
             defaults.set(LilaUsageStore.encode(ids), forKey: key)
@@ -611,13 +611,13 @@ extension BackupRestorePipelineTests {
                 state[.essentialsOrder] = .ids(ids)
                 XCTAssertThrowsError(try LilaPreferenceBackup.data(for: state))
             }
-            state[.essentialsOrder] = .ids(["page.networkProbe", "home.signing"])
+            state[.essentialsOrder] = .ids(["page.beautify", "home.signing"])
             let plan = try await store.preview(LilaPreferenceBackup.data(for: state))
             try await store.files.prepareRestore(plan)
             let interrupted = try await store.files.pendingRestore()
             let journal = try XCTUnwrap(interrupted)
             XCTAssertEqual(try LilaPreferenceBackup.decode(journal.beforeData).payload.version, 2)
-            defaults.set("page.networkProbe,home.signing", forKey: LilaUsageStore.essentialsOrderKey)
+            defaults.set("page.beautify,home.signing", forKey: LilaUsageStore.essentialsOrderKey)
             let undo = try await store.preview(journal.beforeData)
             XCTAssertEqual(undo.after[.essentialsOrder], .unset)
             try await store.restore(undo)

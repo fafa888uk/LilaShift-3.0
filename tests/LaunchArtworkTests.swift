@@ -292,12 +292,25 @@ final class LeaseHeldAccessTests: XCTestCase {
         XCTAssertTrue(ran, "The operation must run while the lease is held")
     }
 
-    func testEngineRefusesWhenNoGroupResolves() {
+    func testEngineRefusesWhenNoGroupResolves() throws {
         // The negative branch of the lease entry is reachable only
         // when no candidate group can acquire one. That condition is
         // exercised at the engine level: worse_query with a group
         // identifier that resolves to no container must refuse with
         // a negative handle, for any target path.
+        //
+        // Simulator exception (CI run 6b37f215, 2027-01-02): the
+        // simulator's container manager resolves a container URL
+        // for ANY group identifier — including one that does not
+        // exist — so the no-container branch cannot occur there and
+        // the engine goes on to consume an extension (handle 0).
+        // The branch is real on device, where an unknown group
+        // resolves to nil and worse_query returns -1 before any
+        // query is issued. The protected-group refusal below covers
+        // a deterministic negative branch on every platform.
+        #if targetEnvironment(simulator)
+        throw XCTSkip("The simulator resolves a container for any group identifier; the no-container refusal is device-only")
+        #endif
         let handle = worse_query(
             "/private/var/mobile/Containers/Data/Application/00000000-0000-0000-0000-000000000000",
             "group.com.fafa.does-not-exist",
@@ -305,5 +318,23 @@ final class LeaseHeldAccessTests: XCTestCase {
             true
         )
         XCTAssertLessThan(handle, 0, "The engine must refuse when the group resolves to no container")
+    }
+
+    func testEngineRefusesProtectedGroup() {
+        // The protected-group refusal IS deterministic everywhere:
+        // a group name carrying the LiveContainer marker is refused
+        // by worse_query itself (GXMGTokenAccess.isProtectedAppGroup
+        // matches the name before any container work), and on a
+        // device an unresolvable group is refused even earlier.
+        // Either way the handle is negative, on simulator and
+        // device alike, so the engine's fail-closed side stays
+        // covered in CI.
+        let handle = worse_query(
+            "/private/var/mobile/Containers/Data/Application/00000000-0000-0000-0000-000000000000",
+            "group.com.livecontainer.does-not-exist",
+            false,
+            true
+        )
+        XCTAssertLessThan(handle, 0, "The engine must refuse a protected App Group")
     }
 }

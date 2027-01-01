@@ -116,8 +116,10 @@ final class ShortcutsActionsTests: XCTestCase {
         XCTAssertEqual(
             AuroraDestination.resolve("page.shortcutsActions"),
             .official(.shortcutsActions))
+        // Filed in the Tools directory's automation group since
+        // the 2027-01-01 layout ruling; it is not a Home entry.
         XCTAssertTrue(
-            AuroraHomeCore.orderedIDs.contains("page.shortcutsActions"))
+            LilaToolGroup.automation.orderedIDs.contains("page.shortcutsActions"))
         XCTAssertFalse(
             LilaFeatureRegistry.search("快捷指令").isEmpty)
         XCTAssertTrue(

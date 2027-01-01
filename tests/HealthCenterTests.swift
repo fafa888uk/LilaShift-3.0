@@ -88,7 +88,9 @@ final class HealthCenterTests: XCTestCase {
         XCTAssertNotNil(feature)
         XCTAssertEqual(feature?.auroraDestination, .official(.healthCenter))
         XCTAssertEqual(feature?.category, .home)
-        XCTAssertTrue(AuroraHomeCore.featureIDs.contains("page.healthCenter"))
+        // Filed in the Tools directory's device group since the
+        // 2027-01-01 layout ruling; it is not a Home entry.
+        XCTAssertTrue(LilaToolGroup.device.orderedIDs.contains("page.healthCenter"))
         XCTAssertTrue(LilaFeatureRegistry.search("健康")
             .contains { $0.id == "page.healthCenter" })
         XCTAssertTrue(LilaFeatureRegistry.search("HRV")
