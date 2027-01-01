@@ -274,6 +274,28 @@ actor AppSourceReader {
         guard actual == expected.lowercased() else { throw AppSourceIssue.badDigest }
     }
 
+    /// Whether the inspected IPA disagrees with the identity
+    /// the source advertised for it. This is the one and only
+    /// definition of a source-annotation mismatch: the one-tap
+    /// install path treats it as fatal, the download-only path
+    /// reports it and keeps the file. ESign entries have no
+    /// source-side bundle ID; the IPA's own ID is authoritative
+    /// there, so they can never mismatch on identity.
+    nonisolated static func annotationMismatch(app: AppSourceApp, version: AppSourceVersion,
+                                               info: DVTIPAPackageInfo) -> Bool {
+        guard !app.hasSyntheticBundleID else { return false }
+        guard info.bundleID == app.bundleIdentifier else { return true }
+        guard let actual = info.version, !actual.isEmpty else { return true }
+        if VersionCompare.isValidVersion(version.version) {
+            guard VersionCompare.isValidVersion(actual),
+                  VersionCompare.compare(actual, version.version) == 0 else { return true }
+        }
+        if let build = version.buildVersion, !build.isEmpty, build != info.build {
+            return true
+        }
+        return false
+    }
+
     func fetchIPA(app: AppSourceApp, version: AppSourceVersion,
                   transfer: AppPackageTransfer = AppPackageTransfer(),
                   retrying: @MainActor @Sendable () -> Void = {},
@@ -281,18 +303,7 @@ actor AppSourceReader {
         let (file, info) = try await Self.fetchInspected(version, transfer: transfer,
                                                         retrying: retrying, verifying: verifying)
         do {
-            // ESign entries have no source-side bundle ID; the
-            // IPA's own ID is authoritative there.
-            guard app.hasSyntheticBundleID
-                    || info.bundleID == app.bundleIdentifier else {
-                throw AppSourceIssue.mismatch
-            }
-            guard let actual = info.version, !actual.isEmpty else { throw AppSourceIssue.mismatch }
-            if VersionCompare.isValidVersion(version.version) {
-                guard VersionCompare.isValidVersion(actual),
-                      VersionCompare.compare(actual, version.version) == 0 else { throw AppSourceIssue.mismatch }
-            }
-            if let build = version.buildVersion, !build.isEmpty, build != info.build {
+            guard !Self.annotationMismatch(app: app, version: version, info: info) else {
                 throw AppSourceIssue.mismatch
             }
             return file
@@ -300,6 +311,23 @@ actor AppSourceReader {
             try? FileManager.default.removeItem(at: file)
             throw error
         }
+    }
+
+    /// Download-only fetch: identical transport, digest and
+    /// package checks as the install path (via `fetchInspected`),
+    /// but a source-annotation mismatch never throws and never
+    /// deletes the file — it is reported alongside the inspected
+    /// identity so the caller can keep the package and let the
+    /// user sign it (here or in another tool) under the IPA's
+    /// actual identity. The caller owns the file on success.
+    func fetchDownload(app: AppSourceApp, version: AppSourceVersion,
+                       transfer: AppPackageTransfer = AppPackageTransfer(),
+                       retrying: @MainActor @Sendable () -> Void = {},
+                       verifying: @MainActor @Sendable () -> Void = {})
+        async throws -> (file: URL, info: DVTIPAPackageInfo, mismatch: Bool) {
+        let (file, info) = try await Self.fetchInspected(version, transfer: transfer,
+                                                         retrying: retrying, verifying: verifying)
+        return (file, info, Self.annotationMismatch(app: app, version: version, info: info))
     }
 
     /// All three download surfaces share the same limits, validation order
@@ -404,7 +432,40 @@ final class AppSourceCenter: ObservableObject {
     /// Bundle ID (source-side) of the app currently downloading /
     /// signing / installing, for per-row progress.
     @Published private(set) var busyAppID: String?
+    /// True while `busyAppID` is a download-only run rather than
+    /// the one-tap install chain, so the detail page can spin
+    /// the button that actually started the work.
+    @Published private(set) var busyDownload = false
     @Published private var packageTask: Task<URL, Error>?
+    /// Download-only runs return the inspected identity and the
+    /// mismatch flag alongside the file, so they ride their own
+    /// task handle; cancellation covers both handles.
+    @Published private var downloadTask: Task<(file: URL, info: DVTIPAPackageInfo, mismatch: Bool), Error>?
+    /// The most recent download-only result, staged in the
+    /// signing centre's pending-import area (the app's existing
+    /// downloaded-IPA carrier: the Signing page shows it and can
+    /// sign-install it from there). `fileURL` points at that
+    /// staged package so the detail page can share/export the
+    /// exact bytes the user downloaded.
+    struct DownloadedSourcePackage: Equatable, Sendable {
+        /// Source-side bundle ID the entry was downloaded under.
+        var sourceBundleID: String
+        /// The IPA's own bundle ID, read from the package.
+        var actualBundleID: String
+        /// Version string the source advertised for this entry.
+        var sourceVersion: String
+        /// The source annotation disagreed with the IPA; the
+        /// file was kept anyway and signing uses the IPA's
+        /// actual identity.
+        var mismatch: Bool
+        var fileURL: URL
+        /// Import timestamp of the pending identity this entry
+        /// staged. The pending package lives at a fixed path, so
+        /// identity alone cannot prove the file at that path is
+        /// still this download; the timestamp pins it.
+        var pendingImportedAt: Date
+    }
+    @Published private(set) var downloadedPackage: DownloadedSourcePackage?
     private(set) var messageAppID: String?
     @Published private(set) var message = ""
     @Published private(set) var messageFailed = false
@@ -719,12 +780,13 @@ final class AppSourceCenter: ObservableObject {
     // MARK: One-tap install (download -> verify -> sign -> install)
 
     func canCancelDownload(_ appID: String) -> Bool {
-        busyAppID == appID && packageTask != nil
+        busyAppID == appID && (packageTask != nil || downloadTask != nil)
     }
 
     func cancelDownload(_ appID: String) {
         guard canCancelDownload(appID) else { return }
         packageTask?.cancel()
+        downloadTask?.cancel()
     }
 
     /// The user may stop transport and inspection; the handle is always
@@ -750,6 +812,112 @@ final class AppSourceCenter: ObservableObject {
         return file
     }
 
+
+    /// Same transport/inspection plumbing as `downloadPackage`,
+    /// but through the download-only reader path: a source
+    /// annotation mismatch comes back as a flag, never an error.
+    private func downloadForKeeping(app: AppSourceApp, version: AppSourceVersion)
+        async throws -> (file: URL, info: DVTIPAPackageInfo, mismatch: Bool) {
+        try Task.checkCancellation()
+        let task = Task { [weak self, reader = self.reader] in
+            try await reader.fetchDownload(app: app, version: version, retrying: { [weak self] in
+                self?.record(LilaCopy.localized("连接暂时中断，正在重试下载（2/2）…",
+                                                "Connection interrupted. Retrying download (2/2)…"))
+            }, verifying: { [weak self] in
+                self?.record(LilaCopy.localized("下载完成，正在核对安装包…", "Download complete. Checking the IPA…"))
+            })
+        }
+        downloadTask = task
+        defer { downloadTask = nil }
+        let result = try await withTaskCancellationHandler(operation: { try await task.value },
+                                                           onCancel: { task.cancel() })
+        guard !task.isCancelled, !Task.isCancelled else {
+            await reader.discard(result.file)
+            throw CancellationError()
+        }
+        return result
+    }
+
+    /// Download-only: fetch the IPA and keep it, without signing
+    /// or installing. The file is staged through the signing
+    /// centre's existing import, so it lands in the pending
+    /// import area — visible on the Signing page, sign-installable
+    /// from there — and this centre keeps a shareable reference
+    /// for the detail page's export entry. A source-annotation
+    /// mismatch does NOT block this path: the file is kept and
+    /// the mismatch is reported as a note; signing (here or in
+    /// another tool) proceeds under the IPA's actual identity.
+    /// The one-tap install chain keeps its fatal mismatch check.
+    @discardableResult
+    func download(app: AppSourceApp, version: AppSourceVersion,
+                  from sourceURL: URL) async -> Bool {
+        guard busyAppID == nil, !SigningCenter.shared.busy else {
+            record(AppSourceIssue.busy.errorDescription ?? "", failed: true)
+            return false
+        }
+        guard version.isInstallable else {
+            record(AppSourceIssue.noDownload.errorDescription ?? "", failed: true)
+            return false
+        }
+        busyAppID = app.bundleIdentifier
+        busyDownload = true
+        defer { busyAppID = nil; busyDownload = false }
+        record(LilaCopy.localized(
+            "正在下载 \(app.name) \(version.version)…",
+            "Downloading \(app.name) \(version.version)…"))
+        do {
+            let result = try await downloadForKeeping(app: app, version: version)
+            guard !Task.isCancelled, !SigningCenter.shared.busy else {
+                await reader.discard(result.file)
+                try Task.checkCancellation()
+                throw AppSourceIssue.busy
+            }
+            let imported = await SigningCenter.shared.importIPA(result.file)
+            await reader.discard(result.file)
+            guard imported, let pending = SigningCenter.shared.overview.pendingImport,
+                  pending.bundleID == result.info.bundleID,
+                  let stagedURL = await SigningCenter.shared.pendingPackageURL() else {
+                record(SigningCenter.shared.message, failed: true)
+                return false
+            }
+            downloadedPackage = DownloadedSourcePackage(
+                sourceBundleID: app.bundleIdentifier,
+                actualBundleID: result.info.bundleID,
+                sourceVersion: version.version,
+                mismatch: result.mismatch,
+                fileURL: stagedURL,
+                pendingImportedAt: pending.importedAt)
+            if result.mismatch {
+                record(LilaCopy.localized(
+                    "已下载 \(app.name) \(version.version) 并保存。源里标注的应用信息与 IPA 不一致，签名安装时将以 IPA 实际信息为准（\(result.info.bundleID)）。",
+                    "Downloaded and saved \(app.name) \(version.version). The source's app info does not match the IPA; signing will use the IPA's actual identity (\(result.info.bundleID))."))
+            } else {
+                record(LilaCopy.localized(
+                    "已下载 \(app.name) \(version.version) 并保存，可在本页分享导出，或到签名页签名安装。",
+                    "Downloaded and saved \(app.name) \(version.version). Share or export it here, or sign and install it on the Signing page."))
+            }
+            return true
+        } catch {
+            let cancelled = error is CancellationError || (error as? URLError)?.code == .cancelled
+            record(AppSourceIssue.packageMessage(for: error), failed: !cancelled)
+            return false
+        }
+    }
+
+    /// The downloaded entry for this app, only while the staged
+    /// package is still the signing centre's pending import and
+    /// the file is still on disk — a later manual import replaces
+    /// the pending slot, and this entry must not offer to share
+    /// somebody else's package under this app's name.
+    func shareableDownload(for app: AppSourceApp) -> DownloadedSourcePackage? {
+        guard let downloaded = downloadedPackage,
+              downloaded.sourceBundleID == app.bundleIdentifier,
+              let pending = SigningCenter.shared.overview.pendingImport,
+              pending.bundleID == downloaded.actualBundleID,
+              pending.importedAt == downloaded.pendingImportedAt,
+              FileManager.default.fileExists(atPath: downloaded.fileURL.path) else { return nil }
+        return downloaded
+    }
 
     /// Full closed loop for one source app version. Returns true
     /// only when the signed install completed; a rename

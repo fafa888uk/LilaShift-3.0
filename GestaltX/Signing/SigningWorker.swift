@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 import SigningEngine
+import ZIPFoundation
 
 /// Display evidence only. A different signing channel can change every
 /// identifier without changing the extension roles. Never use this evidence
@@ -1363,6 +1364,78 @@ actor SigningWorker {
 
     func importIPA(_ url: URL) throws {
         try importPackage(from: url, handoff: nil)
+    }
+
+    /// File URL of the package currently staged as the pending
+    /// import, or nil when the pending area is empty. Callers
+    /// that hand this URL out (share/export) must pair it with
+    /// the pending identity from the overview, so a replaced
+    /// pending package is never shared under a stale name.
+    func pendingPackageURL() -> URL? {
+        guard pendingStore.current() != nil,
+              fm.fileExists(atPath: pendingStore.packageURL.path) else { return nil }
+        return pendingStore.packageURL
+    }
+
+    /// Builds the one-shot export package for the bound
+    /// (imported) certificate. The saved .p12 archive is copied
+    /// byte-for-byte — it keeps the password saved with it, which
+    /// is verified by opening the identity with that password
+    /// before anything is written — and every saved profile is
+    /// added under its own UUID name, the same layout the
+    /// certificate-import path accepts back. Nothing is exported
+    /// for account-obtained material: only an explicitly imported
+    /// certificate is "the bound certificate" here.
+    func boundCertificateExport() throws -> BoundCertificateExport {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        let material = try SigningStorage.load()
+        guard material.importedIdentity == true else {
+            throw SigningLocalError.missingAccountOrProfiles
+        }
+        // Opening the identity proves the saved archive parses
+        // with the saved password, so the exported pair is known
+        // to belong together before it leaves the app.
+        _ = try material.identity()
+        guard !material.profiles.isEmpty else {
+            throw SigningLocalError.missingAccountOrProfiles
+        }
+        var entries: [(name: String, data: Data)] = [
+            (BoundCertificateExport.archiveEntryName, material.archive)
+        ]
+        var teamID: String?
+        for (index, raw) in material.profiles.enumerated() {
+            if let profile = try? SigningProfile(data: raw) {
+                entries.append((profile.uuid + ".mobileprovision", raw))
+                if teamID == nil { teamID = profile.team }
+            } else {
+                entries.append(("profile-\(index + 1).mobileprovision", raw))
+            }
+        }
+        let directory = fm.temporaryDirectory
+            .appendingPathComponent("Certificate-" + UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: directory, withIntermediateDirectories: false,
+                               attributes: [.posixPermissions: 0o700])
+        let target = directory.appendingPathComponent(BoundCertificateExport.fileName)
+        do {
+            let archive = try Archive(url: target, accessMode: .create)
+            for entry in entries {
+                let data = entry.data
+                try archive.addEntry(with: entry.name, type: .file,
+                                     uncompressedSize: Int64(data.count),
+                                     compressionMethod: .deflate) { position, size in
+                    let start = Int(position)
+                    let end = min(start + size, data.count)
+                    guard start < end else { return Data() }
+                    return data.subdata(in: start..<end)
+                }
+            }
+        } catch {
+            try? fm.removeItem(at: directory)
+            throw error
+        }
+        return BoundCertificateExport(
+            directory: directory, password: material.password,
+            teamID: teamID, profileCount: material.profiles.count)
     }
 
     /// OTA 官方更新包的移交导入：与普通导入同一条管线，

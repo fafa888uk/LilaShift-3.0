@@ -1970,6 +1970,40 @@ final class SigningCenter: ObservableObject {
                      : signCopy("已取消保存，原 IPA 保持不变。", "Save cancelled. Original IPA unchanged."))
     }
 
+    /// Builds the bound-certificate export package on explicit
+    /// user request (the view confirms first). The package is
+    /// only generated, never shared or saved by the centre —
+    /// presenting it is the view's share sheet, so nothing
+    /// leaves the app without the user's share action.
+    @discardableResult
+    func exportBoundCertificate() async -> BoundCertificateExport? {
+        guard !busy, !overviewStale, overview.usesImportedIdentity else {
+            record(signingDescription(SigningLocalError.staleTask), failed: true)
+            return nil
+        }
+        busy = true
+        messageFailed = false
+        message = signCopy("正在打包绑定证书…", "Packing the bound certificate…")
+        defer { busy = false }
+        do {
+            let item = try await worker.boundCertificateExport()
+            record(signCopy("证书导出包已生成，选择保存或分享位置。", "Certificate export ready. Choose where to save or share it."))
+            return item
+        } catch {
+            record(signingFailureMessage(stage: signCopy("导出绑定证书", "exporting the bound certificate"), error: error,
+                    next: signCopy("确认绑定证书与描述文件仍可读取后重试", "Check the bound certificate and profiles still read back, then retry")), failed: true)
+            return nil
+        }
+    }
+
+    /// URL of the staged pending-import package, for callers
+    /// that keep a share/export reference to a package they just
+    /// imported (source-store downloads). Identity must be
+    /// checked against `overview.pendingImport` by the caller.
+    func pendingPackageURL() async -> URL? {
+        await worker.pendingPackageURL()
+    }
+
     @discardableResult
     func importIPA(_ url: URL) async -> Bool {
         await runImport(

@@ -513,9 +513,11 @@ struct AppSourceAppDetailView: View {
         let id: URL
     }
     @State private var preview: Screenshot?
+    @State private var showSigning = false
     let app: AppSourceApp
     let sourceURL: URL
     @ObservedObject private var center = AppSourceCenter.shared
+    @Environment(\.signingDestination) private var signingDestination
 
     var body: some View {
         Form {
@@ -549,26 +551,52 @@ struct AppSourceAppDetailView: View {
                         Label(LilaCopy.localized("下载完成后核对源声明的 SHA-256", "Catalog SHA-256 will be checked after download"),
                               systemImage: "checkmark.shield").font(.footnote)
                     }
-                    Button {
-                        Task {
-                            await center.install(
-                                app: app, version: latest, from: sourceURL)
-                        }
-                    } label: {
-                        if center.busyAppID == app.bundleIdentifier {
-                            HStack {
-                                ProgressView()
-                                Text(LilaCopy.localized("下载签名安装中…",
-                                                        "Downloading, signing, installing…"))
+                    // Download and sign-install are separate
+                    // actions: downloading only fetches and keeps
+                    // the file (never blocked by a source
+                    // annotation mismatch); the one-tap chain
+                    // keeps its full verify -> sign -> install
+                    // behaviour.
+                    HStack(spacing: 12) {
+                        Button {
+                            Task {
+                                await center.install(
+                                    app: app, version: latest, from: sourceURL)
                             }
-                        } else {
-                            Text(LilaCopy.localized(
-                                "一键下载签名安装 \(latest.version)",
-                                "Download, sign & install \(latest.version)"))
+                        } label: {
+                            if center.busyAppID == app.bundleIdentifier, !center.busyDownload {
+                                HStack {
+                                    ProgressView()
+                                    Text(LilaCopy.localized("下载签名安装中…",
+                                                            "Downloading, signing, installing…"))
+                                }
+                            } else {
+                                Text(LilaCopy.localized(
+                                    "一键下载签名安装 \(latest.version)",
+                                    "Download, sign & install \(latest.version)"))
+                            }
                         }
+                        .accessibilityIdentifier("appSource.install.\(app.bundleIdentifier)")
+                        .disabled(center.busyAppID != nil)
+                        Button {
+                            Task {
+                                await center.download(
+                                    app: app, version: latest, from: sourceURL)
+                            }
+                        } label: {
+                            if center.busyAppID == app.bundleIdentifier, center.busyDownload {
+                                HStack {
+                                    ProgressView()
+                                    Text(LilaCopy.localized("下载中…", "Downloading…"))
+                                }
+                            } else {
+                                Text(LilaCopy.localized("下载", "Download"))
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("appSource.download.\(app.bundleIdentifier)")
+                        .disabled(center.busyAppID != nil)
                     }
-                    .accessibilityIdentifier("appSource.install.\(app.bundleIdentifier)")
-                    .disabled(center.busyAppID != nil)
                 } else {
                     Text(LilaCopy.localized(
                         "源里没有可安装的版本（缺少 HTTPS 下载链接）。",
@@ -585,6 +613,38 @@ struct AppSourceAppDetailView: View {
                     Text(center.message)
                         .font(.footnote)
                         .foregroundStyle(center.messageFailed ? .red : .secondary)
+                }
+                if let downloaded = center.shareableDownload(for: app) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label(LilaCopy.localized(
+                            "已下载 \(downloaded.sourceVersion) · \(downloaded.actualBundleID)",
+                            "Downloaded \(downloaded.sourceVersion) · \(downloaded.actualBundleID)"),
+                            systemImage: "arrow.down.circle.fill")
+                            .font(.footnote)
+                        if downloaded.mismatch {
+                            Text(LilaCopy.localized(
+                                "源里标注的应用信息与 IPA 不一致，签名安装时将以 IPA 实际信息为准。",
+                                "The source's app info does not match the IPA; signing will use the IPA's actual identity."))
+                                .font(.caption).foregroundStyle(.orange)
+                        }
+                        HStack(spacing: 12) {
+                            ShareLink(item: downloaded.fileURL) {
+                                Label(LilaCopy.localized("分享/导出 IPA", "Share / export IPA"),
+                                      systemImage: "square.and.arrow.up")
+                            }
+                            .accessibilityIdentifier("appSource.shareDownloaded.\(app.bundleIdentifier)")
+                            if signingDestination != nil {
+                                Button {
+                                    showSigning = true
+                                } label: {
+                                    Label(LilaCopy.localized("去签名安装", "Sign & install"),
+                                          systemImage: "signature")
+                                }
+                                .accessibilityIdentifier("appSource.openSigning.\(app.bundleIdentifier)")
+                            }
+                        }
+                        .font(.footnote)
+                    }
                 }
             }
             if let description = app.localizedDescription, !description.isEmpty {
@@ -633,6 +693,16 @@ struct AppSourceAppDetailView: View {
                         }
                         Spacer()
                         if version.isInstallable {
+                            Button(LilaCopy.localized("下载", "Download")) {
+                                Task {
+                                    await center.download(
+                                        app: app, version: version, from: sourceURL)
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier(
+                                "appSource.downloadVersion.\(app.bundleIdentifier).\(version.version)")
+                            .disabled(center.busyAppID != nil)
                             Button(LilaCopy.localized("安装", "Install")) {
                                 Task {
                                     await center.install(
@@ -656,6 +726,9 @@ struct AppSourceAppDetailView: View {
         .lilaRefreshRateHint()
         .navigationTitle(app.name)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $showSigning) {
+            if let signingDestination { signingDestination() }
+        }
         .sheet(item: $preview) { photo in
             NavigationStack {
                 LilaCachedRemoteImage(url: photo.id, maxSide: 1280, mode: .fit, placeholder: "photo")
