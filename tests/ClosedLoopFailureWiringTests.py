@@ -11,12 +11,21 @@ GX*.m / worse_query.m files are deliberately untouched):
 
 - A parent grant that never took effect (result -43, or the race
   route with canRace == false, which means the race never even
-  starts) is a signing-profile problem. The failure key must say
-  exactly that — missing Siri entitlement or VoiceShortcuts
-  exception, register the App ID with Siri and App Groups — on
-  the home device card (via the recorded failure text) and on the
-  signing health page (via the last attempt diagnostics), instead
-  of the old generic sandbox-escape sentence.
+  starts) gets a dedicated failure key on the home device card
+  (via the recorded failure text) and on the signing health page
+  (via the last attempt diagnostics), instead of the old generic
+  sandbox-escape sentence. The 60000003 version of that key
+  called it a signing-profile problem — missing Siri entitlement
+  or VoiceShortcuts exception, re-register the App ID with Siri
+  and App Groups. Field evidence overturned that reading
+  (60000049): canRace == false also fires intermittently on
+  fully-enabled partner signatures, because on 27.3+ the read is
+  a probabilistic parent-authorization race, and the attempt
+  diagnostics carry no missing-entitlement evidence. The key now
+  splits on the one provable signature defect — a bundle-id
+  mismatch, refused by siriactionsd with 4097 — and otherwise
+  reports the intermittent race and says re-signing will not
+  help. These tests pin the split.
 - The protected-group refusal (-47) must name the protected
   groups from the attempt diagnostics, not just describe them.
 - The live-access probe is throttled: views re-evaluate it on
@@ -38,16 +47,32 @@ SIGNING_HEALTH = ROOT / "GestaltX" / "SystemTweaksView.swift"
 GENERATOR = ROOT / "scripts" / "generate_localization.py"
 CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
 
-PARENT_GRANT_KEY = (
+PARENT_RACE_KEY = (
+    "Device reading did not get through this time. On iOS 27.3 and "
+    "later it relies on a system parent-authorization race that "
+    "succeeds only intermittently, so this failure is not a signing "
+    "problem: keep the iPhone unlocked with the screen on and read "
+    "again. Re-signing, switching certificates or reinstalling will "
+    "not help.")
+MISMATCH_KEY = (
+    "The signing's application identifier belongs to a different "
+    "bundle id, so the system service refused the connection "
+    "(error 4097) and device reading cannot start. Reinstall from "
+    "the official direct-install page so the installed bundle id "
+    "matches the signing; signing again under another mismatched "
+    "bundle id fails the same way.")
+OLD_PARENT_GRANT_KEY = (
     "Parent authorization is not in effect: the signing profile "
     "lacks the Siri entitlement or the VoiceShortcuts exception. "
     "Register the App ID with Siri and App Groups enabled, then "
     "sign again.")
 PROTECTED_GROUPS_KEY = "Protected App Groups in the final signature: %@"
 REGISTRATION_KEY = (
-    "Registration requirement: the App ID used for signing must "
-    "have Siri and App Groups enabled, or parent authorization "
-    "cannot take effect.")
+    "Registration note: device reading can only start when the "
+    "signing's application identifier matches the installed bundle "
+    "id — a mismatch is refused by the system service (error 4097). "
+    "On iOS 27.3 and later the read is a race that succeeds only "
+    "intermittently, even with every App ID capability enabled.")
 OLD_GENERIC_KEY = "Could not obtain access through the hotd0g sandbox escape."
 ALL_LOCALES = {"en", "es", "fa", "ja", "ko", "ru", "vi",
                "zh-Hans", "zh-Hant-HK", "zh-Hant-TW"}
@@ -64,7 +89,7 @@ def body(source, start_marker, end_marker):
 
 
 class ClosedLoopFailureWiringTests(unittest.TestCase):
-    def test_parent_grant_branch_names_the_signing_fix(self):
+    def test_parent_grant_branch_splits_on_signature_evidence(self):
         mapping = body(read(MANAGER),
                        "private static func mgCacheFailureKey",
                        "static func releaseLiveAccess")
@@ -72,7 +97,16 @@ class ClosedLoopFailureWiringTests(unittest.TestCase):
         # route reporting canRace == false.
         self.assertIn("GXMGTokenError.parentGrant", mapping)
         self.assertIn('diagnostics["canRace"]', mapping)
-        self.assertIn(PARENT_GRANT_KEY, mapping)
+        # The copy splits on the one provable signature defect —
+        # a bundle-id mismatch (4097) — and otherwise reports the
+        # intermittent parent-authorization race. The retired
+        # 60000003 copy, which blamed a missing Siri entitlement /
+        # VoiceShortcuts exception and sent the user back to
+        # re-register and re-sign, must not return.
+        self.assertIn("Hotd0g.bundleMismatch()", mapping)
+        self.assertIn(MISMATCH_KEY, mapping)
+        self.assertIn(PARENT_RACE_KEY, mapping)
+        self.assertNotIn(OLD_PARENT_GRANT_KEY, mapping)
         # The generic escape sentence no longer stands in for the
         # parent-grant blocker in the manager's mapping (the Facet
         # pages keep their own use of it).
@@ -115,22 +149,28 @@ class ClosedLoopFailureWiringTests(unittest.TestCase):
                     "private static func currentVerdict")
         # The note is read from the D layer's own last-attempt
         # diagnostics (public accessor, no upstream change) and
-        # uses the same copy as the home device card.
+        # uses the same evidence-split copy as the home device
+        # card: bundle-id mismatch (4097) when the signature
+        # proves it, the intermittent race otherwise — never the
+        # retired missing-entitlement copy.
         self.assertIn("GXMGTokenAccess.diagnostics()", note)
         self.assertIn('diagnostics["canRace"] as? Bool', note)
-        self.assertIn('L("' + PARENT_GRANT_KEY + '")', note)
+        self.assertIn("Hotd0g.bundleMismatch()", note)
+        self.assertIn('L("' + MISMATCH_KEY + '")', note)
+        self.assertIn('L("' + PARENT_RACE_KEY + '")', note)
+        self.assertNotIn(OLD_PARENT_GRANT_KEY, note)
         self.assertIn("if let parentGrantNote", view)
         self.assertIn("parentGrantNote = Self.parentGrantFailureNote()", view)
 
-    def test_signing_health_page_states_registration_requirement(self):
+    def test_signing_health_page_states_registration_note(self):
         view = read(SIGNING_HEALTH)
         self.assertIn('L("' + REGISTRATION_KEY + '")', view)
 
     def test_new_copy_is_fully_localized(self):
         generator = read(GENERATOR)
         catalog = json.loads(read(CATALOG))["strings"]
-        for key in (PARENT_GRANT_KEY, PROTECTED_GROUPS_KEY,
-                    REGISTRATION_KEY):
+        for key in (PARENT_RACE_KEY, MISMATCH_KEY,
+                    PROTECTED_GROUPS_KEY, REGISTRATION_KEY):
             with self.subTest(key=key[:40]):
                 self.assertIn(key, generator)
                 self.assertIn(key, catalog)

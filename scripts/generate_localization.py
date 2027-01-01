@@ -2931,18 +2931,19 @@ Media & Health Slots	影像与健康槽位
 Built into this device	本机自带
 Already on from the factory — no change needed.	已原生开启，无需修改
 This slot could not be resolved on this device, so the switch is unavailable.	本机未能解析此功能槽位，开关不可用
-The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.	iOS 27.3 的 MobileGestalt 缓存竞态通道未能取得访问权限。请重新读取一次；若反复失败，可能是当前 iOS 版本或签名不支持这条新通道。
+The iOS 27.3 MobileGestalt cache race did not obtain access this time. Under the system limit it succeeds only intermittently: keep the iPhone unlocked with the screen on and try reading again.	iOS 27.3 的设备读取竞速这次没有拿到访问权。它在系统限制下只是概率成功：保持手机解锁、屏幕亮着，再试一次读取。
 No App Group was found in the final signature.	最终签名中没有任何 App Group。
 The only usable App Group belongs to the host app (such as LiveContainer), so access was refused to protect its certificate and data. Give the host an extra unused App Group, or install LilaShift standalone.	唯一可用的 App Group 属于宿主应用（如 LiveContainer），为保护其证书与数据已拒绝访问。请给宿主多签一个未使用的 App Group，或独立安装紫序。
 Signed App Groups found in the final signature: %@	最终签名中读到的 App Group：%@
-Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.	父授权未生效：这份签名的描述文件缺 Siri 声明或 VoiceShortcuts 例外。请在注册 App ID 时勾选 Siri 与 App Groups 后重新签名。
+Device reading did not get through this time. On iOS 27.3 and later it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.	这次设备读取没有成功。iOS 27.3 以后，读取只能走系统父授权竞速，本身就是概率成功，所以这次失败不是签名问题：保持手机解锁、屏幕亮着，再读一次即可。重签、换证书、重装都解决不了。
+The signing's application identifier belongs to a different bundle id, so the system service refused the connection (error 4097) and device reading cannot start. Reinstall from the official direct-install page so the installed bundle id matches the signing; signing again under another mismatched bundle id fails the same way.	签名里的应用标识属于另一个包名，系统服务因此拒绝连接（错误 4097），设备读取无法开始。请到官网直装页重新安装，让安装包名与签名对齐；换一个对不上的包名再签，还是会同样失败。
 Device reading timed out before access could be confirmed. Try reading again.	设备读取超时，未能在时限内确认访问权限。请重新读取。
 Access was granted but the MobileGestalt cache is not writable, so the write was stopped before it started.	已取得访问授权，但 MobileGestalt 缓存不可写，写入已在开始前停止。
 Could not inspect the device file before writing (pre-check failed, errno=%d).	写入前无法检查设备文件（预检失败，errno=%d）。
 Could not open the device file for writing (open failed, errno=%d).	无法打开设备文件进行写入（打开失败，errno=%d）。
 Could not verify the opened device file (descriptor check failed, errno=%d).	无法验证已打开的设备文件（描述符检查失败，errno=%d）。
 Protected App Groups in the final signature: %@	最终签名中的受保护 App Group：%@
-Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.	注册要求：签名用的 App ID 必须开启 Siri 与 App Groups，否则父授权无法生效。
+Registration note: device reading can only start when the signing's application identifier matches the installed bundle id — a mismatch is refused by the system service (error 4097). On iOS 27.3 and later the read is a race that succeeds only intermittently, even with every App ID capability enabled.	注册说明：设备读取能否开始，取决于签名应用标识与安装包名是否一致——不一致会被系统服务拒绝（错误 4097）。iOS 27.3 以后，读取是概率成功的竞速，App ID 的能力全部勾选也一样。
 Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.	已验证。本系统构建封堵了旧机制，但实际设备访问已取得，可以继续恢复。
 This iOS build blocks the direct mechanism, but live access works	此 iOS 构建封堵了直连机制，但实际访问可用
 Live device access was verified on this device; the newer access route is in use.	已在本机验证实际设备访问可用，正在使用新访问通道。

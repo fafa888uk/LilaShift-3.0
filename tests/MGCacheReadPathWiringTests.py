@@ -38,15 +38,29 @@ CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
 
 NO_GROUP_KEY = ("The signed app has no usable App Group. Enable its "
                 "App Group capability and sign it again.")
-PARENT_GRANT_KEY = (
+PARENT_RACE_KEY = (
+    "Device reading did not get through this time. On iOS 27.3 and "
+    "later it relies on a system parent-authorization race that "
+    "succeeds only intermittently, so this failure is not a signing "
+    "problem: keep the iPhone unlocked with the screen on and read "
+    "again. Re-signing, switching certificates or reinstalling will "
+    "not help.")
+MISMATCH_KEY = (
+    "The signing's application identifier belongs to a different "
+    "bundle id, so the system service refused the connection "
+    "(error 4097) and device reading cannot start. Reinstall from "
+    "the official direct-install page so the installed bundle id "
+    "matches the signing; signing again under another mismatched "
+    "bundle id fails the same way.")
+OLD_PARENT_GRANT_KEY = (
     "Parent authorization is not in effect: the signing profile "
     "lacks the Siri entitlement or the VoiceShortcuts exception. "
     "Register the App ID with Siri and App Groups enabled, then "
     "sign again.")
 RACE_KEY = ("The iOS 27.3 MobileGestalt cache race did not obtain "
-            "access. Try reading again. If it keeps failing, this "
-            "iOS build or signing may not support the new cache "
-            "channel.")
+            "access this time. Under the system limit it succeeds "
+            "only intermittently: keep the iPhone unlocked with the "
+            "screen on and try reading again.")
 CONSUME_KEY = "The kernel refused the sandbox extension token for this path."
 
 
@@ -115,11 +129,18 @@ class MGCacheReadPathWiringTests(unittest.TestCase):
         self.assertIn(CONSUME_KEY, mapping)
         # Parent grant is read from the attempt diagnostics: on the
         # race route it surfaces as canRace == false, not as its own
-        # result code.
+        # result code. The copy splits on the provable signature
+        # defect (bundle-id mismatch, via Hotd0g.bundleMismatch) and
+        # otherwise reports the intermittent race — it must never
+        # again blame a missing Siri entitlement / VoiceShortcuts
+        # exception (the retired 60000003 copy).
         self.assertIn('diagnostics["mode"]', mapping)
         self.assertIn('diagnostics["canRace"]', mapping)
         self.assertIn("GXMGTokenError.parentGrant", mapping)
-        self.assertIn(PARENT_GRANT_KEY, mapping)
+        self.assertIn("Hotd0g.bundleMismatch()", mapping)
+        self.assertIn(MISMATCH_KEY, mapping)
+        self.assertIn(PARENT_RACE_KEY, mapping)
+        self.assertNotIn(OLD_PARENT_GRANT_KEY, mapping)
         self.assertIn("GXMGTokenError.raceFailed", mapping)
         self.assertIn(RACE_KEY, mapping)
 

@@ -482,8 +482,11 @@ enum DeviceAccessProvider {
     /// Maps a GXMGTokenAccess result onto the human reason for the
     /// failure, as a Localizable key. The parent-grant case is read
     /// from the attempt diagnostics: on the 27.3+ route a failed
-    /// parent grant surfaces as a race-failure code, but the grant
-    /// is the blocker and the copy must say so.
+    /// parent grant surfaces as a race-failure code with
+    /// canRace == false. That signal alone does not say why the
+    /// grant did not yield access, so the copy splits on the one
+    /// piece of direct evidence available — the signature's own
+    /// bundle-id consistency — instead of guessing a cause.
     private static func mgCacheFailureKey(code: Int64, diagnostics: [String: Any]) -> String {
         if code == Int64(GXMGTokenError.noGroup.rawValue) {
             return "The signed app has no usable App Group. Enable its App Group capability and sign it again."
@@ -497,16 +500,39 @@ enum DeviceAccessProvider {
         let mode = diagnostics["mode"] as? String
         let canRace = diagnostics["canRace"] as? Bool
         if code == Int64(GXMGTokenError.parentGrant.rawValue) || (mode == "race" && canRace == false) {
-            // Dedicated copy (60000003): a parent grant that never
-            // took effect is a signing-profile problem, not a
-            // generic read failure — the race never even starts
-            // (canRace stays false). Name the missing entitlement
-            // and the registration fix, so the user can repair the
-            // signature instead of retrying the read.
-            return "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again."
+            // Evidence split (60000049, replacing the 60000003
+            // copy): canRace == false proves only that the parent
+            // grant did not yield write access — not why. The old
+            // copy blamed a missing Siri entitlement / VoiceShortcuts
+            // exception and sent the user back to re-register and
+            // re-sign, but the attempt diagnostics carry no such
+            // evidence, and the failure hits fully-enabled partner
+            // signatures too. Two causes are actually distinguishable:
+            // - The signature's application identifier belongs to a
+            //   different bundle id: siriactionsd refuses the
+            //   connection on the first message (4097) and the read
+            //   cannot start at all. Provable from the signature
+            //   itself (Hotd0g.bundleMismatch, the same check the
+            //   signing-health page runs); the fix is reinstalling
+            //   from the official direct-install page so the
+            //   installed bundle id matches the signing.
+            // - Everything else: on 27.3+ the read rides the
+            //   parent-authorization race, which succeeds only
+            //   intermittently under the system limit — a perfect
+            //   signature still loses it. The copy says retry with
+            //   the device unlocked and the screen on, and says
+            //   plainly that re-signing, switching certificates or
+            //   reinstalling will not help.
+            if Hotd0g.bundleMismatch() {
+                return "The signing's application identifier belongs to a different bundle id, so the system service refused the connection (error 4097) and device reading cannot start. Reinstall from the official direct-install page so the installed bundle id matches the signing; signing again under another mismatched bundle id fails the same way."
+            }
+            return "Device reading did not get through this time. On iOS 27.3 and later it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help."
         }
         if code == Int64(GXMGTokenError.raceFailed.rawValue) {
-            return "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel."
+            // The grant landed and the race itself lost: the same
+            // intermittent system limit as above, so the copy stays
+            // on retry — no signing blame here either.
+            return "The iOS 27.3 MobileGestalt cache race did not obtain access this time. Under the system limit it succeeds only intermittently: keep the iPhone unlocked with the screen on and try reading again."
         }
         return "MobileGestalt access was denied. Check the OS version and App Group signing."
     }
