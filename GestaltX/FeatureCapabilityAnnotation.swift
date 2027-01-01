@@ -140,6 +140,38 @@ struct FeatureCapabilitySignals: Equatable, Sendable {
     /// with the live-access lease — the wizard's own dual
     /// condition — instead of any static classification.
     var esimSentinel: VersionSentinelState? = nil
+    /// The same build sentinel, read for the file-channel
+    /// surfaces (app glass, splash lock, PosterBoard): past
+    /// build 24C5049d (iOS 27.3 beta 2) the worse_query
+    /// cross-app container line is blocked, and those pages'
+    /// annotations must say so instead of leaving the fact to
+    /// the page interior. `nil` when no device report has been
+    /// read yet.
+    var fileChannelSentinel: VersionSentinelState? = nil
+    /// Cloud backup readings, from the backup layer's own
+    /// stored state (no network probe is opened for a badge):
+    /// whether the running signature is inside the cloud
+    /// service's scope (our own certificate lines only), whether
+    /// a binding token is stored on this device, the version of
+    /// the newest upload the server confirmed by read-back
+    /// (the digest-matched `confirm(...)` record — the only
+    /// state that counts as verified), and whether an upload is
+    /// still waiting for that read-back. `nil` = not read.
+    var cloudBackupScopeOurs: Bool? = nil
+    var cloudBackupBound: Bool? = nil
+    var cloudBackupConfirmedVersion: Int? = nil
+    var cloudBackupUploadPending: Bool? = nil
+    /// DVT loopback pairing readings: whether a pairing record
+    /// exists in the pairing store (`DVTPairingStore`, the
+    /// durable fact — a record only lands after a completed
+    /// pairing), whether the selected tunnel route is the
+    /// built-in loopback at all (the only route pairing gates),
+    /// and the live view model's verify outcome for this
+    /// process when the support centre could read it
+    /// (`nil` = no live reading, e.g. a detail-card build).
+    var dvtPairingRecordPresent: Bool? = nil
+    var dvtPairingApplicable: Bool? = nil
+    var dvtPairingOutcome: DVTPairingOutcome? = nil
     /// The device language exactly as the eligibility
     /// self-check reads it (`Locale.preferredLanguages.first`).
     /// Caps AI aggregation: while it is not
@@ -233,6 +265,18 @@ struct FeatureCapabilitySignals: Equatable, Sendable {
     }
 }
 
+/// The DVT pairing verify outcome for this process, as the
+/// shared location view model reports it: a verify passed
+/// (`pairingConfirmedAt` set), or a channel check completed
+/// without confirming (the 6.4.12 failure shape — probe fine,
+/// handshake refused). Anything else (never checked, tunnel
+/// not up yet) is no outcome at all and stays `nil` in the
+/// signals, never a guessed failure.
+enum DVTPairingOutcome: Equatable, Sendable {
+    case verified
+    case checkedFailed
+}
+
 /// Resolves the annotation for any feature id — catalog preset,
 /// catalog page, or Aurora registry entry. Pure: every input is
 /// injected through `signals`, so the whole model is testable
@@ -250,22 +294,31 @@ struct FeatureCapabilitySignals: Equatable, Sendable {
 ///    exists, so this stays undetermined with that note).
 /// 6. The high-refresh note (the page's own code states the
 ///    adaptive-rate limit).
-/// 7. The hotd0g-channel pages (the unified card's
+/// 7. Virtual location (before the token-channel rule below,
+///    which also lists it): the packet-tunnel entitlement plus
+///    the loopback pairing verdict — record, applicability and
+///    this process's verify outcome.
+/// 8. The hotd0g-channel pages (the unified card's
 ///    `needsDeviceConditionPageIDs` set), gated on the token
-///    verdict.
-/// 8. Measured special pages and aggregates: the eSIM wizard
+///    verdict; the app-glass entry additionally consumes the
+///    file-channel sentinel, which hard-blocks its channel
+///    from iOS 27.3 beta 2 builds on.
+/// 9. Measured special pages and aggregates: the eSIM wizard
 ///    (model verdict + sentinel/lease dual condition, shared
 ///    with the wizard's own self-check), the beautify centre
 ///    (an aggregate page judged per item inside the page), the
 ///    signing entry (the subscribed overview's material
 ///    verdict), the kernel lab (undetermined here — its own
-///    session gives the live verdict), and the aggregate
-///    entries (`dash.aiOnly`, `dash.unlock`, `extra.modelSpoof`),
+///    session gives the live verdict), the splash lock and
+///    PosterBoard (sentinel-driven, matching their pages' own
+///    build gates), cloud backup (binding + server-confirmed
+///    read-back state), and the aggregate entries
+///    (`dash.aiOnly`, `dash.unlock`, `extra.modelSpoof`),
 ///    whose verdicts are aggregated from their members' real
 ///    evaluations.
-/// 9. The unified card's static page classification (preview-only
+/// 10. The unified card's static page classification (preview-only
 ///    and read-only pages).
-/// 10. Fallback: undetermined, with the feature's own description
+/// 11. Fallback: undetermined, with the feature's own description
 ///    as the static note.
 enum FeatureCapabilityAnnotationResolver {
     static func annotation(
@@ -386,7 +439,23 @@ enum FeatureCapabilityAnnotationResolver {
                                                    "The three high-refresh modes can be enabled as needed; 120 fps is not locked — the system still adapts the rate (per the Global Refresh page)."))
         }
 
-        // 7. hotd0g-channel pages (Facet module, Duo, preference
+        // 7. Virtual location: two real gates, neither of them
+        // the token verdict the generic rule below would apply.
+        // The tunnel entitlement decides whether any tunnel
+        // route exists; on the built-in loopback route the
+        // pairing verdict decides the rest — a stored record
+        // (only a completed pairing writes one), and this
+        // process's verify outcome when the support centre read
+        // the shared view model. A pairing failure used to be
+        // invisible here: the badge claimed availability from
+        // the entitlement alone while the handshake was refused
+        // on the page (the 6.4.11 report).
+        if id == "page.dvtLocation" {
+            return dvtLocationAnnotation(signals: signals, evidence: evidence,
+                                         fallbackNote: fallbackNote)
+        }
+
+        // 8. hotd0g-channel pages (Facet module, Duo, preference
         // pages, app glass, liquid-glass customization): the
         // unified card already files them under "needs a device
         // condition" — the token access channel, which a future
@@ -400,9 +469,10 @@ enum FeatureCapabilityAnnotationResolver {
                 || id == "page.duoAdaptation"
                 || id == "page.appGlass"
                 || id == "page.liquidGlassCustom"
+            let base: FeatureCapabilityAnnotation
             switch signals.hotd0gTokenUsable {
             case true:
-                return make(experimental ? .experimental : .available,
+                base = make(experimental ? .experimental : .available,
                             prerequisites: [prereq], recommendation: .asNeeded,
                             reason: experimental
                                 ? LilaCopy.localized("令牌实读可用，通道已具备；该模块属实验性质，效果以真机观察为准，系统更新可能令通道失效。",
@@ -410,18 +480,32 @@ enum FeatureCapabilityAnnotationResolver {
                                 : LilaCopy.localized("令牌实读可用，通道已具备，可按需使用；写入后按页面说明回读校验。",
                                                      "The token reads usable, so the channel is in place; writes are verified by read-back as the page describes."))
             case false:
-                return make(.unavailable, prerequisites: [prereq], recommendation: .notRecommended,
+                base = make(.unavailable, prerequisites: [prereq], recommendation: .notRecommended,
                             reason: LilaCopy.localized("令牌实读未导入或已失效，令牌通道不可用，开启不会生效；先在签名体检导入或重新生成令牌。",
                                                        "The token reads not-imported or stale, so the token channel is unavailable and enabling would not take effect; import or regenerate the token from the signing check first."))
             case nil:
-                return make(.undetermined, prerequisites: [prereq], recommendation: .undetermined,
+                base = make(.undetermined, prerequisites: [prereq], recommendation: .undetermined,
                             reason: LilaCopy.localized("未能自动判定：尚未实读令牌状态。",
                                                        "Not automatically determined: the token state has not been read yet."),
                             note: L("Needs the token access channel; if this iOS version has patched it, the page explains why it is unavailable."))
             }
+            // App glass additionally rides the file channel
+            // (the file-channel-window hard line is registered
+            // on it): from build 24C5049d (iOS 27.3 beta 2) the
+            // system blocks that channel outright — the W6
+            // browser/statistics code hard-stops there — so a
+            // token-only verdict would keep showing
+            // "experimental" on builds where the page itself
+            // can only show an empty, unreachable list. The
+            // sentinel verdict overlays the token verdict.
+            if id == "page.appGlass", let sentinel = signals.fileChannelSentinel {
+                return appGlassAnnotation(base: base, sentinel: sentinel,
+                                          evidence: evidence, fallbackNote: fallbackNote)
+            }
+            return base
         }
 
-        // 8a. eSIM wizard: NEVER the static page classification.
+        // 9a. eSIM wizard: NEVER the static page classification.
         // Its real verdict is the wizard's own dual condition —
         // the model verdict (A3718) plus `writeBlocked`
         // (sentinel-gated build AND no live lease) from
@@ -432,7 +516,7 @@ enum FeatureCapabilityAnnotationResolver {
                                   fallbackNote: fallbackNote)
         }
 
-        // 8b. Beautify centre: an aggregate page whose children
+        // 9b. Beautify centre: an aggregate page whose children
         // (glass, status bar, wallpapers, …) DO write system
         // configuration, so the static "does not write" reason
         // would be false. Its availability is judged per item
@@ -444,7 +528,7 @@ enum FeatureCapabilityAnnotationResolver {
                                                    "Aggregate page: availability follows the Beautify Centre's own per-item check — its glass, status-bar and wallpaper children all write system configuration and are checked on this device when the page opens; no static verdict is given here."))
         }
 
-        // 8c. Aggregate entries: aggregate the members' real
+        // 9c. Aggregate entries: aggregate the members' real
         // per-item evaluations instead of never judging.
         if id == "dash.aiOnly" || id == "extra.modelSpoof" {
             // Model spoofing's measured surface is the Apple
@@ -482,7 +566,7 @@ enum FeatureCapabilityAnnotationResolver {
                         reason: Self.unverifiedAggregationReason)
         }
 
-        // 8d. Signing: consume the overview signal the support
+        // 9d. Signing: consume the overview signal the support
         // centre already subscribes to (derived in
         // `FeatureCapabilitySignals.signingMaterial`).
         if id == "home.signing" {
@@ -506,7 +590,7 @@ enum FeatureCapabilityAnnotationResolver {
             }
         }
 
-        // 8e. Kernel lab: the channel's own gate lives in
+        // 9e. Kernel lab: the channel's own gate lives in
         // KernelSession (the system window plus the live
         // session state), and the badge layer resolves this
         // entry from the hard-line registry — the annotation
@@ -520,7 +604,61 @@ enum FeatureCapabilityAnnotationResolver {
                         note: CapabilityHardLines.line(forFeature: id)?.statement ?? fallbackNote)
         }
 
-        // 9. The unified card's static page classification:
+        // 9f. Splash lock: a WRITING page (it locks other apps'
+        // splash-ad cache folders), so the static "does not
+        // write" classification below would be false for it.
+        // Its real verdict is the page's own build gate: the
+        // sentinel plus the two channels it tries in order
+        // (container lease, then hotd0g) — the page never
+        // pre-refuses, it measures. The annotation mirrors
+        // exactly that: window open → available (the page
+        // verifies every lock by read-back); lease blocked →
+        // experimental, because the hotd0g attempt is still
+        // real but its outcome is only known on the page.
+        if id == "page.adLock" {
+            return sentinelChannelAnnotation(
+                featureID: id, signals: signals, evidence: evidence,
+                fallbackNote: fallbackNote,
+                openReason: LilaCopy.localized("本机构建在容器通道窗口内（iOS 27.3 beta 1 及之前的构建）：开屏锁会依次实试本地写入、容器租约与令牌通道，每次锁定都回读校验（与开屏锁页内口径同一判定）。",
+                                               "This build is inside the container-channel window (builds through iOS 27.3 beta 1): the splash lock tries local writes, the container lease and the token channel in order and verifies every lock by read-back (the same verdict as the Splash Lock page itself)."),
+                blockedReason: LilaCopy.localized("本机构建已封堵容器租约通道（构建 24C5049d 起，即 iOS 27.3 beta 2 及之后），只剩令牌通道可在页内实试；锁不锁得住以页内实试与回读结果为准，哨兵本身不预先拒绝（与开屏锁页内口径同一判定）。",
+                                                  "This build blocks the container-lease channel (from build 24C5049d, iOS 27.3 beta 2 and later); only the token channel remains, tried for real on the page. Whether a lock holds follows the page's own attempt and read-back — the sentinel never pre-refuses (the same verdict as the Splash Lock page itself)."))
+        }
+
+        // 9g. PosterBoard: the page that actually writes the
+        // system wallpaper library (the posterboard-write-window
+        // hard line is registered on THIS page; the wallpaper
+        // studio is preview-only and keeps the preview verdict
+        // below). Same sentinel discipline as the splash lock:
+        // the store probes the wallpaper container for real on
+        // the page, so a blocked build is experimental — never
+        // a static "does not write" claim.
+        if id == "page.posterBoard" {
+            return sentinelChannelAnnotation(
+                featureID: id, signals: signals, evidence: evidence,
+                fallbackNote: fallbackNote,
+                openReason: LilaCopy.localized("本机构建在壁纸写入窗口内（iOS 26.0 至 27.3 beta 1 构建）：页内探测到系统壁纸容器后即可把壁纸包写入系统壁纸库，装入的壁纸可全部移除（与系统壁纸库页内口径同一判定）。",
+                                               "This build is inside the PosterBoard write window (iOS 26.0 through 27.3 beta 1 builds): once the page probes the system wallpaper container, packs can be written into the system wallpaper library, and everything installed can be removed again (the same verdict as the PosterBoard page itself)."),
+                blockedReason: LilaCopy.localized("本机构建已过文件通道分界（构建 24C5049d 起，即 iOS 27.3 beta 2 及之后），跨应用容器访问被封，系统壁纸容器可能探测不到；页内会实测并给出真实原因，徽标不预先宣称可写（与系统壁纸库页内口径同一判定）。",
+                                                  "This build is past the file-channel line (from build 24C5049d, iOS 27.3 beta 2 and later): cross-app container access is blocked, so the system wallpaper container may not be found. The page measures and states the real reason; the badge does not claim writability up front (the same verdict as the PosterBoard page itself)."))
+        }
+
+        // 9h. Cloud backup: the registry lists it available,
+        // but no branch covered it, so the badge sat on
+        // "unverified" forever — even on devices where the
+        // server already holds backups this client uploaded
+        // and confirmed by read-back. The verified state is
+        // exactly that confirmation record (digest-matched
+        // download, written only by `confirm(...)`); a stored
+        // binding without a confirmation is set up but not yet
+        // verified, and an out-of-scope signature closes the
+        // cloud side by design (local backup is unaffected).
+        if id == "extra.cloudBackup" {
+            return cloudBackupAnnotation(signals: signals, evidence: evidence,
+                                         fallbackNote: fallbackNote)
+        }
+
+        // 10. The unified card's static page classification:
         // preview-only pages never write anything; pages outside
         // every writing set are read-only.
         if FeatureCardDetailBuilder.previewOnlyPageIDs.contains(id) {
@@ -551,7 +689,7 @@ enum FeatureCapabilityAnnotationResolver {
                                                    "Not automatically determined: per-key verdicts are given on the MG Control page from model/iOS scope, live values and the sentinel state (MGKeyCompatibility)."))
         }
 
-        // 10. Fallback: no real signal and no grounded static
+        // 11. Fallback: no real signal and no grounded static
         // classification covers this feature.
         return make(.undetermined, recommendation: .undetermined,
                     reason: LilaCopy.localized("未能自动判定：暂无真实信号覆盖此功能，按页面说明按需使用。",
@@ -630,6 +768,250 @@ enum FeatureCapabilityAnnotationResolver {
                         reason: LilaCopy.localized("系统版本已封堵核心写入且实测租约未拿到，新卡写不进去；已写好的 eSIM 可能还能用。想写卡须用停留在 iOS 27.0–27.2.1 的设备（与向导页内自检同一判定）。",
                                                    "Core writes are blocked on this iOS build and no live lease was granted, so no new eSIM can be written; eSIMs already written may keep working. Use a device still on iOS 27.0–27.2.1 (the same verdict as the wizard's own self-check)."))
         }
+    }
+
+    // MARK: - App glass (file-channel sentinel overlay)
+
+    /// The app-glass annotation once the file-channel sentinel
+    /// is known: the sentinel state joins the prerequisites,
+    /// and a blocked build overrides the token verdict with
+    /// the block itself — on those builds the channel the
+    /// feature rides is hard-stopped by the system, whatever
+    /// the token says. A supported build keeps the token
+    /// verdict untouched; an unreadable build keeps it too
+    /// (the prerequisite row simply stays undecided).
+    private static func appGlassAnnotation(
+        base: FeatureCapabilityAnnotation,
+        sentinel: VersionSentinelState,
+        evidence: [String], fallbackNote: String?
+    ) -> FeatureCapabilityAnnotation {
+        let sentinelPrereq = FeatureCapabilityPrerequisite(
+            title: LilaCopy.localized("文件通道构建哨兵", "file-channel build sentinel"),
+            satisfied: {
+                switch sentinel {
+                case .supported: return true
+                case .blocked: return false
+                case .unknownBuild: return nil
+                }
+            }())
+        let prerequisites = base.prerequisites + [sentinelPrereq]
+        if case .blocked(let build) = sentinel {
+            return FeatureCapabilityAnnotation(
+                featureID: base.featureID, availability: .unavailable,
+                prerequisites: prerequisites, recommendation: .notRecommended,
+                recommendationReason: LilaCopy.localized("本机构建（\(build)）已封堵文件通道：自 iOS 27.3 beta 2（构建 24C5049d）起跨应用容器访问被系统挡住，文件浏览与统计会直接返回不可达，App 玻璃的跨应用读写在本机用不了；停留在 27.3 beta 1 及之前构建的设备不受影响。",
+                                                         "This build (\(build)) blocks the file channel: from iOS 27.3 beta 2 (build 24C5049d) the system stops cross-app container access, file browsing and statistics return unreachable, and the app-glass cross-app reads/writes cannot run here. Devices still on 27.3 beta 1 or earlier builds are unaffected."),
+                evidence: evidence, staticNote: fallbackNote)
+        }
+        return FeatureCapabilityAnnotation(
+            featureID: base.featureID, availability: base.availability,
+            prerequisites: prerequisites, recommendation: base.recommendation,
+            recommendationReason: base.recommendationReason,
+            evidence: evidence, staticNote: base.staticNote)
+    }
+
+    // MARK: - Virtual location (tunnel + pairing)
+
+    /// The virtual-location annotation: packet-tunnel first
+    /// (no tunnel entitlement, no route at all), then — on
+    /// the built-in loopback route only — the pairing verdict.
+    /// The live verify outcome, when the support centre read
+    /// it from the shared view model, outranks the stored
+    /// record: a record proves a pairing completed once, the
+    /// outcome proves whether the handshake still verifies.
+    private static func dvtLocationAnnotation(
+        signals: FeatureCapabilitySignals, evidence: [String],
+        fallbackNote: String?
+    ) -> FeatureCapabilityAnnotation {
+        let id = "page.dvtLocation"
+        func make(_ availability: FeatureCapabilityAvailability,
+                  prerequisites: [FeatureCapabilityPrerequisite],
+                  recommendation: FeatureCapabilityRecommendation,
+                  reason: String) -> FeatureCapabilityAnnotation {
+            FeatureCapabilityAnnotation(
+                featureID: id, availability: availability,
+                prerequisites: prerequisites, recommendation: recommendation,
+                recommendationReason: reason, evidence: evidence,
+                staticNote: fallbackNote)
+        }
+        let tunnelPrereq = FeatureCapabilityPrerequisite(
+            title: LilaCopy.localized("packet-tunnel 签名权限", "packet-tunnel entitlement"),
+            satisfied: signals.packetTunnelEntitlement)
+        let pairingSatisfied: Bool?
+        switch signals.dvtPairingOutcome {
+        case .verified: pairingSatisfied = true
+        case .checkedFailed: pairingSatisfied = false
+        case nil: pairingSatisfied = signals.dvtPairingRecordPresent
+        }
+        let pairingPrereq = FeatureCapabilityPrerequisite(
+            title: LilaCopy.localized("本机回环配对", "built-in loopback pairing"),
+            satisfied: pairingSatisfied)
+        let prerequisites = [tunnelPrereq, pairingPrereq]
+        switch signals.packetTunnelEntitlement {
+        case false:
+            return make(.unavailable, prerequisites: prerequisites, recommendation: .notRecommended,
+                        reason: LilaCopy.localized("签名实读不含 packet-tunnel 权限，无法在本机建立隧道连接，虚拟定位用不了；换权限完整的证书重装后即可使用（节点与订阅的导入管理不依赖此权限）。",
+                                                   "The signed entitlements have no packet-tunnel value, so no tunnel connection can start here and virtual location is unavailable; reinstall with a complete certificate to use it (importing and managing nodes never needed it)."))
+        case nil:
+            return make(.undetermined, prerequisites: prerequisites, recommendation: .undetermined,
+                        reason: LilaCopy.localized("未能自动判定：尚未实读本机签名权限，进入虚拟定位页会给出明确结论。",
+                                                   "Not automatically determined: the signed entitlements have not been read yet; the Virtual Location page states the verdict explicitly."))
+        case true:
+            break
+        }
+        // External tunnel routes never pair with this device;
+        // pairing gates only the built-in loopback.
+        if signals.dvtPairingApplicable == false {
+            return make(.available, prerequisites: [tunnelPrereq], recommendation: .asNeeded,
+                        reason: LilaCopy.localized("当前走外部隧道提供方路线，不需要本机回环配对；签名实读包含 packet-tunnel 权限，可按需使用。",
+                                                   "The selected route is an external tunnel provider, which needs no loopback pairing with this device; the signed entitlements include packet-tunnel, so it can be used as needed."))
+        }
+        switch signals.dvtPairingOutcome {
+        case .verified:
+            return make(.available, prerequisites: prerequisites, recommendation: .asNeeded,
+                        reason: LilaCopy.localized("签名实读包含 packet-tunnel 权限，且本机回环配对已在本次启动中验证通过，可按需使用。",
+                                                   "The signed entitlements include packet-tunnel, and the loopback pairing has verified successfully this launch, so it can be used as needed."))
+        case .checkedFailed:
+            return make(.unavailable, prerequisites: prerequisites, recommendation: .notRecommended,
+                        reason: LilaCopy.localized("最近一次配对验证未通过：探测能连通，但配对握手没有完成（页内诊断行有失败阶段与错误码）。到虚拟定位页保持解锁亮屏后重新检查，仍失败再重新配对。",
+                                                   "The latest pairing verify did not pass: the probe connects, but the pairing handshake did not complete (the page's diagnostic line names the stage and error code). Keep the device unlocked and lit, re-check on the Virtual Location page, and re-pair if it still fails."))
+        case nil:
+            break
+        }
+        switch signals.dvtPairingRecordPresent {
+        case true:
+            return make(.available, prerequisites: prerequisites, recommendation: .asNeeded,
+                        reason: LilaCopy.localized("签名实读包含 packet-tunnel 权限，且已有本机回环配对记录；本次启动尚未复验，进入虚拟定位页会自动复验。",
+                                                   "The signed entitlements include packet-tunnel and a loopback pairing record exists; it has not been re-verified this launch — opening the Virtual Location page re-verifies it automatically."))
+        case false:
+            if signals.dvtPairingApplicable == true {
+                return make(.unavailable, prerequisites: prerequisites, recommendation: .notRecommended,
+                            reason: LilaCopy.localized("尚未完成本机回环配对，虚拟定位用不了；到虚拟定位页按引导完成一次配对后即可使用。",
+                                                       "Loopback pairing with this device has not been completed, so virtual location is unavailable; complete the guided pairing once on the Virtual Location page to use it."))
+            }
+            return make(.undetermined, prerequisites: prerequisites, recommendation: .undetermined,
+                        reason: LilaCopy.localized("未能自动判定：没有读到配对记录，且当前隧道提供方未读到，无法判定是否需要配对；进入虚拟定位页会给出明确结论。",
+                                                   "Not automatically determined: no pairing record was read and the current tunnel provider could not be read either, so whether pairing is needed cannot be judged; the Virtual Location page states the verdict explicitly."))
+        case nil:
+            return make(.undetermined, prerequisites: prerequisites, recommendation: .undetermined,
+                        reason: LilaCopy.localized("未能自动判定：配对记录尚未读到（钥匙串读取未完成），进入虚拟定位页会给出明确结论。",
+                                                   "Not automatically determined: the pairing record has not been read yet (the Keychain read did not complete); the Virtual Location page states the verdict explicitly."))
+        }
+    }
+
+    // MARK: - Sentinel-channel pages (splash lock, PosterBoard)
+
+    /// The shared annotation for pages whose own code gates on
+    /// the build sentinel and then MEASURES on the page (the
+    /// splash lock's lease→hotd0g attempts, the PosterBoard
+    /// store's container probe): window open → available;
+    /// sentinel-blocked → experimental (a real measured path
+    /// remains, its outcome is the page's to state); build
+    /// unread → undetermined. Never the static page
+    /// classification — both pages write system state.
+    private static func sentinelChannelAnnotation(
+        featureID id: String,
+        signals: FeatureCapabilitySignals, evidence: [String],
+        fallbackNote: String?,
+        openReason: String, blockedReason: String
+    ) -> FeatureCapabilityAnnotation {
+        func make(_ availability: FeatureCapabilityAvailability,
+                  recommendation: FeatureCapabilityRecommendation,
+                  reason: String) -> FeatureCapabilityAnnotation {
+            FeatureCapabilityAnnotation(
+                featureID: id, availability: availability,
+                prerequisites: [
+                    FeatureCapabilityPrerequisite(
+                        title: LilaCopy.localized("文件通道构建哨兵", "file-channel build sentinel"),
+                        satisfied: signals.fileChannelSentinel.flatMap {
+                            switch $0 {
+                            case .supported: return true
+                            case .blocked: return false
+                            case .unknownBuild: return nil
+                            }
+                        }),
+                    FeatureCapabilityPrerequisite(
+                        title: LilaCopy.localized("MobileGestalt 实时访问通道", "MobileGestalt live access"),
+                        satisfied: signals.liveAccessAvailable),
+                ],
+                recommendation: recommendation, recommendationReason: reason,
+                evidence: evidence, staticNote: fallbackNote)
+        }
+        switch signals.fileChannelSentinel {
+        case .supported:
+            return make(.available, recommendation: .asNeeded, reason: openReason)
+        case .blocked:
+            return make(.experimental, recommendation: .asNeeded, reason: blockedReason)
+        case .unknownBuild, nil:
+            return make(.undetermined, recommendation: .undetermined,
+                        reason: LilaCopy.localized("未能自动判定：本机系统构建号尚未读到，通道窗口无法判定；进入页面会按本机构建给出明确结论。",
+                                                   "Not automatically determined: this device's OS build has not been read yet, so the channel window cannot be judged; the page states the verdict for this build explicitly."))
+        }
+    }
+
+    // MARK: - Cloud backup (binding + server-confirmed state)
+
+    /// The cloud-backup annotation, from the backup layer's
+    /// own stored state. Verified means one thing only: an
+    /// upload whose bytes the client downloaded back from the
+    /// server and matched by digest (`confirm(...)` writes
+    /// the confirmed version, nothing else does). A stored
+    /// binding alone is setup, not verification; a pending
+    /// upload is neither; an out-of-scope signature closes
+    /// the cloud side by design and says so.
+    private static func cloudBackupAnnotation(
+        signals: FeatureCapabilitySignals, evidence: [String],
+        fallbackNote: String?
+    ) -> FeatureCapabilityAnnotation {
+        func make(_ availability: FeatureCapabilityAvailability,
+                  recommendation: FeatureCapabilityRecommendation,
+                  reason: String) -> FeatureCapabilityAnnotation {
+            FeatureCapabilityAnnotation(
+                featureID: "extra.cloudBackup", availability: availability,
+                prerequisites: [
+                    FeatureCapabilityPrerequisite(
+                        title: LilaCopy.localized("签名在云备份服务范围内（紫序证书）", "Signing inside the cloud-backup scope (LilaShift certificates)"),
+                        satisfied: signals.cloudBackupScopeOurs),
+                    FeatureCapabilityPrerequisite(
+                        title: LilaCopy.localized("本机已绑定云备份", "Cloud backup bound on this device"),
+                        satisfied: signals.cloudBackupBound),
+                    FeatureCapabilityPrerequisite(
+                        title: LilaCopy.localized("服务器回读核实", "Server read-back confirmation"),
+                        satisfied: signals.cloudBackupConfirmedVersion != nil
+                            ? true
+                            : (signals.cloudBackupBound == true ? false : nil)),
+                ],
+                recommendation: recommendation, recommendationReason: reason,
+                evidence: evidence, staticNote: fallbackNote)
+        }
+        if let version = signals.cloudBackupConfirmedVersion {
+            return make(.available, recommendation: .asNeeded,
+                        reason: LilaCopy.localized("已绑定且已验证：服务器持有本机上传的云备份（最新已确认版本 \(version)），该记录只在上传字节被下载回读、摘要核对一致后才写入。恢复时仍验本机密钥。",
+                                                   "Bound and verified: the server holds a cloud backup uploaded from this device (latest confirmed version \(version)) — that record is written only after the uploaded bytes are downloaded back and matched by digest. Restores still prove the device key."))
+        }
+        if signals.cloudBackupScopeOurs == false {
+            return make(.undetermined, recommendation: .undetermined,
+                        reason: LilaCopy.localized("云端上传只服务紫序证书（自有团队线与合作线）签名的安装，当前签名不在服务范围，云端上传关闭；本地备份不受影响，照常可用。",
+                                                   "Cloud upload serves only installs signed with LilaShift certificates (the team line and the partner line); this signature is outside that scope, so cloud upload is off. Local backup is unaffected and keeps working."))
+        }
+        if signals.cloudBackupBound == true {
+            if signals.cloudBackupUploadPending == true {
+                return make(.undetermined, recommendation: .undetermined,
+                            reason: LilaCopy.localized("已绑定，有一份上传正等待服务器回读核实；核实通过前不记为已验证，打开云备份页可查看进度与原因。",
+                                                       "Bound, with one upload still waiting for the server read-back confirmation; it does not count as verified until that passes — open the Cloud Backup page for its progress and reason."))
+            }
+            return make(.undetermined, recommendation: .undetermined,
+                        reason: LilaCopy.localized("已绑定，但尚无经服务器回读核实的备份记录；完成一次备份并通过回读核实后，这里会显示已验证。",
+                                                   "Bound, but no backup has been confirmed by server read-back yet; once a backup completes and passes read-back confirmation, this shows verified."))
+        }
+        if signals.cloudBackupBound == false {
+            return make(.undetermined, recommendation: .undetermined,
+                        reason: LilaCopy.localized("尚未绑定云备份：在云备份页开启并完成首次备份后，服务器回读核实的结果会反映到这里。",
+                                                   "Cloud backup is not bound yet: enable it on the Cloud Backup page and complete a first backup, and the server read-back result will show here."))
+        }
+        return make(.undetermined, recommendation: .undetermined,
+                    reason: LilaCopy.localized("未能自动判定：绑定状态尚未读到，打开云备份页可看本机绑定与最近备份的真实状态。",
+                                               "Not automatically determined: the binding state has not been read yet; open the Cloud Backup page for this device's binding and latest-backup state."))
     }
 
     // MARK: - Aggregation

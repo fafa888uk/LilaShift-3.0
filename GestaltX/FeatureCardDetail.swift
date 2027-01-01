@@ -144,6 +144,12 @@ enum FeatureCardDetailBuilder {
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
         "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
         "page.appGlass", "page.liquidGlassCustom",
+        // The splash lock writes other apps' cache folders and
+        // PosterBoard writes the system wallpaper library: both
+        // are writing pages, whatever their channel state is on
+        // a given build (their annotations carry the sentinel
+        // verdict; the classification only states the write).
+        "page.adLock", "page.posterBoard",
     ]).union(preferenceIDs)
 
     /// Device prerequisites are distinct from preset compatibility.
@@ -317,6 +323,10 @@ enum FeatureCardDetailBuilder {
                 return L("WeChat/QQ local experiment switch")
             case "page.liquidGlassCustom":
                 return LilaCopy.localized("全局偏好域液态玻璃键", "Liquid Glass keys in the global preference domain")
+            case "page.adLock":
+                return LilaCopy.localized("其他应用的开屏广告缓存文件夹（锁定与恢复）", "Other apps' splash-ad cache folders (lock and restore)")
+            case "page.posterBoard":
+                return LilaCopy.localized("系统锁屏壁纸库", "The system Lock Screen wallpaper library")
             default:
                 return L("Preview and export only — nothing is changed.")
             }
@@ -369,6 +379,10 @@ enum FeatureCardDetailBuilder {
             return L("Restore from Personalization Backups, or the restore button on the tool page.")
         case "page.appGlass":
             return L("Use Restore on the tool page to put the original switch state back.")
+        case "page.adLock":
+            return LilaCopy.localized("在开屏锁页内点恢复（单个或全部）即可还原被锁的缓存文件夹。", "Restore (single or all) on the Splash Lock page puts the locked cache folders back.")
+        case "page.posterBoard":
+            return LilaCopy.localized("在系统壁纸库页内移除装入的壁纸即可恢复。", "Remove the installed wallpapers on the PosterBoard page to restore.")
         case "page.liquidGlassCustom":
             return LilaCopy.localized("在本页关掉开关或点「重置全部」，恢复写入前原值后重启。", "Turn switches off or Reset All on the tool page to restore pre-write originals, then reboot.")
         case "page.duoAdaptation":

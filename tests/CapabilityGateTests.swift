@@ -35,7 +35,11 @@ final class CapabilityGateTests: XCTestCase {
         XCTAssertEqual(CapabilityGate.mapToken(.unchecked), .available)
         XCTAssertEqual(CapabilityGate.mapToken(.notImported), .needsPrerequisite(.importToken))
         XCTAssertEqual(CapabilityGate.mapToken(.stale), .needsPrerequisite(.importToken))
-        XCTAssertEqual(CapabilityGate.mapToken(.partial(coveredCount: 1)), .needsPrerequisite(.importToken))
+        // Partial coverage is neutral in the one token-health
+        // table (HomeTokenStatus.isHealthy): the token is live,
+        // importing another is not the remedy, so the gate must
+        // not re-derive it as an import prerequisite.
+        XCTAssertEqual(CapabilityGate.mapToken(.partial(coveredCount: 1)), .available)
     }
 
     func testTunnelGroupFallsTogether() {
@@ -59,6 +63,11 @@ final class CapabilityGateTests: XCTestCase {
 
     func testHardLineLookup() {
         XCTAssertEqual(CapabilityHardLines.line(forFeature: "page.appGlass")?.id, "file-channel-window")
+        // The PosterBoard write window is registered on the
+        // page that writes the wallpaper library, not on the
+        // preview-only studio.
+        XCTAssertEqual(CapabilityHardLines.line(forFeature: "page.posterBoard")?.id, "posterboard-write-window")
+        XCTAssertNil(CapabilityHardLines.line(forFeature: "page.wallpaperStudio"))
         XCTAssertNil(CapabilityHardLines.line(forFeature: "page.signingHealth"))
     }
 

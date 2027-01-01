@@ -255,4 +255,110 @@ final class FeatureCapabilityAggregationTests: XCTestCase {
         XCTAssertFalse(annotation.recommendationReason.contains("does not write system configuration"),
                        "The old static reason was false for this writing aggregate page")
     }
+
+    // MARK: - Full-matrix annotation fixes (X5/X6/X8/X9/X10/X12)
+
+    func testAppGlassBlockedSentinelOverridesUsableToken() {
+        var signals = FeatureCapabilitySignals()
+        signals.hotd0gTokenUsable = true
+        signals.fileChannelSentinel = .blocked(build: VersionSentinel.blockedFromBuild)
+        let annotation = FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "page.appGlass", signals: signals)
+        XCTAssertEqual(annotation.availability, .unavailable,
+                       "From 24C5049d the file channel is hard-blocked; a usable token must not keep the badge experimental")
+    }
+
+    func testAppGlassSupportedSentinelKeepsTokenVerdict() {
+        var signals = FeatureCapabilitySignals()
+        signals.hotd0gTokenUsable = true
+        signals.fileChannelSentinel = .supported
+        let annotation = FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "page.appGlass", signals: signals)
+        XCTAssertEqual(annotation.availability, .experimental,
+                       "Inside the window the token verdict stands (app glass stays experimental)")
+    }
+
+    func testAdLockFollowsSentinelNotStaticClassification() {
+        var blocked = FeatureCapabilitySignals()
+        blocked.fileChannelSentinel = .blocked(build: VersionSentinel.blockedFromBuild)
+        XCTAssertEqual(FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "page.adLock", signals: blocked).availability, .experimental,
+                       "Lease blocked but hotd0g still tried on the page: experimental, never the static write-free claim")
+        var supported = FeatureCapabilitySignals()
+        supported.fileChannelSentinel = .supported
+        XCTAssertEqual(FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "page.adLock", signals: supported).availability, .available)
+        XCTAssertEqual(FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "page.adLock", signals: .empty).availability, .undetermined,
+                       "No build read: no verdict, and never a static available")
+    }
+
+    func testPosterBoardFollowsSentinel() {
+        var blocked = FeatureCapabilitySignals()
+        blocked.fileChannelSentinel = .blocked(build: VersionSentinel.blockedFromBuild)
+        XCTAssertEqual(FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "page.posterBoard", signals: blocked).availability, .experimental)
+        var supported = FeatureCapabilitySignals()
+        supported.fileChannelSentinel = .supported
+        XCTAssertEqual(FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "page.posterBoard", signals: supported).availability, .available)
+    }
+
+    func testCloudBackupConfirmedUploadIsAvailable() {
+        var signals = FeatureCapabilitySignals()
+        signals.cloudBackupScopeOurs = true
+        signals.cloudBackupBound = true
+        signals.cloudBackupConfirmedVersion = 3
+        let annotation = FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "extra.cloudBackup", signals: signals)
+        XCTAssertEqual(annotation.availability, .available,
+                       "A server read-back-confirmed upload is the verified state the badge must show")
+    }
+
+    func testCloudBackupBoundWithoutConfirmationStaysUnverified() {
+        var signals = FeatureCapabilitySignals()
+        signals.cloudBackupScopeOurs = true
+        signals.cloudBackupBound = true
+        let annotation = FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "extra.cloudBackup", signals: signals)
+        XCTAssertEqual(annotation.availability, .undetermined,
+                       "A binding alone is setup, not verification")
+    }
+
+    func testDVTLocationPairingVerdictFlowsIntoAnnotation() {
+        var failed = FeatureCapabilitySignals()
+        failed.packetTunnelEntitlement = true
+        failed.dvtPairingApplicable = true
+        failed.dvtPairingRecordPresent = true
+        failed.dvtPairingOutcome = .checkedFailed
+        XCTAssertEqual(FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "page.dvtLocation", signals: failed).availability, .unavailable,
+                       "A failed pairing verify must surface in the annotation, not stay hidden behind the entitlement")
+        var absent = FeatureCapabilitySignals()
+        absent.packetTunnelEntitlement = true
+        absent.dvtPairingApplicable = true
+        absent.dvtPairingRecordPresent = false
+        XCTAssertEqual(FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "page.dvtLocation", signals: absent).availability, .unavailable)
+        var verified = FeatureCapabilitySignals()
+        verified.packetTunnelEntitlement = true
+        verified.dvtPairingApplicable = true
+        verified.dvtPairingOutcome = .verified
+        XCTAssertEqual(FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "page.dvtLocation", signals: verified).availability, .available)
+    }
+
+    func testDVTLocationBadgeRoutesPairingFailureToPairingStep() {
+        var signals = FeatureCapabilitySignals()
+        signals.packetTunnelEntitlement = true
+        signals.dvtPairingApplicable = true
+        signals.dvtPairingRecordPresent = false
+        let annotation = FeatureCapabilityAnnotationResolver.annotation(
+            featureID: "page.dvtLocation", signals: signals)
+        let state = FeatureSupportResolver.resolve(
+            featureID: "page.dvtLocation", annotation: annotation,
+            gate: .available, os: (27, 0, 1), kernelSessionActive: nil)
+        XCTAssertEqual(state, .actionable(.completePairing),
+                       "Gate passed + pairing missing must read as a step to complete, not plain availability")
+    }
 }

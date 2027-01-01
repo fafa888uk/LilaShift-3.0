@@ -115,6 +115,14 @@ enum HomeTokenStatus: Equatable {
         }
     }
 
+    /// The ONE token-health table every layer reads: the home
+    /// card's dot, the capability annotation's token signal
+    /// (`FeatureCapabilitySignals.hotd0gTokenUsable`) and the
+    /// gate mapping (`CapabilityGate.mapToken`) all derive
+    /// from this verdict and must not re-derive their own —
+    /// `.partial` in particular is neutral here (a live token
+    /// whose set does not cover the Library root), so no layer
+    /// may present it as an import-the-token prerequisite.
     var isHealthy: Bool? {
         switch self {
         case .notNeeded, .usable: return true
