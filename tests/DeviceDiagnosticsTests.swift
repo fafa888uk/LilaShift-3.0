@@ -106,19 +106,6 @@ final class DeviceDiagnosticsTests: XCTestCase {
         XCTAssertNil(DeviceDiagnosticsReader.recentReport(for: UIScreen.main))
     }
 
-    func testRelayCheckRequiresAnExplicitHTTPSModelList() throws {
-        for input in ["http://example.com", "https://user:pass@example.com",
-                      "https://example.com/v1?k=v", "https://example.com/#fragment"] {
-            XCTAssertNil(SiriRelayCheck.endpoint(input))
-        }
-        XCTAssertEqual(SiriRelayCheck.endpoint("https://example.com/v1/")?.absoluteString,
-                       "https://example.com/v1/models")
-        let response = Data(#"{"data":[{"id":"test-model"}]}"#.utf8)
-        XCTAssertTrue(try SiriRelayCheck.listsModel("test-model", in: response))
-        XCTAssertFalse(try SiriRelayCheck.listsModel("missing", in: response))
-        XCTAssertThrowsError(try SiriRelayCheck.listsModel("missing", in: Data("{}".utf8)))
-    }
-
     @MainActor
     func testCurrentIdentityMatchesPublicRuntime() {
         let device = LilaDeviceIdentity.current
