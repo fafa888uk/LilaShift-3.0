@@ -19394,25 +19394,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MobileGestalt 缓存通道（GestaltX GX 访问层）诊断。本页只做探测，不写入任何内容；探测通过也不代表任何功能已经生效。"
+            "value": "MobileGestalt 缓存通道（GX 访问层）诊断。本页只做探测，不写入任何内容；探测通过也不代表任何功能已经生效。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "MobileGestalt 快取通道（GestaltX GX 存取層）診斷。本頁只做探測，不寫入任何內容；探測通過也不代表任何功能已經生效。"
+            "value": "MobileGestalt 快取通道（GX 存取層）診斷。本頁只做探測，不寫入任何內容；探測通過也不代表任何功能已經生效。"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "MobileGestalt 快取通道（GestaltX GX 存取層）診斷。本頁只做探測，不寫入任何內容；探測通過也不代表任何功能已經生效。"
+            "value": "MobileGestalt 快取通道（GX 存取層）診斷。本頁只做探測，不寫入任何內容；探測通過也不代表任何功能已經生效。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "MobileGestalt 快取通道（GestaltX GX 存取層）診斷。本頁只做探測，不寫入任何內容；探測通過也不代表任何功能已經生效。"
+            "value": "MobileGestalt 快取通道（GX 存取層）診斷。本頁只做探測，不寫入任何內容；探測通過也不代表任何功能已經生效。"
           }
         }
       }

@@ -23,6 +23,7 @@ REGISTRY = (ROOT / "GestaltX" / "AuroraFeatureRegistry.swift").read_text(encodin
 DEST = (ROOT / "GestaltX" / "AuroraDestination.swift").read_text(encoding="utf-8")
 HOST = (ROOT / "GestaltX" / "AuroraClassicPageHost.swift").read_text(encoding="utf-8")
 BRAND = (ROOT / "GestaltX" / "LilaBrandUI.swift").read_text(encoding="utf-8")
+DIRECTORY = (ROOT / "GestaltX" / "AuroraToolDirectory.swift").read_text(encoding="utf-8")
 
 
 class HomeRollbackStructureTests(unittest.TestCase):
@@ -54,6 +55,23 @@ class HomeRollbackStructureTests(unittest.TestCase):
         self.assertNotIn("private func commonBand", HOME)
         self.assertNotIn("minHeight: 74", HOME)
         self.assertNotIn("bandGlyph", HOME)
+
+    def test_cloud_backup_entry_restored_in_tool_directory_backup_group(self):
+        # AUDIT-6411-APP P2-5 placement ruling: in 6.4.9 (326bd915)
+        # cloud backup held no home-section row and no directory
+        # slot — its only Home presence was the status-card link,
+        # which the rollback never touched and which still stands.
+        # The independent entry was new in 6.4.10, so under the
+        # 6.4.9-first ruling it is restored in the tool directory's
+        # backup group, NOT as a home-section row.
+        backup = DIRECTORY.split("var orderedIDs", 1)[1].split("case .backup:")[1].split("]")[0]
+        self.assertIn('"page.backups", "extra.cloudBackup"', backup)
+        sections = HOME.split("static var sections")[1].split("]\n    }")[0]
+        self.assertNotIn('"extra.cloudBackup"', sections)
+        # The 6.4.9-era status-card entry is still wired to the
+        # real cloud backup page.
+        self.assertIn("NavigationLink { CloudBackupView() }", HOME)
+        self.assertIn('accessibilityIdentifier("aurora-home-cloud")', HOME)
 
     def test_cloud_backup_and_model_spoof_registered_and_routed(self):
         self.assertIn('id: "extra.cloudBackup"', REGISTRY)

@@ -480,6 +480,48 @@ final class CamloStudioTests: XCTestCase {
         XCTAssertEqual(descriptors.first?.1, .collections)
     }
 
+    // Upstream GestaltX 45a16b7, transplanted verbatim: legacy
+    // packs zipped on macOS carry a __MACOSX tree whose AppleDouble
+    // mirror of the descriptor folder must not be discovered as a
+    // second descriptor.
+    func testWallpaperDescriptorsSkipMacOSXMetadataTree() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("WallpaperMacOSXTests-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let marker = "com.apple.posterkit.provider.descriptor.identifier"
+        for base in ["pack", "pack/__MACOSX"] {
+            let descriptor = directory.appendingPathComponent("\(base)/descriptors/one", isDirectory: true)
+            try FileManager.default.createDirectory(at: descriptor, withIntermediateDirectories: true)
+            try Data("1".utf8).write(to: descriptor.appendingPathComponent(marker))
+        }
+        let descriptors = try WallpaperPackages.descriptors(in: directory.appendingPathComponent("pack"))
+        XCTAssertEqual(descriptors.count, 1)
+        XCTAssertFalse(descriptors[0].0.path.contains("__MACOSX"))
+    }
+
+    // Upstream GestaltX 45a16b7, transplanted verbatim: a legacy
+    // pack missing the descriptor.identifier marker gets it created
+    // during randomize, carrying the same generated number the
+    // plist identifiers are rewritten to.
+    func testWallpaperRandomizeCreatesMissingDescriptorMarker() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("WallpaperMarkerTests-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let plist: [String: Any] = ["identifier": 1]
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
+            .write(to: directory.appendingPathComponent("Wallpaper.plist"))
+        try WallpaperPackages.randomize(directory)
+        let marker = directory.appendingPathComponent("com.apple.posterkit.provider.descriptor.identifier")
+        let markerValue = try String(decoding: Data(contentsOf: marker), as: UTF8.self)
+        let rewritten = try XCTUnwrap(PropertyListSerialization.propertyList(
+            from: Data(contentsOf: directory.appendingPathComponent("Wallpaper.plist")),
+            format: nil) as? [String: Any])
+        XCTAssertEqual(markerValue, String(describing: try XCTUnwrap(rewritten["identifier"] as? NSNumber)))
+        XCTAssertNotEqual(markerValue, "1")
+    }
+
     func testVideoWallpaperCoverRenderCapsAtScreenPixels() throws {
         let screen = CamloVideoWallpaperScreen(
             logicalSize: CGSize(width: 100, height: 200), scale: 3, isPad: false)

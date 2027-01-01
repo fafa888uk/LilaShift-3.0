@@ -548,13 +548,13 @@ enum LilaFeatureRegistry {
             category: .profile, systemImage: "arrow.down.circle",
             routeID: "aurora:otaUpdateCenter", status: .available, risk: .low,
             compatibility: nil))
-        // Home-band entries (6.4.10 layout ruling): cloud backup
-        // and model spoofing are home-band items without a
-        // standalone catalog page — cloud backup has its own
-        // view, and the spoof cards live on the Apple
-        // Intelligence page. Registered, like the node
-        // subscription entry above, so search and the home
-        // bands point at the closest REAL page, honestly.
+        // Entries without a standalone catalog page: model
+        // spoofing is a Home compact row, cloud backup lives in
+        // the tool directory's backup group (and the Home status
+        // card) — cloud backup has its own view, and the spoof
+        // cards live on the Apple Intelligence page. Registered,
+        // like the node subscription entry above, so search and
+        // the directory point at the closest REAL page, honestly.
         features.append(LilaFeature(
             id: "extra.cloudBackup", nameZH: LilaCopy.localized("云备份", "Cloud Backup"), nameEN: "Cloud Backup",
             summary: LilaCopy.localized("在本机加密后上传的云端备份，恢复时验本机密钥。",

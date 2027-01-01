@@ -103,6 +103,22 @@ class LocalizationTests(unittest.TestCase):
                     unit = entry["localizations"][language]["stringUnit"]
                     self.assertTrue(unit["value"].strip())
         intro = (ROOT / "GestaltX/BrandSplashView.swift").read_text(encoding="utf-8")
+        # AUDIT-6411-UPSTREAM small item two: no user-visible string
+        # names an upstream project. The MG-cache diagnostics entry
+        # previously read "（GestaltX GX 访问层）" in its Chinese
+        # localizations; it is now the neutral "（GX 访问层）" in
+        # every locale the entry ships.
+        for key, entry in catalog["strings"].items():
+            for language, localization in entry["localizations"].items():
+                with self.subTest(key=key, language=language):
+                    self.assertNotIn("GestaltX", localization["stringUnit"]["value"])
+        diag = catalog["strings"][
+            "Diagnostics for the MobileGestalt cache route. Probing only — "
+            "this page writes nothing, and a granted probe does not mean "
+            "any feature has taken effect."]
+        self.assertIn("（GX 访问层）", diag["localizations"]["zh-Hans"]["stringUnit"]["value"])
+        for language in ("zh-Hant", "zh-Hant-HK", "zh-Hant-TW"):
+            self.assertIn("（GX 存取層）", diag["localizations"][language]["stringUnit"]["value"])
         self.assertNotIn("can be restored in one tap", intro)
         self.assertIn("Network settings and other customizations have separate restore options.", intro)
         self.assertIn("Save Backup Note", catalog["strings"])

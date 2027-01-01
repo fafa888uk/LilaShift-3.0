@@ -107,6 +107,10 @@ enum WallpaperPackages {
         var result: [(URL, WallpaperProvider)] = []
         for case let folder as URL in iterator {
             guard try folder.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true else { continue }
+            if folder.lastPathComponent == "__MACOSX" {
+                iterator.skipDescendants()
+                continue
+            }
             let names = try fm.contentsOfDirectory(atPath: folder.path)
             let identifiesDescriptor = names.contains("com.apple.posterkit.provider.descriptor.identifier")
             let childOfContainer = containers.contains(folder.deletingLastPathComponent().lastPathComponent.lowercased()) &&
@@ -125,6 +129,10 @@ enum WallpaperPackages {
     static func randomize(_ folder: URL) throws {
         // Randomize only documented identifiers; CAML and binary resources remain intact.
         let number = Int.random(in: 100_000...Int(Int32.max))
+        let marker = folder.appendingPathComponent("com.apple.posterkit.provider.descriptor.identifier")
+        if !FileManager.default.fileExists(atPath: marker.path) {
+            try Data(String(number).utf8).write(to: marker, options: .atomic)
+        }
         guard let iterator = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey]) else { return }
         for case let url as URL in iterator {
             guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { continue }
