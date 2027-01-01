@@ -5,3 +5,4 @@
 // code, mirroring what the shipping app's bridging header does
 // for the same facade.
 #import "KernelBackend.h"
+#import "KernelPrimitives.h"

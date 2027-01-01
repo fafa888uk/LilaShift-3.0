@@ -52,9 +52,17 @@ final class KernelSession: ObservableObject {
     @Published private(set) var wakeAnimationApplied = false
     @Published private(set) var logLines: [String] = []
     @Published private(set) var lastRollbackOutcomes: [KernelRollbackOutcome] = []
+    /// This session's live-proof outcome. Session start runs the
+    /// proof automatically once the raw kernel session is up;
+    /// this is the annotation layer's view of the result.
+    @Published private(set) var liveProof: KernelLiveProofOutcome = .notRun
 
     let profileVerdict: KernelProfileVerdict
     let journal = KernelUndoJournal()
+
+    private let productType: String?
+    private let osBuild: String?
+    private let proofStore = KernelLiveProofStore.shared
 
     private static let consentKey = "kernelChannel.riskAccepted.v1"
     private static let wasActiveKey = "kernelChannel.sessionWasActive.v1"
@@ -65,6 +73,8 @@ final class KernelSession: ObservableObject {
     }
 
     init(identity: SystemDeviceIdentitySource = SystemDeviceIdentitySource()) {
+        productType = identity.productType
+        osBuild = identity.osBuild
         profileVerdict = KernelProfileGate.verdict(
             productType: identity.productType,
             osBuild: identity.osBuild,
@@ -88,6 +98,64 @@ final class KernelSession: ObservableObject {
         case .outOfWindow(let reason):
             return .unsupported(reason: reason)
         }
+    }
+
+    /// The annotation layer's combined label for this pair: the
+    /// recorded profile when one exists, otherwise this pair's
+    /// live-proof standing (promoted by a pass, revoked by a
+    /// failure, untested when neither has happened). Annotation
+    /// only — the gate verdict above never reads this.
+    var proofAnnotation: KernelProofAnnotation {
+        proofStore.annotation(
+            productType: productType, osBuild: osBuild,
+            profile: profileVerdict.matchedProfile,
+            sessionOutcome: liveProof)
+    }
+
+    /// Folds the backend's current proof state into the session
+    /// and the persistent store. Called after session start and
+    /// after a manual re-run.
+    private func refreshLiveProof() {
+        if KernelBackendLiveProofPassed() {
+            liveProof = .proven(
+                summary: KernelBackendLiveProofSummary()
+                    ?? "layout resolved")
+        } else if let reason = KernelBackendLiveProofFailureReason() {
+            liveProof = .failed(reason: reason)
+        } else {
+            liveProof = .notRun
+        }
+        proofStore.apply(liveProof, productType: productType,
+                         osBuild: osBuild)
+    }
+
+    /// Re-runs the live proof against the running session and
+    /// returns a user-facing result line. A pass promotes this
+    /// pair in the annotation layer; a failure revokes any
+    /// promotion and keeps the reason.
+    func runLiveProof() async -> String {
+        guard phase == .ready else {
+            return LilaCopy.localized(
+                "会话未就绪，无法运行活证。",
+                "The session is not ready, so the live proof cannot run.")
+        }
+        let sink = KernelLogSink()
+        let logger: @Sendable (String) -> Void = { sink.append($0) }
+        let result = await Task.detached(priority: .userInitiated) {
+            var error: NSError?
+            let ok = KernelBackendRunLiveProof({ logger($0) }, &error)
+            return (ok, error?.localizedDescription)
+        }.value
+        logLines = sink.lines
+        refreshLiveProof()
+        remoteCallAvailable = KernelBackendRemoteCallAvailable()
+        if result.0 {
+            return LilaCopy.localized(
+                "活证通过：布局已在当前内核上逐项证明。",
+                "Live proof passed: the layout is proven against the live kernel.")
+        }
+        return result.1 ?? LilaCopy.localized(
+            "活证失败。", "Live proof failed.")
     }
 
     // The bridge from this gate state into the app's three-state
@@ -125,10 +193,15 @@ final class KernelSession: ObservableObject {
             // No half-open state: tear down whatever partial
             // setup happened before reporting the failure.
             await Task.detached { KernelBackendTeardown() }.value
+            liveProof = .notRun
             phase = .failed(started.1 ?? LilaCopy.localized(
                 "内核会话建立失败。", "Kernel session setup failed."))
             return
         }
+        // Session start already ran the live proof inside the
+        // backend; fold its outcome into the annotation layer
+        // (a pass promotes this pair, a failure revokes).
+        refreshLiveProof()
         remoteCallAvailable = KernelBackendRemoteCallAvailable()
         UserDefaults.standard.set(true, forKey: Self.wasActiveKey)
         phase = .ready
@@ -154,6 +227,10 @@ final class KernelSession: ObservableObject {
         remoteCallAvailable = false
         backlightFadeApplied = false
         wakeAnimationApplied = false
+        // The proof is per session and per boot: the next session
+        // proves again. The persisted per-pair record stays as
+        // annotation history.
+        liveProof = .notRun
         journal.pruneRestored()
         phase = .off
     }

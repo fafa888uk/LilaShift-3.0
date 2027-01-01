@@ -1668,8 +1668,9 @@ the Facet project's vendored copy, which adds upstream's KASLR
 memory-pressure fix (413245e) and the local carrier-safety patches
 recorded in the tree's VENDORED.md. The SpringBoard remote-call
 engine beside it (KernelChannel/Vendor/RemoteCall/) is the
-same upstream project's demo remote-call sources, likewise bundled
-unmodified via Facet. Per-file provenance: KernelChannel/
+same upstream project's demo remote-call sources, bundled via
+Facet; its layout resolver (demo_target) has since been upgraded
+with the live-proof layer of entry 20. Per-file provenance: KernelChannel/
 Vendor/VENDORED-MANIFEST.md. The channel glue, profile gate, undo
 journal and lab page are LilaShift's own code. Two components
 inside the backend tree keep their own MIT licenses, bundled in
@@ -1688,3 +1689,19 @@ speed-multiplier and content-settings duration/speed/delay
 slots — from the Cyanide home ports. The implementation is
 written against the remote-call API of entry 18; no Cyanide
 code is bundled.
+
+20. Cyanide-terminus (bundled code, GPL v3)
+Author: kolbicz
+Source: https://github.com/kolbicz/Cyanide-terminus
+License: GNU GPL v3; full text: Terminus-GPL-3.0.txt.
+The live-proof layer of the kernel channel's layout resolver
+(KernelChannel/Vendor/RemoteCall/demo_target.{h,m}) — the
+snapshot-based candidate scans, the live kstackptr frame proof,
+the page-bounded shared-cache slide scan, hardware-MTE
+pointer canonicalization and the newer-process list walk — is
+ported from the rc_layout resolver of the Cyanide-terminus
+project's vendored Terminus tree. rc_layout is a Cyanide-owned
+addition inside that GPL-3.0 tree; its provenance is recorded
+in the file headers and in KernelChannel/Vendor/Backend/
+VENDORED.md. The Cyanide project's AGPL-3.0 parts (tweak
+recipes, installer, controls) are not bundled; see entry 19.

@@ -37,6 +37,35 @@ FOUNDATION_EXPORT BOOL KernelBackendIsReady(void);
 /// remote-call session (verified socket carrier + layout).
 FOUNDATION_EXPORT BOOL KernelBackendRemoteCallAvailable(void);
 
+/// The live proof: the remote-call layout resolver runs against
+/// the live kernel at session start (and again on demand) and
+/// proves every offset it publishes from objects it validated —
+/// nothing is taken from a static table. Session start runs it
+/// automatically once the raw kernel session is up; a failed
+/// proof does not tear the kernel session down, but the
+/// remote-call surface and every facade primitive stay gated off
+/// (they report "undetermined", never a fake success) until a
+/// proof passes in this session.
+
+/// True when the live proof passed in this session.
+FOUNDATION_EXPORT BOOL KernelBackendLiveProofPassed(void);
+
+/// Why the last proof attempt failed (nil when it passed or has
+/// not run yet). The resolver's own stage wording.
+FOUNDATION_EXPORT NSString *_Nullable KernelBackendLiveProofFailureReason(void);
+
+/// A short human-readable summary of the proven layout (target,
+/// pointer width, self proc/task, the offsets that had to be
+/// proven rather than looked up). Nil until a proof passes.
+FOUNDATION_EXPORT NSString *_Nullable KernelBackendLiveProofSummary(void);
+
+/// Re-runs the live proof against the current session. Used by
+/// the lab page after a failed first attempt; the resolver is
+/// fail-closed, so a re-run either proves the layout again or
+/// replaces the recorded failure reason.
+FOUNDATION_EXPORT BOOL KernelBackendRunLiveProof(
+    KernelBackendLogBlock _Nullable logger, NSError **error);
+
 /// Cross-process getpid self-test against SpringBoard. Proves the
 /// remote-call path end to end without changing anything.
 FOUNDATION_EXPORT BOOL KernelBackendRemoteSelfTest(
