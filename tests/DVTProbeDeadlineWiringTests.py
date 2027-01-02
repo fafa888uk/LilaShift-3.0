@@ -196,6 +196,25 @@ class DVTProbeDeadlineWiringTests(unittest.TestCase):
         self.assertIn("端口扫描 ", detail)
         self.assertIn("均无应答", detail)
 
+    def test_progress_text_is_nonisolated_and_probes_are_sendable(self):
+        # Build #24 failed on exactly one error: the @Sendable
+        # progress handler called the main-actor-isolated
+        # `probeProgressText` from a synchronous nonisolated
+        # context. The function is pure (the stage plus the
+        # copy constants), so it is nonisolated; the pin keeps
+        # it that way. The probe closures are @Sendable for
+        # the matching reason: the concurrent scan flies the
+        # probe from child tasks, so a probe capturing mutable
+        # state would race with itself.
+        vm = read(VIEW_MODEL)
+        self.assertIn("private nonisolated static func probeProgressText", vm)
+        probe = read(PROBE)
+        self.assertEqual(
+            probe.count("probe: @Sendable (UInt16) async -> Bool"), 4)
+        self.assertIn("let clampedProbe: @Sendable (UInt16) async -> Bool",
+                      probe)
+        self.assertNotIn("probe: (UInt16) async -> Bool", probe)
+
 
 if __name__ == "__main__":
     unittest.main()

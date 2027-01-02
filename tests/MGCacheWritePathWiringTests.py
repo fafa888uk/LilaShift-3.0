@@ -177,15 +177,17 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
                       step)
         # The caller passes the bounded probe's verdict: the
         # restore entry refreshes it through the bounded probe
-        # when no verdict is on record, and the closure the
-        # engine consults reads that cache — a synchronous
-        # acquisition no longer runs inside the version step.
+        # when no verdict is on record and captures a completed
+        # round's verdict for the closure the engine consults
+        # (the cache's five-second replay window is not the
+        # engine's budget) — a synchronous acquisition no
+        # longer runs inside the version step.
         manager = read(MANAGER)
-        self.assertIn("accessGranted: { DeviceAccessProvider.cachedLiveProbeVerdict ?? false }",
+        self.assertIn("accessGranted: { probedVerdict ?? DeviceAccessProvider.cachedLiveProbeVerdict ?? false }",
                       manager)
-        self.assertIn("if DeviceAccessProvider.cachedLiveProbeVerdict == nil",
+        self.assertIn("if let cached = DeviceAccessProvider.cachedLiveProbeVerdict {",
                       manager)
-        self.assertIn("_ = await DeviceAccessProvider.probeLiveAccess()",
+        self.assertIn("switch await DeviceAccessProvider.probeLiveAccess() {",
                       manager)
 
     def test_beautify_mg_badge_releases_but_other_channels_do_not(self):

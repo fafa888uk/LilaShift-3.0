@@ -4016,9 +4016,24 @@ final class GestaltManager: ObservableObject {
         // verdict as a value; refresh it through the bounded
         // probe when no verdict is on record, so the step
         // still releases on a real probe round — never on a
-        // synchronous acquisition inside the step itself.
-        if DeviceAccessProvider.cachedLiveProbeVerdict == nil {
-            _ = await DeviceAccessProvider.probeLiveAccess()
+        // synchronous acquisition inside the step itself. A
+        // completed round's verdict is captured here instead
+        // of being re-read at the step: the cache's replay
+        // window is five seconds and the engine's first steps
+        // are not part of that budget, so a slow route whose
+        // probe just answered must still release the step. A
+        // round that timed out captures nothing — the step
+        // then reads the cache, which the still-running
+        // acquisition fills when it lands.
+        let probedVerdict: Bool?
+        if let cached = DeviceAccessProvider.cachedLiveProbeVerdict {
+            probedVerdict = cached
+        } else {
+            switch await DeviceAccessProvider.probeLiveAccess() {
+            case .available: probedVerdict = true
+            case .denied: probedVerdict = false
+            case .timedOut: probedVerdict = nil
+            }
         }
         let report = await performance.measure(label: "restore") {
             await RestoreEngine.run(
@@ -4060,7 +4075,7 @@ final class GestaltManager: ObservableObject {
                         return false
                     }
                 },
-                accessGranted: { DeviceAccessProvider.cachedLiveProbeVerdict ?? false })
+                accessGranted: { probedVerdict ?? DeviceAccessProvider.cachedLiveProbeVerdict ?? false })
         }
         lastRestoreReport = report
         let changed = committed.map { !$0.document.matches(snapshot.document) } ?? false

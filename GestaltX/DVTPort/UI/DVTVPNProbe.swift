@@ -336,7 +336,7 @@ enum DVTVPNProbe {
             // Both fallback stages get the run's deadline and
             // a probe clamped to the time left before it, so
             // neither can start or extend a wait past it.
-            let clampedProbe: (UInt16) async -> Bool = { port in
+            let clampedProbe: @Sendable (UInt16) async -> Bool = { port in
                 await DVTLoopbackProbe.probe(
                     port: port,
                     timeout: min(
@@ -394,7 +394,7 @@ enum DVTVPNProbe {
     /// the selection logic is unit-testable with fakes.
     static func probeDiscoveredEndpoint(
         discoverer: DVTPairingPortDiscovering,
-        probe: (UInt16) async -> Bool = { port in
+        probe: @Sendable (UInt16) async -> Bool = { port in
             await DVTLoopbackProbe.probe(
                 port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
         }
@@ -420,7 +420,7 @@ enum DVTVPNProbe {
         discoverer: DVTPairingPortDiscovering,
         deadline: ContinuousClock.Instant? = nil,
         onProgress: (@Sendable (Progress) -> Void)? = nil,
-        probe: (UInt16) async -> Bool = { port in
+        probe: @Sendable (UInt16) async -> Bool = { port in
             await DVTLoopbackProbe.probe(
                 port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
         }
@@ -481,7 +481,7 @@ enum DVTVPNProbe {
     /// out from `probeCombined` so the selection logic is
     /// unit-testable with fakes.
     static func probeScannedEndpoint(
-        probe: (UInt16) async -> Bool = { port in
+        probe: @Sendable (UInt16) async -> Bool = { port in
             await DVTLoopbackProbe.probe(
                 port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
         }
@@ -516,11 +516,14 @@ enum DVTVPNProbe {
     /// so the drain after an answer or the deadline costs at
     /// most one attempt timeout, inside the caller's budget
     /// accounting: the caller clamps each attempt to the time
-    /// left before the deadline.
+    /// left before the deadline. The probe is `@Sendable`
+    /// throughout this file for the same reason: the scan
+    /// flies it from concurrent child tasks, so a probe that
+    /// captured mutable state would race with itself.
     static func probeScannedEndpointDetailed(
         deadline: ContinuousClock.Instant? = nil,
         onProgress: (@Sendable (Progress) -> Void)? = nil,
-        probe: (UInt16) async -> Bool = { port in
+        probe: @Sendable (UInt16) async -> Bool = { port in
             await DVTLoopbackProbe.probe(
                 port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
         }
