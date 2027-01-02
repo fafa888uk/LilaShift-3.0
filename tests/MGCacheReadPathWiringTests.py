@@ -50,12 +50,12 @@ PARENT_RACE_KEY = (
     "again. Re-signing, switching certificates or reinstalling will "
     "not help.")
 STABLE_PARENT_KEY = (
-    "Device reading did not get through this time. iOS 27.3.1 "
-    "reads through the stable route that release restored — not "
-    "the iOS 27.3 race — so this failure is not a signing "
-    "problem: keep the iPhone unlocked with the screen on and read "
-    "again. Re-signing, switching certificates or reinstalling will "
-    "not help.")
+    "Device reading did not get through this time. This system "
+    "(iOS 27.3.1 or a later 27.3 patch) reads through the stable "
+    "route that 27.3.1 restored — not the iOS 27.3 race — so this "
+    "failure is not a signing problem: keep the iPhone unlocked "
+    "with the screen on and read again. Re-signing, switching "
+    "certificates or reinstalling will not help.")
 STABLE_RACE_KEY = (
     "Device reading did not get through this time. The stable "
     "route restored in iOS 27.3.1 did not get through, and the "

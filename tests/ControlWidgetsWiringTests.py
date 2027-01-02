@@ -179,7 +179,8 @@ class ExtensionContentTests(unittest.TestCase):
         intents = read(ROOT / "GestaltX/Facet/App/BadgeIntents.swift")
         bridge = intents.split("enum RespringBridge {", 1)[1].split("struct BadgeAppEntity:", 1)[0]
         self.assertIn("InstalledAppGroups.defaults(for: .widget)", bridge)
-        self.assertIn("sharedDefaults.first?.set(", bridge)
+        self.assertIn("for defaults in sharedDefaults", bridge)
+        self.assertIn("defaults.set(stamp, forKey: pendingKey)", bridge)
         self.assertIn("for defaults in sharedDefaults", bridge)
         self.assertNotIn("UserDefaults.standard", bridge)
         self.assertNotIn("UserDefaults(suiteName:", bridge)
