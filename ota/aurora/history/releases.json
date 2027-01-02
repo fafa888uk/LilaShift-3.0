@@ -1,42 +1,6 @@
 {
   "releases": [
     {
-      "version": "6.4.12",
-      "buildNumber": 60000049,
-      "channel": "beta",
-      "variant": "full",
-      "releaseDate": "2027-01-02T01:16:45Z",
-      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4.12-60000049/LilaShift_Full_6.4.12_60000049_resign.ipa",
-      "fileSize": 43821205,
-      "sha256": "edfbdfc7856d687d69709245f6d2d9ae82a1915a7b9a6dae0c2b70f1e6c1bdd8",
-      "changelog": {
-        "zh": [
-          "6.4.12 测试版 60000049：① 应用签名改走单描述文件模式：一张描述文件签整包，扩展不再各自要求匹配；专属描述文件包名不一致时可按描述文件改包名签名，改名结果固定可复现，不用随机包名。② 通配描述文件匹配修复，签名后回读不再误报失败。③ 权限透传：描述文件授予的权限原样保留，不再被白名单丢弃。④ FairPlay 受保护扩展逐个点名，确认后可剥离继续导入；主程序或库受保护时明确说明原因并拒绝。⑤ 软件源 6 个应用的错标包名或版本已按 IPA 实测纠正（动漫共和国、Facet、Reloc、WCLab、猫窝 MeowTV、PPSSPP），安装按实际包名进行并在提示中注明。⑥ 回环配对失败时界面给出失败阶段、端口与错误码，并自动重新探测重试一次。⑦ iOS 27.3.1 设备读取恢复稳定路线；免令牌签名不再被误判为需要令牌。⑧ 源列表拆分下载与签名安装，下载可分享导出给其他签名工具，绑定证书可打包导出。\n\n已知事项：本版尚未完成真机逐项验证。"
-        ],
-        "en": [
-          "LilaShift 6.4.12 beta · 60000049: (1) App signing now uses a single-profile mode: one provisioning profile signs the whole bundle and extensions no longer need their own matching profiles; when a dedicated profile's identifier differs, the bundle can be renamed to the profile identifier deterministically, with no random bundle IDs. (2) Wildcard profile matching is fixed, so post-sign readback no longer reports false failures. (3) Entitlements granted by the profile are passed through as-is instead of being dropped by a whitelist. (4) FairPlay-protected extensions are named one by one at import and can be stripped with confirmation; a protected main executable or library is refused with a clear reason. (5) Six mislabelled source entries whose bundle IDs or versions disagreed with the actual IPA are corrected from measured data; installs use the real bundle ID and say so. (6) Loopback pairing failures now show the stage, port and error code, with one automatic re-probe retry. (7) Device reading on iOS 27.3.1 takes the stable route first, and token-free signing methods are no longer misjudged as requiring a token. (8) Source pages split Download from Sign & Install; downloads can be shared to other signing tools, and a bound certificate can be exported as a package.\n\nKnown issues: this build has not yet completed on-device item-by-item acceptance."
-        ]
-      }
-    },
-    {
-      "version": "6.4.12",
-      "buildNumber": 60000049,
-      "channel": "stable",
-      "variant": "full",
-      "releaseDate": "2027-01-02T01:16:45Z",
-      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4.12-60000049/LilaShift_Full_6.4.12_60000049_resign.ipa",
-      "fileSize": 43821205,
-      "sha256": "edfbdfc7856d687d69709245f6d2d9ae82a1915a7b9a6dae0c2b70f1e6c1bdd8",
-      "changelog": {
-        "zh": [
-          "紫序 LilaShift 6.4.12 · 60000049\n\n① 应用签名改走单描述文件模式：一张描述文件签整包，扩展不再各自要求匹配；专属描述文件包名不一致时可按描述文件改包名签名，改名结果固定可复现，不用随机包名。② 通配描述文件匹配修复，签名后回读不再误报失败。③ 权限透传：描述文件授予的权限原样保留，不再被白名单丢弃。④ FairPlay 受保护扩展逐个点名，确认后可剥离继续导入；主程序或库受保护时明确说明原因并拒绝。⑤ 软件源 6 个应用的错标包名或版本已按 IPA 实测纠正（动漫共和国、Facet、Reloc、WCLab、猫窝 MeowTV、PPSSPP），安装按实际包名进行并在提示中注明。⑥ 回环配对失败时界面给出失败阶段、端口与错误码，并自动重新探测重试一次。⑦ iOS 27.3.1 设备读取恢复稳定路线；免令牌签名不再被误判为需要令牌。⑧ 源列表拆分下载与签名安装，下载可分享导出给其他签名工具，绑定证书可打包导出。\n\n已知事项：本版尚未完成真机逐项验证。"
-        ],
-        "en": [
-          "LilaShift 6.4.12 · 60000049\n\n(1) App signing now uses a single-profile mode: one provisioning profile signs the whole bundle and extensions no longer need their own matching profiles; when a dedicated profile's identifier differs, the bundle can be renamed to the profile identifier deterministically, with no random bundle IDs. (2) Wildcard profile matching is fixed, so post-sign readback no longer reports false failures. (3) Entitlements granted by the profile are passed through as-is instead of being dropped by a whitelist. (4) FairPlay-protected extensions are named one by one at import and can be stripped with confirmation; a protected main executable or library is refused with a clear reason. (5) Six mislabelled source entries whose bundle IDs or versions disagreed with the actual IPA are corrected from measured data; installs use the real bundle ID and say so. (6) Loopback pairing failures now show the stage, port and error code, with one automatic re-probe retry. (7) Device reading on iOS 27.3.1 takes the stable route first, and token-free signing methods are no longer misjudged as requiring a token. (8) Source pages split Download from Sign & Install; downloads can be shared to other signing tools, and a bound certificate can be exported as a package.\n\nKnown issues: this build has not yet completed on-device item-by-item acceptance."
-        ]
-      }
-    },
-    {
       "version": "6.4.11",
       "buildNumber": 60000048,
       "channel": "beta",
