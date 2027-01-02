@@ -217,16 +217,18 @@ final class FeatureSupportCenter: ObservableObject {
     init(document: GestaltManager, diagnostics: HomeDiagnosticsCache) {
         self.document = document
         self.diagnostics = diagnostics
+        tokenDefaultsSnapshot = UserDefaults.standard
+            .stringArray(forKey: Self.tokenDefaultsKey)
         recompute()
         SigningCenter.shared.$overview
-            .sink { [weak self] _ in self?.recompute() }
+            .sink { [weak self] _ in self?.scheduleRecompute() }
             .store(in: &cancellables)
         NotificationCenter.default
             .publisher(for: UserDefaults.didChangeNotification)
-            .sink { [weak self] _ in self?.recompute() }
+            .sink { [weak self] _ in self?.noteDefaultsChange() }
             .store(in: &cancellables)
         diagnostics.objectWillChange
-            .sink { [weak self] _ in self?.recompute() }
+            .sink { [weak self] _ in self?.scheduleRecompute() }
             .store(in: &cancellables)
         // The DVT pairing verdict lives on the shared location
         // view model: a verify passing or failing, a pairing
@@ -234,18 +236,62 @@ final class FeatureSupportCenter: ObservableObject {
         // location badge without any other input moving.
         let dvt = DVTLocationViewModel.shared
         dvt.$pairingState
-            .sink { [weak self] _ in self?.recompute() }
+            .sink { [weak self] _ in self?.scheduleRecompute() }
             .store(in: &cancellables)
         dvt.$pairingConfirmedAt
-            .sink { [weak self] _ in self?.recompute() }
+            .sink { [weak self] _ in self?.scheduleRecompute() }
             .store(in: &cancellables)
         dvt.$lastTunnelCheck
-            .sink { [weak self] _ in self?.recompute() }
+            .sink { [weak self] _ in self?.scheduleRecompute() }
             .store(in: &cancellables)
     }
 
     func state(for featureID: String) -> FeatureSupportState {
         states[LilaFeatureRegistry.canonicalID(featureID)] ?? .unverified
+    }
+
+    /// Recompute debounce, the same shape as the root view's
+    /// diagnostics refresh: a burst of input changes (an
+    /// overview landing while defaults settle and a device
+    /// report refreshes) restarts the window, and one
+    /// recompute runs when it closes. Every trigger keeps its
+    /// meaning — each still recomputes — only the redundant
+    /// immediate re-runs merge.
+    private static let recomputeDebounce: Duration = .milliseconds(250)
+    private var recomputeTask: Task<Void, Never>?
+
+    private func scheduleRecompute() {
+        recomputeTask?.cancel()
+        recomputeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.recomputeDebounce)
+            guard !Task.isCancelled else { return }
+            self?.recompute()
+        }
+    }
+
+    /// The one UserDefaults-backed input a recompute reads:
+    /// the token store's legacy defaults copy — the primary
+    /// store is the Keychain, and `Hotd0g.savedTokenStrings`
+    /// falls back to this key, so a token import lands in one
+    /// or the other. `UserDefaults.didChangeNotification`
+    /// names no key, so the subscription snapshots this one
+    /// value and schedules a recompute only when it actually
+    /// changed; the launch burst of unrelated defaults writes
+    /// (usage recents, motion and appearance preferences,
+    /// layout order) used to recompute the whole catalogue on
+    /// every write. The key literal is Hotd0g's
+    /// `tokenDefaultsKey`; the wiring tests pin the two
+    /// together so a rename fails loudly instead of silently
+    /// disarming this filter.
+    private static let tokenDefaultsKey = "Facet.sandboxTokens.v1"
+    private var tokenDefaultsSnapshot: [String]?
+
+    private func noteDefaultsChange() {
+        let current = UserDefaults.standard
+            .stringArray(forKey: Self.tokenDefaultsKey)
+        guard current != tokenDefaultsSnapshot else { return }
+        tokenDefaultsSnapshot = current
+        scheduleRecompute()
     }
 
     /// The Beautify page feeds its probe's measured channel
@@ -261,7 +307,7 @@ final class FeatureSupportCenter: ObservableObject {
                 || containerAccessAvailable != beautifyContainerAccess else { return }
         beautifyFacetAccess = facetAccessAvailable
         beautifyContainerAccess = containerAccessAvailable
-        recompute()
+        scheduleRecompute()
     }
 
     /// The device facts, read from the process itself —

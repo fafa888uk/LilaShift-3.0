@@ -1295,7 +1295,14 @@ final class GestaltManager: ObservableObject {
             },
             release: { handle in DeviceAccessProvider.releaseLiveAccess(handle) },
             acquireForWrite: { try DeviceAccessProvider.acquireWritableLiveAccess() },
-            mayWriteDevice: { DeviceAccessProvider.liveAccessAvailable },
+            // Outside a held lease this is the write gate's
+            // fallback, and it reads the bounded probe's
+            // cached verdict: the synchronous getter here used
+            // to run the full acquisition on whatever thread
+            // asked. No verdict on record fails closed, the
+            // same posture the store documents for protected
+            // write-back.
+            mayWriteDevice: { DeviceAccessProvider.cachedLiveProbeVerdict ?? false },
             mirrorsSystemVault: false,
             expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
         if let data = try? Data(contentsOf: directory.appendingPathComponent("RecentRestore.v1.json")) {
@@ -1378,8 +1385,13 @@ final class GestaltManager: ObservableObject {
     var hasDocument: Bool { snapshot != nil }
     var sourceIsDevice: Bool { snapshot?.source == .device }
     var canWriteCurrentDocument: Bool {
+        // The live-route half of the verdict is the settled
+        // cache (`liveAccessVerdict`, the same value the
+        // diagnostics signals read), never a fresh synchronous
+        // acquisition: this property is evaluated on view
+        // paths, where the full acquisition froze the page.
         !sourceIsDevice || (snapshot?.writeRequiresReview == false
-            && (inspectMobileGestaltAccess().canWrite || DeviceAccessProvider.liveAccessAvailable))
+            && (inspectMobileGestaltAccess().canWrite || liveAccessVerdict == true))
     }
     var artworkEditingError: GestaltFailure? {
         guard let working, !working.canEditArtwork else { return nil }
@@ -3008,6 +3020,17 @@ final class GestaltManager: ObservableObject {
         // fail. No alert: the outcome is a state, not an error.
         let access = inspectMobileGestaltAccess()
         publicProfile = DeviceAccessProvider.publicProfile()
+        // Settle the device-read row on the previous round's
+        // verdict before the fresh probe starts: the serial
+        // chain behind the probe takes seconds, and a launch
+        // that already has a cached verdict on record shows
+        // that conclusion as the intermediate state instead of
+        // sitting at "not checked" until the new acquisition
+        // lands. The fresh outcome below still replaces it,
+        // exactly as before.
+        if let cachedVerdict = DeviceAccessProvider.cachedLiveProbeVerdict {
+            updateMobileGestaltAccess(access, liveAvailable: cachedVerdict)
+        }
         // The gate verdict comes from the bounded async probe, so
         // the automatic read at launch settles within the deadline
         // even when an acquisition route wedges: the busy state
@@ -3989,6 +4012,14 @@ final class GestaltManager: ObservableObject {
         var committed: DocumentSnapshot?
         let plan = RestoreEngine.Plan(record: record, allowLegacyNoDigest: allowLegacyNoDigest && record.source == .device)
         let currentBuild = restoreBuild()
+        // The engine's version step consults the access
+        // verdict as a value; refresh it through the bounded
+        // probe when no verdict is on record, so the step
+        // still releases on a real probe round — never on a
+        // synchronous acquisition inside the step itself.
+        if DeviceAccessProvider.cachedLiveProbeVerdict == nil {
+            _ = await DeviceAccessProvider.probeLiveAccess()
+        }
         let report = await performance.measure(label: "restore") {
             await RestoreEngine.run(
                 plan: plan, snapshot: snapshot, installationDeviceID: installationID,
@@ -4029,7 +4060,7 @@ final class GestaltManager: ObservableObject {
                         return false
                     }
                 },
-                accessGranted: { DeviceAccessProvider.liveAccessAvailable })
+                accessGranted: { DeviceAccessProvider.cachedLiveProbeVerdict ?? false })
         }
         lastRestoreReport = report
         let changed = committed.map { !$0.document.matches(snapshot.document) } ?? false

@@ -309,8 +309,8 @@ final class AuroraDesignSystemTests: XCTestCase {
         }
         await fulfillment(of: [disk, pair, grants], timeout: 5)
         gate.continuation.finish()
-        let elapsed = await refresh.value
-        XCTAssertNotNil(elapsed)
+        let outcome = await refresh.value
+        XCTAssertNotNil(outcome.elapsed)
         XCTAssertEqual(HomeSummaryRefresh.label(for: .microseconds(990)), "<1 ms")
         XCTAssertEqual(HomeSummaryRefresh.label(for: .milliseconds(1)), "1 ms")
         XCTAssertEqual(HomeSummaryRefresh.label(for: .milliseconds(1_125)), "1125 ms")
@@ -327,10 +327,19 @@ final class AuroraDesignSystemTests: XCTestCase {
             }, pairing: {}, signing: {})
         }
         await fulfillment(of: [started], timeout: 5)
+        let swallowedBefore = HomeSummaryRefreshLedger.shared
+            .count(of: .runCancelledBeforeReceipt)
         refresh.cancel()
         gate.continuation.finish()
         let result = await refresh.value
-        XCTAssertNil(result)
+        // The exit is named, not just nil: the cancellation was
+        // swallowed at the end of the run, and the ledger
+        // counted it — the two facts the flake investigation
+        // could not separate when the run reported `nil`.
+        XCTAssertEqual(result, .cancelledBeforeReceipt)
+        XCTAssertNil(result.elapsed)
+        XCTAssertEqual(HomeSummaryRefreshLedger.shared
+            .count(of: .runCancelledBeforeReceipt), swallowedBefore + 1)
     }
 
     func testManualCapacityRefreshWinsAndFailedReadRetriesEarlier() throws {

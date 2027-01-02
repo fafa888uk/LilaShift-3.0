@@ -243,7 +243,10 @@ struct AuroraDocumentIntake: ViewModifier {
         }
         .task {
             if await openSimulatorFixture() { return }
-            await session.prepareBackupIndex()
+            // The backup index warms alongside the automatic
+            // read instead of ahead of it: the read no longer
+            // queues behind the index scan at launch.
+            session.warmBackupIndex()
             guard !Task.isCancelled, acceptedWelcome || browseMode else { return }
             await autoRead()
             showShareNoticeIfNeeded()

@@ -77,7 +77,14 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         self.assertIn("return try withAccess {", commit)
         manager = read(MANAGER)
         self.assertIn("try DeviceAccessProvider.acquireLiveAccess()", manager)
-        self.assertIn("mayWriteDevice: { DeviceAccessProvider.liveAccessAvailable }",
+        # The manager store's write-permission fallback reads
+        # the bounded probe's cached verdict (home-freeze
+        # follow-up): the synchronous getter used to run the
+        # full acquisition on whatever thread asked, so the
+        # pin now freezes the cache read instead. The getter
+        # itself stays — the bounded probe and the store
+        # factory's own wiring still use it.
+        self.assertIn("mayWriteDevice: { DeviceAccessProvider.cachedLiveProbeVerdict ?? false }",
                       manager)
         # No write without a verified pre-write backup of the
         # exact current bytes.
@@ -121,7 +128,11 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
 
     def test_write_gates_consult_the_shared_lease(self):
         manager = read(MANAGER)
-        self.assertIn("inspectMobileGestaltAccess().canWrite || DeviceAccessProvider.liveAccessAvailable",
+        # canWriteCurrentDocument reads the settled verdict
+        # cache, the same value the diagnostics signals and
+        # the eSIM wizard consult — never a fresh synchronous
+        # acquisition on a view-evaluated property.
+        self.assertIn("inspectMobileGestaltAccess().canWrite || liveAccessVerdict == true",
                       manager)
         self.assertIn("static var liveAccessAvailable: Bool {", manager)
         # The published verdict the wizard consults is set from the
@@ -164,9 +175,17 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         # detail — never a silent pass.
         self.assertIn("L(\"Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.\")",
                       step)
-        # The caller passes the real lease probe.
+        # The caller passes the bounded probe's verdict: the
+        # restore entry refreshes it through the bounded probe
+        # when no verdict is on record, and the closure the
+        # engine consults reads that cache — a synchronous
+        # acquisition no longer runs inside the version step.
         manager = read(MANAGER)
-        self.assertIn("accessGranted: { DeviceAccessProvider.liveAccessAvailable }",
+        self.assertIn("accessGranted: { DeviceAccessProvider.cachedLiveProbeVerdict ?? false }",
+                      manager)
+        self.assertIn("if DeviceAccessProvider.cachedLiveProbeVerdict == nil",
+                      manager)
+        self.assertIn("_ = await DeviceAccessProvider.probeLiveAccess()",
                       manager)
 
     def test_beautify_mg_badge_releases_but_other_channels_do_not(self):

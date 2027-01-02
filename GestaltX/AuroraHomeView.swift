@@ -226,6 +226,75 @@ enum AuroraHomeCore {
     }
 }
 
+/// How one summary refresh run ended. The run used to report
+/// a bare `Duration?`, so a missing timing receipt could not
+/// be told apart from a run cancelled before it started, a
+/// cancellation swallowed at the end, or a receipt the view
+/// then refused — the pull-to-refresh investigation had to
+/// guess which exit fired. Every exit now has a name, and
+/// `HomeSummaryRefreshLedger` counts them in-process, shared
+/// by the tests and the on-device diagnosis.
+enum HomeSummaryRefreshOutcome: Equatable, Sendable {
+    case completed(Duration)
+    case cancelledBeforeStart
+    case cancelledBeforeReceipt
+
+    /// The fresh timing, when the run produced one.
+    var elapsed: Duration? {
+        guard case .completed(let duration) = self else { return nil }
+        return duration
+    }
+}
+
+/// One named way a home summary refresh can end. The first
+/// four are the view's entry guard (counted separately, so a
+/// rejection spike names its own reason), then the run's two
+/// cancellation exits, the three branch skips (each branch's
+/// own guard), the receipt guard's three refusals, and the
+/// one success: the receipt published to the page.
+enum HomeSummaryRefreshExit: String, CaseIterable, Sendable {
+    case entrySnapshotHost
+    case entrySceneInactive
+    case entryAlreadyRefreshing
+    case entrySearchActive
+    case runCancelledBeforeStart
+    case branchStorageSkipped
+    case branchPairingSkipped
+    case branchSigningSkipped
+    case runCancelledBeforeReceipt
+    case receiptOutcomeIncomplete
+    case receiptCancelled
+    case receiptSceneInactive
+    case receiptPublished
+}
+
+/// Process-local tallies of the refresh exits. Lock-guarded
+/// rather than actor-bound: the run records from the main
+/// actor, diagnostics may read from anywhere.
+final class HomeSummaryRefreshLedger: @unchecked Sendable {
+    static let shared = HomeSummaryRefreshLedger()
+    private var counts: [HomeSummaryRefreshExit: Int] = [:]
+    private let lock = NSLock()
+
+    func record(_ exit: HomeSummaryRefreshExit) {
+        lock.lock()
+        counts[exit, default: 0] += 1
+        lock.unlock()
+    }
+
+    func count(of exit: HomeSummaryRefreshExit) -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return counts[exit] ?? 0
+    }
+
+    func snapshot() -> [HomeSummaryRefreshExit: Int] {
+        lock.lock()
+        defer { lock.unlock() }
+        return counts
+    }
+}
+
 /// The three local reads have independent data sources. A slow keychain
 /// query must not hold up disk status or defer the signing check. Each
 /// branch stays on the main actor only to schedule work and apply results.
@@ -234,14 +303,21 @@ enum HomeSummaryRefresh {
     typealias Read = @MainActor @Sendable () async -> Void
 
     @MainActor
-    static func run(storage: @escaping Read, pairing: @escaping Read, signing: @escaping Read) async -> Duration? {
-        guard !Task.isCancelled else { return nil }
+    static func run(storage: @escaping Read, pairing: @escaping Read, signing: @escaping Read) async -> HomeSummaryRefreshOutcome {
+        guard !Task.isCancelled else {
+            HomeSummaryRefreshLedger.shared.record(.runCancelledBeforeStart)
+            return .cancelledBeforeStart
+        }
         let start = ContinuousClock.now
         async let disk: Void = storage()
         async let pair: Void = pairing()
         async let grants: Void = signing()
         _ = await (disk, pair, grants)
-        return Task.isCancelled ? nil : start.duration(to: .now)
+        guard !Task.isCancelled else {
+            HomeSummaryRefreshLedger.shared.record(.runCancelledBeforeReceipt)
+            return .cancelledBeforeReceipt
+        }
+        return .completed(start.duration(to: .now))
     }
 
     static func label(for elapsed: Duration) -> String {
@@ -357,10 +433,20 @@ struct AuroraHomeView: View {
     @State private var batteryPercent: Int?
     @State private var ownsBatteryMonitoring = false
 
-    /// Entrance stagger plays only in the live app; snapshot
-    /// hosts inject inputs and capture the first frame, which
-    /// must already show the finished page.
-    private var entranceEnabled: Bool { snapshotInputs == nil }
+    @State private var entranceArmed = false
+
+    /// Entrance stagger is armed only once the home screen
+    /// has appeared. On a cold launch the static structure —
+    /// device card, the fixed tiles, the status rows — renders
+    /// at rest in the very first frame: a stagger that starts
+    /// those sections at opacity 0 queues their arrival behind
+    /// the launch work competing for the same main actor, and
+    /// the page reads as stuck. Arming the gate in `onAppear`
+    /// keeps the one-shot stagger for sections created after
+    /// the first screen (below the fold, reached on scroll);
+    /// snapshot hosts never arm it, so a synchronous
+    /// first-frame capture still sees the finished page.
+    private var entranceEnabled: Bool { entranceArmed && snapshotInputs == nil }
 
     var body: some View {
         ScrollView {
@@ -496,6 +582,10 @@ struct AuroraHomeView: View {
         }
         .onAppear {
             guard snapshotInputs == nil else { return }
+            // The first frame is on screen with every entrance
+            // at rest; arm the stagger for sections created
+            // from here on.
+            entranceArmed = true
             // Both top cards share this model. Recycling a LazyVStack
             // child must not cancel a permission check in the other one.
             certificate.start()
@@ -1115,30 +1205,65 @@ struct AuroraHomeView: View {
     // Pull-to-refresh covers the live summary only. It must not trigger an
     // OTA request, start a VPN or replace a user's open/edited document.
     private func refreshSummary() async {
-        guard snapshotInputs == nil, scenePhase == .active, !refreshingSummary,
-              LilaFeatureRegistry.searchKey(searchText).isEmpty else { return }
+        guard snapshotInputs == nil else {
+            HomeSummaryRefreshLedger.shared.record(.entrySnapshotHost)
+            return
+        }
+        guard scenePhase == .active else {
+            HomeSummaryRefreshLedger.shared.record(.entrySceneInactive)
+            return
+        }
+        guard !refreshingSummary else {
+            HomeSummaryRefreshLedger.shared.record(.entryAlreadyRefreshing)
+            return
+        }
+        guard LilaFeatureRegistry.searchKey(searchText).isEmpty else {
+            HomeSummaryRefreshLedger.shared.record(.entrySearchActive)
+            return
+        }
         refreshingSummary = true
         defer { refreshingSummary = false }
         refreshBattery()
         vpnRevision &+= 1
-        let elapsed = await HomeSummaryRefresh.run(
+        let outcome = await HomeSummaryRefresh.run(
             storage: {
-                guard !Task.isCancelled, scenePhase == .active else { return }
+                guard !Task.isCancelled, scenePhase == .active else {
+                    HomeSummaryRefreshLedger.shared.record(.branchStorageSkipped)
+                    return
+                }
                 await refreshStorageIfNeeded(force: true)
             },
             pairing: {
-                guard !Task.isCancelled, scenePhase == .active else { return }
+                guard !Task.isCancelled, scenePhase == .active else {
+                    HomeSummaryRefreshLedger.shared.record(.branchPairingSkipped)
+                    return
+                }
                 await refreshPairingStatus()
             },
             signing: {
-                guard !Task.isCancelled, scenePhase == .active, !signing.busy else { return }
+                guard !Task.isCancelled, scenePhase == .active, !signing.busy else {
+                    HomeSummaryRefreshLedger.shared.record(.branchSigningSkipped)
+                    return
+                }
                 // Recheck the installed signature against this overview, not
                 // the previous pull. Do not queue an install or renewal.
                 _ = await signing.readOverview()
                 if !Task.isCancelled, scenePhase == .active { await certificate.recheckSignature() }
             })
-        guard let elapsed, !Task.isCancelled, scenePhase == .active else { return }
+        guard case .completed(let elapsed) = outcome else {
+            HomeSummaryRefreshLedger.shared.record(.receiptOutcomeIncomplete)
+            return
+        }
+        guard !Task.isCancelled else {
+            HomeSummaryRefreshLedger.shared.record(.receiptCancelled)
+            return
+        }
+        guard scenePhase == .active else {
+            HomeSummaryRefreshLedger.shared.record(.receiptSceneInactive)
+            return
+        }
         lastSummaryDuration = elapsed
+        HomeSummaryRefreshLedger.shared.record(.receiptPublished)
     }
 
     private func refreshStorageIfNeeded(force: Bool = false) async {
