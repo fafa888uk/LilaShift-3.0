@@ -217,6 +217,17 @@ struct FeatureCapabilitySignals: Equatable, Sendable {
     /// with (`GXEntitlementsReader.signedAppGroups()`), or `nil`
     /// when unread.
     var signedAppGroupCount: Int? = nil
+    /// The Beautify Centre probe's measured channel verdicts,
+    /// fed into the support centre by the Beautify page after
+    /// its probe (the Facet grant and the container listing —
+    /// the same routes `BeautifyEvaluator` consults, measured
+    /// by `BeautifyProber`). They reach the resolver as inputs
+    /// so the measured verdicts land in the ONE support state
+    /// every surface reads, instead of the Beautify page
+    /// badging its rows from a second, page-local judge.
+    /// `nil` = the probe has not run (or has not been fed in).
+    var beautifyFacetAccessAvailable: Bool? = nil
+    var beautifyContainerAccessAvailable: Bool? = nil
 
     static let empty = FeatureCapabilitySignals()
 
@@ -498,11 +509,20 @@ enum FeatureCapabilityAnnotationResolver {
             // "experimental" on builds where the page itself
             // can only show an empty, unreachable list. The
             // sentinel verdict overlays the token verdict.
+            var resolved = base
             if id == "page.appGlass", let sentinel = signals.fileChannelSentinel {
-                return appGlassAnnotation(base: base, sentinel: sentinel,
-                                          evidence: evidence, fallbackNote: fallbackNote)
+                resolved = appGlassAnnotation(base: base, sentinel: sentinel,
+                                              evidence: evidence, fallbackNote: fallbackNote)
             }
-            return base
+            // The Beautify probe's own Facet measurement joins
+            // last: a measured-failing grant overrides a softer
+            // verdict, and a measured-working grant settles an
+            // otherwise undetermined one — the measurement is
+            // the same route every Facet page gates on.
+            return facetMeasuredOverlay(resolved,
+                                        measured: signals.beautifyFacetAccessAvailable,
+                                        experimental: experimental,
+                                        evidence: evidence, fallbackNote: fallbackNote)
         }
 
         // 9a. eSIM wizard: NEVER the static page classification.
@@ -656,6 +676,28 @@ enum FeatureCapabilityAnnotationResolver {
         if id == "extra.cloudBackup" {
             return cloudBackupAnnotation(signals: signals, evidence: evidence,
                                          fallbackNote: fallbackNote)
+        }
+
+        // 9i. Container-lease pages (the dialer theme, the
+        // installed-wallpaper gallery): their route is the
+        // cross-app container listing the Beautify probe
+        // measures. A measured verdict decides here; an
+        // unmeasured one falls through to the static
+        // classification below, which cannot see the route.
+        if id == "page.dialerTheme" || id == "page.installedWallpapers",
+           let container = signals.beautifyContainerAccessAvailable {
+            let prereq = FeatureCapabilityPrerequisite(
+                title: LilaCopy.localized("容器通道实测（Data/Application 列表）",
+                                          "container route measurement (Data/Application listing)"),
+                satisfied: container)
+            if container {
+                return make(.available, prerequisites: [prereq], recommendation: .asNeeded,
+                            reason: LilaCopy.localized("美化中心实测：跨应用容器通道可达（授权与 Data/Application 列表均通过），可按需使用；写入前页面仍会备份原件。",
+                                                       "Measured by the Beautify Centre: the cross-app container route answers (the grant and the Data/Application listing both pass), so it can be used as needed; the page still backs up the originals before writing."))
+            }
+            return make(.unavailable, prerequisites: [prereq], recommendation: .notRecommended,
+                        reason: LilaCopy.localized("美化中心实测：跨应用容器通道未通过（Data/Application 列表失败），该功能写入不会生效；以功能页内实测为准。",
+                                                   "Measured by the Beautify Centre: the cross-app container route did not pass (the Data/Application listing failed), so writes will not take effect; the feature page's own measurement decides."))
         }
 
         // 10. The unified card's static page classification:
@@ -831,6 +873,54 @@ enum FeatureCapabilityAnnotationResolver {
             prerequisites: prerequisites, recommendation: base.recommendation,
             recommendationReason: base.recommendationReason,
             evidence: evidence, staticNote: base.staticNote)
+    }
+
+    // MARK: - Facet measurement overlay (Beautify probe)
+
+    /// The Beautify probe's Facet-route measurement, fed
+    /// through the support centre as a resolver input: a
+    /// measured-failing grant overrides a softer token verdict
+    /// (the route every Facet page gates on does not work, so
+    /// "token usable" alone must not keep the badge green),
+    /// and a measured-working grant settles an otherwise
+    /// undetermined verdict. It never overrides an existing
+    /// unavailable verdict — a missing token and the app-glass
+    /// sentinel block keep their own, more actionable reasons.
+    private static func facetMeasuredOverlay(
+        _ base: FeatureCapabilityAnnotation,
+        measured: Bool?,
+        experimental: Bool,
+        evidence: [String], fallbackNote: String?
+    ) -> FeatureCapabilityAnnotation {
+        guard let measured else { return base }
+        let prereq = FeatureCapabilityPrerequisite(
+            title: LilaCopy.localized("Facet 通道授权实测", "Facet route grant measurement"),
+            satisfied: measured)
+        if !measured {
+            guard base.availability != .unavailable else { return base }
+            return FeatureCapabilityAnnotation(
+                featureID: base.featureID, availability: .unavailable,
+                prerequisites: base.prerequisites + [prereq],
+                recommendation: .notRecommended,
+                recommendationReason: LilaCopy.localized(
+                    "美化中心实测：Facet 文件通道的授权未通过，该通道写入不会生效；请以功能页内实测为准，排查令牌与证书。",
+                    "Measured by the Beautify Centre: the Facet file route's grant did not pass, so writes over this route will not take effect; use the feature page's own measurement to check the token and certificate."),
+                evidence: evidence, staticNote: fallbackNote)
+        }
+        guard base.availability == .undetermined else { return base }
+        return FeatureCapabilityAnnotation(
+            featureID: base.featureID,
+            availability: experimental ? .experimental : .available,
+            prerequisites: base.prerequisites + [prereq],
+            recommendation: .asNeeded,
+            recommendationReason: experimental
+                ? LilaCopy.localized(
+                    "美化中心实测：Facet 文件通道授权已通过，通道已具备；该模块属实验性质，效果以真机观察为准。",
+                    "Measured by the Beautify Centre: the Facet file route's grant passed, so the channel is in place; this module is experimental and its effect is confirmed on device.")
+                : LilaCopy.localized(
+                    "美化中心实测：Facet 文件通道授权已通过，通道已具备，可按需使用。",
+                    "Measured by the Beautify Centre: the Facet file route's grant passed, so the channel is in place and can be used as needed."),
+            evidence: evidence, staticNote: fallbackNote)
     }
 
     // MARK: - Virtual location (tunnel + pairing)

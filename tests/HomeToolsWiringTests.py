@@ -209,7 +209,19 @@ class HomeToolsWiringTests(unittest.TestCase):
         groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
         listed = re.findall(r'"([\w.]+)"', groups)
         self.assertCountEqual(listed, expected)
-        self.assertTrue(set(aliases).issubset(all_ids))
+        # Alias keys are real registrations: catalog / native /
+        # dashboard ids, or destination-only leaf ids (an
+        # AuroraOfficialPage case with a real renderer but no
+        # catalog page of its own — page.walletCardSkin, whose
+        # alias folds the W10 wallet page into the Facet one).
+        destination = read("GestaltX/AuroraDestination.swift")
+        leaf_ids = set()
+        for enum_name in ("AuroraDiagnosticPage", "AuroraDocumentPageID",
+                          "AuroraOfficialPage", "AuroraCreativePage"):
+            block = destination.split("enum " + enum_name, 1)[1].split("\n}", 1)[0]
+            leaf_ids.update("page." + name
+                            for name in re.findall(r"^    case (\w+)", block, re.M))
+        self.assertTrue(set(aliases).issubset(set(all_ids) | leaf_ids))
         self.assertTrue({"page.deviceDiagnostics", "page.watchPairing", "extra.networkHub"} <= expected)
         self.assertNotIn("page.watchGestalt", all_ids)
         self.assertIn(r"LilaFeatureRegistry.visible.map(\.id)", directory)
@@ -306,7 +318,15 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertCountEqual(re.findall(r'"([\w.]+)": "([\w.]+)"', aliases), [
             ("dash.dvtLocation", "page.dvtLocation"), ("classic.backups", "page.backups"),
             ("extra.nodeSubscription", "extra.networkHub"), ("extra.studio", "page.wallpaperStudio"),
-            ("page.liveCharts", "page.resourceMonitor")])
+            ("page.liveCharts", "page.resourceMonitor"),
+            # Consolidation (2027-01-02): health data lives in
+            # the Watch area; the old health id opens the Watch
+            # hub instead of standing as its own entry.
+            ("page.healthCenter", "page.watchPairing"),
+            # Consolidation (2027-01-02): the W10 wallet-card
+            # page folds into the Facet wallet-card page — one
+            # wallet entry, not two implementations.
+            ("page.walletCardSkin", "page.facetWalletCard")])
         monitor = read("GestaltX/W8ResourceMonitorView.swift")
         self.assertIn("W8TrendSections(store: store, network: network)", monitor)
         self.assertIn("W8ResourceMonitorView(startOnTrends: true)", read("GestaltX/W8LiveChartsView.swift"))

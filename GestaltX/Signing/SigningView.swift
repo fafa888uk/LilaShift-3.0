@@ -581,6 +581,13 @@ struct SigningView: View {
                     .foregroundStyle(center.messageFailed ? Color.red : Color.secondary)
                     .textSelection(.enabled)
                     .accessibilityIdentifier("signing-install-status")
+                if let stageText = center.lastResultStageDisplayText {
+                    Text(stageText)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("signing-install-stage")
+                }
             }
             ForEach(center.overview.signedApps) { app in
                 VStack(alignment: .leading, spacing: 2) {
@@ -1121,6 +1128,13 @@ struct SigningView: View {
                             .foregroundStyle(center.messageFailed ? Color.red : Color.primary)
                             .textSelection(.enabled)
                             .accessibilityIdentifier("signing-message")
+                        if !center.busy, let stageText = center.lastResultStageDisplayText {
+                            Text(stageText)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                                .accessibilityIdentifier("signing-message-stage")
+                        }
                     }
                     if !center.deliveryWarning.isEmpty {
                         Label(center.deliveryWarning, systemImage: "exclamationmark.circle")

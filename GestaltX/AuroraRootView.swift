@@ -319,6 +319,9 @@ struct AuroraProductTabs: View {
         .environment(\.auroraOpenNetworkHub, {
             navigation.openExternalNetwork(.init(featureID: ExternalNetworkRoute.featureID))
         })
+        .environment(\.auroraSelectCategory, { category in
+            navigation.selectCategory(category)
+        })
         .environment(\.lilaTheme, theme)
         .background(NativeDesign.canvas)
         .scrollContentBackground(.hidden)
@@ -388,6 +391,22 @@ extension EnvironmentValues {
     var auroraOpenNetworkHub: (@MainActor () -> Void)? {
         get { self[AuroraOpenNetworkHubKey.self] }
         set { self[AuroraOpenNetworkHubKey.self] = newValue }
+    }
+}
+
+/// Cross-tab jump offered to pushed pages (for example the
+/// Beautify Centre's wallpaper row, whose destination is the
+/// Create tab itself, not a page inside the current stack).
+/// Provided by `AuroraProductTabs`; nil outside it, where
+/// callers fall back to an in-stack route.
+private struct AuroraSelectCategoryKey: EnvironmentKey {
+    static let defaultValue: (@MainActor (LilaCategory) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var auroraSelectCategory: (@MainActor (LilaCategory) -> Void)? {
+        get { self[AuroraSelectCategoryKey.self] }
+        set { self[AuroraSelectCategoryKey.self] = newValue }
     }
 }
 

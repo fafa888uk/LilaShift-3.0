@@ -353,6 +353,7 @@ struct SigningImportStepError: Error, Sendable {
             || error is OTAUpdateHandoffError || error is DVTInstallError
             || error is SigningFailure || error is SigningProfileError
             || error is SigningEnhancementError || error is SigningRenameError
+            || error is SigningStageError
             || error is AppleIDError || error is ProvisioningError
             || error is DVTError || error is URLError || error is CancellationError
     }
@@ -367,6 +368,28 @@ struct SigningImportStepError: Error, Sendable {
                                          underlying: error as NSError)
         }
     }
+}
+
+/// Stage taggers for the signing execution chain, mirroring
+/// the engine's `signingStageTagged`: whatever a step throws
+/// leaves with the step's stage and the component in context
+/// attached, so a failure recorded afterwards can name the
+/// guard that fired. Observation only — the helpers rethrow
+/// every error, wrapping solely to carry the tag, and an
+/// error that already carries a stage keeps the innermost
+/// one.
+private func stageTagged<T>(_ stage: SigningStage, _ componentID: String?,
+                            _ body: () throws -> T) throws -> T {
+    do { return try body() }
+    catch let staged as SigningStageError { throw staged }
+    catch { throw SigningStageError(stage: stage, componentID: componentID, underlying: error) }
+}
+
+private func stageTaggedAsync<T>(_ stage: SigningStage, _ componentID: String?,
+                                 _ body: () async throws -> T) async throws -> T {
+    do { return try await body() }
+    catch let staged as SigningStageError { throw staged }
+    catch { throw SigningStageError(stage: stage, componentID: componentID, underlying: error) }
 }
 
 /// File store for the pending manual import, separated from
@@ -1716,32 +1739,62 @@ actor SigningWorker {
     func signedFile(for snapshot: PendingImport) throws -> LocalSignedIPA {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         guard pending() == nil else { throw SigningLocalError.renewalPending }
-        let selected = try verifiedPending(snapshot)
+        let selected = try stageTagged(.materialSelection, snapshot.bundleID) {
+            try verifiedPending(snapshot)
+        }
         guard selected.permitsFileExport(host: Bundle.main.bundleIdentifier),
               let digest = selected.sourceSHA256, let ids = selected.componentIDs else {
-            throw SigningLocalError.staleTask
+            throw SigningStageError(
+                stage: .materialSelection, componentID: snapshot.bundleID,
+                underlying: SigningLocalError.staleTask)
         }
         busy = true
         defer { busy = false }
-        let material = try SigningStorage.load()
-        guard material.importedIdentity == true else { throw SigningLocalError.missingAccountOrProfiles }
-        let identity = try material.identity()
-        try SigningPolicy.checkIdentityNotExpired(validUntil: identity.validUntil)
-        let profiles = try material.profiles.map { try SigningProfile(data: $0) }
-        guard !profiles.isEmpty else { throw SigningLocalError.missingAccountOrProfiles }
-        try checkImport(profiles, deviceUDID: material.deviceUDID)
+        let material = try stageTagged(.materialSelection, snapshot.bundleID) {
+            try SigningStorage.load()
+        }
+        guard material.importedIdentity == true else {
+            throw SigningStageError(
+                stage: .materialSelection, componentID: snapshot.bundleID,
+                underlying: SigningLocalError.missingAccountOrProfiles)
+        }
+        let identity = try stageTagged(.materialSelection, snapshot.bundleID) {
+            try material.identity()
+        }
+        try stageTagged(.materialSelection, snapshot.bundleID) {
+            try SigningPolicy.checkIdentityNotExpired(validUntil: identity.validUntil)
+        }
+        let profiles = try stageTagged(.materialSelection, snapshot.bundleID) {
+            try material.profiles.map { try SigningProfile(data: $0) }
+        }
+        guard !profiles.isEmpty else {
+            throw SigningStageError(
+                stage: .materialSelection, componentID: snapshot.bundleID,
+                underlying: SigningLocalError.missingAccountOrProfiles)
+        }
+        try stageTagged(.deviceGate, snapshot.bundleID) {
+            try checkImport(profiles, deviceUDID: material.deviceUDID)
+        }
         let staging = try workDirectory()
         defer { try? fm.removeItem(at: staging) }
         try Task.checkCancellation()
         let source = staging.appendingPathComponent("input.ipa")
         try fm.copyItem(at: pendingStore.packageURL, to: source)
-        guard try OTASHA256.fileDigest(source) == digest else { throw SigningLocalError.staleTask }
+        guard try OTASHA256.fileDigest(source) == digest else {
+            throw SigningStageError(
+                stage: .materialSelection, componentID: selected.bundleID,
+                underlying: SigningLocalError.staleTask)
+        }
         let app = try SigningArchive.extract(
             source, in: staging,
             strippingProtectedExtensions: Set(selected.protectedStrippedPaths ?? [])).app
-        let actual = try BundleSigner.componentIdentifiers(in: app)
+        let actual = try stageTagged(.materialSelection, selected.bundleID) {
+            try BundleSigner.componentIdentifiers(in: app)
+        }
         guard actual.first == selected.bundleID, actual.count == ids.count, Set(actual) == Set(ids) else {
-            throw SigningLocalError.staleTask
+            throw SigningStageError(
+                stage: .materialSelection, componentID: selected.bundleID,
+                underlying: SigningLocalError.staleTask)
         }
         try Task.checkCancellation()
         let receipt = try BundleSigner.sign(copy: app, identity: identity, profiles: profiles)
@@ -1751,10 +1804,14 @@ actor SigningWorker {
         // the pending import's original component inventory, so
         // a package signed without any component fails here
         // explicitly instead of exporting silently incomplete.
-        guard receipt == (try BundleSigner.receipt(in: app, identity: identity)),
+        guard receipt == (try stageTagged(.receiptReadback, selected.bundleID) {
+                  try BundleSigner.receipt(in: app, identity: identity)
+              }),
               Set(receipt.identifiers.keys) == Set(ids), receipt.expiry > Date(),
               receipt.version == selected.version, receipt.build == selected.build else {
-            throw SigningLocalError.installUnverified
+            throw SigningStageError(
+                stage: .workerVerification, componentID: selected.bundleID,
+                underlying: SigningLocalError.installUnverified)
         }
         let output = LocalSignedIPA(directory: try workDirectory())
         try SigningArchive.package(app, at: output.url, receipt: receipt, bundleID: selected.bundleID)
@@ -2050,13 +2107,17 @@ actor SigningWorker {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         guard pending() == nil else { throw SigningLocalError.renewalPending }
         let store = DVTPairingStore()
-        try Self.requireInstallPairing(store)
+        try stageTagged(.deviceGate, nil) { try Self.requireInstallPairing(store) }
         busy = true
         defer { busy = false }
         let staging = try workDirectory()
         defer { try? fm.removeItem(at: staging) }
-        var material = try SigningStorage.load()
-        var identity = try material.identity()
+        var material = try stageTagged(.materialSelection, task.bundleID) {
+            try SigningStorage.load()
+        }
+        var identity = try stageTagged(.materialSelection, task.bundleID) {
+            try material.identity()
+        }
         let renewSelf = task.isSelfRenewal
         let isUpdate = !renewSelf && task.bundleID == SigningPolicy.aurora
         if isUpdate {
@@ -2071,7 +2132,9 @@ actor SigningWorker {
         // from the record, never from a caller.
         if !stripComponentIDs.isEmpty {
             guard case .manual = task, !isUpdate, !renewSelf else {
-                throw SigningLocalError.staleTask
+                throw SigningStageError(
+                    stage: .materialSelection, componentID: task.bundleID,
+                    underlying: SigningLocalError.staleTask)
             }
         }
         // The effective strip set for this task: the confirmed
@@ -2099,8 +2162,14 @@ actor SigningWorker {
         var cacheSnapshot: SigningPolicy.AppSnapshot?
         var prior: SignedReceipt?
         if renewSelf {
-            guard Bundle.main.bundleIdentifier == SigningPolicy.aurora else { throw SigningLocalError.wrongTeam }
-            let current = try BundleSigner.receipt(in: Bundle.main.bundleURL)
+            guard Bundle.main.bundleIdentifier == SigningPolicy.aurora else {
+                throw SigningStageError(
+                    stage: .workerVerification, componentID: SigningPolicy.aurora,
+                    underlying: SigningLocalError.wrongTeam)
+            }
+            let current = try stageTagged(.receiptReadback, SigningPolicy.aurora) {
+                try BundleSigner.receipt(in: Bundle.main.bundleURL)
+            }
             prior = current
             let profiles = try material.profiles.map { try SigningProfile(data: $0) }
             let usable = profiles.filter { $0.team == current.team && $0.certificates.contains(identity.certificate) &&
@@ -2116,20 +2185,26 @@ actor SigningWorker {
             if !covered {
                 if let team = material.team {
                     report("Apple Developer")
-                    let fresh = try await DeveloperProvisioning(team: team).renewAurora(identity: identity, replacing: current)
-                    material.profiles = profiles.filter { !componentIDs.contains($0.identifier) }.map(\.data) + fresh
-                    try SigningStorage.save(material)
+                    try await stageTaggedAsync(.materialSelection, SigningPolicy.aurora) {
+                        let fresh = try await DeveloperProvisioning(team: team).renewAurora(identity: identity, replacing: current)
+                        material.profiles = profiles.filter { !componentIDs.contains($0.identifier) }.map(\.data) + fresh
+                        try SigningStorage.save(material)
+                    }
                 } else if material.allowsAccountRefresh,
                           let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
                     report("Apple ID")
-                    try await refreshAppleIDProfiles(
-                        bundleIDs: componentIDs.sorted(),
-                        appGroup: SigningPolicy.sharedGroup,
-                        twoFactor: twoFactor, report: report)
-                    material = try SigningStorage.load()
-                    identity = try material.identity()
+                    try await stageTaggedAsync(.materialSelection, SigningPolicy.aurora) {
+                        try await refreshAppleIDProfiles(
+                            bundleIDs: componentIDs.sorted(),
+                            appGroup: SigningPolicy.sharedGroup,
+                            twoFactor: twoFactor, report: report)
+                        material = try SigningStorage.load()
+                        identity = try material.identity()
+                    }
                 } else {
-                    throw SigningLocalError.missingAccountOrProfiles
+                    throw SigningStageError(
+                        stage: .materialSelection, componentID: SigningPolicy.aurora,
+                        underlying: SigningLocalError.missingAccountOrProfiles)
                 }
             }
             let payload = staging.appendingPathComponent("Payload", isDirectory: true)
@@ -2145,11 +2220,15 @@ actor SigningWorker {
             let expected: SigningTaskIdentity
             switch task {
             case .manual(let snapshot):
-                let pending = try verifiedPending(snapshot)
+                let pending = try stageTagged(.materialSelection, task.bundleID) {
+                    try verifiedPending(snapshot)
+                }
                 origin = pendingStore.packageURL
                 expected = pending.identity
             case .renewApp(let snapshot):
-                let record = try verifiedRecord(snapshot)
+                let record = try stageTagged(.materialSelection, task.bundleID) {
+                    try verifiedRecord(snapshot)
+                }
                 origin = storedIPA(record.bundleID)
                 expected = SigningTaskIdentity(bundleID: record.bundleID,
                                                version: record.version,
@@ -2160,9 +2239,13 @@ actor SigningWorker {
             guard fm.fileExists(atPath: origin.path) else {
                 if case .renewApp(let record) = task {
                     suspendSignedApp(record.bundleID, reason: .cacheMissing)
-                    throw SigningLocalError.renewalSuspended(.cacheMissing)
+                    throw SigningStageError(
+                        stage: .materialSelection, componentID: record.bundleID,
+                        underlying: SigningLocalError.renewalSuspended(.cacheMissing))
                 }
-                throw SigningLocalError.invalidArchive
+                throw SigningStageError(
+                    stage: .materialSelection, componentID: expected.bundleID,
+                    underlying: SigningLocalError.invalidArchive)
             }
             let snapshot = staging.appendingPathComponent("source.ipa")
             try fm.copyItem(at: origin, to: snapshot)
@@ -2173,17 +2256,27 @@ actor SigningWorker {
                   !info.isFairPlayEncrypted else {
                 if case .renewApp(let record) = task {
                     suspendSignedApp(record.bundleID, reason: .cacheMismatch)
-                    throw SigningLocalError.renewalSuspended(.cacheMismatch)
+                    throw SigningStageError(
+                        stage: .materialSelection, componentID: record.bundleID,
+                        underlying: SigningLocalError.renewalSuspended(.cacheMismatch))
                 }
-                throw SigningLocalError.invalidArchive
+                throw SigningStageError(
+                    stage: .materialSelection, componentID: expected.bundleID,
+                    underlying: SigningLocalError.invalidArchive)
             }
             if !isUpdate, case .manual(let selected) = task, let digest = selected.sourceSHA256 {
-                guard try OTASHA256.fileDigest(snapshot) == digest else { throw SigningLocalError.staleTask }
+                guard try OTASHA256.fileDigest(snapshot) == digest else {
+                    throw SigningStageError(
+                        stage: .materialSelection, componentID: expected.bundleID,
+                        underlying: SigningLocalError.staleTask)
+                }
             }
             if isUpdate, case .manual(let pending) = task {
                 guard let digest = pending.updateSHA256,
                       try OTASHA256.fileDigest(snapshot) == digest else {
-                    throw OTAUpdateHandoffError.packageMismatch
+                    throw SigningStageError(
+                        stage: .materialSelection, componentID: expected.bundleID,
+                        underlying: OTAUpdateHandoffError.packageMismatch)
                 }
             }
             sourcePackage = snapshot
@@ -2205,7 +2298,9 @@ actor SigningWorker {
             if isUpdate {
                 // The package was verified at handoff, but the user may
                 // have switched teams or replaced profiles since then.
-                try verifyUpdateMaterial(components: Set(Self.componentIDs(in: app, fallback: id)))
+                try stageTagged(.materialSelection, id) {
+                    try verifyUpdateMaterial(components: Set(Self.componentIDs(in: app, fallback: id)))
+                }
             }
             // Strip runs on the extracted copy at the same layer
             // as plugin injection — after extract, before any
@@ -2225,8 +2320,10 @@ actor SigningWorker {
                     if case .manual(let pending) = task { return pending.componentIDs }
                     return nil
                 }()
-                try stripComponents(effectiveStripIDs, from: app, mainID: id,
-                                    expectedIDs: expectedIDs)
+                try stageTagged(.materialSelection, id) {
+                    try stripComponents(effectiveStripIDs, from: app, mainID: id,
+                                        expectedIDs: expectedIDs)
+                }
                 strippedIDs = effectiveStripIDs
             }
             // Plugin injection happens on the extracted copy,
@@ -2252,10 +2349,14 @@ actor SigningWorker {
             if !selectionIDs.isEmpty {
                 report("PluginInject")
                 let store = PluginLibraryStore.shared
-                let plugins = try store.resolve(ids: selectionIDs)
-                _ = try PluginInjector.inject(
-                    into: app, plugins: plugins, storeRoot: store.root,
-                    weakDowngradeMissing: downgrade)
+                let plugins = try stageTagged(.materialSelection, id) {
+                    try store.resolve(ids: selectionIDs)
+                }
+                _ = try stageTagged(.materialSelection, id) {
+                    try PluginInjector.inject(
+                        into: app, plugins: plugins, storeRoot: store.root,
+                        weakDowngradeMissing: downgrade)
+                }
                 try SigningArchive.verifyNoProtectedComponents(in: app)
                 injectedPluginIDs = selectionIDs
                 injectedWeakDowngrade = downgrade
@@ -2270,15 +2371,21 @@ actor SigningWorker {
         var effectiveID = id
         var confirmedRenameTarget: String?
         if case .manual = task, let renameTarget {
-            let facts = try material.profiles.map { data in
-                let profile = try SigningProfile(data: data)
-                return SigningPolicy.ProfileMatchFacts(
-                    identifier: profile.identifier, expiration: profile.expiration,
-                    containsCertificate: profile.certificates.contains(identity.certificate))
+            let facts = try stageTagged(.renamePlan, id) {
+                try material.profiles.map { data in
+                    let profile = try SigningProfile(data: data)
+                    return SigningPolicy.ProfileMatchFacts(
+                        identifier: profile.identifier, expiration: profile.expiration,
+                        containsCertificate: profile.certificates.contains(identity.certificate))
+                }
             }
             // Never fall back to a different identifier after confirmation.
             guard SigningPolicy.renameCandidates(mainID: id, profiles: facts, now: Date())
-                .contains(renameTarget) else { throw SigningLocalError.staleTask }
+                .contains(renameTarget) else {
+                throw SigningStageError(
+                    stage: .renamePlan, componentID: renameTarget,
+                    underlying: SigningLocalError.staleTask)
+            }
             effectiveID = renameTarget
             confirmedRenameTarget = renameTarget
         }
@@ -2300,7 +2407,9 @@ actor SigningWorker {
         }()
         if case .renewApp(let record) = task, let cacheSnapshot {
             try Task.checkCancellation()
-            try await verifyRenewalInstalled(record: record, cache: cacheSnapshot)
+            try await stageTaggedAsync(.workerVerification, record.bundleID) {
+                try await verifyRenewalInstalled(record: record, cache: cacheSnapshot)
+            }
         }
         // A confirmed rename signs with the saved material
         // as-is; requesting fresh Apple ID profiles for the
@@ -2317,8 +2426,14 @@ actor SigningWorker {
             // that cannot extend validity.
             let extensionFloor = installKind.requiresExtension
                 ? (recordedApp?.expiry ?? .distantPast) : .distantPast
-            let components = try BundleSigner.componentIdentifiers(in: app)
-            guard components.first == id else { throw SigningFailure.invalidPackage }
+            let components = try stageTagged(.materialSelection, id) {
+                try BundleSigner.componentIdentifiers(in: app)
+            }
+            guard components.first == id else {
+                throw SigningStageError(
+                    stage: .materialSelection, componentID: id,
+                    underlying: SigningFailure.invalidPackage)
+            }
             let threshold = max(Date(), extensionFloor)
             let covered = saved.filter {
                 $0.team == account.teamID && $0.certificates.contains(identity.certificate)
@@ -2327,11 +2442,13 @@ actor SigningWorker {
             }.map(\.identifier)
             if !Self.hasEveryProfile(components: components, eligiblePatterns: covered) {
                 report("Apple ID")
-                try await refreshAppleIDProfiles(bundleIDs: components,
-                                                 appGroup: nil,
-                                                 twoFactor: twoFactor, report: report)
-                material = try SigningStorage.load()
-                identity = try material.identity()
+                try await stageTaggedAsync(.materialSelection, id) {
+                    try await refreshAppleIDProfiles(bundleIDs: components,
+                                                     appGroup: nil,
+                                                     twoFactor: twoFactor, report: report)
+                    material = try SigningStorage.load()
+                    identity = try material.identity()
+                }
             }
         }
         try Task.checkCancellation()
@@ -2364,8 +2481,10 @@ actor SigningWorker {
         // covers this device must fail here with the import
         // gate's named error instead of producing a package
         // the device then refuses.
-        try checkImport(profiles,
-                        deviceUDID: store.loadPeerDevice()?.udid ?? material.deviceUDID)
+        try stageTagged(.deviceGate, id) {
+            try checkImport(profiles,
+                            deviceUDID: store.loadPeerDevice()?.udid ?? material.deviceUDID)
+        }
         let signed = try BundleSigner.signWithOutcome(
             copy: app, identity: identity, profiles: profiles,
             renewalExpiry: renewalExpiry, renameTo: confirmedRenameTarget,
@@ -2377,11 +2496,15 @@ actor SigningWorker {
         // never reaches the install channel.
         guard (signed.rename?.renamedMainID ?? id) == effectiveID,
               receipt.identifiers[effectiveID] != nil else {
-            throw SigningLocalError.installUnverified
+            throw SigningStageError(
+                stage: .workerVerification, componentID: effectiveID,
+                underlying: SigningLocalError.installUnverified)
         }
         if let prior {
             guard receipt.team == prior.team, receipt.version == prior.version, receipt.build == prior.build else {
-                throw SigningLocalError.wrongTeam
+                throw SigningStageError(
+                    stage: .workerVerification, componentID: effectiveID,
+                    underlying: SigningLocalError.wrongTeam)
             }
         }
         let output = staging.appendingPathComponent("signed.ipa")
@@ -2419,7 +2542,9 @@ actor SigningWorker {
             // pipeline looks the package's own (possibly
             // renamed) identifier up on the device.
             guard result.bundleID == effectiveID, result.version == receipt.version, result.build == receipt.build else {
-                throw SigningLocalError.installUnverified
+                throw SigningStageError(
+                    stage: .workerVerification, componentID: effectiveID,
+                    underlying: SigningLocalError.installUnverified)
             }
             await transport.close()
             var cacheCommit = SigningCacheCommit(

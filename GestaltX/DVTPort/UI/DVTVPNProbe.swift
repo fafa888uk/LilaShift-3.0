@@ -33,6 +33,25 @@
 // if no candidate answers either does the probe report
 // `.interfaceOnly`.
 //
+// CELLULAR-ONLY CEILING (device-verified 2027-01-02,
+// iPhone18,4 / iOS 27.0.1, built-in loopback): the three
+// stages are one chain — tunnel, local service, pair-verify.
+// On a cellular-only path stage one (the tunnel) connects,
+// but stage two cannot complete: candidate ports come only
+// from the Bonjour browse below (mDNS is link-local
+// multicast and runs only on LAN interfaces, which a
+// cellular-only path does not have), and the service itself
+// does not answer at 10.7.0.1:49152 either — independent
+// implementations of this same loopback mechanism document
+// it as not working over cellular data and require Wi-Fi.
+// Stage three then has nothing to verify against; it is the
+// same root cause cascading, not a third fault. There is no
+// code path around this from inside the app: the remedy on
+// this side is attribution — the view model recognises the
+// cellular-only shape and the page explains the chain and
+// asks for Wi-Fi (see `serviceBlockedByCellularOnly` in
+// DVTLocationViewModel).
+//
 // `canOpenURL("localdevvpn://")` is only a weak "is it
 // installed" hint (audit U-12: third-party reports of it
 // always returning false are unverified) — never a connection

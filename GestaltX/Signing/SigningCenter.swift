@@ -569,6 +569,11 @@ func signingEnhancementDescription(_ issue: SigningEnhancementError) -> String {
 
 func signingDescription(_ error: Error) -> String {
     switch error {
+    case let staged as SigningStageError:
+        // A stage tag is observation metadata, not a new
+        // failure kind: the wording stays the underlying
+        // error's own, byte for byte.
+        return signingDescription(staged.underlying)
     case let failure as URLError:
         if failure.code == .cancelled {
             return signCopy("操作已取消。", "Canceled.")
@@ -775,6 +780,35 @@ func signingDescription(_ error: Error) -> String {
     }
 }
 
+/// The original diagnosis of a signing failure as a stable
+/// code string, for the stage line recorded with the last
+/// result. Never a user-facing sentence: the enum case (with
+/// its associated values) exactly as the chain raised it, so
+/// a screenshot of the line identifies the guard that fired.
+func signingDiagnosticCode(for error: Error) -> String {
+    switch error {
+    case let staged as SigningStageError:
+        return signingDiagnosticCode(for: staged.underlying)
+    case let failure as SigningFailure:
+        return "SigningFailure.\(failure.rawValue)"
+    case let issue as SigningProfileError:
+        return "SigningProfileError(component: \(issue.componentID), diagnosis: \(issue.diagnosis))"
+    case let issue as SigningRenameError:
+        return "SigningRenameError(original: \(issue.originalMainID), renamed: \(issue.renamedMainID), missing: \(issue.missingComponents.map(\.renamedID).joined(separator: ",")))"
+    case let issue as SigningLocalError:
+        return "SigningLocalError.\(issue)"
+    case let issue as SigningEnhancementError:
+        return "SigningEnhancementError.\(issue)"
+    case let issue as OTAUpdateHandoffError:
+        return "OTAUpdateHandoffError.\(issue)"
+    case let issue as SigningPackageIssue:
+        return "SigningPackageIssue.\(issue)"
+    default:
+        let ns = error as NSError
+        return "\(ns.domain)#\(ns.code)"
+    }
+}
+
 /// Decides the message after a save: success is claimed only
 /// when the post-save overview readback also succeeded. An
 /// overview error is never overwritten by a "saved" message.
@@ -938,6 +972,17 @@ private final class SigningNotificationDelegate: NSObject, UNUserNotificationCen
     }
 }
 
+/// The persisted stage observation of one signing failure:
+/// the chain stage that threw, the component it was guarding
+/// (nil when the guard judged the whole package or the
+/// material set, never one component) and the original
+/// diagnosis code, exactly as raised.
+struct SigningStageRecord: Equatable {
+    let stage: SigningStage
+    let componentID: String?
+    let diagnosticCode: String
+}
+
 @MainActor
 final class SigningCenter: ObservableObject {
     static let shared = SigningCenter()
@@ -956,6 +1001,9 @@ final class SigningCenter: ObservableObject {
     private static let backgroundErrorKey = "aurora.signing.backgroundError"
     private static let backgroundOutcomeKey = "aurora.signing.backgroundOutcome"
     private static let lastFailedKey = "aurora.signing.lastResultFailed"
+    private static let lastStageKey = "aurora.signing.lastStage"
+    private static let lastComponentKey = "aurora.signing.lastComponent"
+    private static let lastDiagnosticKey = "aurora.signing.lastDiagnostic"
     private static let checkOutcomeKey = "aurora.signing.checkOutcome"
     private static let checkAtKey = "aurora.signing.checkAt"
     private static let checkDetailKey = "aurora.signing.checkDetail"
@@ -1014,6 +1062,37 @@ final class SigningCenter: ObservableObject {
     var lastResultDisplayText: String {
         guard !message.isEmpty, let messageAt else { return message }
         return message + "（" + Self.lastResultDateFormatter.string(from: messageAt) + "）"
+    }
+
+    /// The stage observation recorded with the most recent
+    /// signing failure: which chain stage threw, the
+    /// component it was guarding (nil when the guard judged
+    /// the whole package or the material set) and the
+    /// original diagnosis code. Persisted with the last
+    /// result and cleared by any later record that is not
+    /// that failure, so the line never attaches to a result
+    /// it did not come from.
+    @Published private(set) var lastStageRecord: SigningStageRecord? = {
+        let saved = UserDefaults.standard
+        guard let raw = saved.string(forKey: SigningCenter.lastStageKey),
+              let stage = SigningStage(rawValue: raw) else { return nil }
+        return SigningStageRecord(
+            stage: stage,
+            componentID: saved.string(forKey: SigningCenter.lastComponentKey),
+            diagnosticCode: saved.string(forKey: SigningCenter.lastDiagnosticKey) ?? "")
+    }()
+
+    /// The one-line stage observation shown under the last
+    /// result on the signing page, present only when the
+    /// recorded failure came through the instrumented
+    /// signing chain.
+    var lastResultStageDisplayText: String? {
+        guard let stageRecord = lastStageRecord else { return nil }
+        let component = stageRecord.componentID
+            ?? signCopy("无组件上下文", "no component context")
+        return signCopy(
+            "阶段：\(stageRecord.stage.chineseName) · 组件：\(component) · 诊断：\(stageRecord.diagnosticCode)",
+            "Stage: \(stageRecord.stage.englishName) · Component: \(component) · Diagnosis: \(stageRecord.diagnosticCode)")
     }
     /// Last renewal-check outcome and when it was reached,
     /// kept across launches so a reopened page does not
@@ -1135,8 +1214,14 @@ final class SigningCenter: ObservableObject {
     /// Records the status line. A failure that does not
     /// already carry stage/reason/next is wrapped so every
     /// failure reads the same way, and the failed flag is
-    /// persisted with the text.
-    private func record(_ value: String, failed: Bool = false) {
+    /// persisted with the text. When the failure carries a
+    /// stage tag from the signing chain, the tag's three
+    /// fields are persisted with the record (new fields only;
+    /// the existing fields keep their meaning); any other
+    /// record clears them, so a stage line never survives
+    /// onto a result it did not come from.
+    private func record(_ value: String, failed: Bool = false,
+                        stageError: SigningStageError? = nil) {
         let text = failed && !value.contains(signCopy("阶段：", "Stage:"))
             ? signingFailureMessage(
                 stage: signCopy("签名操作", "signing operation"),
@@ -1151,6 +1236,25 @@ final class SigningCenter: ObservableObject {
         defaults.set(text, forKey: Self.lastKey)
         defaults.set(failed, forKey: Self.lastFailedKey)
         defaults.set(now, forKey: Self.lastAtKey)
+        if failed, let stageError {
+            let stageRecord = SigningStageRecord(
+                stage: stageError.stage,
+                componentID: stageError.componentID,
+                diagnosticCode: signingDiagnosticCode(for: stageError.underlying))
+            lastStageRecord = stageRecord
+            defaults.set(stageRecord.stage.rawValue, forKey: Self.lastStageKey)
+            if let componentID = stageRecord.componentID {
+                defaults.set(componentID, forKey: Self.lastComponentKey)
+            } else {
+                defaults.removeObject(forKey: Self.lastComponentKey)
+            }
+            defaults.set(stageRecord.diagnosticCode, forKey: Self.lastDiagnosticKey)
+        } else {
+            lastStageRecord = nil
+            defaults.removeObject(forKey: Self.lastStageKey)
+            defaults.removeObject(forKey: Self.lastComponentKey)
+            defaults.removeObject(forKey: Self.lastDiagnosticKey)
+        }
     }
 
     private func recordFailure(stage: String, reason: String, next: String) {
@@ -1325,8 +1429,9 @@ final class SigningCenter: ObservableObject {
     /// unified stage/reason/next shape); a delivery failure
     /// is its own structured warning and never turns the
     /// result itself into a success or hides it.
-    private func notifyResult(_ text: String, failed: Bool = false) async {
-        record(text, failed: failed)
+    private func notifyResult(_ text: String, failed: Bool = false,
+                              stageError: SigningStageError? = nil) async {
+        record(text, failed: failed, stageError: stageError)
         do {
             try await enqueue(message, id: "aurora.signing." + UUID().uuidString)
             deliveryWarning = ""
@@ -2019,6 +2124,11 @@ final class SigningCenter: ObservableObject {
     /// space or re-importing the identity, and anything else
     /// keeps the general material check.
     static func exportNextStep(for error: Error) -> String {
+        if let staged = error as? SigningStageError {
+            // The stage tag is observation metadata: the next
+            // step is still chosen by the original error.
+            return exportNextStep(for: staged.underlying)
+        }
         if let local = error as? SigningLocalError {
             switch local {
             case .profileTeamMismatch, .profileDeviceMismatch, .profileDeviceUnknown:
@@ -2054,7 +2164,8 @@ final class SigningCenter: ObservableObject {
             return item
         } catch {
             record(signingFailureMessage(stage: signCopy("签名导出", "Signing for export"), error: error,
-                    next: Self.exportNextStep(for: error)), failed: true)
+                    next: Self.exportNextStep(for: error)), failed: true,
+                   stageError: error as? SigningStageError)
             return nil
         }
     }
@@ -2651,6 +2762,7 @@ final class SigningCenter: ObservableObject {
             // scheduling is not synced from the stale read.
             let overviewFailure = await readOverview()
             _ = await syncScheduling()
+            let stageError = error as? SigningStageError
             let stage = renewSelf
                 ? signCopy("当前紫序包续签", "renewing this package")
                 : (isRenewal && appID != nil
@@ -2676,20 +2788,20 @@ final class SigningCenter: ObservableObject {
                 if scheduled, !shouldNotifyFailure(
                     id: SigningPolicy.aurora,
                     expiry: overviewStale ? nil : overview.installed?.expiry) {
-                    record(text, failed: true)
+                    record(text, failed: true, stageError: stageError)
                 } else {
-                    await notifyResult(text, failed: true)
+                    await notifyResult(text, failed: true, stageError: stageError)
                 }
             } else if isRenewal, let appID {
                 setCheckOutcome(.renewalFailed, detail: text)
                 let expiry = overviewStale ? nil : overview.signedApps
                     .first(where: { $0.bundleID == appID })?.expiry
                 if scheduled, !shouldNotifyFailure(id: appID, expiry: expiry) {
-                    record(text, failed: true)
+                    record(text, failed: true, stageError: stageError)
                 } else {
-                    await notifyResult(text, failed: true)
+                    await notifyResult(text, failed: true, stageError: stageError)
                 }
-            } else { record(text, failed: true) }
+            } else { record(text, failed: true, stageError: stageError) }
             return false
         }
     }

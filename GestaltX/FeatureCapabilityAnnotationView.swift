@@ -63,7 +63,9 @@ extension FeatureCapabilitySignals {
     static func live(report: LilaDeviceReport?,
                      liveAccessAvailable: Bool?,
                      signingOverview: SigningOverview,
-                     signingOverviewStale: Bool) -> FeatureCapabilitySignals {
+                     signingOverviewStale: Bool,
+                     beautifyFacetAccessAvailable: Bool? = nil,
+                     beautifyContainerAccessAvailable: Bool? = nil) -> FeatureCapabilitySignals {
         var signals = FeatureCapabilitySignals()
         if let report {
             signals.deviceRead = true
@@ -82,6 +84,12 @@ extension FeatureCapabilitySignals {
             signals.fileChannelSentinel = signals.esimSentinel
         }
         signals.liveAccessAvailable = liveAccessAvailable
+        // The Beautify Centre probe's measured channel
+        // verdicts, when the support centre has been fed them:
+        // resolver inputs only — this builder opens no probe of
+        // its own for them.
+        signals.beautifyFacetAccessAvailable = beautifyFacetAccessAvailable
+        signals.beautifyContainerAccessAvailable = beautifyContainerAccessAvailable
         // The same device-language reading the eligibility
         // self-check uses, and the signing overview the support
         // centre already subscribes to — both are existing

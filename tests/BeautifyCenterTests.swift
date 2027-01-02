@@ -49,11 +49,11 @@ final class BeautifyCenterTests: XCTestCase {
 
     func testSixGroupsInFixedOrder() {
         XCTAssertEqual(BeautifyCatalog.groups.map(\.id),
-                       ["oneTap", "statusBarHome", "lockScreen",
-                        "wallpaper", "soundFont", "systemExperiment"])
+                       ["appGlass", "systemAppearance", "statusBarHome",
+                        "lockScreen", "soundFont", "wallpaper"])
         XCTAssertEqual(BeautifyCatalog.groups.map(\.titleZH),
-                       ["一键美化", "状态栏与桌面", "锁屏与屏幕",
-                        "壁纸与创作", "声音与字体", "系统外观实验"])
+                       ["应用玻璃", "系统外观开关", "状态栏与桌面",
+                        "锁屏与拨号", "声音与字体", "壁纸与创作"])
     }
 
     func testEveryEntryIDUniqueAndTargetResolves() {
@@ -70,38 +70,36 @@ final class BeautifyCenterTests: XCTestCase {
     }
 
     func testTaskListFeaturesAllPresent() {
-        // Every feature named in the 58000049 task list appears
-        // exactly once; nothing was deleted in the reorder.
+        // The final-form directory (2027-01-02): thirty rows —
+        // every kept feature exactly once, the seven preset
+        // anchors, and the single Create-tab row. Features
+        // removed from this page (the wallpaper directory,
+        // camera switches, the clock freeze, personalization
+        // backups) live in their own surfaces, not here.
         let ids = Set(BeautifyCatalog.allEntries.map(\.id))
         let expected: Set<String> = [
-            // 一键美化
-            "beauty.appGlass", "beauty.liquidGlassCustom", "beauty.duoAdaptation",
-            "beauty.globalRefresh", "beauty.liquidGlass",
-            // 状态栏与桌面
-            "beauty.facetStatusBar", "beauty.facetIconTheme",
-            "beauty.facetBadges", "beauty.controlCenterLayout", "beauty.homePreset",
-            "beauty.iconThemeRepo", "beauty.funHomeLayout",
-            "beauty.facetRespring", "beauty.funClockFreeze",
-            // 锁屏与屏幕
+            // 应用玻璃
+            "beauty.appGlass", "beauty.liquidGlassCustom", "beauty.xInAppGlass",
+            // 系统外观开关 (seven preset anchors + three pages)
+            "beauty.dynamicIsland", "beauty.aod", "beauty.lockScreenText",
+            "beauty.parallax", "beauty.hdrPhotoDisplay", "beauty.liquidGlass",
+            "beauty.bootChime", "beauty.globalRefresh",
+            "beauty.duoAdaptation", "beauty.funSpringBoard",
+            // 状态栏与桌面 (wallet card face last)
+            "beauty.facetStatusBar", "beauty.homePreset", "beauty.facetIconTheme",
+            "beauty.iconThemeRepo", "beauty.facetBadges", "beauty.controlCenterLayout",
+            "beauty.homeOrganizer", "beauty.funHomeLayout",
+            "beauty.facetRespring", "beauty.facetWalletCard",
+            // 锁屏与拨号
             "beauty.passcodeTheme", "beauty.dialerTheme",
-            "beauty.lockScreenText",
-            "beauty.dynamicIsland", "beauty.aod", "beauty.aodVibrancy",
-            "beauty.aodHighLuminance", "beauty.aodFlipbook",
-            "beauty.parallax", "beauty.hdrPhotoDisplay",
-            // 壁纸与创作
-            "beauty.wallpaperStudio", "beauty.installedWallpaperGallery", "beauty.camloMorph",
-            "beauty.camloParallax", "beauty.camloCutout",
-            "beauty.camloParticles", "beauty.camloDayNight",
-            "beauty.camloVideo", "beauty.camloInstalled",
-            "beauty.launchArtwork", "beauty.carPlayWallpaper",
             // 声音与字体
-            "beauty.funRingtone", "beauty.funCallTone",
-            "beauty.bootChime", "beauty.funFontInstaller",
-            // 系统外观实验
-            "beauty.funSpringBoard", "beauty.funCameraPro",
-            "beauty.facetWalletCard", "beauty.facetBackups",
+            "beauty.funRingtone", "beauty.appSounds",
+            "beauty.funCallTone", "beauty.funFontInstaller",
+            // 壁纸与创作 (single Create-tab row)
+            "beauty.creationStudio",
         ]
         XCTAssertEqual(ids, expected)
+        XCTAssertEqual(BeautifyCatalog.allEntries.count, 30)
     }
 
     func testBeautifyPageItselfResolves() {
@@ -156,9 +154,8 @@ final class BeautifyCenterTests: XCTestCase {
         // Wallpaper creation / font install / previews keep working
         // on a blocked build — they never write outside the sandbox.
         let blocked = environment(build: "24C5049d", token: false)
-        for id in ["beauty.wallpaperStudio", "beauty.camloMorph",
-                   "beauty.funFontInstaller",
-                   "beauty.launchArtwork"] {
+        for id in ["beauty.creationStudio", "beauty.funFontInstaller",
+                   "beauty.appSounds"] {
             XCTAssertEqual(BeautifyEvaluator.availability(for: entry(id), in: blocked),
                            .available, id)
         }
@@ -182,7 +179,7 @@ final class BeautifyCenterTests: XCTestCase {
         XCTAssertEqual(BeautifyEvaluator.availability(
             for: entry("beauty.liquidGlass"), in: noToken), .available)
         XCTAssertEqual(BeautifyEvaluator.availability(
-            for: entry("beauty.wallpaperStudio"), in: noToken), .available)
+            for: entry("beauty.creationStudio"), in: noToken), .available)
         // A wildcard / matching-bundle certificate works directly.
         let direct = environment(token: false, direct: true)
         XCTAssertEqual(BeautifyEvaluator.availability(
@@ -333,15 +330,22 @@ final class BeautifyCenterTests: XCTestCase {
     // MARK: Sorting
 
     func testAvailableFirstStableWithinGroup() {
-        // No token: hotd0g entries sink, local/MG stay in catalog
-        // order at the front; sunk entries keep catalog order too.
-        let group = BeautifyCatalog.groups[0] // 一键美化
+        // No token: the two hotd0g pages in the system
+        // appearance group sink; the preset anchors,
+        // MobileGestalt and local entries stay in catalog
+        // order at the front; sunk entries keep catalog order
+        // too. (The pure sorter still exists for this; the
+        // page itself renders static catalog order.)
+        let group = BeautifyCatalog.groups.first { $0.id == "systemAppearance" }!
         let rows = BeautifyEvaluator.sorted(
             group.entries, in: environment(token: false))
         XCTAssertEqual(rows.map(\.entry.id),
-                       ["beauty.globalRefresh", "beauty.liquidGlass",
-                        "beauty.appGlass", "beauty.liquidGlassCustom", "beauty.duoAdaptation"])
-        XCTAssertEqual(rows.map { $0.availability.isAvailable }, [true, true, false, false, false])
+                       ["beauty.dynamicIsland", "beauty.aod", "beauty.lockScreenText",
+                        "beauty.parallax", "beauty.hdrPhotoDisplay", "beauty.liquidGlass",
+                        "beauty.bootChime", "beauty.globalRefresh",
+                        "beauty.duoAdaptation", "beauty.funSpringBoard"])
+        XCTAssertEqual(rows.map { $0.availability.isAvailable },
+                       [true, true, true, true, true, true, true, true, false, false])
     }
 
     func testSearchMatchesChineseAndEnglish() {
