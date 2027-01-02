@@ -1617,7 +1617,7 @@ actor SigningWorker {
         guard let material = try? SigningStorage.load(),
               let profiles = try? material.profiles.map({ try SigningProfile(data: $0) })
         else { return nil }
-        let udid = store.loadPeerDevice()?.udid ?? material.deviceUDID
+        let udid = (try? DVTPairingStore().loadPeerDevice())?.udid ?? material.deviceUDID
         guard let udid else { return nil }
         switch SigningPolicy.checkProfiles(profiles.map(\.scope), deviceUDID: udid) {
         case .deviceMismatch, .deviceUnknown:
