@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "sequence": 15,
-  "version": "6.4.11",
-  "buildNumber": 60000048,
+  "sequence": 16,
+  "version": "6.4.13",
+  "buildNumber": 60000050,
   "channel": "beta",
-  "releaseDate": "2027-01-01T10:26:29Z",
+  "releaseDate": "2027-01-02T06:17:22Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4.11-60000048/LilaShift_Full_6.4.11_60000048_resign.ipa",
-  "fileSize": 43333429,
-  "sha256": "d73e65963038185dce104ddd24ad5559d1c3e12c81c8573ac153c767c92523d6",
-  "signature": "oz4aOIz08klHt5HwqnVdbdPSIosOedbtbgPScOWqJYg62RfV90l3ZUCc1YDF3sK2CB3iq/0FARbbULbLgTxLCw==",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4.13-60000050/LilaShift_Full_6.4.13_60000050_resign.ipa",
+  "fileSize": 43971533,
+  "sha256": "3937468976d06e79070498b3424feca49e21e81ca92a9bc93f0e14fd6857cb02",
+  "signature": "zJKBjkBOOOtvT7exqCChsj+2z4dzeo9GaDaGdwP4FEjtm4LP8zxSzFz1IVa3nq24PzX6MmTlEnz8s4CmAZT0DQ==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "6.4.11 测试版 60000048：① 首页排版回到 6.4.9 的紧凑秩序，6.4.10 的功能全部保留：Apple 智能（国行强开）、伪装机型、权限总览、支持徽标都在。② 云备份修复：待核实记录在云端无对应版本时不再楔死、清记录后自动续传；核对先向服务器核实，已在云端只核实不重传；自动备份失败原因留痕并在页面展示。③ 节点名修复：vmess、sing-box、SIP008、Clash 导入的名称做百分号解码并回写入库，显示、导出与分享链接一致，不再出现 %20 与二次编码。④ 应用签名新增出路：扩展与描述文件不匹配时可逐项确认后剥离不匹配扩展只签主程序（隧道扩展不可剥离），剥离集记入签名记录、续签自动复现。⑤ 共享组口径收尾：归档、指纹与诊断改走真实授予组路由，指纹旧数据一次性迁移，诊断不再误报组不可用。⑥ 支持徽标做真聚合：首页 Apple 智能与一键解锁汇聚逐项判定，eSIM 徽标与写卡向导同款判定，资格判定补设备语言封顶，页面讲明「未验证不代表不可用」。\n\n已知事项：本版尚未完成真机逐项验证。"
+      "6.4.13 测试版 60000050：① 签名链修复：绑定描述文件签带扩展应用时，签后回读校验口径修正，此前「预检全绿、签名完成却报描述文件与证书不匹配」的失败已定案修复；剥离扩展流程补齐去重与幂等处理。② 云备份：列表请求超时自动重试一次；失败原因统一改成可读文案，不再直出系统原始错误。③ 应用液态玻璃页改为实测判定，横幅与按钮联动，不支持时按钮禁用并写明原因；「候选键已全部存在」只认真实回读。④ 空白页修复：「设置与电话隐藏选项」等页面内容被压没的问题已定位修复，同类页面补齐空状态与加载失败提示。⑤ App 内更新：证书团队一致性校验前置到下载之前，不一致提前拦住并给出正确下一步；必须走官网直装站时，失败页可一键跳转到对应落点。⑥ 内核实验通道：活证补齐已验证组合的静态参数行并按定点复核口径采用，失败原因拆分并带计数。⑦ 全量审核修复批：节点转换、数据层写后回读、失败文案按原因分流、本地化补齐等多项细节修复，自动化回归全量通过。\n\n已知事项：本版尚未完成真机逐项验证。"
     ],
     "en": [
-      "LilaShift 6.4.11 beta · 60000048: (1) Home returns to the compact 6.4.9 layout while keeping everything 6.4.10 added: Apple Intelligence (China unlock), model spoofing, the permission overview and support badges. (2) Cloud backup: a pending record with no matching server version no longer wedges later attempts; checking asks the server first and never re-uploads what is already stored; automatic-backup failures keep and show their reason. (3) Node names in structured formats (vmess, sing-box, SIP008, Clash) are percent-decoded on import and written back, so display, export and share links agree. (4) App signing gains a second path: mismatched extensions can be stripped one by one with per-extension confirmation (the network-tunnel extension can never be stripped), and the stripped set is recorded for renewal. (5) Shared-group routing resolves through the really-granted groups everywhere, with one-time fingerprint migration. (6) Support badges aggregate for real, eligibility is capped by device language, and the page states that unverified does not mean unavailable.\n\nKnown issues: this build has not yet completed on-device item-by-item acceptance."
+      "LilaShift 6.4.13 beta · 60000050: (1) Signing chain fixed: the post-sign read-back check for bound-profile signing of apps with extensions has been corrected, closing the failure where preflight passed but signing ended with a profile/certificate mismatch; extension stripping is now deduplicated and idempotent. (2) Cloud backup: list requests retry once on timeout, and failure reasons use readable copy instead of raw system errors. (3) The app liquid-glass page now uses measured verdicts with banner and buttons in sync; unsupported states disable the buttons with a stated reason, and 'already present' only counts real read-backs. (4) Blank pages fixed: list content being squeezed away has been located and repaired, and similar pages gained empty states and visible load-failure messages. (5) In-app updates: certificate-team consistency is checked before downloading, mismatches are stopped early with the correct next step, and failures that require the official install site can jump straight to it. (6) Kernel lab channel: live proof gained a vetted static parameter row for verified device/build combinations, adopted only after targeted re-verification, with split failure reasons and counters. (7) Full-audit fix batch: node conversion, write-then-read-back in the data layer, per-cause failure copy, and localization completions; the full automated regression passes.\n\nKnown issues: this build has not yet completed on-device item-by-item acceptance."
     ]
   },
   "rolloutPercentage": 100,
