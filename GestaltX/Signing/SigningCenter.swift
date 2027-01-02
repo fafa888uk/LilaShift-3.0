@@ -147,21 +147,21 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
                derivationDiagnosis {
                 return Self(id: source, target: target, status: status(of: anchor))
             }
-            let status: Status
+            let verdict: Status
             switch diagnosis {
             case .ok:
                 guard let active = selected(for: target, profiles: profiles, now: now) else {
                     return Self(id: source, target: target, status: .missing)
                 }
-                status = status(of: active)
-            case .noProfiles: status = .missing
-            case .identifierMismatch: status = .wrongIdentifier
-            case .certificateMismatch: status = .wrongCertificate
-            case .identifierAndCertificateMismatch: status = .wrongIdentifierAndCertificate
-            case .expired: status = .expired
-            case .teamMismatch: status = .wrongTeam
+                verdict = status(of: active)
+            case .noProfiles: verdict = .missing
+            case .identifierMismatch: verdict = .wrongIdentifier
+            case .certificateMismatch: verdict = .wrongCertificate
+            case .identifierAndCertificateMismatch: verdict = .wrongIdentifierAndCertificate
+            case .expired: verdict = .expired
+            case .teamMismatch: verdict = .wrongTeam
             }
-            return Self(id: source, target: target, status: status)
+            return Self(id: source, target: target, status: verdict)
         }
     }
 
