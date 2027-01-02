@@ -78,7 +78,11 @@ class DVTCheckDiagnosticsWiringTests(unittest.TestCase):
     def test_view_model_detail_and_single_retry(self):
         vm = read(VIEW_MODEL)
         self.assertIn("var lastCheckDetail: String?", vm)
-        self.assertIn("probeCombinedDetailed()", vm)
+        # The check runs the detailed probe with the progress
+        # handler wired in (see DVTProbeDeadlineWiringTests);
+        # the bare call form went away with that wiring.
+        self.assertIn("probeCombinedDetailed(", vm)
+        self.assertIn("onProgress: makeProbeProgressHandler()", vm)
         self.assertIn("await verifyPairingGate(provider: provider, probeReport: report)", vm)
         # The retry is bounded to one extra cycle and only for
         # the transient-drop error.

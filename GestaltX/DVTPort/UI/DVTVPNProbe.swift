@@ -29,7 +29,7 @@
 // port (seeded at launch from the persisted record of the
 // last validated port, then the default — see
 // `DVTLoopbackEndpoint`), ONE Bonjour discovery round
-// (`DVTPairingPortDiscovery`), and a bounded sequential scan
+// (`DVTPairingPortDiscovery`), and a bounded concurrent scan
 // of the window above the default port. A candidate from
 // any source counts only once the probe itself validates it
 // through the tunnel; a validated port is recorded on the
@@ -37,6 +37,21 @@
 // also persists it for the next launch. Only if no source
 // produces an answering port does the probe report
 // `.interfaceOnly`.
+//
+// WHOLE-RUN BOUND — one combined run never exceeds
+// `combinedBudget` (45 s): a single deadline is taken at
+// the start and every stage clamps its waits to the time
+// left before it, so the run always settles — with an
+// answer, with a full miss, or cut short with the report's
+// `deadlineExceeded` set and its coverage fields saying how
+// far it got. The bound exists because an unanswered port
+// is not always refused fast: on a path where the SYN is
+// silently dropped instead of RST (cellular through the
+// reflector behaves this way), every sequential attempt
+// eats its full timeout, and the old serial scan alone
+// could spend 256 × 1.5 s ≈ 384 s — over six minutes of
+// "checking" with no result and no progress (real-device
+// report, 2027-01-03).
 //
 // `canOpenURL("localdevvpn://")` is only a weak "is it
 // installed" hint (audit U-12: third-party reports of it
@@ -80,20 +95,70 @@ enum DVTVPNProbe {
     /// Cap on discovered candidates probed per check, so a
     /// crowded LAN cannot stretch the gate.
     static let maxDiscoveredCandidates = 3
-    /// Width of the bounded sequential scan window above
-    /// the default port. Ports are handed out in order from
-    /// 49152 (see the file header), so a listener that
-    /// started after the default was taken lands within a
-    /// modest window above it; 256 covers that window
-    /// without turning the fallback into an open-ended port
-    /// sweep. A non-listening port on the loopback refuses
-    /// immediately, so the window is walked quickly; the
-    /// per-attempt timeout only bounds a blackholed port.
+    /// Width of the bounded scan window above the default
+    /// port. Ports are handed out in order from 49152 (see
+    /// the file header), so a listener that started after the
+    /// default was taken lands within a modest window above
+    /// it; 256 covers that window without turning the
+    /// fallback into an open-ended port sweep. The scan flies
+    /// `scanConcurrency` probes at once (see there), so even
+    /// a window of silently-dropped ports settles in seconds;
+    /// the per-attempt timeout bounds a blackholed port.
     static let scanWindowSize: UInt16 = 256
     /// The scan window itself: every port above the default,
     /// up to `scanWindowSize` ports.
     static var scanWindow: ClosedRange<UInt16> {
         (DVTLoopbackEndpoint.port + 1)...(DVTLoopbackEndpoint.port + scanWindowSize)
+    }
+    /// Hard ceiling for ONE whole combined-probe run — poll,
+    /// discovery, candidate probes and scan together. Every
+    /// stage clamps its waits to the time left before the
+    /// run's deadline, so the ceiling is provable from the
+    /// constants alone: no stage starts a wait past it and
+    /// every wait ends by it. 45 s leaves generous room for
+    /// the worst honest case (6 s poll + 4 s browse + 3 ×
+    /// 1.5 s candidates + the scan's 8 concurrent batches ×
+    /// 1.5 s ≈ 27 s) while keeping a dead path from spinning
+    /// for minutes.
+    static let combinedBudget: TimeInterval = 45
+    /// How many scan probes fly at once. Each probe is one
+    /// bare TCP connect on the loopback — no payload, closed
+    /// on answer — so 32 in flight is far below any system
+    /// connection pressure, and it walks the 256-port window
+    /// in 8 batches: even when every unanswered port is
+    /// silently dropped and eats its full 1.5 s timeout, the
+    /// window settles in ≈12 s instead of ≈384 s serial.
+    static let scanConcurrency = 32
+
+    /// Coarse progress of one combined-probe run, reported
+    /// through the `onProgress` callback so the page can name
+    /// the stage that is running (and, for the scan, how far
+    /// it has got) instead of showing one static "checking"
+    /// line for a run that may legitimately take tens of
+    /// seconds on a dead path.
+    enum Progress: Sendable, Equatable {
+        /// Dialling the recorded port, then the default (the
+        /// poll stage).
+        case polling
+        /// The one Bonjour discovery round.
+        case discovering
+        /// Probing discovery's candidates: settled `done` of
+        /// `total` to be probed.
+        case probingDiscovered(done: Int, total: Int)
+        /// The window scan: `done` of `total` ports settled.
+        case scanning(done: Int, total: Int)
+    }
+
+    /// Seconds left before `deadline` on `clock`, never
+    /// negative. A nil deadline never runs out.
+    static func secondsRemaining(
+        until deadline: ContinuousClock.Instant?,
+        on clock: ContinuousClock
+    ) -> TimeInterval {
+        guard let deadline else { return .infinity }
+        let duration = clock.now.duration(to: deadline).components
+        return max(
+            0, Double(duration.seconds) + Double(duration.attoseconds) / 1e18)
     }
 
     enum Result: Sendable, Equatable {
@@ -133,13 +198,18 @@ enum DVTVPNProbe {
         /// actually probed (empty when discovery did not run
         /// or found nothing).
         let discoveredCandidates: [UInt16]
-        /// Bounds of the sequential scan window actually
-        /// dialled after discovery produced no answer (first
-        /// and last port dialled), nil when the scan did not
-        /// run. The scan walks a range rather than a candidate
-        /// list, so the report keeps its bounds instead of
-        /// every port it touched.
+        /// Bounds of the scan window actually dialled after
+        /// discovery produced no answer (first and last port
+        /// launched), nil when the scan did not run. The scan
+        /// walks a range rather than a candidate list, so the
+        /// report keeps its bounds instead of every port it
+        /// touched.
         let scanBounds: ClosedRange<UInt16>?
+        /// The whole-run deadline (`combinedBudget`) cut the
+        /// run short before every stage finished; the other
+        /// fields say how far it got. False on every run that
+        /// completed, whether it found the port or not.
+        let deadlineExceeded: Bool
     }
 
     // MARK: - Layer A (interface)
@@ -194,9 +264,23 @@ enum DVTVPNProbe {
     /// it found, and which port answered. A completed run logs
     /// one summary line to `DVTLogger`, so a failed check on a
     /// real device leaves the evidence behind.
+    ///
+    /// The whole run is bounded by `totalBudget`
+    /// (`combinedBudget`): one deadline is taken at the start
+    /// and every stage clamps its waits to the time left
+    /// before it — the poll gets the earlier of its own budget
+    /// and the deadline, the browse runs for at most the time
+    /// left, and every candidate / scan attempt is dialled
+    /// with the lesser of its stage timeout and the time
+    /// left. No stage starts a new wait past the deadline, so
+    /// the run always settles by it: with an answer, with a
+    /// full miss, or cut short with `deadlineExceeded` set and
+    /// the coverage fields saying how far it got.
     static func probeCombinedDetailed(
         budget: TimeInterval = probeBudget,
-        discoverer: DVTPairingPortDiscovering = DVTPairingPortDiscovery()
+        totalBudget: TimeInterval = combinedBudget,
+        discoverer: DVTPairingPortDiscovering = DVTPairingPortDiscovery(),
+        onProgress: (@Sendable (Progress) -> Void)? = nil
     ) async -> ProbeReport {
         // TCP-first (2026-12-22): proxy tunnels (Shadowrocket
         // Include Route, Stash, Egern, sing-box) route
@@ -209,11 +293,14 @@ enum DVTVPNProbe {
         // discovered before a reboot can disappear; re-test the standard service
         // before doing discovery, rather than retrying only the old endpoint.
         let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .seconds(max(0, budget)))
+        let totalDeadline = clock.now.advanced(by: .seconds(max(0, totalBudget)))
+        let deadline = min(
+            clock.now.advanced(by: .seconds(max(0, budget))), totalDeadline)
         var sawInterface = false
         var attempted: [UInt16] = []
         let cached = DVTLoopbackEndpoint.effectivePort
         var firstPass = true
+        onProgress?(.polling)
         while clock.now < deadline && !Task.isCancelled {
             sawInterface = sawInterface || hasLoopbackInterface()
             let candidates = probeOrder(cached: firstPass ? cached : DVTLoopbackEndpoint.port)
@@ -229,14 +316,14 @@ enum DVTVPNProbe {
                             result: .noInterface, attemptedPorts: attempted,
                             answeredPort: nil, sawInterface: sawInterface,
                             discoveryRan: false, discoveredCandidates: [],
-                            scanBounds: nil)
+                            scanBounds: nil, deadlineExceeded: false)
                     }
                     if candidate == DVTLoopbackEndpoint.port { DVTLoopbackEndpoint.resetDiscoveredPort() }
                     let report = ProbeReport(
                         result: .connected, attemptedPorts: attempted,
                         answeredPort: candidate, sawInterface: sawInterface,
                         discoveryRan: false, discoveredCandidates: [],
-                        scanBounds: nil)
+                        scanBounds: nil, deadlineExceeded: false)
                     DVTLogger.info("probe: \(report.summary)")
                     return report
                 }
@@ -246,23 +333,39 @@ enum DVTVPNProbe {
             }
         }
         if !Task.isCancelled {
-            let outcome = await probeDiscoveredEndpointDetailed(discoverer: discoverer)
+            // Both fallback stages get the run's deadline and
+            // a probe clamped to the time left before it, so
+            // neither can start or extend a wait past it.
+            let clampedProbe: (UInt16) async -> Bool = { port in
+                await DVTLoopbackProbe.probe(
+                    port: port,
+                    timeout: min(
+                        DVTVPNProbe.discoveredPortAttemptTimeout,
+                        DVTVPNProbe.secondsRemaining(
+                            until: totalDeadline, on: clock)))
+            }
+            onProgress?(.discovering)
+            let outcome = await probeDiscoveredEndpointDetailed(
+                discoverer: discoverer, deadline: totalDeadline,
+                onProgress: onProgress, probe: clampedProbe)
             if let answered = outcome.answeredPort {
                 let report = ProbeReport(
                     result: .connected, attemptedPorts: attempted,
                     answeredPort: answered, sawInterface: sawInterface,
                     discoveryRan: true, discoveredCandidates: outcome.candidates,
-                    scanBounds: nil)
+                    scanBounds: nil, deadlineExceeded: false)
                 DVTLogger.info("probe: \(report.summary)")
                 return report
             }
-            let scan = await probeScannedEndpointDetailed()
+            let scan = await probeScannedEndpointDetailed(
+                deadline: totalDeadline, onProgress: onProgress,
+                probe: clampedProbe)
             if let answered = scan.answeredPort {
                 let report = ProbeReport(
                     result: .connected, attemptedPorts: attempted,
                     answeredPort: answered, sawInterface: sawInterface,
                     discoveryRan: true, discoveredCandidates: outcome.candidates,
-                    scanBounds: scan.bounds)
+                    scanBounds: scan.bounds, deadlineExceeded: false)
                 DVTLogger.info("probe: \(report.summary)")
                 return report
             }
@@ -271,7 +374,8 @@ enum DVTVPNProbe {
                 attemptedPorts: attempted, answeredPort: nil,
                 sawInterface: sawInterface, discoveryRan: true,
                 discoveredCandidates: outcome.candidates,
-                scanBounds: scan.bounds)
+                scanBounds: scan.bounds,
+                deadlineExceeded: outcome.deadlineExceeded || scan.deadlineExceeded)
             DVTLogger.info("probe: \(report.summary)")
             return report
         }
@@ -279,7 +383,7 @@ enum DVTVPNProbe {
             result: sawInterface ? .interfaceOnly : .noInterface,
             attemptedPorts: attempted, answeredPort: nil,
             sawInterface: sawInterface, discoveryRan: false,
-            discoveredCandidates: [], scanBounds: nil)
+            discoveredCandidates: [], scanBounds: nil, deadlineExceeded: false)
     }
 
     /// The port-discovery fallback: asks `discoverer` for
@@ -307,46 +411,75 @@ enum DVTVPNProbe {
     struct DiscoveredProbeOutcome: Sendable, Equatable {
         let answeredPort: UInt16?
         let candidates: [UInt16]
+        /// The caller's whole-run deadline stopped this stage
+        /// before the browse or the candidate probes finished.
+        let deadlineExceeded: Bool
     }
 
     static func probeDiscoveredEndpointDetailed(
         discoverer: DVTPairingPortDiscovering,
+        deadline: ContinuousClock.Instant? = nil,
+        onProgress: (@Sendable (Progress) -> Void)? = nil,
         probe: (UInt16) async -> Bool = { port in
             await DVTLoopbackProbe.probe(
                 port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
         }
     ) async -> DiscoveredProbeOutcome {
-        let candidates = await discoverer.discoverCandidatePorts(
-            timeout: discoveryTimeout)
+        let clock = ContinuousClock()
+        // The browse gets only the time left before the
+        // caller's deadline; with no deadline it keeps its
+        // own `discoveryTimeout` bound, as before.
+        let browseTimeout = min(
+            discoveryTimeout, secondsRemaining(until: deadline, on: clock))
+        var deadlineExceeded = browseTimeout <= 0
+        let candidates = browseTimeout > 0
+            ? await discoverer.discoverCandidatePorts(timeout: browseTimeout)
+            : []
         DVTLogger.info("probe discovery: \(candidates.count) candidate(s)"
             + (candidates.isEmpty ? "" : " \(candidates.map { String($0) }.joined(separator: ","))"))
         var probed: [UInt16] = []
+        let probedTotal = min(candidates.count, maxDiscoveredCandidates)
         for candidate in candidates.prefix(maxDiscoveredCandidates) {
-            if Task.isCancelled { return DiscoveredProbeOutcome(answeredPort: nil, candidates: probed) }
+            if Task.isCancelled {
+                return DiscoveredProbeOutcome(
+                    answeredPort: nil, candidates: probed,
+                    deadlineExceeded: deadlineExceeded)
+            }
+            if secondsRemaining(until: deadline, on: clock) <= 0 {
+                deadlineExceeded = true
+                break
+            }
             probed.append(candidate)
+            onProgress?(.probingDiscovered(done: probed.count, total: probedTotal))
             if await probe(candidate) {
                 guard !Task.isCancelled else {
-                    return DiscoveredProbeOutcome(answeredPort: nil, candidates: probed)
+                    return DiscoveredProbeOutcome(
+                        answeredPort: nil, candidates: probed,
+                        deadlineExceeded: deadlineExceeded)
                 }
                 DVTLoopbackEndpoint.noteDiscoveredPort(candidate)
-                return DiscoveredProbeOutcome(answeredPort: candidate, candidates: probed)
+                return DiscoveredProbeOutcome(
+                    answeredPort: candidate, candidates: probed,
+                    deadlineExceeded: false)
             }
         }
-        return DiscoveredProbeOutcome(answeredPort: nil, candidates: probed)
+        return DiscoveredProbeOutcome(
+            answeredPort: nil, candidates: probed,
+            deadlineExceeded: deadlineExceeded)
     }
 
-    /// The sequential-scan fallback: dials every port in
-    /// `scanWindow` at 10.7.0.1 through the tunnel, in order,
-    /// and records + returns the first that answers. Runs
-    /// only after the discovery round produced no answer —
-    /// the browse needs a local-network interface, so on a
-    /// path without one it finds nothing by construction,
-    /// while the listener still sits in the window above the
-    /// default port (ports are handed out in order). Returns
-    /// nil when the whole window stays silent; that outcome
-    /// is reported as the window that was covered, nothing
-    /// more. Split out from `probeCombined` so the selection
-    /// logic is unit-testable with fakes.
+    /// The scan fallback: dials every port in `scanWindow`
+    /// at 10.7.0.1 through the tunnel and records + returns
+    /// the first that answers. Runs only after the discovery
+    /// round produced no answer — the browse needs a
+    /// local-network interface, so on a path without one it
+    /// finds nothing by construction, while the listener
+    /// still sits in the window above the default port
+    /// (ports are handed out in order). Returns nil when the
+    /// whole window stays silent; that outcome is reported
+    /// as the window that was covered, nothing more. Split
+    /// out from `probeCombined` so the selection logic is
+    /// unit-testable with fakes.
     static func probeScannedEndpoint(
         probe: (UInt16) async -> Bool = { port in
             await DVTLoopbackProbe.probe(
@@ -358,44 +491,105 @@ enum DVTVPNProbe {
 
     /// What one scan round did: the port that answered, if
     /// any, and the bounds of the window it actually dialled
-    /// (first and last port touched — short of the full
-    /// window when a port answered early or the check was
-    /// cancelled). Split out so the probe report can name the
-    /// covered window even when nothing answered.
+    /// (first and last port launched — short of the full
+    /// window when a port answered early, the check was
+    /// cancelled, or the caller's deadline stopped it).
+    /// Split out so the probe report can name the covered
+    /// window even when nothing answered.
     struct ScannedProbeOutcome: Sendable, Equatable {
         let answeredPort: UInt16?
         let bounds: ClosedRange<UInt16>?
+        /// The caller's whole-run deadline stopped the scan
+        /// before the whole window settled.
+        let deadlineExceeded: Bool
     }
 
+    /// The concurrent form of the scan: up to
+    /// `scanConcurrency` probes in flight, launched in
+    /// ascending port order. The winner keeps the serial
+    /// scan's meaning — the smallest port the probe itself
+    /// validated through the tunnel (an answer is never
+    /// trusted from any other signal) — and the first
+    /// validated answer cancels every probe still in flight.
+    /// Cancelled probes still settle by their own per-attempt
+    /// timer (a checked continuation ignores cancellation),
+    /// so the drain after an answer or the deadline costs at
+    /// most one attempt timeout, inside the caller's budget
+    /// accounting: the caller clamps each attempt to the time
+    /// left before the deadline.
     static func probeScannedEndpointDetailed(
+        deadline: ContinuousClock.Instant? = nil,
+        onProgress: (@Sendable (Progress) -> Void)? = nil,
         probe: (UInt16) async -> Bool = { port in
             await DVTLoopbackProbe.probe(
                 port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
         }
     ) async -> ScannedProbeOutcome {
-        var first: UInt16?
-        var last: UInt16?
-        for candidate in scanWindow {
-            if Task.isCancelled { break }
-            if first == nil { first = candidate }
-            last = candidate
-            if await probe(candidate) {
-                guard !Task.isCancelled else {
-                    return ScannedProbeOutcome(
-                        answeredPort: nil,
-                        bounds: first.map { $0...candidate })
+        let clock = ContinuousClock()
+        let window = Array(scanWindow)
+        let total = window.count
+        var launchedThrough: UInt16?
+        var settled = 0
+        var answered: UInt16?
+        var deadlineExceeded = false
+        await withTaskGroup(of: (UInt16, Bool).self) { group in
+            var nextIndex = 0
+            while nextIndex < total && nextIndex < scanConcurrency {
+                if Task.isCancelled { break }
+                if secondsRemaining(until: deadline, on: clock) <= 0 {
+                    deadlineExceeded = true
+                    break
                 }
-                DVTLoopbackEndpoint.noteDiscoveredPort(candidate)
-                DVTLogger.info("probe scan: answered=\(candidate)")
-                return ScannedProbeOutcome(
-                    answeredPort: candidate,
-                    bounds: first.map { $0...candidate })
+                let port = window[nextIndex]
+                nextIndex += 1
+                launchedThrough = port
+                group.addTask { (port, await probe(port)) }
+            }
+            while let (port, ok) = await group.next() {
+                settled += 1
+                onProgress?(.scanning(done: settled, total: total))
+                if ok {
+                    if answered == nil || port < answered! {
+                        answered = port
+                    }
+                    group.cancelAll()
+                    continue
+                }
+                guard answered == nil, !Task.isCancelled else { continue }
+                if secondsRemaining(until: deadline, on: clock) <= 0 {
+                    deadlineExceeded = true
+                    group.cancelAll()
+                    continue
+                }
+                if nextIndex < total {
+                    let port = window[nextIndex]
+                    nextIndex += 1
+                    launchedThrough = port
+                    group.addTask { (port, await probe(port)) }
+                }
             }
         }
-        let bounds = first.flatMap { lower in last.map { lower...$0 } }
+        let bounds = window.first.flatMap { lower in
+            launchedThrough.map { lower...$0 }
+        }
+        if let candidate = answered, !Task.isCancelled {
+            DVTLoopbackEndpoint.noteDiscoveredPort(candidate)
+            DVTLogger.info("probe scan: answered=\(candidate)")
+            return ScannedProbeOutcome(
+                answeredPort: candidate, bounds: bounds,
+                deadlineExceeded: false)
+        }
+        if settled < total && !Task.isCancelled {
+            // The window did not settle and nothing cancelled
+            // the run: only the deadline stops the scan early.
+            deadlineExceeded = true
+        }
         DVTLogger.info("probe scan: no answer"
-            + (bounds.map { " in \($0.lowerBound)-\($0.upperBound)" } ?? ""))
-        return ScannedProbeOutcome(answeredPort: nil, bounds: bounds)
+            + (bounds.map { " in \($0.lowerBound)-\($0.upperBound)" } ?? "")
+            + (deadlineExceeded ? " (deadline)" : ""))
+        return ScannedProbeOutcome(
+            answeredPort: nil, bounds: bounds,
+            deadlineExceeded: deadlineExceeded)
     }
 
     // MARK: - Opening LocalDevVPN
@@ -448,6 +642,7 @@ extension DVTVPNProbe.ProbeReport {
         } else {
             line += " scan=skipped"
         }
+        if deadlineExceeded { line += " deadline=exceeded" }
         if let answeredPort { line += " answered=\(answeredPort)" }
         return line
     }

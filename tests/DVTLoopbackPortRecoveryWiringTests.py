@@ -19,11 +19,13 @@ pairing record and seeds the endpoint's candidate order on
 first use after a launch, and when the Bonjour round still
 produces no answer the probe walks a bounded window above
 the default port (ports are handed out in order from
-49152). A scan that finds nothing reports only the window
-it covered — no verdict about the network or the service
-is drawn from it. The earlier cellular-only ceiling
-attribution (view-model flag, page explanation block,
-ceiling note next to the probe) is removed with it.
+49152; the walk is concurrent since the deadline fix — see
+DVTProbeDeadlineWiringTests). A scan that finds nothing
+reports only the window it covered — no verdict about the
+network or the service is drawn from it. The earlier
+cellular-only ceiling attribution (view-model flag, page
+explanation block, ceiling note next to the probe) is
+removed with it.
 
 Pins:
 - the store persists the verified port and forgets it with
@@ -107,8 +109,8 @@ class DVTLoopbackPortRecoveryWiringTests(unittest.TestCase):
         probe = read(PROBE)
         combined = region(
             probe, "static func probeCombinedDetailed", "/// The port-discovery fallback")
-        discovery_at = combined.index("probeDiscoveredEndpointDetailed(discoverer: discoverer)")
-        scan_at = combined.index("probeScannedEndpointDetailed()")
+        discovery_at = combined.index("probeDiscoveredEndpointDetailed(")
+        scan_at = combined.index("probeScannedEndpointDetailed(")
         self.assertLess(discovery_at, scan_at)
 
     def test_scan_hit_is_recorded_with_the_shared_attempt_timeout(self):
@@ -117,7 +119,12 @@ class DVTLoopbackPortRecoveryWiringTests(unittest.TestCase):
             probe, "static func probeScannedEndpointDetailed", "// MARK: - Opening LocalDevVPN")
         self.assertIn("DVTLoopbackEndpoint.noteDiscoveredPort(candidate)", scan)
         self.assertIn("DVTVPNProbe.discoveredPortAttemptTimeout", scan)
-        self.assertIn("for candidate in scanWindow", scan)
+        # The walk is concurrent (deadline fix): a task group
+        # bounded by `scanConcurrency`, not the old serial
+        # one-port-at-a-time loop.
+        self.assertIn("withTaskGroup", scan)
+        self.assertIn("scanConcurrency", scan)
+        self.assertNotIn("for candidate in scanWindow", scan)
 
     def test_report_records_the_scanned_bounds(self):
         probe = read(PROBE)
