@@ -8,8 +8,16 @@ FOUNDATION_EXPORT NSDictionary<NSString *, id> * _Nullable LSCertificate(NSData 
 /// @{@"subject", @"issuer", @"end", @"der"}. No private key
 /// is involved and none is returned.
 FOUNDATION_EXPORT NSDictionary<NSString *, id> * _Nullable LSCertificateInfo(NSData *certificate);
+/// Signs a bundle with one asset per component. `bundleIDs`
+/// is parallel to `profiles`/`entitlements` and names the
+/// component each asset signs: the bridge expands the asset's
+/// match key to team + "." + that identifier, so the vendored
+/// matcher's exact comparison also hits for wildcard assets
+/// (whose issued application identifier is "TEAM.*") and for
+/// assets reused across components in single-profile mode.
 FOUNDATION_EXPORT BOOL LSSignBundle(NSString *directory, NSString *identity, NSString *password,
-                                    NSArray<NSString *> *profiles, NSArray<NSString *> *entitlements);
+                                    NSArray<NSString *> *profiles, NSArray<NSString *> *entitlements,
+                                    NSArray<NSString *> *bundleIDs);
 /// Big-integer modular exponentiation over big-endian byte strings, for the
 /// GrandSlam SRP-6a exchange. Returns the minimal big-endian result.
 FOUNDATION_EXPORT NSData * _Nullable LSModPow(NSData *base, NSData *exponent, NSData *modulus);

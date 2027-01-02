@@ -198,14 +198,24 @@ public struct SigningProfile: Sendable {
                        allowMissingTunnel: allowMissingTunnel, variant: variant)
     }
 
+    /// Rights for one component. `singleProfileDerivation`
+    /// is the single-profile mode: this profile signs the
+    /// whole package (the zsign shape) and the component's
+    /// identifier is not the one the profile was issued for,
+    /// so the pattern match is waived and the identifiers
+    /// are derived onto the component instead. Only the
+    /// caller that anchored the package on this profile may
+    /// pass it, and never for LilaShift's own components.
     func rights(bundleID: String, allowMissingTunnel: Bool = false,
                 variant: SigningPolicy.BuildVariant = .full,
-                enhancements: SigningEnhancements = .none) throws -> Data {
+                enhancements: SigningEnhancements = .none,
+                singleProfileDerivation: Bool = false) throws -> Data {
         let values = try PropertyListSerialization.propertyList(from: entitlementData, format: nil) as? [String: Any] ?? [:]
         let rights = try SigningPolicy.entitlements(allowed: values, team: team, id: bundleID,
                                                     allowMissingTunnel: allowMissingTunnel,
                                                     variant: variant,
-                                                    enhancements: enhancements)
+                                                    enhancements: enhancements,
+                                                    singleProfileDerivation: singleProfileDerivation)
         return try PropertyListSerialization.data(fromPropertyList: rights, format: .xml, options: 0)
     }
 }
@@ -559,15 +569,49 @@ public enum SigningPolicy {
         return .ok
     }
 
+    /// Keychain groups of a profile rewritten for one
+    /// component, under the passthrough rule used for
+    /// third-party packages: a group survives only when it
+    /// belongs to this team and to this package. The team's
+    /// wildcard group stays as-is; the main app's group is
+    /// derived to the component's own group (extensions do
+    /// not share the main app's keychain group unless the
+    /// profile grants the wildcard); a group naming the
+    /// component itself is kept verbatim. Groups of another
+    /// team or of an unrelated identifier are dropped — the
+    /// one deliberate narrowing of the passthrough, since
+    /// carrying them over would hand this package another
+    /// app's keychain.
+    static func rewrittenKeychainGroups(allowed: [String: Any], team: String,
+                                        id: String) -> [String] {
+        let app = team + "." + id
+        var result: [String] = []
+        for group in allowed["keychain-access-groups"] as? [String] ?? [] {
+            let rewritten: String?
+            if group == team + ".*" || group == app {
+                rewritten = group
+            } else if group.hasPrefix(team + ".") {
+                let groupID = String(group.dropFirst(team.count + 1))
+                rewritten = id.hasPrefix(groupID + ".") ? app : nil
+            } else {
+                rewritten = nil
+            }
+            if let rewritten, !result.contains(rewritten) { result.append(rewritten) }
+        }
+        return result
+    }
+
     static func entitlements(allowed: [String: Any], team: String, id: String,
                              allowMissingTunnel: Bool = false,
                              variant: BuildVariant = .full,
-                             enhancements: SigningEnhancements = .none) throws -> [String: Any] {
+                             enhancements: SigningEnhancements = .none,
+                             singleProfileDerivation: Bool = false) throws -> [String: Any] {
         let app = team + "." + id
         guard validID(id),
               let pattern = allowed["application-identifier"] as? String,
               pattern.hasPrefix(team + "."),
-              matches(pattern: String(pattern.dropFirst(team.count + 1)), id: id),
+              singleProfileDerivation
+                || matches(pattern: String(pattern.dropFirst(team.count + 1)), id: id),
               allowed["com.apple.developer.team-identifier"] as? String == team else {
             throw SigningFailure.profileMismatch
         }
@@ -623,15 +667,45 @@ public enum SigningPolicy {
             }
             if !selected.isEmpty { rights[groupKey] = selected }
         } else {
-            // Other apps keep the App Groups their profile
-            // actually grants, so an app and its extensions
-            // signed with matching profiles still share a
-            // container after a bundle-ID rename. Groups the
-            // profile does not grant are never invented (the
-            // original group name cannot be kept unless the
-            // profile grants it), and system groups stay out:
-            // they are LilaShift material grants, not rights
-            // to hand to a third-party package.
+            // Third-party components take the profile's
+            // grants as issued. Every entitlement key the
+            // profile carries passes through verbatim
+            // (aps-environment, associated-domains, iCloud
+            // containers, HealthKit and any future key),
+            // because Apple granted them for this App ID when
+            // the profile was signed; dropping keys the
+            // signer does not recognise silently breaks push,
+            // handoff and similar features in a package that
+            // installs fine. Only the keys that must name
+            // this component are rewritten: the application
+            // identifier and team identifier above, and the
+            // keychain groups here. Two deliberate narrowings
+            // remain: keychain groups of another team or an
+            // unrelated identifier are dropped by the rewrite
+            // (they would hand this package another app's
+            // keychain), and application-groups keeps only
+            // the group.* entries the profile grants — system
+            // groups are LilaShift/system material grants,
+            // not rights to hand to a third-party package.
+            let managedKeys: Set<String> = [
+                "application-identifier",
+                "com.apple.developer.team-identifier",
+                "get-task-allow",
+                "keychain-access-groups",
+                "com.apple.security.application-groups",
+                // The Wi-Fi info key is a host-only capability
+                // of LilaShift itself (see the requiredIDs
+                // branch): established policy is to never
+                // propagate it to another IPA, so it stays out
+                // of the passthrough as a named narrowing.
+                "com.apple.developer.networking.wifi-info",
+            ]
+            for (key, value) in allowed where !managedKeys.contains(key) {
+                rights[key] = value
+            }
+            let keychain = rewrittenKeychainGroups(allowed: allowed, team: team, id: id)
+            if keychain.isEmpty { rights.removeValue(forKey: "keychain-access-groups") }
+            else { rights["keychain-access-groups"] = keychain }
             let groupKey = "com.apple.security.application-groups"
             let granted = (allowed[groupKey] as? [String] ?? [])
                 .filter { $0.hasPrefix("group.") }
@@ -1122,10 +1196,13 @@ public enum BundleSigner {
     /// and wildcard material never renames at all. Every
     /// component is preflighted against its effective
     /// (possibly renamed) identifier before any Info.plist
-    /// is touched: an extension without a usable profile
-    /// for its renamed identifier fails by name
-    /// (`SigningRenameError`) instead of being dropped or
-    /// signed with the main profile installd would reject.
+    /// is touched. A third-party extension with no usable
+    /// profile of its own is signed under the main
+    /// component's profile (single-profile mode, rights
+    /// derived for its own identifier) instead of failing
+    /// the package; only LilaShift's own components keep
+    /// the fail-by-name behaviour (`SigningRenameError`),
+    /// because their capability gates must stay exact.
     public static func signWithOutcome(
         copy app: URL, identity: SigningIdentity, profiles: [SigningProfile],
         renewalExpiry: Date? = nil, now: Date = Date(),
@@ -1174,11 +1251,42 @@ public enum BundleSigner {
         }
         let effectiveIDs = components.map { plan?.componentIDs[$0.id] ?? $0.id }
         var selected: [SigningProfile] = []
+        var derived: [Bool] = []
         var missing: [SigningRenameError.Component] = []
         for (index, item) in components.enumerated() {
             let effectiveID = effectiveIDs[index]
             if let profile = usableProfile(for: effectiveID) {
                 selected.append(profile)
+                derived.append(false)
+            } else if index > 0, let anchor = selected.first,
+                      !SigningPolicy.requiredIDs.contains(effectiveID),
+                      !profiles.contains(where: {
+                          SigningPolicy.matches(pattern: $0.identifier, id: effectiveID)
+                      }) {
+                // Single-profile mode, the shape zsign and
+                // the tools built on it sign with: the one
+                // profile that signs the main component signs
+                // the whole package. An explicit profile is
+                // issued for the main identifier only, so an
+                // extension normally has no profile whose
+                // identifier even covers it; requiring one
+                // made every package with extensions
+                // unsignable from a single profile. The
+                // extension is signed with the anchor profile
+                // and rights derived from it for the
+                // extension's own identifier (marked in
+                // `derived`). This only fires when no profile
+                // covers the extension at all: an extension
+                // with a covering profile that is expired or
+                // lacks the certificate keeps the failure
+                // below — broken material for that component,
+                // not a missing profile. Material that does
+                // carry per-component profiles keeps the exact
+                // multi-profile path. LilaShift's own
+                // components never take it: their capability
+                // gates stay exact.
+                selected.append(anchor)
+                derived.append(true)
             } else if plan != nil, index > 0 {
                 missing.append(SigningRenameError.Component(
                     originalID: item.id, renamedID: effectiveID))
@@ -1266,14 +1374,25 @@ public enum BundleSigner {
             // Entitlements are generated for the effective
             // identifier, so a renamed package gets the
             // profile-bound application-identifier and the
-            // App Groups that profile grants.
+            // App Groups that profile grants. Components
+            // under single-profile derivation get their
+            // rights derived from the anchor profile.
             try profile.rights(bundleID: effectiveIDs[i], variant: variant,
-                               enhancements: i == 0 ? enhancements : .none)
+                               enhancements: i == 0 ? enhancements : .none,
+                               singleProfileDerivation: derived[i])
                 .write(to: rights)
             paths.append(file.path)
             entitlements.append(rights.path)
         }
-        guard LSSignBundle(app.path, key.path, identity.password, paths, entitlements) else {
+        // The bridge expands each asset's match key to the
+        // component it signs (the effective identifier), so
+        // the vendored matcher's exact comparison hits for
+        // wildcard and single-profile assets too; without
+        // the expansion a wildcard asset's application
+        // identifier ("TEAM.*") never equals any component
+        // and its extensions are stamped with the main
+        // asset's rights and no profile.
+        guard LSSignBundle(app.path, key.path, identity.password, paths, entitlements, effectiveIDs) else {
             throw SigningFailure.signingFailed
         }
         for (index, item) in components.enumerated() {

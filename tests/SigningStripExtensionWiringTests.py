@@ -107,14 +107,21 @@ class StripExecutionTests(unittest.TestCase):
         self.assertIn("case .mainAppHostsExtension:", CENTER)
         # Post-strip set must equal original minus strip set.
         self.assertIn("Set(after) == Set(before).subtracting(strip)", strip)
-        self.assertIn("try SigningArchive.verifyExecutables(in: app)", strip)
+        # The post-strip re-check runs through the gate form:
+        # verifyExecutables now returns the named protected
+        # list, and the gate is what still throws on any
+        # protected component left behind.
+        self.assertIn("try SigningArchive.verifyNoProtectedComponents(in: app)", strip)
         # Extensions located by their own Info.plist ID, not file name.
         self.assertIn('info["CFBundleIdentifier"] as? String', strip)
         self.assertIn("try fm.removeItem(at: path)", strip)
 
     def test_strip_runs_after_extract_before_plugin_injection(self):
         body = WORKER.split("func signAndInstall(")[1]
-        extract_at = body.index("SigningArchive.extract(snapshot, in: staging)")
+        # The extract carries the import-time protected strip
+        # set recorded on the pending import.
+        extract_at = body.index("SigningArchive.extract(snapshot, in: staging,")
+        self.assertIn("strippingProtectedExtensions: importStripSet", body)
         strip_at = body.index("try stripComponents(effectiveStripIDs, from: app, mainID: id,")
         inject_at = body.index("PluginInjector.inject(")
         self.assertLess(extract_at, strip_at)

@@ -105,18 +105,49 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
             mapping = Dictionary(uniqueKeysWithValues: ids.map { ($0, $0) })
         }
         let facts = profiles.map(\.facts)
-        let mainTeam = selected(for: mapping[pending.bundleID] ?? pending.bundleID, profiles: profiles, now: now)?.team
+        let mainTarget = mapping[pending.bundleID] ?? pending.bundleID
+        let anchor = selected(for: mainTarget, profiles: profiles, now: now)
+        let mainTeam = anchor?.team
+        // The status of a component signed by `active`: team
+        // agreement with the main component first, then the
+        // profile's device coverage.
+        func status(of active: Profile) -> Status {
+            if let mainTeam, let team = active.team, team != mainTeam { return .wrongTeam }
+            if let covered = active.deviceCovered { return covered ? .matched : .wrongDevice }
+            return .deviceUnknown
+        }
         return ids.map { source in
             let target = mapping[source] ?? source
+            let diagnosis = SigningPolicy.diagnoseProfile(componentID: target, profiles: facts, now: now)
+            // Single-profile mode mirrors the signer: when
+            // the main component has a usable profile and no
+            // saved profile's identifier even covers an
+            // extension (the normal shape of a single
+            // explicit-ID profile, which is issued for the
+            // main identifier only), the extension is signed
+            // under the main component's profile with rights
+            // derived for its own identifier, so its row
+            // takes the anchor's verdict instead of blocking
+            // the install. An extension that does have a
+            // covering profile which is expired or lacks the
+            // certificate keeps its own verdict — that is
+            // broken material for this component, not a
+            // missing profile, and the anchor must not paper
+            // over it. LilaShift's own components never take
+            // this path.
+            if source != pending.bundleID, let anchor,
+               !SigningPolicy.requiredIDs.contains(target),
+               diagnosis == .identifierMismatch
+                || diagnosis == .identifierAndCertificateMismatch {
+                return Self(id: source, target: target, status: status(of: anchor))
+            }
             let status: Status
-            switch SigningPolicy.diagnoseProfile(componentID: target, profiles: facts, now: now) {
+            switch diagnosis {
             case .ok:
                 guard let active = selected(for: target, profiles: profiles, now: now) else {
                     return Self(id: source, target: target, status: .missing)
                 }
-                if let mainTeam, let team = active.team, team != mainTeam { status = .wrongTeam }
-                else if let covered = active.deviceCovered { status = covered ? .matched : .wrongDevice }
-                else { status = .deviceUnknown }
+                status = status(of: active)
             case .noProfiles: status = .missing
             case .identifierMismatch: status = .wrongIdentifier
             case .certificateMismatch: status = .wrongCertificate
@@ -1006,6 +1037,20 @@ final class SigningCenter: ObservableObject {
     @Published private(set) var appIDQuotaLoading = false
     @Published private(set) var twoFactorPrompt: String?
     private var twoFactorContinuation: CheckedContinuation<String, Error>?
+
+    /// An import paused for one decision: the package's main
+    /// app is unprotected, but these extensions are
+    /// FairPlay-encrypted and cannot be signed. The import only
+    /// continues when the user confirms stripping exactly this
+    /// set; the source URL is kept so the confirmation re-runs
+    /// the same import instead of asking for the file again.
+    struct ProtectedStripProposal: Equatable, Sendable {
+        let sourceURL: URL
+        /// App-relative paths of the protected extensions,
+        /// sorted, e.g. "PlugIns/Share.appex".
+        let components: [String]
+    }
+    @Published private(set) var protectedStripProposal: ProtectedStripProposal?
     @Published private(set) var teamChoices: [AppleTeam]?
     private var teamContinuation: CheckedContinuation<String, Error>?
 
@@ -2008,9 +2053,33 @@ final class SigningCenter: ObservableObject {
     func importIPA(_ url: URL) async -> Bool {
         await runImport(
             stage: signCopy("导入 IPA", "importing the IPA"),
-            next: signCopy("检查文件来源、下载状态与本机剩余空间后重试", "Check the file source, download status and free space, then retry")) {
+            next: signCopy("检查文件来源、下载状态与本机剩余空间后重试", "Check the file source, download status and free space, then retry"),
+            protectedStripSource: url) {
             try await worker.importIPA(url)
         }
+    }
+
+    /// Re-runs the paused import with exactly the proposed
+    /// protected extensions stripped. The proposal is consumed
+    /// either way; if the package changed under us and a new
+    /// protected set shows up, runImport raises a fresh
+    /// proposal for that set instead of failing silently.
+    @discardableResult
+    func confirmProtectedStrip() async -> Bool {
+        guard let proposal = protectedStripProposal else { return false }
+        protectedStripProposal = nil
+        return await runImport(
+            stage: signCopy("导入 IPA", "importing the IPA"),
+            next: signCopy("检查文件来源、下载状态与本机剩余空间后重试", "Check the file source, download status and free space, then retry"),
+            protectedStripSource: proposal.sourceURL) {
+            try await worker.importIPA(
+                proposal.sourceURL,
+                strippingProtectedExtensions: Set(proposal.components))
+        }
+    }
+
+    func dismissProtectedStripProposal() {
+        protectedStripProposal = nil
     }
 
     /// OTA 官方更新包的移交导入：凭据在 worker 侧消费，
@@ -2028,6 +2097,7 @@ final class SigningCenter: ObservableObject {
     }
 
     private func runImport(stage: String, next: String,
+                           protectedStripSource: URL? = nil,
                            body: () async throws -> Void) async -> Bool {
         guard !busy else {
             record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
@@ -2040,6 +2110,21 @@ final class SigningCenter: ObservableObject {
         do {
             try await body()
         } catch {
+            // A package whose only protection sits in named
+            // extensions is not a failed import: it pauses here
+            // as a proposal (the main app is unprotected), and
+            // the import completes only when the user confirms
+            // stripping exactly those extensions. This is not
+            // recorded as a failure — nothing went wrong yet.
+            if let source = protectedStripSource,
+               let issue = error as? SigningPackageIssue,
+               case .protectedComponents(let components) = issue {
+                protectedStripProposal = ProtectedStripProposal(
+                    sourceURL: source, components: components)
+                _ = await readOverview()
+                record(issue.message, failed: false)
+                return false
+            }
             let recovery: String
             if let issue = error as? SigningPackageIssue { recovery = issue.next }
             else if case .useRenewal? = error as? SigningLocalError {

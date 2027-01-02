@@ -475,8 +475,46 @@ struct SigningView: View {
                 .contentShape(Rectangle())
             }
             .accessibilityIdentifier("signing-ipa")
+            if let proposal = center.protectedStripProposal {
+                // The import paused on protected extensions:
+                // name every one of them, say why stripping is
+                // the way through, and let the user decide
+                // here. Nothing was imported yet.
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(signCopy("这个 IPA 的扩展受 FairPlay 保护",
+                                   "This IPA has FairPlay-protected extensions"),
+                          systemImage: "lock.shield")
+                        .font(.subheadline.bold()).foregroundStyle(LilaColors.warning)
+                    Text(signCopy("主程序本身未受保护，可以签名；下面这些扩展被 App Store 加密，无法签名，导入前需要先剥离：",
+                                  "The main app itself is not protected and can be signed. The extensions below are App Store-encrypted and cannot be signed; they must be stripped before import:"))
+                        .font(.footnote).fixedSize(horizontal: false, vertical: true)
+                    ForEach(proposal.components, id: \.self) { component in
+                        Text(verbatim: component)
+                            .font(.footnote.monospaced()).textSelection(.enabled)
+                    }
+                    Button(signCopy("剥离这些扩展并导入", "Strip these extensions and import")) {
+                        Task { await center.confirmProtectedStrip() }
+                    }
+                    .accessibilityIdentifier("signing-protected-strip-confirm")
+                    Button(signCopy("取消导入", "Cancel import"), role: .cancel) {
+                        center.dismissProtectedStripProposal()
+                    }
+                    .accessibilityIdentifier("signing-protected-strip-cancel")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(NativeDesign.prominentFill)
+                .disabled(center.busy)
+            }
             if let pending = center.overview.pendingImport {
                 Text(pending.displayText).font(.footnote.monospaced()).textSelection(.enabled)
+                if let stripped = pending.protectedStrippedPaths, !stripped.isEmpty {
+                    Text(signCopy("已剥离受保护扩展（导入时经你确认）：",
+                                  "Protected extensions stripped (confirmed by you at import): ")
+                         + stripped.joined(separator: "、"))
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("signing-protected-stripped-note")
+                }
                 if !pending.isLilaShiftUpdate, let target = renameTarget {
                     Toggle(hubText("改包名重签（证书绑定包名与 IPA 不一致时）",
                                    "Rename bundle ID when signing (profile bound to a different identifier)"),
@@ -876,6 +914,47 @@ struct SigningView: View {
                         proxy.scrollTo(Destination.packages, anchor: .top)
                     }
                     .accessibilityIdentifier("signing-review-package")
+                } else if issue.id == pending.bundleID,
+                          (issue.status == .wrongIdentifier || issue.status == .wrongIdentifierAndCertificate),
+                          confirmedRenameTarget == nil, let target = renameTarget {
+                    // The one way out when the only profile is
+                    // bound to another identifier: rename the
+                    // package to the profile's identifier and
+                    // sign. Extensions follow under the main
+                    // profile (single-profile mode), so this is
+                    // a complete route, not a first step into
+                    // another dead end. Choosing a matching
+                    // profile stays available as the secondary
+                    // action below.
+                    Button(signCopy("按描述文件改包名签名（改为 \(target)）",
+                                    "Rename to the profile and sign (as \(target))")) {
+                        renameEnabled = true
+                        prepareInstall(pending)
+                    }
+                    .accessibilityIdentifier("signing-review-rename")
+                    if profiles.isEmpty {
+                        Button(signCopy("选择匹配的描述文件", "Choose matching profiles")) { pick(.profiles) }
+                            .accessibilityIdentifier("signing-review-profiles")
+                    } else {
+                        reviewMaterialLink(proxy)
+                    }
+                } else if issue.id == pending.bundleID,
+                          (issue.status == .wrongIdentifier || issue.status == .wrongIdentifierAndCertificate),
+                          confirmedRenameTarget == nil, renameTarget == nil {
+                    // No rename target exists in the saved
+                    // material, so say what a rename would need
+                    // instead of leaving "choose a matching
+                    // profile" as an unexplained dead end.
+                    Text(signCopy("改包名签名需要一张未过期、包含当前证书、绑定其他包名的描述文件；当前资料里没有这样的描述文件，只能更换与原包名匹配的描述文件。",
+                                  "Renaming needs an unexpired profile that contains the current certificate and is bound to another identifier; none is saved, so only a profile matching the original identifier can sign this package."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if profiles.isEmpty {
+                        Button(signCopy("选择匹配的描述文件", "Choose matching profiles")) { pick(.profiles) }
+                            .accessibilityIdentifier("signing-review-profiles")
+                    } else {
+                        reviewMaterialLink(proxy)
+                    }
                 } else if profiles.isEmpty && [SigningComponentCheck.Status.missing, .wrongIdentifier, .expired].contains(issue.status) {
                     Button(signCopy("选择匹配的描述文件", "Choose matching profiles")) { pick(.profiles) }
                         .accessibilityIdentifier("signing-review-profiles")

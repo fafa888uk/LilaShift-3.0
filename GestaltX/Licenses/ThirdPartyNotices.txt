@@ -707,7 +707,7 @@ hardware features. A verified file write does not prove a feature works.
 ## On-device app signing
 
 - ZSign (zhlynn), MIT, https://github.com/zhlynn/zsign/tree/9299685bab7ef99827e06e5dfda93af747386590
-  The build imports the signing library only. Apple framework includes, cleanup of signing objects, exact bundle matching and removal of the desktop requirements printer are maintained in SigningEngine/prepare.py. License: ZSign-MIT.txt.
+  The build imports the signing library only. Apple framework includes, cleanup of signing objects, exact bundle matching and removal of the desktop requirements printer are maintained in SigningEngine/prepare.py. The bridge (SigningEngine/Sources/ZSignBridge, LilaShift's own code) additionally sets each asset's application-identifier match key to the component that asset signs before signing, so the exact matcher also hits wildcard-issued and single-profile-reused assets; the vendored sources themselves are not changed by this. License: ZSign-MIT.txt.
 - OpenSSL 3.6.5, Apache-2.0, https://github.com/openssl/openssl/tree/openssl-3.6.5
   XCFramework distribution: https://github.com/krzyzanowskim/OpenSSL/tree/0a6149bff4fb00921ce0ec1811f726b166638095. License: OpenSSL-Apache-2.0.txt.
 - isideload (nab138), MIT, https://crates.io/crates/isideload
