@@ -2,6 +2,14 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.4.14] - Build 60000051
+
+- Signing failures are now self-describing: every guard on the signing path records its stage, the component it stopped on and the original diagnostic code, and the signing page shows all three under the last result. No verdict logic changed — this round only adds observability, so the next real-material run names the guard that actually fires.
+- Beautify Center rebuilt: one page under one name, six groups and thirty entries in a fixed order. The advanced-settings rows deep-link to their own switch via preset anchors instead of landing on the top of a general page, the four always-on rows merge into one, the wallet card keeps a single (Facet) implementation, the detection card is slimmed to a status strip, and probes are cached instead of re-run on every visit.
+- Health Center is folded into the Apple Watch section; the old entry remains as an alias, so saved links, favourites and recents land in the Watch area instead of a dead end.
+- The Beautify hub no longer lists itself in its own favourites and recents — the open-and-reopen loop is closed — and both sections are filtered to beautify entries.
+- Loopback pairing on cellular: the page now explains the three-stage chain (tunnel up, local service unreachable over cellular by design, pairing verification waits on the service) and points at Wi-Fi instead of failing silently.
+
 ## [6.4.13] - Build 60000050
 
 - Full-source audit release: every module re-checked against its upstream sources, with the signing chain walked end to end on the real failure case (WeChat 8.0.80, bound profile, rename re-sign). Signing preflight, execution and read-back now share one set of invariants; the archive verifier de-duplicates executables and the protected-extension strip is idempotent.
