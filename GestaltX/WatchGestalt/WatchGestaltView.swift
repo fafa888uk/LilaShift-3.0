@@ -109,6 +109,14 @@ struct WatchGestaltView<Pairing: View>: View {
                 NavigationLink { HealthCenterView() } label: {
                     Label(LilaCopy.localized("健康与手表数据", "Health & watch data"), systemImage: "heart")
                 }
+                .accessibilityIdentifier("watch-health-center")
+            } header: {
+                // Health lives inside the Watch area now
+                // (2027-01-02 consolidation): the health center
+                // is this section's page, grouped here under its
+                // own header instead of standing as a separate
+                // top-level entry elsewhere in the app.
+                Text(LilaCopy.localized("健康", "Health"))
             }
             Section {
                 ForEach(WatchSettingsGuide.allCases) { guide in

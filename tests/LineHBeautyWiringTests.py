@@ -157,12 +157,17 @@ class LineHInstalledGalleryTests(unittest.TestCase):
         view = read("GestaltX/InstalledWallpaperGalleryView.swift")
         self.assertIn("PHPhotoLibrary", view)
         self.assertIn("ShareLink", view)
-        # Headline placement: the gallery entry leads the
-        # wallpaper group in the beautify catalog.
+        # Final-form placement (2027-01-02, decision A-乙): the
+        # beautify wallpaper group no longer re-lists the
+        # studio directory — it is a single row that jumps to
+        # the Create tab, where the gallery and the studio
+        # live. The gallery entry itself is gone from the
+        # beautify catalog.
         beauty = read("GestaltX/BeautifyCenter.swift")
-        group = beauty.split('BeautifyGroup(id: "wallpaper"')[1]
-        self.assertLess(group.index("beauty.installedWallpaperGallery"),
-                        group.index("beauty.wallpaperStudio"))
+        group = beauty.split('BeautifyGroup(id: "wallpaper"')[1].split("])", 1)[0]
+        self.assertEqual(group.count("BeautifyEntry(id:"), 1)
+        self.assertIn("opensCategory: .studio", group)
+        self.assertNotIn("beauty.installedWallpaperGallery", beauty)
         self.assertIn('page(id: "page.installedWallpapers"',
                       read("GestaltX/FeatureCatalog.swift"))
         self.assertIn("case installedWallpapers",

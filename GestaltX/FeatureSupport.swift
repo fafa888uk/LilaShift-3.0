@@ -172,6 +172,25 @@ enum FeatureSupportResolver {
             return .unverified
         }
     }
+
+    /// Translates the Beautify evaluator's per-entry verdict
+    /// into the shared support vocabulary. Preset anchors have
+    /// no registry feature of their own (they land on the
+    /// shared preset page), so no centre state exists for them;
+    /// the Beautify page's rows still render the SAME badge
+    /// from the SAME state type, with the evaluator's measured
+    /// verdict — which the probe feeds this centre for every
+    /// real feature — translated here, never re-worded locally.
+    static func state(forBeautifyAvailability availability: BeautifyAvailability) -> FeatureSupportState {
+        switch availability {
+        case .available:
+            return .available
+        case .needsToken:
+            return .actionable(.importToken)
+        case .deviceUnsupported(let reason), .systemBlocked(let reason):
+            return .unsupported(requirement: reason)
+        }
+    }
 }
 
 // MARK: - Live centre
@@ -188,6 +207,12 @@ final class FeatureSupportCenter: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
     private let document: GestaltManager
     private let diagnostics: HomeDiagnosticsCache
+    /// The Beautify Centre probe's measured channel verdicts,
+    /// fed in by the Beautify page after each probe (see
+    /// `noteBeautifyProbe`). Resolver inputs, held here so a
+    /// recompute keeps them; nil until the first feed.
+    private var beautifyFacetAccess: Bool?
+    private var beautifyContainerAccess: Bool?
 
     init(document: GestaltManager, diagnostics: HomeDiagnosticsCache) {
         self.document = document
@@ -223,6 +248,22 @@ final class FeatureSupportCenter: ObservableObject {
         states[LilaFeatureRegistry.canonicalID(featureID)] ?? .unverified
     }
 
+    /// The Beautify page feeds its probe's measured channel
+    /// verdicts here (the Facet grant and the container
+    /// listing, measured by `BeautifyProber`). They become
+    /// resolver inputs for the recompute, so the measured
+    /// verdicts land in the one state source every surface —
+    /// including the Beautify page's own rows — reads, instead
+    /// of the page badging rows from its own second judge.
+    func noteBeautifyProbe(facetAccessAvailable: Bool?,
+                           containerAccessAvailable: Bool?) {
+        guard facetAccessAvailable != beautifyFacetAccess
+                || containerAccessAvailable != beautifyContainerAccess else { return }
+        beautifyFacetAccess = facetAccessAvailable
+        beautifyContainerAccess = containerAccessAvailable
+        recompute()
+    }
+
     /// The device facts, read from the process itself —
     /// never from a picker or a user report.
     static var osVersion: (major: Int, minor: Int, patch: Int) {
@@ -239,7 +280,9 @@ final class FeatureSupportCenter: ObservableObject {
             report: diagnostics.deviceReport,
             liveAccessAvailable: document.liveAccessVerdict,
             signingOverview: SigningCenter.shared.overview,
-            signingOverviewStale: SigningCenter.shared.overviewStale)
+            signingOverviewStale: SigningCenter.shared.overviewStale,
+            beautifyFacetAccessAvailable: beautifyFacetAccess,
+            beautifyContainerAccessAvailable: beautifyContainerAccess)
         // The DVT pairing outcome is live view-model state the
         // nonisolated builder cannot read; this centre is on
         // the main actor with the view model, so it refines
@@ -315,13 +358,30 @@ final class FeatureSupportCenter: ObservableObject {
 /// page (the experimental channel's own enable step).
 struct FeatureSupportBadgeView: View {
     let featureID: String
+    /// A state resolved by the caller (for rows that are not
+    /// registry features — the Beautify preset anchors, whose
+    /// states the centre translates from the evaluator). When
+    /// set, the badge renders that state directly and never
+    /// becomes a navigation link: the row itself is the link.
+    private let overrideState: FeatureSupportState?
     @EnvironmentObject private var support: FeatureSupportCenter
 
-    private var state: FeatureSupportState { support.state(for: featureID) }
+    init(featureID: String) {
+        self.featureID = featureID
+        self.overrideState = nil
+    }
+
+    init(state: FeatureSupportState) {
+        self.featureID = ""
+        self.overrideState = state
+    }
+
+    private var state: FeatureSupportState {
+        overrideState ?? support.state(for: featureID)
+    }
 
     var body: some View {
-        switch state {
-        case .actionable(let action):
+        if overrideState == nil, case .actionable(let action) = state {
             NavigationLink {
                 switch action {
                 case .importToken:
@@ -346,7 +406,7 @@ struct FeatureSupportBadgeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("support-badge-actionable-\(featureID)")
-        default:
+        } else {
             badge
         }
     }

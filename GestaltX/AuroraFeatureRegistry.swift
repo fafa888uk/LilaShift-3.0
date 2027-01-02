@@ -159,6 +159,25 @@ enum LilaFeatureRegistry {
         "extra.nodeSubscription": "extra.networkHub",
         "extra.studio": "page.wallpaperStudio",
         "page.liveCharts": "page.resourceMonitor",
+        // Consolidation, not a rename (2027-01-02): the health
+        // center no longer stands as its own entry — health data
+        // lives inside the Watch area, whose health section hosts
+        // the health page. The old id stays registered (its
+        // catalog entry keeps generating it, so its search terms
+        // fold into the Watch entry) and now opens the Watch hub;
+        // favorites, recent use, stored shortcuts and stored
+        // tool orders holding the old id land there too, never on
+        // a dead route. Load-bearing: removing this line would
+        // resurrect the standalone health entry in listings.
+        "page.healthCenter": "page.watchPairing",
+        // Consolidation (2027-01-02): the W10 wallet-card page
+        // and the Facet wallet-card page are two surfaces for
+        // the same job — replacing a Wallet card's artwork.
+        // The Facet page is the one the directory and the
+        // beautify centre list; the W10 id now resolves to it,
+        // so any stored reference lands on the single wallet
+        // entry instead of a second, divergent one.
+        "page.walletCardSkin": "page.facetWalletCard",
     ]
 
     static var visible: [LilaFeature] {
@@ -222,6 +241,23 @@ enum LilaFeatureRegistry {
         // Resolve one consistent language snapshot for the entire directory.
         let index = byID
         return canonicalIDs(ids).compactMap { index[$0] }
+    }
+
+    /// Hub pages are registry features themselves, and the shared
+    /// favorites / recent stores legitimately contain the hub's
+    /// own id (opening the hub records it). A hub assembling its
+    /// child rows from those stores must never list its own
+    /// route: tapping it would push the same page again without
+    /// bound. Hub shortcut sections resolve through here so the
+    /// rule lives in the assembly layer, not in per-page ad-hoc
+    /// filters. Exclusion is by destination, so alias ids that
+    /// resolve to the hub are excluded along with the hub's own
+    /// id. (Same shape as the network catalog excluding its own
+    /// root in `LilaToolDirectory.networkTools`.)
+    static func features(ids: [String], excludingDestination destination: AuroraDestination?) -> [LilaFeature] {
+        let resolved = features(ids: ids)
+        guard let destination else { return resolved }
+        return resolved.filter { $0.auroraDestination != destination }
     }
 
     fileprivate static func synonyms(for id: String) -> [String] {
@@ -601,8 +637,8 @@ enum LilaFeatureRegistry {
             nameZH: LilaCopy.localized("美化中心", "Beautify Center"),
             nameEN: "Beautify Center",
             summary: LilaCopy.localized(
-                "一键美化、状态栏、锁屏、壁纸、声音字体与系统外观，打开自动检测本机可用状态",
-                "One-tap beautify, status bar, lock screen, wallpapers, sounds, fonts and system appearance, with an on-open device check"),
+                "应用玻璃、系统外观开关、状态栏与桌面、锁屏拨号、声音字体与壁纸创作，逐项标注本机可用状态",
+                "App glass, system appearance switches, status bar and home screen, lock screen and dialer, sounds, fonts and wallpaper creation, each labelled with its measured state on this device"),
             keywords: ["beautify", "appearance", "personalization"],
             initials: "mhzx",
             category: .home,
@@ -652,7 +688,7 @@ enum LilaUsageStore {
     /// Default home shortcuts. The categorized core entries are
     /// always on Home, so the defaults point at the
     /// next most useful pages instead of duplicating them.
-    static let recommended = "dash.unlock,page.modifiedValues,page.healthCenter,page.appSourceStore"
+    static let recommended = "dash.unlock,page.modifiedValues,page.watchPairing,page.appSourceStore"
 
     static func setFirstRunLayout(in defaults: UserDefaults) {
         if defaults.object(forKey: gridKey) == nil { defaults.set(defaultGridEnabled, forKey: gridKey) }

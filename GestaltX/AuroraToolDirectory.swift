@@ -55,8 +55,13 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .network:
             return ["page.networkProbe", "extra.networkHub", "page.networkCheck",
                     "page.egressProbe", "page.dvtLocation", "page.barkPush"]
+        // page.healthCenter is deliberately absent from the
+        // device group: health data was consolidated into the
+        // Watch area (page.watchPairing) on 2027-01-02, and the
+        // registry alias keeps the old id resolving there.
+        // Listing it here would resurrect the standalone entry.
         case .device:
-            return ["page.deviceDiagnostics", "page.healthCenter", "page.watchPairing", "page.batteryPower",
+            return ["page.deviceDiagnostics", "page.watchPairing", "page.batteryPower",
                     "page.healthScore", "page.deviceFingerprint", "page.resourceMonitor",
                     "page.intelligenceReport", "extra.modelSpoof"]
         case .display:

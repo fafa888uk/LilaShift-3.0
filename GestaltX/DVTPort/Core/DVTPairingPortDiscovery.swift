@@ -19,6 +19,15 @@
 // cannot redirect the engine. Only a validated port is
 // recorded in `DVTLoopbackEndpoint`.
 //
+// This browse is also the ONLY source of non-default
+// candidates, and mDNS runs only on local-network
+// interfaces: on a cellular-only path it finds nothing by
+// construction. That emptiness is evidence about the
+// transport, not about the service's health — the caller
+// attributes it via a separate transport check before the
+// page says so (see the cellular-only ceiling note in
+// DVTVPNProbe).
+//
 // Browsing needs `_remotepairing._tcp` in
 // `NSBonjourServices` (Configuration/App-Info.plist) and the
 // Local Network permission the pairing flow already asks

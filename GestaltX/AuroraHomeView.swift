@@ -1410,7 +1410,7 @@ struct AuroraHomeView: View {
         case AuroraHomeCore.signingID: return LilaCopy.localized("应用签名", "App Signing")
         case "page.dvtLocation": return LilaCopy.localized("虚拟定位", "Location")
         case "page.networkProbe": return LilaCopy.localized("网络体检", "Network Test")
-        case "page.beautify": return LilaCopy.localized("设备美化", "Customize")
+        case "page.beautify": return LilaCopy.localized("美化中心", "Beautify Center")
         case "page.watchPairing": return LilaCopy.localized("手表设置", "Watch Settings")
         case "page.signingHealth": return LilaCopy.localized("签名体检", "Signing Check")
         case "page.backups": return LilaCopy.localized("本地备份", "Local Backup")

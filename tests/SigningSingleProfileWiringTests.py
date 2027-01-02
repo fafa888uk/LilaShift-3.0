@@ -69,7 +69,7 @@ class SignerFallbackTests(unittest.TestCase):
 
     def test_derivation_reaches_the_rights_call(self):
         self.assertIn("singleProfileDerivation: derived[i])", ENGINE)
-        call = body_of(ENGINE, "guard LSSignBundle(", "throw SigningFailure.signingFailed")
+        call = body_of(ENGINE, "guard LSSignBundle(", "underlying: SigningFailure.signingFailed")
         self.assertIn("paths, entitlements, effectiveIDs", call)
 
 

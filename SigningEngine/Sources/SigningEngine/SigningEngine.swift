@@ -8,6 +8,79 @@ public enum SigningFailure: String, Error, Equatable {
     case invalidPackage, expired, duplicateBundle, signingFailed, readbackFailed, noExtension
 }
 
+/// The phase of the signing execution chain a failure came
+/// from. Observation only: a stage is attached to an error
+/// as it leaves a guard so the next failure names the guard,
+/// the component it was judging and the original diagnosis,
+/// instead of surfacing as one of several near-identical
+/// mismatch sentences. Attaching a stage never changes
+/// whether a guard throws, what it throws, or in which order
+/// the guards run.
+public enum SigningStage: String, Sendable, Equatable {
+    case materialSelection
+    case entitlementGeneration
+    case bridgeSigning
+    case indexReadback
+    case receiptReadback
+    case deviceGate
+    case workerVerification
+    case renamePlan
+
+    public var chineseName: String {
+        switch self {
+        case .materialSelection: return "材料选材"
+        case .entitlementGeneration: return "权利生成"
+        case .bridgeSigning: return "桥接签名"
+        case .indexReadback: return "索引回读"
+        case .receiptReadback: return "回执回读"
+        case .deviceGate: return "执行前设备门"
+        case .workerVerification: return "Worker 后验"
+        case .renamePlan: return "改名计划"
+        }
+    }
+
+    public var englishName: String {
+        switch self {
+        case .materialSelection: return "Material selection"
+        case .entitlementGeneration: return "Entitlement generation"
+        case .bridgeSigning: return "Bridge signing"
+        case .indexReadback: return "Index readback"
+        case .receiptReadback: return "Receipt readback"
+        case .deviceGate: return "Pre-execution device gate"
+        case .workerVerification: return "Worker verification"
+        case .renamePlan: return "Rename plan"
+        }
+    }
+}
+
+/// A chain failure carrying its stage, the component it was
+/// guarding (nil when the guard judges the whole package or
+/// the material set rather than one component) and the
+/// original error untouched. Consumers that switch on the
+/// original error types unwrap this first; the wrapped
+/// error's identity and wording are unchanged.
+public struct SigningStageError: Error {
+    public let stage: SigningStage
+    public let componentID: String?
+    public let underlying: Error
+    public init(stage: SigningStage, componentID: String?, underlying: Error) {
+        self.stage = stage
+        self.componentID = componentID
+        self.underlying = underlying
+    }
+}
+
+/// Runs one chain step and attaches the step's stage (and
+/// the component in context) to whatever it throws. An error
+/// that already carries a stage keeps the innermost one, so
+/// a guard's own tag is never overwritten by an outer step.
+public func signingStageTagged<T>(_ stage: SigningStage, _ componentID: String?,
+                                  _ body: () throws -> T) throws -> T {
+    do { return try body() }
+    catch let staged as SigningStageError { throw staged }
+    catch { throw SigningStageError(stage: stage, componentID: componentID, underlying: error) }
+}
+
 /// No saved profile can sign this component, with the
 /// component identifier and the classified reason, so the
 /// interface can name both identifiers instead of reporting
@@ -1241,19 +1314,25 @@ public enum BundleSigner {
         renewalExpiry: Date? = nil, now: Date = Date(),
         renameTo: String? = nil,
         enhancements: SigningEnhancements = .none) throws -> Outcome {
-        let components = try inventory(app)
+        let components = try signingStageTagged(.materialSelection, nil) { try inventory(app) }
         // Enhancements are for other apps. LilaShift's own
         // package shape (self-renewal included) never takes
         // sign-time edits, and an invalid enhancement fails
         // before any profile work or plist rewrite.
         if !enhancements.isEmpty {
             guard components.first?.id != SigningPolicy.aurora else {
-                throw SigningEnhancementError.notApplicableToSelf
+                throw SigningStageError(
+                    stage: .materialSelection, componentID: components.first?.id,
+                    underlying: SigningEnhancementError.notApplicableToSelf)
             }
-            try enhancements.validate()
+            try signingStageTagged(.materialSelection, components.first?.id) {
+                try enhancements.validate()
+            }
         }
         guard identity.validUntil > now, let main = components.first else {
-            throw SigningFailure.expired
+            throw SigningStageError(
+                stage: .materialSelection, componentID: components.first?.id,
+                underlying: SigningFailure.expired)
         }
         func facts() -> [SigningPolicy.ProfileMatchFacts] {
             profiles.map {
@@ -1275,10 +1354,12 @@ public enum BundleSigner {
             guard let rename = SigningPolicy.renamePlan(
                 mainID: main.id, componentIDs: components.map(\.id),
                 profileIdentifier: renameTo) else {
-                throw SigningProfileError(
-                    componentID: main.id,
-                    diagnosis: SigningPolicy.diagnoseProfile(
-                        componentID: main.id, profiles: facts(), now: now))
+                throw SigningStageError(
+                    stage: .renamePlan, componentID: main.id,
+                    underlying: SigningProfileError(
+                        componentID: main.id,
+                        diagnosis: SigningPolicy.diagnoseProfile(
+                            componentID: main.id, profiles: facts(), now: now)))
             }
             plan = rename
         }
@@ -1324,27 +1405,35 @@ public enum BundleSigner {
                 missing.append(SigningRenameError.Component(
                     originalID: item.id, renamedID: effectiveID))
             } else {
-                throw SigningProfileError(
-                    componentID: effectiveID,
-                    diagnosis: SigningPolicy.diagnoseProfile(
-                        componentID: effectiveID, profiles: facts(), now: now))
+                throw SigningStageError(
+                    stage: .materialSelection, componentID: effectiveID,
+                    underlying: SigningProfileError(
+                        componentID: effectiveID,
+                        diagnosis: SigningPolicy.diagnoseProfile(
+                            componentID: effectiveID, profiles: facts(), now: now)))
             }
         }
         if let plan, !missing.isEmpty {
-            throw SigningRenameError(
-                originalMainID: plan.originalMainID,
-                renamedMainID: plan.renamedMainID,
-                missingComponents: missing)
+            throw SigningStageError(
+                stage: .renamePlan, componentID: plan.renamedMainID,
+                underlying: SigningRenameError(
+                    originalMainID: plan.originalMainID,
+                    renamedMainID: plan.renamedMainID,
+                    missingComponents: missing))
         }
         guard Set(selected.map(\.team)).count == 1, let minDate = selected.map(\.expiration).min() else {
-            throw SigningProfileError(
-                componentID: effectiveIDs.first ?? "",
-                diagnosis: .teamMismatch(teams: Array(Set(selected.map(\.team))).sorted()))
+            throw SigningStageError(
+                stage: .materialSelection, componentID: effectiveIDs.first,
+                underlying: SigningProfileError(
+                    componentID: effectiveIDs.first ?? "",
+                    diagnosis: .teamMismatch(teams: Array(Set(selected.map(\.team))).sorted())))
         }
         let expiry = min(identity.validUntil, minDate)
-        try SigningPolicy.checkValidity(
-            kind: renewalExpiry == nil ? .firstInstall : .renewal,
-            current: renewalExpiry, proposed: expiry, now: now)
+        try signingStageTagged(.materialSelection, main.id) {
+            try SigningPolicy.checkValidity(
+                kind: renewalExpiry == nil ? .firstInstall : .renewal,
+                current: renewalExpiry, proposed: expiry, now: now)
+        }
         if let plan {
             // Rewrite every component's Info.plist before
             // signing so the signature, the embedded
@@ -1356,16 +1445,24 @@ public enum BundleSigner {
                 let plistURL = item.root.appendingPathComponent("Info.plist")
                 guard let info = try PropertyListSerialization.propertyList(
                     from: Data(contentsOf: plistURL), format: nil) as? [String: Any]
-                else { throw SigningFailure.invalidPackage }
+                else {
+                    throw SigningStageError(
+                        stage: .renamePlan, componentID: plan.renamedMainID,
+                        underlying: SigningFailure.invalidPackage)
+                }
                 let rewritten = SigningPolicy.rewrittenInfoPlist(info, plan: plan)
                 try PropertyListSerialization.data(
                     fromPropertyList: rewritten, format: .binary, options: 0)
                     .write(to: plistURL, options: .atomic)
             }
-            let renamed = try inventory(app)
+            let renamed = try signingStageTagged(.renamePlan, plan.renamedMainID) {
+                try inventory(app)
+            }
             guard renamed.first?.id == plan.renamedMainID,
                   Set(renamed.map(\.id)) == Set(effectiveIDs) else {
-                throw SigningFailure.readbackFailed
+                throw SigningStageError(
+                    stage: .renamePlan, componentID: plan.renamedMainID,
+                    underlying: SigningFailure.readbackFailed)
             }
         }
         if !enhancements.isEmpty {
@@ -1375,12 +1472,16 @@ public enum BundleSigner {
             // signing, and the caller reports exactly that.
             if enhancements.increasedMemory,
                selected.first?.grantsIncreasedMemory != true {
-                throw SigningEnhancementError.memoryLimitNotGranted
+                throw SigningStageError(
+                    stage: .entitlementGeneration, componentID: effectiveIDs.first,
+                    underlying: SigningEnhancementError.memoryLimitNotGranted)
             }
             // 120 Hz / display name / icon / plist edits land
             // on the main bundle after any rename rewrite, so
             // the signature covers the enhanced package.
-            try enhancements.apply(toAppAt: app)
+            try signingStageTagged(.entitlementGeneration, effectiveIDs.first) {
+                try enhancements.apply(toAppAt: app)
+            }
         }
         let fm = FileManager.default
         let working = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -1410,9 +1511,11 @@ public enum BundleSigner {
             // App Groups that profile grants. Components
             // under single-profile derivation get their
             // rights derived from the anchor profile.
-            try profile.rights(bundleID: effectiveIDs[i], variant: variant,
-                               enhancements: i == 0 ? enhancements : .none,
-                               singleProfileDerivation: derived[i])
+            try signingStageTagged(.entitlementGeneration, effectiveIDs[i]) {
+                try profile.rights(bundleID: effectiveIDs[i], variant: variant,
+                                   enhancements: i == 0 ? enhancements : .none,
+                                   singleProfileDerivation: derived[i])
+            }
                 .write(to: rights)
             paths.append(file.path)
             entitlements.append(rights.path)
@@ -1437,22 +1540,32 @@ public enum BundleSigner {
               effectiveIDs.count == components.count,
               paths.count == components.count,
               entitlements.count == components.count else {
-            throw SigningFailure.readbackFailed
+            throw SigningStageError(
+                stage: .indexReadback, componentID: nil,
+                underlying: SigningFailure.readbackFailed)
         }
         guard LSSignBundle(app.path, key.path, identity.password, paths, entitlements, effectiveIDs) else {
-            throw SigningFailure.signingFailed
+            throw SigningStageError(
+                stage: .bridgeSigning, componentID: nil,
+                underlying: SigningFailure.signingFailed)
         }
         for (index, item) in components.enumerated() {
-            let profile = try Data(contentsOf: item.root.appendingPathComponent("embedded.mobileprovision"))
-            guard profile == selected[index].data,
-                  fm.fileExists(atPath: item.root.appendingPathComponent("_CodeSignature/CodeResources").path) else {
-                throw SigningFailure.readbackFailed
+            try signingStageTagged(.indexReadback, item.id) {
+                let profile = try Data(contentsOf: item.root.appendingPathComponent("embedded.mobileprovision"))
+                guard profile == selected[index].data,
+                      fm.fileExists(atPath: item.root.appendingPathComponent("_CodeSignature/CodeResources").path) else {
+                    throw SigningFailure.readbackFailed
+                }
             }
         }
-        let result = try receipt(in: app, identity: identity)
+        let result = try signingStageTagged(.receiptReadback, effectiveIDs.first) {
+            try receipt(in: app, identity: identity)
+        }
         guard result.expiry == expiry,
               Set(result.identifiers.keys) == Set(effectiveIDs) else {
-            throw SigningFailure.readbackFailed
+            throw SigningStageError(
+                stage: .receiptReadback, componentID: effectiveIDs.first,
+                underlying: SigningFailure.readbackFailed)
         }
         return Outcome(receipt: result, rename: plan)
     }

@@ -1,16 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// 美化中心 (58000049): one page that re-orders the existing
-// beautification features into six task groups and, on open,
-// probes the real device state (model, iOS build, sales region,
-// Dynamic Island / 120 Hz / always-on hardware, signing identity,
-// Siri / packet-tunnel / container entitlements, hotd0g token and
-// the LocalDevVPN loopback, installed WeChat / QQ / Douyin) so
-// every entry carries an honest status badge: 可用 / 需令牌 /
-// 设备不支持 / 系统封堵. Available entries sort first inside a
-// group; unavailable ones sink to the bottom, greyed, with the
-// Simplified Chinese reason. Nothing is deleted: every row opens
-// the feature's existing page, and search / favorites / recent
-// keep working through the shared registry stores.
+// 美化中心 (58000049; final form 2027-01-02): ONE directory for
+// the beautification features — six groups, thirty rows, each
+// row a real page or a preset anchor that lands on its own
+// switch. Rows stay in catalog order (no availability
+// reshuffle); every row's badge is the shared
+// FeatureSupportCenter state, the single source every surface
+// reads — the on-open device probe (model, iOS build, sales
+// region, Dynamic Island / 120 Hz / always-on hardware,
+// signing identity and the measured channel verdicts) feeds
+// its measured Facet / container verdicts INTO that centre
+// instead of badging rows from a page-local judge. Preset
+// anchors have no registry feature of their own, so their
+// badges are the evaluator's verdict translated into the same
+// support vocabulary by the centre. The full probe is
+// expensive (it consumes saved tokens and opens channel
+// connections), so re-entering the page inside the freshness
+// window reuses the shared cached probe; only the manual
+// re-check probes again. Wallpaper & creation live on the
+// Create tab: the last group is a single row that jumps
+// there instead of copying the studio's directory.
 //
 // The evaluation layer is pure (inputs in, badge out) so it is
 // unit-tested without a device. Unknown hardware is never
@@ -52,14 +60,28 @@ struct BeautifyEntry: Identifiable, Equatable, Sendable {
     /// Beautify-local id, unique across the page.
     let id: String
     /// Registry id of the existing page this row opens. Preset
-    /// entries open the tools page where their toggle stages
-    /// (`dash.advanced`), exactly like the catalog browser.
+    /// anchor entries open the preset page (`dash.presets`)
+    /// with their `presetQuery` set, landing on their own
+    /// switch — the same route global search takes.
     let targetID: String
     let titleZH: String
     let titleEN: String
     let symbol: String
     let channel: BeautifyChannel
     var hardware: BeautifyHardware = .none
+    /// For preset anchor rows: the normalized preset name the
+    /// preset page opens with (its `PresetCatalog` chineseName,
+    /// which is exactly what the preset search index matches).
+    /// nil for rows that open a page of their own.
+    var presetQuery: String? = nil
+    /// For rows whose destination is a whole tab rather than
+    /// a page in this stack (the wallpaper row jumps to the
+    /// Create tab). nil for ordinary rows.
+    var opensCategory: LilaCategory? = nil
+    /// The feature is experimental; the row's support note
+    /// says so in words (the badge itself comes from the
+    /// shared support centre, as for every row).
+    var isExperimental: Bool = false
 
     var title: String { LilaCopy.localized(titleZH, titleEN) }
 }
@@ -74,147 +96,133 @@ struct BeautifyGroup: Identifiable, Sendable {
 }
 
 enum BeautifyCatalog {
+    /// The final-form directory (2027-01-02): six groups,
+    /// thirty rows. Every row is a real page of its own, a
+    /// preset anchor that lands on its own switch, or the
+    /// single Create-tab jump. Rows that merely re-listed
+    /// another surface's directory (the wallpaper group) or
+    /// pointed at a shared page's top with no anchor (the old
+    /// preset look-alikes) are gone; features that never
+    /// belonged to beautification (camera switches, the clock
+    /// freeze, personalization backups) live in their own
+    /// tool groups, not here.
     static let groups: [BeautifyGroup] = [
-        BeautifyGroup(id: "oneTap", titleZH: "一键美化", titleEN: "One-Tap Beautify", entries: [
+        BeautifyGroup(id: "appGlass", titleZH: "应用玻璃", titleEN: "App Glass", entries: [
             BeautifyEntry(id: "beauty.appGlass", targetID: "page.appGlass",
                           titleZH: "微信液态玻璃", titleEN: "WeChat Liquid Glass",
                           symbol: "message.fill", channel: .hotd0g),
             BeautifyEntry(id: "beauty.liquidGlassCustom", targetID: "page.liquidGlassCustom",
                           titleZH: "液态玻璃定制", titleEN: "Liquid Glass Customization",
                           symbol: "drop.fill", channel: .hotd0g),
-            BeautifyEntry(id: "beauty.duoAdaptation", targetID: "page.duoAdaptation",
-                          titleZH: "Duo 全屏适配", titleEN: "Duo Full-Screen Adaptation",
-                          symbol: "rectangle.expand.vertical", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.xInAppGlass", targetID: "page.xInAppGlass",
+                          titleZH: "X 应用内玻璃", titleEN: "X In-App Glass",
+                          symbol: "sparkles", channel: .hotd0g),
+        ]),
+        BeautifyGroup(id: "systemAppearance", titleZH: "系统外观开关", titleEN: "System Appearance Switches", entries: [
+            BeautifyEntry(id: "beauty.dynamicIsland", targetID: "dash.presets",
+                          titleZH: "灵动岛", titleEN: "Dynamic Island",
+                          symbol: "capsule", channel: .mobileGestalt, hardware: .dynamicIsland,
+                          presetQuery: "灵动岛"),
+            BeautifyEntry(id: "beauty.aod", targetID: "dash.presets",
+                          titleZH: "常亮显示", titleEN: "Always-On Display",
+                          symbol: "moon.fill", channel: .mobileGestalt, hardware: .alwaysOn,
+                          presetQuery: "常亮显示"),
+            BeautifyEntry(id: "beauty.lockScreenText", targetID: "dash.presets",
+                          titleZH: "锁屏文字", titleEN: "Lock Screen Text",
+                          symbol: "textformat", channel: .mobileGestalt,
+                          presetQuery: "锁屏文字"),
+            BeautifyEntry(id: "beauty.parallax", targetID: "dash.presets",
+                          titleZH: "壁纸视差", titleEN: "Wallpaper Parallax",
+                          symbol: "move.3d", channel: .mobileGestalt,
+                          presetQuery: "壁纸视差"),
+            BeautifyEntry(id: "beauty.hdrPhotoDisplay", targetID: "dash.presets",
+                          titleZH: "HDR 照片显示", titleEN: "HDR Photo Display",
+                          symbol: "photo", channel: .mobileGestalt,
+                          presetQuery: "HDR 照片显示"),
+            BeautifyEntry(id: "beauty.liquidGlass", targetID: "dash.presets",
+                          titleZH: "液态玻璃低功耗渲染", titleEN: "Liquid Glass Low-Power Rendering",
+                          symbol: "drop.fill", channel: .mobileGestalt,
+                          presetQuery: "液态玻璃低功耗渲染"),
+            BeautifyEntry(id: "beauty.bootChime", targetID: "dash.presets",
+                          titleZH: "开关机提示音", titleEN: "Boot Chime",
+                          symbol: "speaker.wave.2", channel: .mobileGestalt,
+                          presetQuery: "开关机提示音"),
             BeautifyEntry(id: "beauty.globalRefresh", targetID: "page.globalRefresh",
                           titleZH: "全局高刷", titleEN: "Global High Refresh",
                           symbol: "bolt.fill", channel: .local, hardware: .highRefresh),
-            BeautifyEntry(id: "beauty.liquidGlass", targetID: "dash.advanced",
-                          titleZH: "液态玻璃低功耗渲染", titleEN: "Liquid Glass Low-Power Rendering",
-                          symbol: "drop.fill", channel: .mobileGestalt),
+            BeautifyEntry(id: "beauty.duoAdaptation", targetID: "page.duoAdaptation",
+                          titleZH: "Duo 全屏适配", titleEN: "Duo Full-Screen Adaptation",
+                          symbol: "rectangle.expand.vertical", channel: .hotd0g,
+                          isExperimental: true),
+            BeautifyEntry(id: "beauty.funSpringBoard", targetID: "page.funSpringBoard",
+                          titleZH: "SpringBoard 调整", titleEN: "SpringBoard Tweaks",
+                          symbol: "switch.2", channel: .hotd0g,
+                          isExperimental: true),
         ]),
         BeautifyGroup(id: "statusBarHome", titleZH: "状态栏与桌面", titleEN: "Status Bar & Home Screen", entries: [
             BeautifyEntry(id: "beauty.facetStatusBar", targetID: "page.facetStatusBar",
                           titleZH: "状态栏", titleEN: "Status Bar",
                           symbol: "antenna.radiowaves.left.and.right", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.homePreset", targetID: "page.homePreset",
+                          titleZH: "桌面整套预设", titleEN: "Home Screen Presets",
+                          symbol: "square.grid.3x3.fill", channel: .hotd0g),
             BeautifyEntry(id: "beauty.facetIconTheme", targetID: "page.facetIconTheme",
                           titleZH: "自定义图标", titleEN: "Custom App Icons",
                           symbol: "app.badge", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.iconThemeRepo", targetID: "page.iconThemeRepo",
+                          titleZH: "在线图标主题", titleEN: "Online Icon Themes",
+                          symbol: "paintpalette", channel: .hotd0g),
             BeautifyEntry(id: "beauty.facetBadges", targetID: "page.facetBadges",
                           titleZH: "应用角标", titleEN: "App Badges",
                           symbol: "bell.badge", channel: .hotd0g),
             BeautifyEntry(id: "beauty.controlCenterLayout", targetID: "page.controlCenterLayout",
                           titleZH: "控制中心布局", titleEN: "Control Center Layout",
                           symbol: "switch.2", channel: .hotd0g),
-            BeautifyEntry(id: "beauty.homePreset", targetID: "page.homePreset",
-                          titleZH: "桌面整套预设", titleEN: "Home Screen Presets",
-                          symbol: "square.grid.3x3.fill", channel: .hotd0g),
-            BeautifyEntry(id: "beauty.iconThemeRepo", targetID: "page.iconThemeRepo",
-                          titleZH: "在线图标主题", titleEN: "Online Icon Themes",
-                          symbol: "paintpalette", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.homeOrganizer", targetID: "page.homeOrganizer",
+                          titleZH: "主屏幕整理", titleEN: "Home Screen Organizer",
+                          symbol: "square.grid.3x3", channel: .local),
             BeautifyEntry(id: "beauty.funHomeLayout", targetID: "page.funHomeLayout",
                           titleZH: "桌面布局备份", titleEN: "Home Screen Layout Backup",
                           symbol: "square.grid.3x3", channel: .hotd0g),
             BeautifyEntry(id: "beauty.facetRespring", targetID: "page.facetRespring",
                           titleZH: "SpringBoard 整理（刷新主屏幕）", titleEN: "Refresh SpringBoard",
                           symbol: "arrow.clockwise", channel: .hotd0g),
-            BeautifyEntry(id: "beauty.funClockFreeze", targetID: "page.funClockFreeze",
-                          titleZH: "时钟秒针冻结", titleEN: "Freeze Clock Second Hand",
-                          symbol: "clock", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.facetWalletCard", targetID: "page.facetWalletCard",
+                          titleZH: "钱包卡面", titleEN: "Wallet Card Face",
+                          symbol: "creditcard", channel: .hotd0g),
         ]),
-        BeautifyGroup(id: "lockScreen", titleZH: "锁屏与屏幕", titleEN: "Lock Screen & Display", entries: [
+        BeautifyGroup(id: "lockScreen", titleZH: "锁屏与拨号", titleEN: "Lock Screen & Dialer", entries: [
             BeautifyEntry(id: "beauty.passcodeTheme", targetID: "page.passcodeTheme",
                           titleZH: "锁屏密码键盘主题", titleEN: "Passcode Keypad Theme",
                           symbol: "lock.rectangle.stack", channel: .hotd0g),
             BeautifyEntry(id: "beauty.dialerTheme", targetID: "page.dialerTheme",
                           titleZH: "拨号键盘主题", titleEN: "Dialer Keypad Theme",
                           symbol: "phone.circle", channel: .containerLease),
-            BeautifyEntry(id: "beauty.lockScreenText", targetID: "dash.advanced",
-                          titleZH: "锁屏文字", titleEN: "Lock Screen Text",
-                          symbol: "textformat", channel: .mobileGestalt),
-            BeautifyEntry(id: "beauty.dynamicIsland", targetID: "dash.advanced",
-                          titleZH: "灵动岛", titleEN: "Dynamic Island",
-                          symbol: "capsule", channel: .mobileGestalt, hardware: .dynamicIsland),
-            BeautifyEntry(id: "beauty.aod", targetID: "dash.advanced",
-                          titleZH: "常亮显示", titleEN: "Always-On Display",
-                          symbol: "moon.fill", channel: .mobileGestalt, hardware: .alwaysOn),
-            BeautifyEntry(id: "beauty.aodVibrancy", targetID: "dash.advanced",
-                          titleZH: "常亮鲜明度", titleEN: "Always-On Vibrancy",
-                          symbol: "sun.max", channel: .mobileGestalt, hardware: .alwaysOn),
-            BeautifyEntry(id: "beauty.aodHighLuminance", targetID: "dash.advanced",
-                          titleZH: "常亮高亮", titleEN: "Always-On High Luminance",
-                          symbol: "sun.max.fill", channel: .mobileGestalt, hardware: .alwaysOn),
-            BeautifyEntry(id: "beauty.aodFlipbook", targetID: "dash.advanced",
-                          titleZH: "常亮翻页小组件", titleEN: "Always-On Flipbook Widgets",
-                          symbol: "rectangle.stack", channel: .mobileGestalt, hardware: .alwaysOn),
-            BeautifyEntry(id: "beauty.parallax", targetID: "dash.advanced",
-                          titleZH: "壁纸视差", titleEN: "Wallpaper Parallax",
-                          symbol: "move.3d", channel: .mobileGestalt),
-            BeautifyEntry(id: "beauty.hdrPhotoDisplay", targetID: "dash.advanced",
-                          titleZH: "HDR 照片显示", titleEN: "HDR Photo Display",
-                          symbol: "photo", channel: .mobileGestalt),
-        ]),
-        BeautifyGroup(id: "wallpaper", titleZH: "壁纸与创作", titleEN: "Wallpapers & Creation", entries: [
-            BeautifyEntry(id: "beauty.installedWallpaperGallery", targetID: "page.installedWallpapers",
-                          titleZH: "已装壁纸画廊", titleEN: "Installed Wallpapers",
-                          symbol: "photo.on.rectangle.angled", channel: .containerLease),
-            BeautifyEntry(id: "beauty.wallpaperStudio", targetID: "page.wallpaperStudio",
-                          titleZH: "壁纸工坊", titleEN: "Wallpaper Studio",
-                          symbol: "photo.stack", channel: .local),
-            BeautifyEntry(id: "beauty.camloMorph", targetID: "page.camloMorph",
-                          titleZH: "上滑变身工坊", titleEN: "Swipe Morph Studio",
-                          symbol: "square.stack.3d.up", channel: .local),
-            BeautifyEntry(id: "beauty.camloParallax", targetID: "page.camloParallax",
-                          titleZH: "裸眼 3D 视差", titleEN: "Naked-Eye 3D Parallax",
-                          symbol: "move.3d", channel: .local),
-            BeautifyEntry(id: "beauty.camloCutout", targetID: "page.camloCutout",
-                          titleZH: "AI 抠图破框", titleEN: "AI Cutout",
-                          symbol: "person.crop.circle", channel: .local),
-            BeautifyEntry(id: "beauty.camloParticles", targetID: "page.camloParticles",
-                          titleZH: "粒子流光", titleEN: "Particle Flow",
-                          symbol: "sparkles", channel: .local),
-            BeautifyEntry(id: "beauty.camloDayNight", targetID: "page.camloDayNight",
-                          titleZH: "昼夜双生", titleEN: "Day & Night Pair",
-                          symbol: "moon.stars", channel: .local),
-            BeautifyEntry(id: "beauty.camloVideo", targetID: "page.camloVideo",
-                          titleZH: "视频海报帧导出", titleEN: "Video Poster Frame Export",
-                          symbol: "film", channel: .local),
-            BeautifyEntry(id: "beauty.camloInstalled", targetID: "page.camloInstalled",
-                          titleZH: "已导入壁纸管理", titleEN: "Imported Wallpapers",
-                          symbol: "square.stack", channel: .local),
-            BeautifyEntry(id: "beauty.carPlayWallpaper", targetID: "page.carPlayWallpaper",
-                          titleZH: "CarPlay 壁纸", titleEN: "CarPlay Wallpaper",
-                          symbol: "car.fill", channel: .hotd0g),
-            BeautifyEntry(id: "beauty.launchArtwork", targetID: "page.launchArtwork",
-                          titleZH: "应用启动图", titleEN: "App Launch Images",
-                          symbol: "photo", channel: .local),
         ]),
         BeautifyGroup(id: "soundFont", titleZH: "声音与字体", titleEN: "Sounds & Fonts", entries: [
             BeautifyEntry(id: "beauty.funRingtone", targetID: "page.funRingtone",
                           titleZH: "系统铃声导入", titleEN: "System Ringtone Import",
                           symbol: "music.note", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.appSounds", targetID: "page.appSounds",
+                          titleZH: "应用声音文件", titleEN: "App Sound Files",
+                          symbol: "speaker.wave.2.fill", channel: .local),
             BeautifyEntry(id: "beauty.funCallTone", targetID: "page.funCallTone",
                           titleZH: "通话录音提示音静音", titleEN: "Call Recording Tone",
                           symbol: "speaker.slash", channel: .hotd0g),
-            BeautifyEntry(id: "beauty.bootChime", targetID: "dash.advanced",
-                          titleZH: "开关机提示音", titleEN: "Boot Chime",
-                          symbol: "speaker.wave.2", channel: .mobileGestalt),
             BeautifyEntry(id: "beauty.funFontInstaller", targetID: "page.funFontInstaller",
                           titleZH: "字体安装", titleEN: "Font Installer",
                           symbol: "textformat", channel: .local),
         ]),
-        BeautifyGroup(id: "systemExperiment", titleZH: "系统外观实验", titleEN: "System Appearance Experiments", entries: [
-            BeautifyEntry(id: "beauty.funSpringBoard", targetID: "page.funSpringBoard",
-                          titleZH: "SpringBoard 调整", titleEN: "SpringBoard Tweaks",
-                          symbol: "switch.2", channel: .hotd0g),
-            BeautifyEntry(id: "beauty.funCameraPro", targetID: "page.funCameraPro",
-                          titleZH: "相机专业开关", titleEN: "Camera Pro Switches",
-                          symbol: "camera", channel: .hotd0g),
-            BeautifyEntry(id: "beauty.facetWalletCard", targetID: "page.facetWalletCard",
-                          titleZH: "钱包卡面", titleEN: "Wallet Card Face",
-                          symbol: "creditcard", channel: .hotd0g),
-            BeautifyEntry(id: "beauty.facetBackups", targetID: "page.facetBackups",
-                          titleZH: "个性化备份", titleEN: "Personalization Backups",
-                          symbol: "clock.arrow.circlepath", channel: .hotd0g),
+        BeautifyGroup(id: "wallpaper", titleZH: "壁纸与创作", titleEN: "Wallpapers & Creation", entries: [
+            // Decision A-乙 (2027-01-02): wallpaper & creation
+            // are NOT re-listed here — the Create tab owns that
+            // directory. This single row jumps to the tab; its
+            // targetID is the wallpaper studio page, used only
+            // as the in-stack fallback where no tab jump exists.
+            BeautifyEntry(id: "beauty.creationStudio", targetID: "page.wallpaperStudio",
+                          titleZH: "壁纸与创作", titleEN: "Wallpapers & Creation",
+                          symbol: "paintpalette.fill", channel: .local,
+                          opensCategory: .studio),
         ]),
     ]
 
@@ -647,11 +655,6 @@ struct BeautifyProbe: Equatable, Sendable {
     var channelConnected: Bool?
     var localDevVPNInstalled: Bool?
     var localDevVPNTunnelAnswers: Bool?
-    /// WeChat / QQ / Douyin presence via URL scheme; nil = the
-    /// scheme query itself was not possible.
-    var weChatInstalled: Bool?
-    var qqInstalled: Bool?
-    var douyinInstalled: Bool?
     /// Apple Watch pairing via WatchConnectivity (health module
     /// reads watch heart rate / HRV / sleep through HealthKit
     /// next stage; a Watch app/complication is signing-limited
@@ -692,8 +695,6 @@ enum BeautifyProber {
         result.displayHeight = Double(bounds.height)
         result.displayKind = BeautifyDisplayKind.classify(
             width: result.displayWidth, height: result.displayHeight)
-        result.weChatInstalled = canOpen("weixin://")
-        result.qqInstalled = canOpen("mqq://")
         // The only useful signal here is the loopback endpoint itself.
         async let loopback = DVTLoopbackProbe.probe()
         // isPaired is only valid after activation; the health
@@ -774,12 +775,6 @@ enum BeautifyProber {
         return result
     }
 
-    @MainActor
-    private static func canOpen(_ scheme: String) -> Bool? {
-        guard let url = URL(string: scheme) else { return nil }
-        return UIApplication.shared.canOpenURL(url)
-    }
-
     private struct SigningReading: Sendable {
         var classification: BeautifySigningClassification
         var siri: Bool?
@@ -821,16 +816,49 @@ enum BeautifyProber {
     }
 }
 
+// MARK: - Shared probe cache (cross-open freshness)
+
+/// The full probe is expensive — it consumes saved tokens
+/// and opens channel connections — so re-entering the page
+/// must not re-run it every time (the previous page probed
+/// on every open and held its 20-second cache in per-instance
+/// state, which died with the page). The last measured probe
+/// is shared process-wide with a freshness window; inside
+/// the window the page adopts it as-is, and only the manual
+/// re-check (or a stale cache) probes again.
+@MainActor
+enum BeautifyProbeStore {
+    static var cachedProbe: BeautifyProbe?
+    static var cachedUptime: TimeInterval?
+    /// Ten minutes: long enough that hopping in and out of
+    /// the page never re-probes, short enough that a channel
+    /// change is picked up on a later visit without a manual
+    /// re-check.
+    static let freshnessWindow: TimeInterval = 600
+
+    static func freshProbe(now: TimeInterval) -> BeautifyProbe? {
+        guard let cachedProbe, let cachedUptime,
+              now - cachedUptime < freshnessWindow else { return nil }
+        return cachedProbe
+    }
+
+    static func store(_ probe: BeautifyProbe, at uptime: TimeInterval) {
+        cachedProbe = probe
+        cachedUptime = uptime
+    }
+}
+
 // MARK: - Page
 
 struct AuroraBeautifyView: View {
     @EnvironmentObject private var model: GestaltManager
+    @EnvironmentObject private var supportCenter: FeatureSupportCenter
+    @Environment(\.auroraSelectCategory) private var selectCategory
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @State private var probe = BeautifyProbe()
     @State private var probing = false
     @State private var lastProbeTime: TimeInterval?
-    @State private var showEvidence = false
     @State private var probeRequest = UUID()
     @State private var query = ""
     /// Evaluated rows per group, recomputed only when the probe
@@ -848,19 +876,18 @@ struct AuroraBeautifyView: View {
             let visible = group.entries.filter {
                 BeautifyEvaluator.matches($0, query: query)
             }
-            // Until the first probe lands, the unchecked environment
-            // classifies every non-local entry as blocked (unknown
-            // build gates fail-closed), so sorting by availability
-            // would sink the whole list and then reshuffle it back
-            // when the measured verdicts arrive — the page first
-            // reads "blocked", then flips to available. Keep the
-            // catalog order while checking; sort only on measured
-            // verdicts, which is what `sorted` promises between
-            // visits as well.
-            next[group.id] = probe.isProbed
-                ? BeautifyEvaluator.sorted(visible, in: probe.environment)
-                : visible.map { (entry: $0,
-                                 availability: BeautifyEvaluator.availability(for: $0, in: probe.environment)) }
+            // Static catalog order, always: the final-form page
+            // never reshuffles rows by availability (an
+            // unavailable row greys in place with its badge
+            // instead of sinking), and before the first probe
+            // lands the unchecked environment's fail-closed
+            // verdicts must not reorder anything either. The
+            // per-entry availability is still computed — the
+            // preset anchors' badges are translated from it.
+            next[group.id] = visible.map {
+                (entry: $0,
+                 availability: BeautifyEvaluator.availability(for: $0, in: probe.environment))
+            }
         }
         evaluated = next
     }
@@ -887,15 +914,32 @@ struct AuroraBeautifyView: View {
         .scrollDismissesKeyboard(.interactively)
         .lilaRefreshRateHint()
         .lilaPageBackground()
-        .navigationTitle(LilaCopy.localized("美化", "Beautify"))
+        .navigationTitle(LilaCopy.localized("美化中心", "Beautify Center"))
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query,
                     prompt: LilaCopy.localized("搜索美化功能", "Search beautify features"))
         .onChange(of: query) { _, _ in reevaluate() }
         .task(id: probeRequest) {
             if evaluated.isEmpty { reevaluate() }
-            if let lastProbeTime, probe.isProbed,
-               ProcessInfo.processInfo.systemUptime - lastProbeTime < 20 { return }
+            if probe.isProbed {
+                // A re-check tap cleared lastProbeTime: that is
+                // the one path that always probes again.
+                if lastProbeTime == nil { await refreshProbe() }
+                return
+            }
+            // First open in this page instance: adopt the
+            // shared cached probe while it is fresh instead of
+            // running the full probe again (probe-frequency
+            // rule: entering and leaving the page never
+            // re-probes inside the freshness window).
+            if let cached = BeautifyProbeStore.freshProbe(
+                now: ProcessInfo.processInfo.systemUptime) {
+                probe = cached
+                lastProbeTime = BeautifyProbeStore.cachedUptime
+                feedSupportCenter()
+                reevaluate()
+                return
+            }
             await refreshProbe()
         }
     }
@@ -912,7 +956,20 @@ struct AuroraBeautifyView: View {
         guard !Task.isCancelled else { return }
         probe = measured
         lastProbeTime = ProcessInfo.processInfo.systemUptime
+        if let lastProbeTime {
+            BeautifyProbeStore.store(measured, at: lastProbeTime)
+        }
+        feedSupportCenter()
         reevaluate()
+    }
+
+    /// The probe's measured channel verdicts go INTO the
+    /// shared support centre, whose states are the one badge
+    /// source every surface (this page's rows included) reads.
+    private func feedSupportCenter() {
+        supportCenter.noteBeautifyProbe(
+            facetAccessAvailable: probe.environment.facetAccessAvailable,
+            containerAccessAvailable: probe.environment.containerAccessAvailable)
     }
 
     // MARK: Detection card
@@ -938,45 +995,28 @@ struct AuroraBeautifyView: View {
                     .disabled(probing)
                 }
                 if probe.isProbed {
-                    detectionRow(LilaCopy.localized("设备型号", "Model"),
-                                 "\(probe.modelName)（\(probe.modelIdentifier ?? "—")）")
-                    detectionRow(LilaCopy.localized("系统版本", "iOS"),
-                                 "\(probe.systemVersion)（\(probe.osBuild ?? LilaCopy.localized("构建号未读取到", "build unread"))）")
-                    DisclosureGroup(isExpanded: $showEvidence) {
-                        VStack(alignment: .leading, spacing: 10) {
-                    detectionRow(LilaCopy.localized("销售地区", "Sales Region"),
-                                 probe.salesRegion ?? LilaCopy.localized(
-                                    "未读取（先在首页读取设备配置）", "Unread; read the device on Home first"))
-                    detectionRow(LilaCopy.localized("灵动岛 / 常亮 / 高刷", "Island / Always-On / Refresh"),
-                                 hardwareSummary)
-                    detectionRow(LilaCopy.localized("当前屏幕（Duo 内外屏）", "Display (Duo Inner/Outer)"),
-                                 "\(Int(probe.displayWidth))×\(Int(probe.displayHeight)) pt · \(probe.displayKind.label)")
-                    detectionRow(LilaCopy.localized("签名证书", "Certificate"),
-                                 probe.certificateKind)
-                    detectionRow(LilaCopy.localized("包名一致性", "Bundle ID Match"),
-                                 yesNoUnknown(probe.bundleMatches,
-                                              yes: LilaCopy.localized("一致", "Matches"),
-                                              no: LilaCopy.localized("不一致，请按证书绑定包名重新签名", "Mismatch; re-sign with the certificate bundle ID")))
-                    detectionRow(LilaCopy.localized("Siri / 隧道 / 容器权限", "Siri / Tunnel / Container"),
-                                 entitlementSummary)
-                    detectionRow(LilaCopy.localized("健康权限（HealthKit）", "HealthKit Entitlement"),
-                                 probe.healthKitLabel)
-                    detectionRow(LilaCopy.localized("高级文件访问", "Advanced file access"),
-                                 tokenSummary)
-                    detectionRow(LilaCopy.localized("本机回环", "Local loopback"),
-                                 localDevVPNSummary)
-                    detectionRow(LilaCopy.localized("已装应用", "Installed Apps"),
-                                 installedAppsSummary)
-                    detectionRow("Apple Watch",
-                                 yesNoUnknown(probe.watchPaired,
-                                              yes: LilaCopy.localized("已配对（健康数据经 HealthKit 读取）", "Paired"),
-                                              no: LilaCopy.localized("未配对", "Not paired")))
-                        }.padding(.top, 10)
-                    } label: {
-                        Label(LilaCopy.localized("查看设备与权限明细", "Device and access details"),
-                              systemImage: "list.bullet.rectangle").font(.subheadline.weight(.medium))
-                    }
+                    // Status band (final form): ONE summary
+                    // line — model, system, the channel verdict
+                    // and the container mark — plus the
+                    // core-write banner and a details link to
+                    // the device page. The old disclosure list
+                    // (sales region, hardware, display,
+                    // certificate, HealthKit, Watch, loopback,
+                    // installed apps) duplicated the device
+                    // detail page and other features' homes;
+                    // it is not repeated here.
+                    detectionRow(LilaCopy.localized("设备摘要", "Summary"),
+                                 statusSummary)
                     coreWriteBannerView
+                    if let diagnostics = LilaFeatureRegistry.feature(id: "page.deviceDiagnostics") {
+                        AuroraFeatureLink(feature: diagnostics, pressKind: .row) {
+                            Label(LilaCopy.localized("查看明细", "View details"),
+                                  systemImage: "list.bullet.rectangle")
+                                .font(.subheadline.weight(.medium))
+                                .frame(minHeight: LilaSpacing.minTapTarget)
+                        }
+                        .accessibilityIdentifier("beautify-status-details")
+                    }
                 } else {
                     Text(LilaCopy.localized("正在检测设备…", "Checking this device…"))
                         .font(.subheadline)
@@ -1046,85 +1086,62 @@ struct AuroraBeautifyView: View {
         }
     }
 
-    private var hardwareSummary: String {
-        let island = yesNoUnknown(probe.environment.dynamicIsland,
-                                  yes: LilaCopy.localized("有灵动岛", "Dynamic Island"),
-                                  no: LilaCopy.localized("无灵动岛", "No Dynamic Island"))
-        let alwaysOn = yesNoUnknown(probe.environment.alwaysOn,
-                                    yes: LilaCopy.localized("支持常亮", "Always-on"),
-                                    no: LilaCopy.localized("不支持常亮", "No always-on"))
-        let refresh = probe.maximumRefreshRate.map { "\($0)Hz" }
-            ?? LilaCopy.localized("刷新率未读取到", "refresh unread")
-        return "\(island) · \(alwaysOn) · \(refresh)"
+    private func mark(_ value: Bool?) -> String {
+        yesNoUnknown(value, yes: "✓", no: "✗")
     }
 
-    private var entitlementSummary: String {
-        func mark(_ value: Bool?) -> String {
-            yesNoUnknown(value, yes: "✓", no: "✗")
+    /// The status band's one summary line: model · system ·
+    /// the channel verdict (the same core-write banner
+    /// verdict the banner below renders) · the container
+    /// mark. The container mark is the container route's
+    /// measured verdict (60000011): a grant + listing of the
+    /// Data/Application root the container tools open —
+    /// three-state: ✓ measured working, ✗ measured failing,
+    /// 无法确认 when the probe has not run. (60000010's fix 4
+    /// sourced it from the Facet verdict, which was itself
+    /// the bare-Containers listing; both are now measured on
+    /// their own routes.)
+    private var statusSummary: String {
+        let build = probe.osBuild
+            ?? LilaCopy.localized("构建号未读取到", "build unread")
+        let channel: String
+        switch BeautifyEvaluator.coreWriteBanner(in: probe.environment) {
+        case .none:
+            channel = LilaCopy.localized("核心写入通道正常", "core write channel normal")
+        case .liveRouteWorks:
+            channel = LilaCopy.localized("新通道实测可用", "current route measured working")
+        case .measuredBlocked:
+            channel = LilaCopy.localized("写入通道实测不可用", "write route measured unavailable")
+        case .unverified:
+            channel = LilaCopy.localized("写入通道未验证", "write route unverified")
         }
-        // The container mark is the container route's measured
-        // verdict (60000011): a grant + listing of the
-        // Data/Application root the container tools open —
-        // three-state like the others: ✓ measured working, ✗
-        // measured failing, 无法确认 when the probe has not
-        // run. (60000010's fix 4 sourced it from the Facet
-        // verdict, which was itself the bare-Containers
-        // listing; both are now measured on their own routes.)
-        return "Siri \(mark(probe.siriEntitlement)) · packet-tunnel \(mark(probe.packetTunnelEntitlement)) · "
+        return "\(probe.modelName) · iOS \(probe.systemVersion)（\(build)） · \(channel) · "
             + LilaCopy.localized("容器", "Container") + " \(mark(probe.containerAccessAvailable))"
     }
 
-    private var tokenSummary: String {
-        let token = probe.tokenSaved
-            ? LilaCopy.localized("令牌已保存", "Token saved")
-            : LilaCopy.localized("未保存令牌", "No token saved")
-        // The bare connection object existing is not channel
-        // health (60000010, fix 2): the summary merges it with
-        // the Facet grant probe — verified only when a real
-        // grant was measured, "object up, grant unmeasured"
-        // when it was not.
-        let channel: String
-        switch (probe.channelConnected, probe.facetAccessAvailable) {
-        case (_, .some(true)):
-            channel = LilaCopy.localized("通道已连接（授权实测可用）",
-                                         "channel connected (grant measured working)")
-        case (_, .some(false)):
-            channel = LilaCopy.localized("通道对象已建（授权实测失败）",
-                                         "channel object up (grant measured failing)")
-        case (.some(true), .none):
-            channel = LilaCopy.localized("通道对象已建（授权待实测）",
-                                         "channel object up (grant unmeasured)")
-        case (.some(false), .none):
-            channel = LilaCopy.localized("通道未连接", "channel not connected")
-        case (.none, .none):
-            channel = LilaCopy.localized("无法确认", "Unknown")
-        }
-        return "\(token) · \(channel)"
-    }
+    // MARK: Favorites / recent (shared stores, beautify-filtered)
 
-    private var localDevVPNSummary: String {
-        if probe.localDevVPNTunnelAnswers == true {
-            return LilaCopy.localized("回环隧道已应答", "Loopback tunnel answering")
-        }
-        return LilaCopy.localized("暂未应答 · 可在配对页检查", "No reply yet. Check Pairing.")
-    }
-
-    private var installedAppsSummary: String {
-        func mark(_ name: String, _ value: Bool?) -> String {
-            "\(name) \(yesNoUnknown(value, yes: "✓", no: "✗"))"
-        }
-        return [
-            mark(LilaCopy.localized("微信", "WeChat"), probe.weChatInstalled),
-            mark("QQ", probe.qqInstalled),
-        ].joined(separator: " · ")
-    }
-
-    // MARK: Favorites / recent (shared stores, same as Home)
+    /// The beautify directory's own target set. The hub's
+    /// shortcut sections resolve the SHARED stores, so without
+    /// this filter they would list every feature the user ever
+    /// favorited or opened anywhere in the app; the sections
+    /// show only this directory's targets. (The hub's own id
+    /// resolves to page.beautify, which is not a target, and
+    /// the destination exclusion below drops it regardless.)
+    private static let beautifyTargetIDs = Set(BeautifyCatalog.allEntries.map(\.targetID))
 
     @ViewBuilder
     private var favoritesSection: some View {
+        // This page is the beautify hub (page.beautify): the
+        // shared stores can contain the hub itself, which must
+        // never appear as its own child row — the assembly-layer
+        // exclusion in the registry handles it. On top of that
+        // exclusion the rows are filtered to this directory's
+        // own targets.
         let favorites = LilaFeatureRegistry.features(
-            ids: LilaUsageStore.decode(favoritesRaw))
+            ids: LilaUsageStore.decode(favoritesRaw),
+            excludingDestination: .beautify)
+            .filter { Self.beautifyTargetIDs.contains($0.id) }
         if !favorites.isEmpty {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 LilaSectionHeader(title: LilaCopy.localized("收藏", "Favorites"))
@@ -1135,8 +1152,16 @@ struct AuroraBeautifyView: View {
 
     @ViewBuilder
     private var recentSection: some View {
+        // Same hub rule as favorites above: opening this page
+        // records page.beautify in the recent store, so without
+        // the exclusion the hub would list itself here and push
+        // another copy of this page on every tap. Same
+        // beautify-only filter as favorites, on the same
+        // exclusion entry point.
         let recent = LilaFeatureRegistry.features(
-            ids: LilaUsageStore.decode(recentRaw))
+            ids: LilaUsageStore.decode(recentRaw),
+            excludingDestination: .beautify)
+            .filter { Self.beautifyTargetIDs.contains($0.id) }
         if !recent.isEmpty {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 LilaSectionHeader(title: LilaCopy.localized("最近使用", "Recent"))
@@ -1200,8 +1225,27 @@ struct AuroraBeautifyView: View {
     @ViewBuilder
     private func entryRow(_ entry: BeautifyEntry,
                           availability: BeautifyAvailability) -> some View {
-        if let feature = LilaFeatureRegistry.feature(id: entry.targetID) {
-            AuroraFeatureLink(feature: feature, pressKind: .row) {
+        if let category = entry.opensCategory, let selectCategory {
+            // Tab-jump row (the wallpaper row): its destination
+            // is the Create tab itself, not a page in this
+            // stack.
+            Button {
+                selectCategory(category)
+            } label: {
+                entryContent(entry, availability: availability)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("beautify-entry.\(entry.id)")
+        } else if let feature = LilaFeatureRegistry.feature(id: entry.targetID) {
+            // Preset anchors carry their presetMatch so the
+            // link lands on their own switch on the preset
+            // page — the same route global search takes.
+            var linked = feature
+            if let query = entry.presetQuery {
+                linked.presetMatch = LilaFeature.PresetMatch(
+                    query: query, title: entry.titleZH)
+            }
+            AuroraFeatureLink(feature: linked, pressKind: .row) {
                 entryContent(entry, availability: availability)
             }
             .accessibilityIdentifier("beautify-entry.\(entry.id)")
@@ -1221,19 +1265,33 @@ struct AuroraBeautifyView: View {
                         .font(LilaTypography.body.weight(.medium))
                         .foregroundStyle(LilaColors.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    if probe.showsVerdict(for: entry) {
-                        availabilityBadge(availability)
+                    if entry.opensCategory != nil {
+                        // A tab jump, not a feature: no badge.
+                        EmptyView()
+                    } else if entry.presetQuery != nil {
+                        // Anchor rows: the centre translates the
+                        // evaluator's measured verdict into the
+                        // shared support state; before the probe
+                        // lands the row says 检查中 instead.
+                        if probe.showsVerdict(for: entry) {
+                            FeatureSupportBadgeView(state: FeatureSupportResolver.state(
+                                forBeautifyAvailability: availability))
+                        } else {
+                            Text(LilaCopy.localized("检测中", "Checking")).font(.caption)
+                                .foregroundStyle(LilaColors.muted)
+                        }
                     } else {
-                        Text(LilaCopy.localized("检测中", "Checking")).font(.caption)
-                            .foregroundStyle(LilaColors.muted)
+                        // The single badge source: the shared
+                        // support centre's state for the target,
+                        // exactly as Home and the tool directory
+                        // render it.
+                        FeatureSupportBadgeView(featureID: entry.targetID)
                     }
                 }
-                if probe.showsVerdict(for: entry), let reason = availability.reason {
-                    Text(reason)
-                        .font(.footnote)
-                        .foregroundStyle(LilaColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(supportNote(for: entry))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.forward")
@@ -1244,22 +1302,44 @@ struct AuroraBeautifyView: View {
         .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
         .padding(.vertical, LilaSpacing.small)
         .contentShape(Rectangle())
-        .opacity(!probe.showsVerdict(for: entry) || availability.isAvailable ? 1 : 0.82)
+        .opacity(entry.presetQuery != nil && probe.showsVerdict(for: entry)
+                 && !availability.isAvailable ? 0.82 : 1)
     }
 
-    private func availabilityBadge(_ availability: BeautifyAvailability) -> some View {
-        let color: Color = switch availability {
-        case .available: LilaColors.success
-        case .needsToken: LilaColors.warning
-        case .deviceUnsupported: LilaColors.muted
-        case .systemBlocked: LilaColors.error
+    /// The row's fixed subtitle: support scope + channel, in
+    /// small print — what the feature rides and what hardware
+    /// it needs, never a verdict (verdicts live in the badge).
+    private func supportNote(for entry: BeautifyEntry) -> String {
+        var parts: [String] = []
+        switch entry.channel {
+        case .local:
+            parts.append(LilaCopy.localized("本地功能", "On-device"))
+        case .mobileGestalt:
+            parts.append(LilaCopy.localized("系统预设开关", "System preset switch"))
+        case .hotd0g:
+            parts.append(LilaCopy.localized("文件通道", "File channel"))
+        case .containerLease:
+            parts.append(LilaCopy.localized("文件通道 · 应用容器", "File channel · app container"))
         }
-        return Text(availability.badgeTitle)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(color)
-            .padding(.horizontal, LilaSpacing.small)
-            .padding(.vertical, 2)
-            .overlay(Capsule().stroke(color, lineWidth: 1))
-            .fixedSize(horizontal: true, vertical: false)
+        switch entry.hardware {
+        case .dynamicIsland:
+            parts.append(LilaCopy.localized("需要灵动岛机型", "Needs a Dynamic Island model"))
+        case .alwaysOn:
+            parts.append(LilaCopy.localized("需要常亮显示机型", "Needs an always-on display model"))
+        case .highRefresh:
+            parts.append(LilaCopy.localized("需要高刷屏幕", "Needs a high-refresh display"))
+        case .none:
+            break
+        }
+        if entry.presetQuery != nil {
+            parts.append(LilaCopy.localized("点按直达对应开关", "Opens its own switch"))
+        }
+        if entry.opensCategory != nil {
+            parts.append(LilaCopy.localized("前往创作页", "Goes to the Create tab"))
+        }
+        if entry.isExperimental {
+            parts.append(LilaCopy.localized("实验功能", "Experimental"))
+        }
+        return parts.joined(separator: " · ")
     }
 }
