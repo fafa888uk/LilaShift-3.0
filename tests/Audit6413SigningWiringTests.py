@@ -61,7 +61,6 @@ class EngineAlignmentTests(unittest.TestCase):
         guard_at = body.index("selected.count == components.count")
         sign_at = body.index("LSSignBundle(app.path")
         self.assertLess(guard_at, sign_at)
-        self.assertIn("derived.count == components.count", body)
         self.assertIn("effectiveIDs.count == components.count", body)
 
 
@@ -77,10 +76,16 @@ class InstallDeviceGateTests(unittest.TestCase):
         self.assertIn("store.loadPeerDevice()?.udid ?? material.deviceUDID", body)
 
 
-class DerivationCommentTests(unittest.TestCase):
-    def test_combined_case_kept_with_reachability_note(self):
-        self.assertIn("actually occur on this derivation path", CENTER)
-        self.assertIn("case .identifierMismatch, .identifierAndCertificateMismatch:", CENTER)
+class CoverageMirrorRemovalTests(unittest.TestCase):
+    def test_preflight_lends_no_anchor_verdict(self):
+        # The preflight once mirrored single-profile
+        # derivation: an uncovered extension borrowed the main
+        # component's verdict. That mirror waved through the
+        # package the system later refused at install time
+        # (2027-01-02 field failure), so it is gone — every
+        # component is judged on its own identifier.
+        self.assertNotIn("derivationDiagnosis", CENTER)
+        self.assertNotIn("status: status(of: anchor)", CENTER)
 
 
 if __name__ == "__main__":

@@ -284,7 +284,7 @@ final class SigningArchiveTests: XCTestCase {
         }
     }
 
-    func testComponentPreflightSingleProfileCoversExtensionsWithoutOwnProfiles() {
+    func testComponentPreflightExplicitProfileLeavesExtensionsUncovered() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         func profile(_ id: String, device: Bool? = true, cert: Bool = true, expires: TimeInterval = 60) -> SigningComponentCheck.Profile {
             .init(facts: .init(identifier: id, expiration: now.addingTimeInterval(expires), containsCertificate: cert),
@@ -299,20 +299,25 @@ final class SigningArchiveTests: XCTestCase {
             value.profileCount = 1
             value.pendingRenameCandidates = ["fixture.first", "fixture.second"]
             value.pendingProfileChecks = [profile("fixture.first")]
-            // Single-profile mode: the one profile bound to
-            // the renamed main identifier signs the whole
-            // package. No extension has a profile of its own
-            // and none is needed, so nothing blocks.
-            XCTAssertNil(value.manualInstallBlocker(for: pending, renameTarget: "fixture.first", now: now))
+            // An explicit profile bound to the renamed main
+            // identifier covers the main app only: no extension
+            // has a profile of its own, and the system would
+            // refuse a package that kept them, so every
+            // extension row blocks on its identifier and the
+            // install stays blocked (the strip path is the
+            // way out, not a silent pass).
+            XCTAssertNotNil(value.manualInstallBlocker(for: pending, renameTarget: "fixture.first", now: now))
             let singleChecks = value.componentChecks(for: pending, renameTarget: "fixture.first", now: now)
-            XCTAssertTrue(singleChecks.allSatisfy { $0.status == .matched })
+            XCTAssertEqual(singleChecks.first?.status, .matched)
+            XCTAssertTrue(singleChecks.dropFirst().allSatisfy { $0.status == .wrongIdentifier })
             let second = [profile("fixture.first"), profile("fixture.second")] + suffixes.map { profile("fixture.second" + $0) }
-            // Both candidates now sign the whole package
-            // (fixture.first by single-profile derivation,
-            // fixture.second with per-extension profiles), so
-            // prioritising keeps the listed order.
+            // fixture.second carries per-extension profiles and
+            // now signs the whole package cleanly, while
+            // fixture.first leaves every extension uncovered —
+            // prioritising puts the fully covered candidate
+            // first.
             XCTAssertEqual(SigningComponentCheck.prioritize(value.pendingRenameCandidates, pending: pending,
-                                                           profiles: second, now: now).first, "fixture.first")
+                                                           profiles: second, now: now).first, "fixture.second")
             value.pendingProfileChecks = second
             XCTAssertNil(value.manualInstallBlocker(for: pending, renameTarget: "fixture.second", now: now))
             XCTAssertEqual(value.componentChecks(for: pending, renameTarget: "fixture.second", now: now).count, ids.count)
@@ -331,15 +336,14 @@ final class SigningArchiveTests: XCTestCase {
         }
     }
 
-    // The rename pre-flight under single-profile mode: with
-    // a single-identifier profile (the random-ID shape),
-    // renaming the main app puts every extension under the
-    // same profile — no extension has a profile of its own
-    // and none is needed, so no row blocks and the rename
-    // confirmation stays available. (Before single-profile
-    // mode these rows all read .wrongIdentifier and the
-    // rename was a dead end.)
-    func testRenamePreflightSingleProfileCoversExtensions() {
+    // The rename pre-flight with a single-identifier profile
+    // (the random-ID shape): renaming the main app does not
+    // extend the profile's reach — it covers the renamed main
+    // identifier only, so every kept extension blocks on its
+    // own identifier. (An earlier mirror lent the extensions
+    // the main row's verdict; the packages it waved through
+    // were refused by the system at install time.)
+    func testRenamePreflightExplicitProfileCoversMainOnly() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         func profile(_ id: String) -> SigningComponentCheck.Profile {
             .init(facts: .init(identifier: id, expiration: now.addingTimeInterval(60),
@@ -352,21 +356,26 @@ final class SigningArchiveTests: XCTestCase {
         let candidate = "app.random1234.target5678"
         let checks = SigningComponentCheck.evaluate(
             pending, renameTo: candidate, profiles: [profile(candidate)], now: now)
-        XCTAssertTrue(checks.allSatisfy { $0.status == .matched })
-        // The derivation follows the anchor's device verdict:
-        // an anchor that does not cover this device leaves
-        // every row at that verdict, never a silent pass.
+        XCTAssertEqual(checks.first?.status, .matched)
+        XCTAssertTrue(checks.dropFirst().allSatisfy { $0.status == .wrongIdentifier })
+        // Each row keeps its own verdict: an anchor that does
+        // not cover this device fails the main row on the
+        // device, while the extensions still fail on their
+        // identifiers — never a silent pass, never a borrowed
+        // verdict.
         let uncovered = SigningComponentCheck.evaluate(
             pending, renameTo: candidate,
             profiles: [.init(facts: .init(identifier: candidate,
                                           expiration: now.addingTimeInterval(60),
                                           containsCertificate: true),
                              deviceCovered: false)], now: now)
-        XCTAssertTrue(uncovered.allSatisfy { $0.status == .wrongDevice })
+        XCTAssertEqual(uncovered.first?.status, .wrongDevice)
+        XCTAssertTrue(uncovered.dropFirst().allSatisfy { $0.status == .wrongIdentifier })
         // An extension with its own covering profile that is
         // expired or lacks the certificate is broken material
-        // for that component: the anchor does not paper over
-        // it, and the row keeps its own verdict.
+        // for that component and keeps its own verdict; an
+        // extension with no covering profile at all blocks on
+        // its identifier.
         let expiredCover = SigningComponentCheck.evaluate(
             pending, renameTo: candidate,
             profiles: [profile(candidate),
@@ -375,7 +384,7 @@ final class SigningArchiveTests: XCTestCase {
                                           containsCertificate: true),
                              deviceCovered: true)], now: now)
         XCTAssertEqual(expiredCover.first(where: { $0.target == candidate + ".share" })?.status, .expired)
-        XCTAssertEqual(expiredCover.first(where: { $0.target == candidate + ".widget" })?.status, .matched)
+        XCTAssertEqual(expiredCover.first(where: { $0.target == candidate + ".widget" })?.status, .wrongIdentifier)
         // A wildcard profile covering the renamed subtree
         // also leaves nothing blocked.
         let covered = SigningComponentCheck.evaluate(
@@ -419,18 +428,18 @@ final class SigningArchiveTests: XCTestCase {
             checks: unrenamed, pending: pending, extensionPoints: nil),
             .mainNotSignable(.wrongIdentifier))
 
-        // Renamed, the single profile signs the whole package
-        // (single-profile mode): no extension blocks, so the
-        // profile-strip path has nothing to offer and no
-        // closure to explain. Profile-mismatch stripping is
-        // left to packages whose extensions carry their own
-        // broken material; FairPlay-protected extensions are
-        // handled at import, not here.
+        // Renamed, the single explicit profile covers the
+        // main app only: every extension blocks on its
+        // identifier, and identifier-side blockers are
+        // exactly what the strip path exists for — the full
+        // strippable set is offered and, the path being open,
+        // there is no closure to explain.
         let renamed = SigningComponentCheck.evaluate(
             pending, renameTo: bound, profiles: [profile(bound)], now: now)
-        XCTAssertTrue(renamed.allSatisfy { $0.status == .matched })
-        XCTAssertTrue(SigningComponentCheck.strippableComponents(
-            checks: renamed, pending: pending, extensionPoints: nil).isEmpty)
+        XCTAssertEqual(renamed.first?.status, .matched)
+        XCTAssertTrue(renamed.dropFirst().allSatisfy { $0.status == .wrongIdentifier })
+        XCTAssertEqual(SigningComponentCheck.strippableComponents(
+            checks: renamed, pending: pending, extensionPoints: nil), [ids[1], ids[2]])
         XCTAssertNil(SigningComponentCheck.stripClosure(
             checks: renamed, pending: pending, extensionPoints: nil))
     }
