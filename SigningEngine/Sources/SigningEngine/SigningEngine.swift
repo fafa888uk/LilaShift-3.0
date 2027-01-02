@@ -294,6 +294,25 @@ public enum SigningPolicy {
         return id.hasPrefix(String(pattern.dropLast(1)))
     }
 
+    /// Whether the profile embedded in one component is the
+    /// profile that was allowed to sign it. The ordinary shape
+    /// is a profile whose identifier matches the component's
+    /// own identifier. Single-profile derivation is the one
+    /// exception: the main component's profile is embedded
+    /// verbatim into every extension, so an extension also
+    /// accepts a profile matching the main identifier, as long
+    /// as the extension is a sub-identifier of the main
+    /// component (the shape the package inventory enforces).
+    /// A profile bound to any other identifier — a sibling
+    /// extension's, or an unrelated app's — stays foreign.
+    public static func embeddedProfileCovers(
+        profileIdentifier: String, componentID: String, mainID: String
+    ) -> Bool {
+        if matches(pattern: profileIdentifier, id: componentID) { return true }
+        return componentID.hasPrefix(mainID + ".")
+            && matches(pattern: profileIdentifier, id: mainID)
+    }
+
 
     /// The facts about one saved profile that decide whether
     /// it can sign a given component, separated from the
@@ -1139,9 +1158,13 @@ public enum BundleSigner {
     }
 
     public static func embeddedProfiles(in app: URL) throws -> [SigningProfile] {
-        try inventory(app).map { item in
+        let components = try inventory(app)
+        guard let main = components.first else { throw SigningFailure.invalidPackage }
+        return try components.map { item in
             let profile = try SigningProfile(data: Data(contentsOf: item.root.appendingPathComponent("embedded.mobileprovision")))
-            guard SigningPolicy.matches(pattern: profile.identifier, id: item.id) else { throw SigningFailure.profileMismatch }
+            guard SigningPolicy.embeddedProfileCovers(
+                profileIdentifier: profile.identifier, componentID: item.id, mainID: main.id)
+            else { throw SigningFailure.profileMismatch }
             return profile
         }
     }

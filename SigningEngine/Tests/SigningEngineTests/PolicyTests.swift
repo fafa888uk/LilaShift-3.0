@@ -341,6 +341,37 @@ final class PolicyTests: XCTestCase {
         XCTAssertFalse(expected.validates(expected, previous: now))
         XCTAssertTrue(expected.validates(expected, previous: now.addingTimeInterval(-1)))
     }
+
+    func testEmbeddedProfileCoversDerivedAndForeignShapes() {
+        let main = "com.example.app"
+        let ext = "com.example.app.ext"
+        // Ordinary shape: the profile is bound to the
+        // component itself, exactly or by wildcard pattern.
+        XCTAssertTrue(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: ext, componentID: ext, mainID: main))
+        XCTAssertTrue(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: "com.example.*", componentID: ext, mainID: main))
+        XCTAssertTrue(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: main, componentID: main, mainID: main))
+        // Derived shape: the main component's explicit
+        // profile embedded verbatim in a sub-identifier
+        // extension (single-profile mode) reads back fine.
+        XCTAssertTrue(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: main, componentID: ext, mainID: main))
+        // Foreign profiles stay refused: bound to another
+        // app, to a sibling extension, or to the main app
+        // while the component is not its sub-identifier.
+        XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: "com.other.app", componentID: ext, mainID: main))
+        XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: "com.example.app.other", componentID: ext, mainID: main))
+        XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: main, componentID: "com.example.other", mainID: main))
+        XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: main, componentID: "com.example.appendix", mainID: main))
+        XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: "com.other.app", componentID: main, mainID: main))
+    }
 }
 
 final class FreeFullVariantTests: XCTestCase {
