@@ -125,7 +125,11 @@ struct AuroraFeatureRouteView: View {
                     case .dependencyAnalyzer: DependencyAnalyzerCard()
                     case .faultDiagnosis: SmartFaultDiagnosisCard()
                     case .diagnosticsExpansion: DiagnosticsExpansionCard()
-                    default: EmptyView()
+                    default:
+                        ContentUnavailableView(
+                            LilaCopy.localized("此页暂无内容", "Nothing here yet"),
+                            systemImage: "tray",
+                            description: Text(LilaCopy.localized("这个工具页还没有接入内容，后续版本补齐。", "This tool page has no content wired up yet; it lands in a later build.")))
                     }
                 }
             }
@@ -143,13 +147,18 @@ struct AuroraFeatureRouteView: View {
             }
             .navigationTitle(feature.displayName)
         case .keyCatalog:
+            // No card{} wrapper: KeyCatalogView's root is a
+            // List, and a List inside card's ScrollView gets
+            // zero height — the page rendered as a blank screen
+            // under an "available" badge. Mount it directly,
+            // like the file browser route does.
             AuroraDocumentSessionPage(usesDiagnostics: true) { _ in
-                card { KeyCatalogView() }
+                KeyCatalogView()
             }
             .navigationTitle(feature.displayName)
         case .keyCatalogSettingsPhone:
             AuroraDocumentSessionPage(usesDiagnostics: true) { _ in
-                card { KeyCatalogView(presetGroups: ["Settings", "Phone"]) }
+                KeyCatalogView(presetGroups: ["Settings", "Phone"])
             }
             .navigationTitle(feature.displayName)
         case .launchArtwork:
@@ -171,7 +180,11 @@ struct AuroraFeatureRouteView: View {
                     case .acceptance: PostModificationAcceptanceCard()
                     case .restoreIntelligence: RestoreIntelligenceCard()
                     case .modifiedValues: ModifiedValuesCard()
-                    default: EmptyView()
+                    default:
+                        ContentUnavailableView(
+                            LilaCopy.localized("此页暂无内容", "Nothing here yet"),
+                            systemImage: "tray",
+                            description: Text(LilaCopy.localized("这个工具页还没有接入内容，后续版本补齐。", "This tool page has no content wired up yet; it lands in a later build.")))
                     }
                 }
             }
@@ -219,13 +232,13 @@ struct AuroraFeatureRouteView: View {
         case .funDuplicates: FunDuplicatesView()
         case .funWiFiShare: FunWiFiShareView()
         case .funCallTone: FacetToolHost(title: L("Call Recording Tone")) { FunCallToneView() }
-        case .funSpringBoard: FacetToolHost(title: L("SpringBoard Tweaks")) { FunSpringBoardView() }
+        case .funSpringBoard: FacetToolHost(title: L("SpringBoard Tweaks"), probePath: "/private/var/mobile/Library/Preferences") { FunSpringBoardView() }
         case .funHomeLayout: FacetToolHost(title: L("Home Screen Layout Backup")) { FunHomeLayoutView() }
         case .barkPush: BarkPushView()
         case .funFontInstaller: FunFontInstallerView()
         case .systemOverwrite: SystemOverwriteView()
-        case .duoAdaptation: FacetToolHost(title: L("Duo Full-Screen Adaptation")) { DuoAdaptationView() }
-        case .carrier5G: FacetToolHost(title: LilaCopy.localized("独立 5G", "Standalone 5G")) { Carrier5GView() }
+        case .duoAdaptation: FacetToolHost(title: L("Duo Full-Screen Adaptation"), probePath: "/private/var/containers/Data/System/com.apple.lsd/Library/Caches") { DuoAdaptationView() }
+        case .carrier5G: FacetToolHost(title: LilaCopy.localized("独立 5G", "Standalone 5G"), probePath: "/private/var/mobile/Library/Carrier Bundles") { Carrier5GView() }
         case .probeMode: FacetToolHost(title: LilaCopy.localized("探查模式", "Probe Mode")) { ProbeModeView() }
         case .posterBoard: FacetToolHost(title: LilaCopy.localized("系统壁纸库", "System Wallpaper Store")) { PosterBoardView() }
         case .controlCenterLayout: FacetToolHost(title: LilaCopy.localized("控制中心布局", "Control Center Layout")) { ControlCenterLayoutView() }

@@ -879,13 +879,16 @@ enum CloudBackupService {
     static let baseURL = URL(string: "https://install.fafa888.uk")!
 
     private static func send(_ path: String, method: String,
-                             body: Data? = nil, expectedToken: String) async throws -> (Data, Int) {
+                             body: Data? = nil, expectedToken: String,
+                             timeout: TimeInterval = 60) async throws -> (Data, Int) {
         try await send(url: baseURL.appendingPathComponent(path),
-                       method: method, body: body, expectedToken: expectedToken)
+                       method: method, body: body, expectedToken: expectedToken,
+                       timeout: timeout)
     }
 
     private static func send(url: URL, method: String,
-                             body: Data? = nil, expectedToken: String) async throws -> (Data, Int) {
+                             body: Data? = nil, expectedToken: String,
+                             timeout: TimeInterval = 60) async throws -> (Data, Int) {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.httpBody = body
@@ -910,7 +913,7 @@ enum CloudBackupService {
         }
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.timeoutInterval = 60
+        request.timeoutInterval = timeout
         if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
            let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String {
             request.setValue("\(version) (\(build))", forHTTPHeaderField: "X-App-Version")
@@ -1072,7 +1075,12 @@ enum CloudBackupService {
 
     private static func listOnce() async throws -> [RemoteVersion] {
         guard let token = CloudBackupKeyStore.loadToken()?.token else { throw CloudBackupError.notBound }
-        let (data, _) = try await send("api/cloud-backup/list", method: "GET", expectedToken: token)
+        // The list is a small idempotent read on the critical
+        // path of every backup and confirmation; it gets a
+        // shorter leash than uploads so the one allowed retry
+        // still resolves inside about a minute (30s + 3s + 30s)
+        // instead of two full 60-second stalls.
+        let (data, _) = try await send("api/cloud-backup/list", method: "GET", expectedToken: token, timeout: 30)
         let versions = try JSONDecoder().decode(ListResponse.self, from: data).versions
         guard versions.allSatisfy({ $0.version > 0 && $0.size > 0 && $0.size <= CloudBackupPackage.maxPayloadBytes * 2 && $0.createdAt.isFinite }),
               Set(versions.map(\.version)).count == versions.count else { throw CloudBackupError.invalidPackage }
@@ -1093,6 +1101,12 @@ enum CloudBackupService {
                                           body: envelope, expectedToken: token)
             data = response.0
         } catch {
+            // Cancellation is not an unverified upload: the
+            // caller stopped on purpose, and folding it into
+            // uploadUnverified would both misreport the outcome
+            // and invite a retry loop against a cancelled task.
+            if error is CancellationError { throw error }
+            if let transport = error as? URLError, transport.code == .cancelled { throw error }
             if CloudUploadIntent.definitelyUnsent(error) {
                 try CloudUploadIntent.undoUnsent(pending, previous: previous, in: .standard)
                 throw error
@@ -1180,6 +1194,8 @@ enum CloudBackupService {
             do {
                 versions = try await list()
             } catch {
+                if error is CancellationError { throw error }
+                if let transport = error as? URLError, transport.code == .cancelled { throw error }
                 // The list check itself failed, so absence is unproven:
                 // never treat "could not check" as "not on the server".
                 throw CloudBackupError.uploadUnverified
@@ -1195,6 +1211,10 @@ enum CloudBackupService {
             }
         } catch {
             // A failed readback must not trigger a fresh POST on each foreground.
+            // The copy for this path is uploadUnverified's own
+            // ("outcome unconfirmed, check later") by design:
+            // the receipt exists, so the failure slot must not
+            // describe it with any other error's wording.
             throw CloudBackupError.uploadUnverified
         }
     }
@@ -1479,8 +1499,10 @@ enum CloudBackupAuto {
                 try await CloudBackupService.autoBind(udid: udid)
                 lastAutoBindError = nil
             } catch {
-                lastAutoBindError = (error as? LocalizedError)?.errorDescription
-                    ?? error.localizedDescription
+                // Same mapping as every other cloud failure slot:
+                // a transport timeout must not surface as a raw
+                // URLError sentence that reads like a failed bind.
+                lastAutoBindError = CloudBackupError.failureReason(for: error)
                 return .localOnly
             }
         }
@@ -1501,7 +1523,11 @@ enum CloudBackupAuto {
                 // forever.
                 guard CloudBackupAuto.clearPending() else { return .unconfirmed }
             } catch {
-                lastFailureReason = CloudBackupError.failureReason(for: error)
+                // A cancelled pass records no failure: the slot
+                // is only for outcomes the user should act on.
+                if !Task.isCancelled {
+                    lastFailureReason = CloudBackupError.failureReason(for: error)
+                }
                 return .unconfirmed
             }
         }
@@ -1526,7 +1552,9 @@ enum CloudBackupAuto {
             lastFailureReason = nil
             return .uploaded(version)
         } catch {
-            lastFailureReason = CloudBackupError.failureReason(for: error)
+            if !Task.isCancelled {
+                lastFailureReason = CloudBackupError.failureReason(for: error)
+            }
             return .unconfirmed
         }
     }

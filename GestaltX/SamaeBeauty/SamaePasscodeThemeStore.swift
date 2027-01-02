@@ -490,8 +490,23 @@ final class SamaePasscodeThemeStore: @unchecked Sendable {
                 try io.verify(item.path, equals: item.after)
             }
         } catch {
+            // The compensating rollback verifies each file it
+            // writes back; a rollback that cannot be verified
+            // is reported as its own failure instead of letting
+            // the original error imply the state was restored.
+            var rollbackConfirmed = true
             for item in attempted.reversed() {
-                try? io.write(item.path, item.before)
+                do {
+                    try io.write(item.path, item.before)
+                    try io.verify(item.path, equals: item.before)
+                } catch {
+                    rollbackConfirmed = false
+                }
+            }
+            if !rollbackConfirmed {
+                throw SamaeBeautyError.message(LilaCopy.localized(
+                    "写入失败且回滚未能确认：\(error.localizedDescription)；部分文件可能处于中间状态，请重新打开本页检查或执行恢复。",
+                    "The write failed and its rollback could not be confirmed: \(error.localizedDescription). Some files may be in an intermediate state — reopen this page to check, or run a restore."))
             }
             throw error
         }

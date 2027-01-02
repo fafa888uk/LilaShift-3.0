@@ -103,8 +103,15 @@ enum SigningStorage {
     }
 
     /// Writes, then reads back and compares. A save that
-    /// cannot be read back exactly as written is a failure,
-    /// not a success the overview later contradicts.
+    /// cannot be read back as written is a failure, not a
+    /// success the overview later contradicts. Scope note:
+    /// the comparison is byte-exact for the archive, the
+    /// password and the profiles; for the team key it is
+    /// identifier-level (issuer / key ID / device UDID),
+    /// because DeveloperTeam keeps the key itself private —
+    /// a wrong key under the same identifiers still fails
+    /// at token signing, never silently succeeds (see
+    /// `materialMatches`).
     static func save(_ material: SigningMaterial) throws {
         try prepare()
         let file = folder.appendingPathComponent("material.bin")

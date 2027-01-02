@@ -132,6 +132,10 @@ public enum HubShareLink {
             add("sni", sni)
             add("fp", record["client-fingerprint"] as? String)
             add("flow", record["flow"] as? String)
+            add("packet-encoding", record["packet-encoding"] as? String)
+            if let alpn = record["alpn"] as? [Any] {
+                add("alpn", alpn.compactMap { $0 as? String }.joined(separator: ","))
+            }
             transport()
             if bool(record["skip-cert-verify"]) { add("allowInsecure", "1") }
             return assemble(scheme: "vless", user: uuid, password: nil, host: server, port: port, name: name, query: query)
@@ -157,6 +161,12 @@ public enum HubShareLink {
                 if plugin == "obfs", let options = record["plugin-opts"] as? [String: Any] {
                     var value = "obfs-local;obfs=\(string(options["mode"]) ?? "http")"
                     if let host = string(options["host"]) { value += ";obfs-host=\(host)" }
+                    add("plugin", value)
+                } else if plugin == "v2ray-plugin", let options = record["plugin-opts"] as? [String: Any] {
+                    var value = "v2ray-plugin;mode=\(string(options["mode"]) ?? "websocket")"
+                    if let host = string(options["host"]) { value += ";host=\(host)" }
+                    if let path = string(options["path"]) { value += ";path=\(path)" }
+                    if bool(options["tls"]) { value += ";tls" }
                     add("plugin", value)
                 } else {
                     add("plugin", plugin)
@@ -270,6 +280,13 @@ public enum HubShareLink {
         case "shadowsocks", "ss":
             guard let method = string(record["method"]), let password = string(record["password"]) else { return nil }
             let user = Data("\(method):\(password)".utf8).base64EncodedString()
+            if let plugin = string(record["plugin"]) {
+                // sing-box carries the options as one
+                // ";"-separated k=v string, which is exactly
+                // the tail of the standard ss plugin value.
+                let options = string(record["plugin_opts"])
+                add("plugin", options.map { "\(plugin);\($0)" } ?? plugin)
+            }
             return assemble(scheme: "ss", user: user, password: nil, host: server, port: port, name: name, query: query)
         case "hysteria2", "hy2":
             guard let password = string(record["password"]) else { return nil }

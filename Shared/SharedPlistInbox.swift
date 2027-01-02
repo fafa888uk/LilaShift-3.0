@@ -145,7 +145,15 @@ struct SharedPlistInbox: Sendable {
         while true {
             let part = try handle.read(upToCount: min(64 * 1024, limit - data.count + 1)) ?? Data()
             if part.isEmpty { return data }
-            guard part.count <= limit - data.count else { throw SharedPlistError(key: "Choose a plist smaller than 16 MB.") }
+            guard part.count <= limit - data.count else {
+                // Name the actual limit this read was given,
+                // not a hardcoded figure: different inbox
+                // kinds pass different limits.
+                let megabytes = limit >= 1_048_576 && limit % 1_048_576 == 0
+                    ? "\(limit / 1_048_576) MB"
+                    : "\(limit) bytes"
+                throw SharedPlistError(key: "Choose a plist smaller than \(megabytes).")
+            }
             data.append(part)
         }
     }

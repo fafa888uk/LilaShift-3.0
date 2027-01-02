@@ -127,7 +127,8 @@ struct KernelChannelLabView: View {
         case .proven(let summary):
             return LilaCopy.localized("已通过", "Passed") + " · " + summary
         case .failed(let reason):
-            return LilaCopy.localized("失败", "Failed") + " · " + reason
+            return LilaCopy.localized("失败", "Failed") + " · "
+                + KernelLiveProofReasonText.localized(reason)
         }
     }
 

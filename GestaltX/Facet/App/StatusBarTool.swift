@@ -160,8 +160,13 @@ struct StatusBarTool: View {
                     TextField(LilaCopy.localized("预设名称", "Preset name"), text: $newPresetName).textInputAutocapitalization(.never)
                     Button(LilaCopy.localized("存为预设", "Save as Preset")) {
                         let name = newPresetName.trimmingCharacters(in: .whitespaces)
-                        if !name.isEmpty, let saved = try? StatusBarPresetStore.add(name: name, config: model.config) {
-                            presets = saved; newPresetName = ""
+                        guard !name.isEmpty else { return }
+                        do {
+                            presets = try StatusBarPresetStore.add(name: name, config: model.config)
+                            newPresetName = ""
+                            transferMessage = LilaCopy.localized("预设已保存。", "Preset saved.")
+                        } catch {
+                            transferMessage = LilaCopy.localized("预设保存失败：", "Saving the preset failed: ") + error.localizedDescription
                         }
                     }.disabled(newPresetName.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
@@ -170,7 +175,8 @@ struct StatusBarTool: View {
                         Button(preset.name) { model.config = preset.config }
                         Spacer()
                         Button(role: .destructive) {
-                            if let saved = try? StatusBarPresetStore.delete(id: preset.id) { presets = saved }
+                            do { presets = try StatusBarPresetStore.delete(id: preset.id) }
+                            catch { transferMessage = LilaCopy.localized("预设删除失败：", "Deleting the preset failed: ") + error.localizedDescription }
                         } label: { Image(systemName: "trash") }
                     }
                 }
@@ -202,8 +208,15 @@ struct StatusBarTool: View {
         .scrollDismissesKeyboard(.interactively)
         .fileExporter(isPresented: $exportingSettings,
                       document: (try? PortableSettingsCodec.exportData(statusBar: model.config, presets: presets)).map(PortableSettingsDocument.init(data:)),
-                      contentType: .json, defaultFilename: "lilashift-settings") { _ in }
+                      contentType: .json, defaultFilename: "lilashift-settings") { result in
+            if case .failure(let error) = result {
+                transferMessage = LilaCopy.localized("导出失败：", "Export failed: ") + error.localizedDescription
+            }
+        }
         .fileImporter(isPresented: $importingSettings, allowedContentTypes: [.json]) { result in
+            if case .failure(let error) = result {
+                transferMessage = LilaCopy.localized("导入失败：", "Import failed: ") + error.localizedDescription
+            }
             if case .success(let url) = result,
                url.startAccessingSecurityScopedResource(),
                let data = try? Data(contentsOf: url) {
@@ -218,6 +231,10 @@ struct StatusBarTool: View {
                     transferMessage = LilaCopy.localized("设置已导入。", "Settings imported.")
                 } catch { transferMessage = error.localizedDescription }
                 url.stopAccessingSecurityScopedResource()
+            } else if case .success(let url) = result {
+                transferMessage = LilaCopy.localized("导入失败：文件无法读取或访问权限已失效，请重新选择文件。",
+                                                     "Import failed: the file could not be read or access expired. Pick the file again.")
+                _ = url
             }
         }
         .navigationTitle(L("Status Bar"))

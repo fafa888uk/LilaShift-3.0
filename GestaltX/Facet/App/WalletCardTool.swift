@@ -227,13 +227,19 @@ struct CardDetailView: View {
 
                     Button {
                         Task {
-                            if let image = await model.loadFullArtwork(for: card),
-                               let png = image.pngData() {
-                                let pack = WalletSkinPack(name: card.displayName, pngData: png)
-                                if let data = try? pack.encoded() {
-                                    exportDocument = WalletSkinDocument(data: data)
-                                    showExporter = true
-                                }
+                            guard let image = await model.loadFullArtwork(for: card) else {
+                                model.alertMessage = LilaCopy.localized("导出失败：当前卡面图读取不到，可能已被系统清理。", "Export failed: the current card artwork could not be read; it may have been purged by the system.")
+                                return
+                            }
+                            guard let png = image.pngData() else {
+                                model.alertMessage = LilaCopy.localized("导出失败：卡面图无法编码为 PNG。", "Export failed: the card artwork could not be encoded as PNG.")
+                                return
+                            }
+                            do {
+                                exportDocument = WalletSkinDocument(data: try WalletSkinPack(name: card.displayName, pngData: png).encoded())
+                                showExporter = true
+                            } catch {
+                                model.alertMessage = LilaCopy.localized("导出失败：", "Export failed: ") + error.localizedDescription
                             }
                         }
                     } label: {
@@ -341,6 +347,18 @@ struct CardDetailView: View {
                     }
                 }
 
+            } else {
+                Section {
+                    ContentUnavailableView {
+                        Label(LilaCopy.localized("这张卡已不存在", "This card no longer exists"),
+                              systemImage: "creditcard.trianglebadge.exclamationmark")
+                    } description: {
+                        Text(LilaCopy.localized("卡片可能已从钱包中移除，或卡库读取时它已被删除。返回卡片列表重新选择。",
+                                                "The card may have been removed from Wallet, or deleted while the library was loading. Go back to the card list and pick another."))
+                    }
+                }
+            }
+            if let card {
                 if card.organization.contains("Apple") {
                     Section {
                         Label(L("Apple Card and Apple Cash render in real time with Metal and have no static artwork, so a replacement will not show."), systemImage: "exclamationmark.circle")
@@ -369,6 +387,9 @@ struct CardDetailView: View {
                 if let data = try? await item.loadTransferable(type: Data.self),
                    let image = UIImage(data: data) {
                     pickedImage = IdentifiableImage(image: image)
+                } else {
+                    model.alertMessage = LilaCopy.localized("选图失败：这张图片读取不到或格式不受支持，请换一张再试。",
+                                                            "Photo pick failed: the image could not be read or its format is unsupported. Try another photo.")
                 }
                 pickerItem = nil
             }

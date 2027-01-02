@@ -1415,6 +1415,20 @@ public enum BundleSigner {
         // identifier ("TEAM.*") never equals any component
         // and its extensions are stamped with the main
         // asset's rights and no profile.
+        // The readback below pairs components with selected
+        // profiles and generated rights strictly by index.
+        // That pairing is sound only because the selection
+        // loop above appends exactly one entry per component
+        // (or throws); assert the invariant here instead of
+        // letting a future selection change silently pair a
+        // component with another component's profile.
+        guard selected.count == components.count,
+              derived.count == components.count,
+              effectiveIDs.count == components.count,
+              paths.count == components.count,
+              entitlements.count == components.count else {
+            throw SigningFailure.readbackFailed
+        }
         guard LSSignBundle(app.path, key.path, identity.password, paths, entitlements, effectiveIDs) else {
             throw SigningFailure.signingFailed
         }

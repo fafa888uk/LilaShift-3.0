@@ -197,6 +197,17 @@ struct SideloadUpdateView: View {
 
     private var appList: some View {
         LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
+            if model.library.apps.isEmpty {
+                LilaGlassCard {
+                    VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                        Text(LilaCopy.localized("还没有追踪任何应用", "No apps tracked yet"))
+                            .font(.headline)
+                        Text(LilaCopy.localized("用上方表单添加一个要追踪更新的应用，或导入一份追踪清单后，这里会列出它们的状态。", "Add an app to track above, or import a tracking list, and their status will appear here."))
+                            .font(.footnote)
+                            .foregroundStyle(LilaColors.muted)
+                    }
+                }
+            }
             ForEach(model.library.apps) { app in
                 LilaGlassCard {
                     VStack(alignment: .leading, spacing: LilaSpacing.small) {

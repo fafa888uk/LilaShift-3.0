@@ -16,6 +16,21 @@ struct ProbeModeView: View {
     @State private var customFile = ""
     @State private var customKey = ""
     @State private var customValue = true
+    /// Set once a scan actually read the selected app's
+    /// container in this session: the measured proof that the
+    /// file channel works on this device, whatever the build
+    /// table infers.
+    @State private var channelProven = false
+
+    /// The build table says this build blocks the legacy file
+    /// channel. Write entries stay disabled while that is the
+    /// only evidence; a successful scan (a real read of the
+    /// container) proves the channel and re-enables them.
+    private var buildBlocked: Bool {
+        if case .blocked = VersionSentinel.state(forBuild: SystemDeviceIdentitySource().osBuild) { return true }
+        return false
+    }
+    private var supportBlocked: Bool { buildBlocked && !channelProven }
 
     private var visibleApps: [ProbeAppEntry] {
         let hidden = hotUpdate.hiddenBundleIDs
@@ -95,7 +110,7 @@ struct ProbeModeView: View {
                                     runFlip(app, hit)
                                 }
                                 .buttonStyle(.bordered)
-                                .disabled(busy)
+                                .disabled(busy || supportBlocked)
                             } else if hit.byteOffset != nil {
                                 Text(LilaCopy.localized("原始字节命中，只读", "Raw byte hit, read-only"))
                                     .font(.caption2).foregroundStyle(.secondary)
@@ -115,7 +130,7 @@ struct ProbeModeView: View {
                     Button(LilaCopy.localized("写入自定义键", "Write custom key")) {
                         runCustomKey(app)
                     }
-                    .disabled(busy || customFile.isEmpty || customKey.isEmpty)
+                    .disabled(busy || supportBlocked || customFile.isEmpty || customKey.isEmpty)
                 }
                 Section {
                     Text(LilaCopy.localized("猜测写、未保证生效：把候选键批量写进该应用的偏好文件，键名来自命名规律推导，没有实证。可能无效，也可能影响底栏类界面；写入前会自动备份。与上面的扫描翻转是两条独立路径。",
@@ -126,15 +141,20 @@ struct ProbeModeView: View {
                                                 "Experimental scheme: \(scheme.keys?.count ?? 0) keys, managed together with this app's probe entry, never listed as supported."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
+                    if supportBlocked {
+                        Text(LilaCopy.localized("本机构建在构建表上封堵了文件通道，写入入口已禁用：先对该应用做一次扫描实测，扫描能真实读到容器文件后写入会放行；读不到时以扫描结果为准，不要反复点写入。",
+                                                "This build is listed as blocking the file channel, so the write entries are disabled: run a scan for this app first — once a scan really reads the container files the writes unlock; if it cannot read, the scan result governs and retrying the write will not help."))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                     Button(LilaCopy.localized("实验写入候选键", "Write candidate keys experimentally")) {
                         runExperiment(app)
                     }
-                    .disabled(busy)
+                    .disabled(busy || supportBlocked)
                     if ProbeStore.floatingPlayerBundleIDs.contains(app.bundleID) {
                         Button(LilaCopy.localized("修复底部播放栏（只删本工具写过的冲突键）", "Repair bottom player bar (removes only conflict keys written by this tool)")) {
                             runRepair(app)
                         }
-                        .disabled(busy)
+                        .disabled(busy || supportBlocked)
                     }
                 } header: {
                     Text(LilaCopy.localized("实验猜测写", "Experimental guessed writes"))
@@ -158,6 +178,7 @@ struct ProbeModeView: View {
             }.value
             busy = false
             if let result, ContinuousClock.now <= deadline {
+                channelProven = true
                 hits = result.hits
                 status = LilaCopy.localized("扫描完成：\(result.filesScanned) 个文件，命中 \(result.hits.count) 条\(result.truncated ? "（已截断）" : "")。",
                                             "Scan done: \(result.filesScanned) files, \(result.hits.count) hits\(result.truncated ? " (truncated)" : "").")
@@ -171,9 +192,12 @@ struct ProbeModeView: View {
     private func runFlip(_ app: ProbeAppEntry, _ hit: ProbeHit) {
         busy = true
         Task {
-            let message = await Task.detached(priority: .userInitiated) {
-                (try? ProbeStore.flip(bundleID: app.bundleID, hit: hit))
-                    ?? LilaCopy.localized("翻转失败，已保持原文件不变。", "Flip failed; the original file was left unchanged.")
+            let message = await Task.detached(priority: .userInitiated) { () -> String in
+                do {
+                    return try ProbeStore.flip(bundleID: app.bundleID, hit: hit)
+                } catch {
+                    return LilaCopy.localized("翻转失败，已保持原文件不变。原因：\(error.localizedDescription)", "Flip failed; the original file was left unchanged. Reason: \(error.localizedDescription)")
+                }
             }.value
             busy = false
             status = message
@@ -184,11 +208,14 @@ struct ProbeModeView: View {
         busy = true
         let file = customFile, keyText = customKey, value = customValue
         Task {
-            let message = await Task.detached(priority: .userInitiated) {
+            let message = await Task.detached(priority: .userInitiated) { () -> String in
                 let path = keyText.split(separator: ".").map { ProbeKeyComponent.key(String($0)) }
-                return (try? ProbeStore.setCustomKey(bundleID: app.bundleID, relativePath: file,
-                                                     keyPath: path, newValue: .bool(value)))
-                    ?? LilaCopy.localized("写入失败：文件不存在、类型不符或父字典不存在时都会拒绝写入。", "Write failed: missing files, type mismatches and missing parent dictionaries are refused.")
+                do {
+                    return try ProbeStore.setCustomKey(bundleID: app.bundleID, relativePath: file,
+                                                       keyPath: path, newValue: .bool(value))
+                } catch {
+                    return LilaCopy.localized("写入失败。原因：\(error.localizedDescription)", "Write failed. Reason: \(error.localizedDescription)")
+                }
             }.value
             busy = false
             status = message
@@ -200,9 +227,12 @@ struct ProbeModeView: View {
         let remoteKeys = hotUpdate.remoteKeys(for: app.bundleID)
         let exclusions = hotUpdate.extraExclusions
         Task {
-            let message = await Task.detached(priority: .userInitiated) {
-                (try? ProbeStore.applyExperiment(bundleID: app.bundleID, remoteKeys: remoteKeys, extraExclusions: exclusions))
-                    ?? LilaCopy.localized("实验写入失败，已保持原文件不变。", "Experimental write failed; the original file was left unchanged.")
+            let message = await Task.detached(priority: .userInitiated) { () -> String in
+                do {
+                    return try ProbeStore.applyExperiment(bundleID: app.bundleID, remoteKeys: remoteKeys, extraExclusions: exclusions)
+                } catch {
+                    return LilaCopy.localized("实验写入失败，已保持原文件不变。原因：\(error.localizedDescription)", "Experimental write failed; the original file was left unchanged. Reason: \(error.localizedDescription)")
+                }
             }.value
             busy = false
             status = message

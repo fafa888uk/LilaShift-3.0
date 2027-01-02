@@ -35,6 +35,21 @@ import Foundation
 import SwiftUI
 
 enum FeatureSupportState: Equatable, Sendable {
+    /// Whether the feature can be used on this device now —
+    /// the single predicate the badge and the directory's
+    /// "available only" filter share. Experimental counts as
+    /// usable (its badge says so); before this existed the
+    /// filter kept only .available and experimental features
+    /// vanished from "available only" while their badges
+    /// called them usable.
+    var isUsable: Bool {
+        switch self {
+        case .available, .experimental: return true
+        case .kernelChannel(let active): return active
+        default: return false
+        }
+    }
+
     /// Usable on this device now.
     case available
     /// Usable on this device, but the feature itself is

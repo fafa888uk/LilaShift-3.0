@@ -111,10 +111,28 @@ struct IconBatchImportSection: View {
                     busy = false
                     switch outcome {
                     case .success(let icons):
+                        guard !icons.isEmpty else {
+                            pendingIcons = []
+                            previewText = nil
+                            status = LilaCopy.localized("这个文件夹里没有可用的图标文件（需要以 Bundle ID 命名的 PNG）。未导入任何内容。",
+                                                        "This folder holds no usable icon files (PNGs named by Bundle ID). Nothing was imported.")
+                            return
+                        }
                         pendingIcons = icons
-                        let installed = Set(
-                            ((try? IconThemeStore.shared.scanHomeScreenApps()) ?? [])
-                                .map(\.bundleID))
+                        // The installed-apps scan decides what
+                        // counts as "not installed": if the scan
+                        // itself failed, saying so beats silently
+                        // treating every icon as not installed.
+                        let scanned: [HomeScreenApp]
+                        do {
+                            scanned = try IconThemeStore.shared.scanHomeScreenApps()
+                        } catch {
+                            pendingIcons = []
+                            previewText = nil
+                            status = LilaCopy.localized("读取主屏幕应用列表失败，无法核对哪些图标可写：", "Reading the home-screen app list failed, so which icons can be written is unknown: ") + error.localizedDescription
+                            return
+                        }
+                        let installed = Set(scanned.map(\.bundleID))
                         let plan = IconBatchImport.preview(
                             icons: icons, installedBundleIDs: installed)
                         previewText = LilaCopy.localized(
@@ -141,9 +159,15 @@ struct IconBatchImportSection: View {
         case .success(let report):
             pendingIcons = []
             previewText = nil
-            status = LilaCopy.localized(
+            var summary = LilaCopy.localized(
                 "已写入 \(report.appliedCount) 个图标；未安装跳过 \(report.skippedNotInstalled) 个，实时图标跳过 \(report.skippedExcluded) 个。刷新 SpringBoard 后在桌面查看效果。",
                 "Applied \(report.appliedCount) icons; \(report.skippedNotInstalled) not installed skipped, \(report.skippedExcluded) live icons skipped. Refresh SpringBoard to see them on the Home Screen.")
+            if let failedBundleID = report.failedBundleID {
+                summary += "\n" + LilaCopy.localized(
+                    "在 \(failedBundleID) 处失败已停止：\(report.failureReason ?? "")；其后 \(report.notAttemptedCount) 个未尝试，可重试本批。",
+                    "Stopped at \(failedBundleID): \(report.failureReason ?? ""); \(report.notAttemptedCount) were not attempted — retry the batch.")
+            }
+            status = summary
             await model.refreshApps()
         case .failure(let error):
             status = error.localizedDescription

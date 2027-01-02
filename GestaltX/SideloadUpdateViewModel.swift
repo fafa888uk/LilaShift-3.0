@@ -251,8 +251,9 @@ final class SideloadUpdateViewModel: ObservableObject {
                 }
             } catch {
                 guard !Task.isCancelled, inputID == id else { return }
-                message = LilaCopy.localized("导入失败，请检查文件格式、大小或网络。已有记录已保留。",
-                                             "Import failed. Check the format, size or network. Existing records were kept.")
+                // Per-cause text from the shared issue table
+                // instead of one generic line for every failure.
+                message = SideloadIssue.message(for: error)
             }
         }
     }

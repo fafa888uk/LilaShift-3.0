@@ -150,6 +150,13 @@ enum FeatureCardDetailBuilder {
         // a given build (their annotations carry the sentinel
         // verdict; the classification only states the write).
         "page.adLock", "page.posterBoard",
+        // Standalone 5G rebinds carrier bundles, Stage
+        // Manager writes the seven-key iPad-mode set, and
+        // Watch pairing writes watch-facing keys: all three
+        // are writing pages, but their cards were classified
+        // read-only, so the directory promised a preview
+        // while the page performs writes.
+        "page.carrier5G", "page.stageManager", "page.watchPairing",
     ]).union(preferenceIDs)
 
     /// Device prerequisites are distinct from preset compatibility.
@@ -160,6 +167,15 @@ enum FeatureCardDetailBuilder {
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
         "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
         "page.appGlass", "page.liquidGlassCustom", "page.duoAdaptation",
+        // The key catalogs read preference domains through the
+        // same token channel; without the device-condition
+        // treatment their cards claimed "available" while the
+        // page itself could render empty.
+        "page.keyCatalog", "page.keyCatalogSettingsPhone",
+        // Carrier 5G and Watch pairing depend on live device
+        // conditions (carrier bundles present on this device,
+        // a paired watch) — same treatment as the Facet pages.
+        "page.carrier5G", "page.watchPairing",
     ]).union(preferenceIDs)
 
     /// The detail for one catalog item. `entry` is the preset
@@ -327,6 +343,12 @@ enum FeatureCardDetailBuilder {
                 return LilaCopy.localized("其他应用的开屏广告缓存文件夹（锁定与恢复）", "Other apps' splash-ad cache folders (lock and restore)")
             case "page.posterBoard":
                 return LilaCopy.localized("系统锁屏壁纸库", "The system Lock Screen wallpaper library")
+            case "page.carrier5G":
+                return LilaCopy.localized("每张卡的运营商包绑定（独立 5G / VoNR）", "Each SIM slot's carrier bundle binding (Standalone 5G / VoNR)")
+            case "page.stageManager":
+                return LilaCopy.localized("iPad 模式七键与设备类别标记（台前调度）", "The iPad-mode seven keys and device-class marker (Stage Manager)")
+            case "page.watchPairing":
+                return LilaCopy.localized("手表配对相关的手表端键值", "Watch-side keys for Watch pairing")
             default:
                 return L("Preview and export only — nothing is changed.")
             }
@@ -343,6 +365,12 @@ enum FeatureCardDetailBuilder {
         if item.id.hasPrefix("page.facet") || item.id == "page.appGlass" || item.id == "page.liquidGlassCustom" || item.id == "page.duoAdaptation" {
             return L("Needs the token access channel; if this iOS version has patched it, the page explains why it is unavailable.")
         }
+        if item.id == "page.carrier5G" {
+            return LilaCopy.localized("需要设备里存在可换绑的运营商包；写入通道不可用时页面会说明。", "Needs carrier bundles present on this device to rebind to; the page explains when the write channel is unavailable.")
+        }
+        if item.id == "page.watchPairing" {
+            return LilaCopy.localized("需要已配对的 Apple Watch 与手表端助手就绪；未就绪时页面会说明。", "Needs a paired Apple Watch with the watch-side helper ready; the page explains when it is not.")
+        }
         return L("None")
     }
 
@@ -352,6 +380,8 @@ enum FeatureCardDetailBuilder {
         switch item.id {
         case "page.brightnessWrite", "page.dvtLocation", "page.launchArtwork", "page.facetRespring", "page.duoAdaptation":
             return false
+        case "page.carrier5G", "page.stageManager":
+            return true
         default:
             return nil
         }
@@ -387,6 +417,12 @@ enum FeatureCardDetailBuilder {
             return LilaCopy.localized("在本页关掉开关或点「重置全部」，恢复写入前原值后重启。", "Turn switches off or Reset All on the tool page to restore pre-write originals, then reboot.")
         case "page.duoAdaptation":
             return LilaCopy.localized("点应用名称查看恢复原设置指南，并核对旧版记录。", "Tap an app for recovery steps and a comparison with its prior record.")
+        case "page.carrier5G":
+            return LilaCopy.localized("在本页恢复原绑定（原绑定永久备份）后重启。", "Restore the original binding on this page (kept as a permanent backup), then reboot.")
+        case "page.stageManager":
+            return LilaCopy.localized("在本页关闭 iPad 模式（写前原值已备份）后重启。", "Turn iPad mode off on this page (pre-write values are backed up), then reboot.")
+        case "page.watchPairing":
+            return LilaCopy.localized("在本页恢复配对键的原值。", "Restore the pairing keys' original values on this page.")
         case "page.facetRespring":
             return L("No recovery needed")
         default:

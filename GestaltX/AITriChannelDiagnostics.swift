@@ -248,7 +248,7 @@ enum AITriChannelDiagnostics {
                  .serverCertificateHasBadDate, .serverCertificateNotYetValid:
                 return false
             case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost,
-                 .cannotConnectToHost, .timedOut, .dnsLookupFailed:
+                 .cannotConnectToHost, .timedOut, .dnsLookupFailed, .cancelled:
                 return nil
             default:
                 return false

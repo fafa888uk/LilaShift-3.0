@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Hotd0g.swift
 //  Swift wrapper over the AirBeep hotd0g shim (Hotd0gShim.{h,m}).
@@ -781,6 +781,13 @@ enum Hotd0g {
                 recordGranted(target)
                 return
             }
+            // A real grant failure invalidates any cached
+            // access verdict: a verdict recorded while access
+            // still worked must not keep reporting "available"
+            // after the channel has demonstrably failed.
+            #if !WIDGET_EXTENSION
+            DeviceAccessProvider.invalidateCachedAccessVerdicts()
+            #endif
             throw error
         }
     }

@@ -1402,7 +1402,7 @@ actor SigningWorker {
         // Opening the identity proves the saved archive parses
         // with the saved password, so the exported pair is known
         // to belong together before it leaves the app.
-        _ = try material.identity()
+        let identity = try material.identity()
         guard !material.profiles.isEmpty else {
             throw SigningLocalError.missingAccountOrProfiles
         }
@@ -1410,13 +1410,22 @@ actor SigningWorker {
             (BoundCertificateExport.archiveEntryName, material.archive)
         ]
         var teamID: String?
-        for (index, raw) in material.profiles.enumerated() {
-            if let profile = try? SigningProfile(data: raw) {
-                entries.append((profile.uuid + ".mobileprovision", raw))
-                if teamID == nil { teamID = profile.team }
-            } else {
-                entries.append(("profile-\(index + 1).mobileprovision", raw))
+        // Every exported profile is re-verified against the
+        // identity it leaves with: an unparseable, expired or
+        // foreign-certificate profile must fail the whole
+        // export closed instead of travelling under a fallback
+        // name as if it were part of the set — the receiver
+        // would import it back as trusted material.
+        for raw in material.profiles {
+            guard let profile = try? SigningProfile(data: raw) else {
+                throw SigningFailure.untrustedProfile
             }
+            guard profile.expiration > Date() else { throw SigningFailure.expired }
+            guard profile.certificates.contains(identity.certificate) else {
+                throw SigningFailure.profileMismatch
+            }
+            entries.append((profile.uuid + ".mobileprovision", raw))
+            if teamID == nil { teamID = profile.team }
         }
         let directory = fm.temporaryDirectory
             .appendingPathComponent("Certificate-" + UUID().uuidString, isDirectory: true)
@@ -1582,6 +1591,42 @@ actor SigningWorker {
             throw OTAUpdateHandoffError.variantMismatch
         }
         try verifyUpdateMaterial(components: components)
+    }
+
+    /// Download-time precheck for the OTA update path: the
+    /// same material terms the import-time verification
+    /// applies (`verifyUpdateMaterial`), judged against the
+    /// component set the manifest's variant will bring, plus
+    /// one check that only makes sense before the download —
+    /// the saved profiles must cover this device, or the
+    /// signed result could never install here. Returns the
+    /// rejection instead of throwing, and consumes nothing:
+    /// no handoff credential exists yet at this point, and
+    /// the import-time verification still runs in full when
+    /// the package actually arrives.
+    func otaUpdateMaterialRejection(variant: OTAPackageVariant) -> OTAUpdateHandoffError? {
+        let buildVariant: SigningPolicy.BuildVariant = variant == .free ? .free : .full
+        let components = SigningPolicy.componentIDs(variant: buildVariant)
+        do {
+            try verifyUpdateMaterial(components: components)
+        } catch let rejection as OTAUpdateHandoffError {
+            return rejection
+        } catch {
+            return .receiptUnavailable
+        }
+        guard let material = try? SigningStorage.load(),
+              let profiles = try? material.profiles.map({ try SigningProfile(data: $0) })
+        else { return nil }
+        let udid = store.loadPeerDevice()?.udid ?? material.deviceUDID
+        guard let udid else { return nil }
+        switch SigningPolicy.checkProfiles(profiles.map(\.scope), deviceUDID: udid) {
+        case .deviceMismatch, .deviceUnknown:
+            return .deviceNotCovered
+        case .teamMismatch:
+            return .teamMismatch
+        case .ok:
+            return nil
+        }
     }
 
     private func verifyUpdateMaterial(components: Set<String>) throws {
@@ -2311,6 +2356,16 @@ actor SigningWorker {
             case .renewSelf: return .none
             }
         }()
+        // Re-verify the exact material about to sign still
+        // covers the device being installed to, with the same
+        // gate the file-export path applies before signing:
+        // stored profiles can have been merged, refreshed or
+        // replaced since import, and a set that no longer
+        // covers this device must fail here with the import
+        // gate's named error instead of producing a package
+        // the device then refuses.
+        try checkImport(profiles,
+                        deviceUDID: store.loadPeerDevice()?.udid ?? material.deviceUDID)
         let signed = try BundleSigner.signWithOutcome(
             copy: app, identity: identity, profiles: profiles,
             renewalExpiry: renewalExpiry, renameTo: confirmedRenameTarget,

@@ -422,7 +422,8 @@ private struct DVTFavoritesSheet: View {
                             viewModel.setPin(
                                 latitude: favorite.latitude,
                                 longitude: favorite.longitude,
-                                name: favorite.name)
+                                name: favorite.name,
+                                altitude: favorite.altitude)
                             onSelect()
                             dismiss()
                         } label: {

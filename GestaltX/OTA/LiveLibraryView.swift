@@ -210,13 +210,18 @@ struct LiveLibraryView: View {
         } : matches
     }
 
-    private func update(_ operation: @escaping () async throws -> Void) {
+    /// Runs one library mutation. The failure text is per
+    /// operation: import problems (format, duplicate IDs, the
+    /// 8 MiB cap) must not be reported for an export or a
+    /// removal, where they send the user checking the wrong
+    /// thing.
+    private func update(failure: String, _ operation: @escaping () async throws -> Void) {
         guard !busy else { return }
         busy = true
         Task {
             defer { busy = false }
             do { try await operation() }
-            catch { feedback = LilaCopy.localized("操作失败，请检查文件格式、重复 ID 或 8 MiB 容量上限。","Check format, duplicate IDs or the 8 MiB library limit.") }
+            catch { feedback = failure }
         }
     }
 
@@ -277,7 +282,7 @@ struct LiveLibraryView: View {
                 let selectedKeys = Set(LilaUsageStore.decode(draft))
                 Button(LilaCopy.localized("导出主题方案","Export theme")+" (\(selectedKeys.count))") {
                     let chosen = all.filter { selectedKeys.contains($0.identity) && $0.kind.media }
-                    update {
+                    update(failure: LilaCopy.localized("导出主题方案失败：所选素材不完整或已不存在，请重新选择后再导出。", "Exporting the theme failed: a selected item is incomplete or no longer exists. Re-select and export again.")) {
                         guard chosen.count == selectedKeys.count else { throw LiveFailure.invalid }
                         document = PersonalThemeFile(try await LiveShelf.shared.export(chosen))
                         exporting = true
@@ -295,7 +300,7 @@ struct LiveLibraryView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json,.png,.jpeg,.wav], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
             let kind = filter ?? category ?? .wallpaper
-            update {
+            update(failure: LilaCopy.localized("导入失败，请检查文件格式、重复 ID 或 8 MiB 容量上限。", "Import failed. Check the file format, duplicate IDs or the 8 MiB library limit.")) {
                 let before = personal.count
                 personal = try await LiveShelf.shared.merge(urls, kind: kind)
                 feedback = LilaCopy.localized("已导入（自动去重）","Imported after deduplication")+" · \(personal.count-before)"
@@ -309,7 +314,7 @@ struct LiveLibraryView: View {
                             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             presenting: removing) { item in
             Button(LilaCopy.localized("删除","Remove"), role: .destructive) {
-                update { personal = try await LiveShelf.shared.remove(item.identity) }
+                update(failure: LilaCopy.localized("删除失败：素材可能正在被使用或文件已不存在，库内容未改变。", "Removal failed: the item may be in use or its file is already gone; the library was not changed.")) { personal = try await LiveShelf.shared.remove(item.identity) }
             }
         }
         .sheet(item: $selected) { entry in

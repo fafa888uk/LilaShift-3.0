@@ -242,6 +242,15 @@ enum R2HomeOrganizerStore {
                 "没有原始布局备份。", "No original layout backup exists."))
         }
         try Hotd0g.write(iconStatePath, data)
+        // Read-back: a restore that did not land byte-for-byte
+        // is not a restore — the layout write path above has
+        // always verified this way; the original-restore path
+        // previously trusted the write alone.
+        guard try Hotd0g.readOptional(iconStatePath) == data else {
+            throw R2OrganizerError.io(LilaCopy.localized(
+                "原始布局已写入但回读不一致，恢复未确认生效，请重试。",
+                "The original layout was written but the read-back differs; the restore is not confirmed. Try again."))
+        }
     }
 
     // MARK: - Snapshots

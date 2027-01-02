@@ -124,6 +124,7 @@ enum GestaltBrand {
     static let displayName = LilaResources.info("CFBundleDisplayName")
         ?? "紫序 Aurora"
     static var productTitle: String { LilaCopy.localized("紫序 LilaShift", "LilaShift") }
+    static let installSite = URL(string: "https://install.fafa888.uk")!
     static let help = URL(string: "https://fafa888.uk/help/")!
     static let tutorial = URL(string: "https://fafa888.uk/tutorial/")!
     static let englishName = "LilaShift"

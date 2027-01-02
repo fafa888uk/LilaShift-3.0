@@ -93,6 +93,11 @@ struct ESIMWizardView: View {
     /// 0 = self-check, 1...6 = the six settled steps, 7 = done.
     @State private var step = 0
     @State private var confirmed: Set<Int> = []
+    /// Whether this session's step-0 backup actually
+    /// succeeded. The "I have a backup" confirmation alone
+    /// must not open the write flow: the checkbox is a claim,
+    /// this flag is the evidence.
+    @State private var backupSucceeded = false
     @State private var actionNote: String?
     @State private var actionFailed = false
     @State private var isActing = false
@@ -293,7 +298,7 @@ struct ESIMWizardView: View {
                     "1) EID: open Settings → General → About and make sure an EID is shown. If there is no EID, stop here.\n2) Backup: save a backup of the current system configuration first, so you can restore if anything goes wrong."))
                     .font(.subheadline)
                 Button {
-                    Task { await model.backup() }
+                    Task { backupSucceeded = await model.backup() }
                 } label: {
                     Label(LilaCopy.localized("立即备份一份", "Back up now"),
                           systemImage: "externaldrive.badge.plus")
@@ -309,13 +314,18 @@ struct ESIMWizardView: View {
             HStack {
                 Spacer()
                 nextButton(enabled: check.canStart && confirmed.contains(0)
-                           && model.snapshot != nil,
+                           && model.snapshot != nil && backupSucceeded,
                            label: LilaCopy.localized("开始写卡", "Start"))
             }
             if model.snapshot == nil {
                 Text(LilaCopy.localized("紫序还没读到这台设备的系统文档，先回首页等读取完成再回来。",
                                         "LilaShift has not read this device's system document yet. Go back and wait for the read to finish."))
                     .font(.caption).foregroundStyle(.secondary)
+            }
+            if !backupSucceeded {
+                Text(LilaCopy.localized("开始写卡前必须先点上方「立即备份一份」并备份成功；只勾选确认框不够，备份失败时请看上方提示处理后再开始。",
+                                        "Before starting you must tap Back up now above and have it succeed — ticking the confirmation alone is not enough. If the backup fails, follow the message above and try again."))
+                    .font(.caption).foregroundStyle(.orange)
             }
         }
     }

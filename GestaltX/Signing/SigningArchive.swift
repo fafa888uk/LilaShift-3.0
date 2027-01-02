@@ -288,7 +288,14 @@ enum SigningArchive {
         if let library = protected.first(where: { $0.kind == .library }) {
             throw SigningPackageIssue.protectedLibrary(library.displayName)
         }
+        // One component can be reported twice (an executable
+        // enumerated directly and again through its bundle's
+        // Info.plist), and a protected app can nest inside a
+        // protected appex; deduplicate by path so the strip
+        // set and the removal loop see each directory once.
+        var seenPaths = Set<String>()
         let extensions = protected.filter { $0.kind == .extensionComponent }
+            .filter { seenPaths.insert($0.relativePath).inserted }
         guard !extensions.isEmpty else { return [] }
         let confirmed = Set(extensions.map(\.relativePath))
         guard confirmed.isSubset(of: strippingProtectedExtensions) else {
@@ -296,9 +303,19 @@ enum SigningArchive {
         }
         let fm = FileManager.default
         var stripped: [String] = []
-        for component in extensions {
+        // Deepest first, and only remove what still exists:
+        // removing a protected appex also removes a protected
+        // app nested inside it, and removing the nested path
+        // afterwards would throw NSFileNoSuchFileError and
+        // fail an import the user already confirmed.
+        for component in extensions.sorted(by: {
+            $0.relativePath.split(separator: "/").count
+                > $1.relativePath.split(separator: "/").count
+        }) {
             let directory = app.appendingPathComponent(component.relativePath, isDirectory: true)
-            try fm.removeItem(at: directory)
+            if fm.fileExists(atPath: directory.path) {
+                try fm.removeItem(at: directory)
+            }
             stripped.append(component.relativePath)
         }
         return stripped.sorted()
@@ -325,6 +342,7 @@ enum SigningArchive {
             throw SigningPackageIssue.executable
         }
         var executables: [(url: URL, bundleID: String?)] = []
+        var executablePaths = Set<String>()
         for case let item as URL in files {
             let properties = try item.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
             guard properties.isSymbolicLink != true else { throw SigningPackageIssue.unsafePath }
@@ -334,9 +352,19 @@ enum SigningArchive {
                       let dict = info as? [String: Any], let name = dict["CFBundleExecutable"] as? String,
                       !name.isEmpty, !name.contains("/"), !name.contains("\\"), !name.utf8.contains(0),
                       name != ".", name != ".." else { throw SigningPackageIssue.executable }
-                executables.append((item.deletingLastPathComponent().appendingPathComponent(name),
-                                    dict["CFBundleIdentifier"] as? String))
-            } else if item.pathExtension == "dylib" { executables.append((item, nil)) }
+                // A framework's dylib is enumerated on its own
+                // and also named by the framework's Info.plist;
+                // count each executable once so a protected
+                // verdict is never reported (or stripped) twice.
+                let executable = item.deletingLastPathComponent().appendingPathComponent(name)
+                if executablePaths.insert(executable.standardizedFileURL.path).inserted {
+                    executables.append((executable, dict["CFBundleIdentifier"] as? String))
+                }
+            } else if item.pathExtension == "dylib" {
+                if executablePaths.insert(item.standardizedFileURL.path).inserted {
+                    executables.append((item, nil))
+                }
+            }
         }
         guard !enumerationFailed, !executables.isEmpty else { throw SigningPackageIssue.executable }
         let appPath = app.standardizedFileURL.path

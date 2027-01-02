@@ -187,6 +187,15 @@ final class KeyCatalogModel: ObservableObject {
     @Published var busy = false
     @Published var loaded = false
     @Published var alertMessage: String?
+    /// Set when every domain failed to read: the page shows
+    /// this with a retry button instead of spinning forever
+    /// on "reading current preferences".
+    @Published var loadError: String?
+    /// Domains that could not be read on an otherwise
+    /// successful load; their rows keep default state and the
+    /// page names them, instead of one bad domain aborting
+    /// the whole catalog.
+    @Published var skippedDomains: [String] = []
 
     private var baselineBool: [String: Bool] = [:]
     private var baselineSlider: [String: Double] = [:]
@@ -204,18 +213,28 @@ final class KeyCatalogModel: ObservableObject {
         }
     }
 
+    func retry(_ entries: [KeyCatalogEntry]) async {
+        loaded = false
+        loadError = nil
+        await load(entries)
+    }
+
     func load(_ entries: [KeyCatalogEntry]) async {
         guard !loaded else { return }
         let store = PlistStore.shared
         let domains = Array(Set(entries.map(\.domain)))
         let snapshot = await Task.detached {
-            () -> ([String: Bool], [String: Double], [String: String], [String: String])? in
+            () -> ([String: Bool], [String: Double], [String: String], [String: String], [String]) in
             var bools: [String: Bool] = [:]
             var sliders: [String: Double] = [:]
             var texts: [String: String] = [:]
             var backs: [String: String] = [:]
+            var failed: [String] = []
             for domain in domains {
-                guard let dict = try? store.verifiedDictionary(for: domain) else { return nil }
+                guard let dict = try? store.verifiedDictionary(for: domain) else {
+                    failed.append(domain.rawValue)
+                    continue
+                }
                 for entry in entries where entry.domain == domain {
                     let raw = dict[entry.effectiveKey]
                     backs[entry.id] = KeyCatalogEntry.describe(raw)
@@ -242,15 +261,18 @@ final class KeyCatalogModel: ObservableObject {
                     }
                 }
             }
-            return (bools, sliders, texts, backs)
+            return (bools, sliders, texts, backs, failed)
         }.value
-        guard let snapshot else {
-            FacetLog.shared.append("[keycatalog] load aborted: a preference domain could not be read; state left untouched")
+        if !domains.isEmpty, snapshot.4.count == domains.count {
+            FacetLog.shared.append("[keycatalog] load failed: every preference domain unreadable")
+            loadError = LilaCopy.localized("偏好域全部读取失败，目录暂时打不开。请确认令牌通道可用后重试。",
+                                           "Every preference domain failed to read, so the catalog cannot open. Check the token channel and retry.")
             return
         }
         boolState = snapshot.0; sliderState = snapshot.1
         textState = snapshot.2; readback = snapshot.3
         baselineBool = snapshot.0; baselineSlider = snapshot.1; baselineText = snapshot.2
+        skippedDomains = snapshot.4
         loaded = true
     }
 

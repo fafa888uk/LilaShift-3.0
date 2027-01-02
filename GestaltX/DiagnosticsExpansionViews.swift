@@ -288,7 +288,7 @@ struct DiagnosticsExpansionCard: View {
             }
             if let uuid = connectionStatus.cacheUUID {
                 HStack(spacing: 8) {
-                    Text("CacheUUID:")
+                    Text(LilaCopy.localized("缓存 UUID：", "Cache UUID:"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Text(uuid)

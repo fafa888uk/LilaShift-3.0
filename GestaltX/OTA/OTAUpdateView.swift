@@ -15,6 +15,10 @@ struct OTAUpdateView: View {
     @ObservedObject private var signingCenter = SigningCenter.shared
     /// 最近一次「去签名安装」的导入是否被签名中心拒绝。
     @State private var importRejected = false
+    /// The "Sign and Install" tap produced no handoff at all
+    /// (re-verification failed): the centre's lastError is
+    /// shown in place so the tap is never left unanswered.
+    @State private var handoffUnavailable = false
 
     /// 更新日志语言：false 显示中文，true 显示英文。
     @State private var changelogEnglish = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") != true
@@ -35,11 +39,6 @@ struct OTAUpdateView: View {
     private var wifiOnlyBinding: Binding<Bool> {
         Binding(get: { center.store.wifiOnlyDownloads },
                 set: { center.setWiFiOnly($0) })
-    }
-
-    private var statisticsBinding: Binding<Bool> {
-        Binding(get: { center.store.statisticsOptIn },
-                set: { center.store.statisticsOptIn = $0 })
     }
 
     // MARK: - 格式化工具
@@ -174,6 +173,9 @@ struct OTAUpdateView: View {
                         .foregroundStyle(LilaColors.muted)
                 }
                 .accessibilityElement(children: .combine)
+                if let rejection = center.lastHandoffRejection {
+                    InstallSiteUpdateFallback(center: center, reason: rejection)
+                }
             }
         } header: {
             Text(AL("Update Status"))
@@ -210,6 +212,11 @@ struct OTAUpdateView: View {
                 Text(AL("Install a newer iOS version before checking again."))
                     .font(.caption)
                     .foregroundStyle(LilaColors.muted)
+                Link(destination: URL(string: UIApplication.openSettingsURLString)!) {
+                    Label(LilaCopy.localized("打开系统设置去更新 iOS", "Open Settings to update iOS"),
+                          systemImage: "gearshape")
+                }
+                .font(.caption)
                 if let manifest = center.latestManifest {
                     LabeledContent(AL("Latest Version"), value: manifest.version)
                     LabeledContent(AL("Minimum OS"), value: "iOS \(manifest.minimumIOS)")
@@ -231,6 +238,7 @@ struct OTAUpdateView: View {
                 Text(LilaCopy.localized("服务器提供的更新包与当前安装包类型（Free / Full）不一致，已拦截，不会下载。", "The update offered by the server does not match the installed package type (Free / Full) and was blocked. Nothing will be downloaded."))
                     .font(.caption)
                     .foregroundStyle(LilaColors.muted)
+                InstallSiteUpdateFallback(center: center, reason: .variantMismatch)
             }
             .accessibilityElement(children: .combine)
         case .rolloutExcluded:
@@ -320,11 +328,11 @@ struct OTAUpdateView: View {
             }
             Toggle(AL("Check Automatically"), isOn: autoCheckBinding)
             Toggle(AL("Download Only on Wi-Fi"), isOn: wifiOnlyBinding)
-            Toggle(AL("Anonymous Statistics"), isOn: statisticsBinding)
+
         } header: {
             Text(AL("Channel and Preferences"))
         } footer: {
-            Text(AL("Anonymous statistics are off by default. If enabled, only anonymous version counts are sent, without device identifiers or personal data."))
+            Text(AL("LilaShift collects no update statistics: checking and downloading talk only to the update channel, and nothing about this device is reported."))
         }
     }
 
@@ -454,6 +462,12 @@ struct OTAUpdateView: View {
                             } else {
                                 importRejected = true
                             }
+                        } else {
+                            // The re-verification itself failed:
+                            // say so on the spot (the centre's
+                            // own reason) instead of leaving the
+                            // tap unanswered.
+                            handoffUnavailable = true
                         }
                     }
                 } label: {
@@ -463,6 +477,14 @@ struct OTAUpdateView: View {
                     Text(signingCenter.message)
                         .font(.caption)
                         .foregroundStyle(.red)
+                }
+                if handoffUnavailable, let error = center.lastError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+                if importRejected, let handoffError = signingCenter.lastHandoffError {
+                    InstallSiteUpdateFallback(center: center, reason: handoffError)
                 }
             }
             Button {

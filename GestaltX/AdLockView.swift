@@ -38,6 +38,7 @@ struct AdLockView: View {
     @State private var hasChecked = false
     @State private var isWorking = false
     @State private var pendingLockAll = false
+    @State private var pendingSingleLock: AdLockRow?
     @State private var pendingUnlockAll = false
 
     struct AdLockRow: Identifiable {
@@ -208,6 +209,18 @@ struct AdLockView: View {
             Button(L("Restore all")) { runBatch(lock: false) }
             Button(L("Cancel"), role: .cancel) {}
         }
+        .confirmationDialog(L("Lock this target?"),
+                            isPresented: Binding(get: { pendingSingleLock != nil },
+                                                 set: { if !$0 { pendingSingleLock = nil } }),
+                            titleVisibility: .visible) {
+            Button(L("Lock"), role: .destructive) {
+                if let row = pendingSingleLock { runSingle(row, lock: true) }
+                pendingSingleLock = nil
+            }
+            Button(L("Cancel"), role: .cancel) { pendingSingleLock = nil }
+        } message: {
+            Text(pendingSingleLock?.entry.relativePath ?? "")
+        }
     }
 
     @ViewBuilder
@@ -241,7 +254,7 @@ struct AdLockView: View {
                     Button(L("Restore")) { runSingle(row, lock: false) }
                         .font(.subheadline).disabled(isWorking)
                 } else {
-                    Button(L("Lock")) { runSingle(row, lock: true) }
+                    Button(L("Lock")) { pendingSingleLock = row }
                         .font(.subheadline).disabled(isWorking)
                 }
             }

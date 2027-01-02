@@ -32,6 +32,48 @@
 
 import Foundation
 
+/// Display mapping for the resolver's stage wording. The
+/// backend (demo_target.m / KernelBackend.m) reports failures
+/// as English stage strings; known stages are shown as a
+/// localized sentence, and anything unrecognised falls back to
+/// the original string as a secondary diagnostic line — never
+/// silently dropped, never presented as if it were a verdict
+/// in the user's language.
+enum KernelLiveProofReasonText {
+    static func localized(_ reason: String) -> String {
+        if reason.hasPrefix("live thread kstackptr frame proof found no blocked saved state") {
+            return LilaCopy.localized(
+                "活证失败：扫描时没有线程处于阻塞的内核保存状态（候选为零），这次采样无法证明布局。技术详情：",
+                "Live proof failed: no thread was in a blocked kernel saved state at scan time (zero candidates), so this sample cannot prove the layout. Technical detail: ")
+                + reason
+        }
+        if reason.hasPrefix("live thread kstackptr frame proof was not unique") {
+            return LilaCopy.localized(
+                "活证失败：内核栈指针槽位出现并列，无法唯一确定，已按失败关闭处理。技术详情：",
+                "Live proof failed: the kernel stack pointer slot tied with another slot and could not be uniquely determined; the channel stayed closed. Technical detail: ")
+                + reason
+        }
+        if reason.hasPrefix("live shared cache slide field was not unique") {
+            return LilaCopy.localized(
+                "活证失败：共享缓存滑动字段无法唯一确定，已按失败关闭处理。技术详情：",
+                "Live proof failed: the shared-cache slide field could not be uniquely determined; the channel stayed closed. Technical detail: ")
+                + reason
+        }
+        if reason.hasPrefix("live proc/task/thread layout is ambiguous") {
+            return LilaCopy.localized(
+                "活证失败：进程/任务/线程布局出现多个候选，无法唯一确定。技术详情：",
+                "Live proof failed: the proc/task/thread layout had multiple candidates and could not be uniquely determined. Technical detail: ")
+                + reason
+        }
+        if reason.hasPrefix("KRW has no resolved process") {
+            return LilaCopy.localized(
+                "活证失败：内核读写后端尚未就绪，布局无法证明。",
+                "Live proof failed: the kernel read/write backend is not ready, so the layout cannot be proven.")
+        }
+        return reason
+    }
+}
+
 enum KernelLiveProofOutcome: Equatable, Sendable {
     /// No proof has run in this session yet.
     case notRun

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  GXHotd0gAccess.h
 //  GestaltX
@@ -23,10 +23,13 @@
 //  The consumed scope token is a plain sandbox extension handle, so callers release it
 //  with sandbox_extension_release (worse_query_release) like any other lease.
 //
-//  LilaShift port (2026-12-22, feat/splork-mgcache): imported verbatim from
-//  huami1314/GestaltX 1.2.0 (build 12222100) under the user's explicit
-//  approval to process that source, replacing the previous
-//  hd_grant_path() adapter as the splork D-layer parent-grant backend.
+//  LilaShift port (2026-12-22, feat/splork-mgcache): imported from
+//  huami1314/GestaltX (1.2.0, build 12222100; baseline refreshed to
+//  1.2.4, build 12230121, in the 6.4.13 full-source audit) under the
+//  user's explicit approval to process that source, replacing the
+//  previous hd_grant_path() adapter as the splork D-layer
+//  parent-grant backend. Not byte-verbatim: port adaptations are
+//  listed in THIRD_PARTY_NOTICES.md.
 //  See THIRD_PARTY_NOTICES.md (splork entry) for full attribution.
 
 #import <Foundation/Foundation.h>

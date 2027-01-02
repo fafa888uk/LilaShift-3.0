@@ -51,7 +51,11 @@ enum CarrierLabBuilder {
     static let originalPlistName = "carrier-original.plist"
 
     static func isLabBundleName(_ name: String) -> Bool {
-        name.hasPrefix("CarrierLab") && name.hasSuffix(".bundle")
+        // Exact match against the names this builder generates:
+        // a prefix/suffix test also accepted foreign bundles
+        // that merely look lab-made (CarrierLabFoo.bundle),
+        // which the restore/lab detection then treated as ours.
+        CarrierSlot.allCases.contains { name == labBundleName(for: $0) }
     }
 
     // MARK: Injection key set

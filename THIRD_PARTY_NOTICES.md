@@ -681,7 +681,7 @@ their values checked against the upstream file.
   and no watchdog. Panel resolutions are published hardware facts,
   not code.
 
-Not used here: Leaflet, gcoord, libimobiledevice, zsign, Feather,
+Not used here: Leaflet, gcoord, libimobiledevice, Feather,
 SideStore, AltStore and LiveContainer code does not appear in this
 tree (the app source store only reads the public AltStore source
 JSON format; see "On-device app signing"); they
@@ -707,7 +707,7 @@ hardware features. A verified file write does not prove a feature works.
 ## On-device app signing
 
 - ZSign (zhlynn), MIT, https://github.com/zhlynn/zsign/tree/9299685bab7ef99827e06e5dfda93af747386590
-  The build imports the signing library only. Apple framework includes, cleanup of signing objects, exact bundle matching and removal of the desktop requirements printer are maintained in SigningEngine/prepare.py. The bridge (SigningEngine/Sources/ZSignBridge, LilaShift's own code) additionally sets each asset's application-identifier match key to the component that asset signs before signing, so the exact matcher also hits wildcard-issued and single-profile-reused assets; the vendored sources themselves are not changed by this. License: ZSign-MIT.txt.
+  The build imports the signing library only. Apple framework includes, cleanup of signing objects, exact bundle matching, the provisioning-profile (provider) loading migration and removal of the desktop requirements printer are maintained in SigningEngine/prepare.py. The bridge (SigningEngine/Sources/ZSignBridge, LilaShift's own code) additionally sets each asset's application-identifier match key to the component that asset signs before signing, so the exact matcher also hits wildcard-issued and single-profile-reused assets; the vendored sources themselves are not changed by this. License: ZSign-MIT.txt.
 - OpenSSL 3.6.5, Apache-2.0, https://github.com/openssl/openssl/tree/openssl-3.6.5
   XCFramework distribution: https://github.com/krzyzanowskim/OpenSSL/tree/0a6149bff4fb00921ce0ec1811f726b166638095. License: OpenSSL-Apache-2.0.txt.
 - isideload (nab138), MIT, https://crates.io/crates/isideload
@@ -874,10 +874,14 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   evidence that any feature has taken effect.
 - Token acquisition and the iOS 27.3+ parent grant:
   `GestaltX/Splork/GXMGTokenAccess.{h,m}` and
-  `GestaltX/Splork/GXHotd0gAccess.{h,m}` imported from GestaltX 1.2.0
+  `GestaltX/Splork/GXHotd0gAccess.{h,m}` imported from GestaltX 1.2.4
   by huami1314, GPL-3.0-only, https://github.com/huami1314/GestaltX
-  (build 12222100, imported 2026-12-22 under the user's explicit
-  approval to process that source). GXMGTokenAccess issues a
+  (build 12230121; the 1.2.0 import of 2026-12-22 was refreshed to
+  the 1.2.4 baseline in the 6.4.13 full-source audit, under the
+  user's explicit approval to process that source). Splork's own
+  cache-token implementation (commit 316686f, above) is retained
+  for reference; the live route runs through this GestaltX
+  backend, which superseded it. GXMGTokenAccess issues a
   containermanagerd type3 sandbox token for the MobileGestalt cache
   directory using only an ordinary signed App Group: legacy
   Library/Caches symlink query (class 7 / part 3, flags 0x8100000000)
@@ -1662,11 +1666,15 @@ Source: https://github.com/Revealer-team/Terminus
 License: GNU GPL v3; full text: Terminus-GPL-3.0.txt (the vendored
 tree also carries its own copy of the GPL v3 text).
 The kernel read/write backend of the experimental kernel channel
-(KernelChannel/Vendor/Backend/) is bundled unmodified from
+(KernelChannel/Vendor/Backend/) is bundled from
 upstream commit ab98ffe002422df52f26d3480f6e839ac982f51f, taken via
 the Facet project's vendored copy, which adds upstream's KASLR
 memory-pressure fix (413245e) and the local carrier-safety patches
-recorded in the tree's VENDORED.md. The SpringBoard remote-call
+recorded in the tree's VENDORED.md. It is not unmodified:
+LilaShift's KernelPrimitives and KernelLiveProof layers inside
+the tree adapt the backend to the lab surface, and every local
+change is recorded per file in the tree's VENDORED.md and in
+KernelChannel/Vendor/VENDORED-MANIFEST.md. The SpringBoard remote-call
 engine beside it (KernelChannel/Vendor/RemoteCall/) is the
 same upstream project's demo remote-call sources, bundled via
 Facet; its layout resolver (demo_target) has since been upgraded
@@ -1705,3 +1713,21 @@ addition inside that GPL-3.0 tree; its provenance is recorded
 in the file headers and in KernelChannel/Vendor/Backend/
 VENDORED.md. The Cyanide project's AGPL-3.0 parts (tweak
 recipes, installer, controls) are not bundled; see entry 19.
+
+21. Vetted static layout rows for listed builds (bundled data, GPL v3)
+Source: the GPL-3.0 offsets table for iOS build 24A446
+(offsets_24a94425.h) in the same Cyanide-terminus tree as
+entry 20. License: GNU GPL v3; full text: Terminus-GPL-3.0.txt.
+A minimal set of vetted static values — for iPhone18,4 /
+24A446, the thread kstackptr offset 0x150 and the shared-cache
+slide field offset 0x644 inherited from that build's base
+table — is compiled into the layout resolver
+(KernelChannel/Vendor/RemoteCall/demo_target.m) as a pointed
+hint only: the values are never trusted blindly. When the live
+scan cannot prove a unique slot, a listed value is adopted
+only after a pointed re-check against the threads the scan
+already walked (at least one strict frame confirmation, and
+no rival slot strictly ahead). Unlisted (machine, build)
+pairs get no hint and still fail closed. Added in the 6.4.13
+full-source audit after the live proof on iPhone18,4 / 24A446
+was traced to the missing listed-build rows.

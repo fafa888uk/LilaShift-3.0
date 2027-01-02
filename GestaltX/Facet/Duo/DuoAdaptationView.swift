@@ -271,16 +271,17 @@ final class DuoAdaptationModel: ObservableObject {
         errorMessage = nil
         batchMessage = nil
         Task { [self] in
-            let writeError = await Task.detached(priority: .userInitiated) {
-                () -> String? in
+            let outcome = await Task.detached(priority: .userInitiated) {
+                () -> (error: String?, preWrite: [String: DuoSDKVersion]) in
                 do {
-                    _ = try DuoAdaptationEngine.apply(changes: changes)
-                    return nil
+                    let applied = try DuoAdaptationEngine.apply(changes: changes)
+                    return (nil, applied.preWriteSDKs)
                 } catch {
-                    return (error as? LocalizedError)?.errorDescription
-                        ?? error.localizedDescription
+                    return ((error as? LocalizedError)?.errorDescription
+                        ?? error.localizedDescription, [:])
                 }
             }.value
+            let writeError = outcome.error
             guard generation == self.operationGeneration else { return }
             self.applying = false
             if let writeError {
@@ -294,8 +295,15 @@ final class DuoAdaptationModel: ObservableObject {
             if recordOriginals {
                 for (id, reading) in requests
                 where self.legacy.original(for: reading.install) == nil {
+                    // The original is the SDK the store held at
+                    // the moment of the write (returned by the
+                    // engine), not the reading this page loaded
+                    // earlier; the loaded reading is only the
+                    // fallback for an id the engine did not
+                    // report.
                     self.legacy.originals[id] = DuoOriginalSDK(
-                        sdk: reading.sdk, container: reading.install.container)
+                        sdk: outcome.preWrite[id] ?? reading.sdk,
+                        container: reading.install.container)
                 }
                 for id in requests.keys where !self.legacy.forced.contains(id) {
                     self.legacy.forced.append(id)

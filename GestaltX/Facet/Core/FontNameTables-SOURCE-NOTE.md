@@ -31,3 +31,7 @@ is byte-identical in v0.4.5 and v0.4.6) and was not part of the
 v0.4.6 delta, so it was initially missed. With it, all four script
 slots (Chinese / Japanese / Korean plus the CJK symbols fallback)
 now hold their name-table data.
+
+Attribution for the engine release these tables ship with lives in
+`THIRD_PARTY_NOTICES.md` under the Facet v0.4.12 entry
+(https://github.com/huami1314/Facet/releases/tag/v0.4.12).

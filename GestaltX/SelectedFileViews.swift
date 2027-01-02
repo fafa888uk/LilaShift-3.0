@@ -191,6 +191,11 @@ struct MGCompareView: View {
                 Button(target?.name ?? LilaCopy.localized("选择对照 plist", "Choose comparison plist")) { first = false; picking = true }
             }
             if busy { ProgressView() }
+            if let source, let target, source.hash == target.hash {
+                Text(LilaCopy.localized("基准与对照是同一份内容（哈希相同），对照结果必然为零差异；要比较请选两个不同的文件。",
+                                        "The reference and comparison copies have identical content (same hash), so the comparison is necessarily empty. Pick two different files to compare."))
+                    .font(.footnote).foregroundStyle(.orange)
+            }
             if !issue.isEmpty { Text(issue) }
             if let output {
                 Section(LilaCopy.localized("差异", "Differences") + " · \(output.count)") {

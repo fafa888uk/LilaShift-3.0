@@ -269,6 +269,9 @@ enum DeviceAccessProvider {
     /// the trial read is what makes trying the stable route
     /// there safe. OS lines past the 27.3 line keep the window
     /// until field evidence says otherwise.
+    /// Swift half of the 27.3 race gate; the Objective-C half is
+    /// `GXMGNeedsRace` in GestaltX/Splork/GXMGTokenAccess.m.
+    /// The two must agree — if the boundary moves, move both.
     private static var mgCacheRouteRequired: Bool {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         if version.majorVersion == 27, version.minorVersion == 3 {
@@ -520,6 +523,21 @@ enum DeviceAccessProvider {
         if code == Int64(GXMGTokenError.noGroup.rawValue) {
             return "The signed app has no usable App Group. Enable its App Group capability and sign it again."
         }
+        if code == Int64(GXMGTokenError.library.rawValue) {
+            // -42: the container manager's symbols are absent
+            // on this build — a root-cause statement, not the
+            // generic denial: no signing change can restore a
+            // missing system component.
+            return "The system container manager component is unavailable on this build (its symbols are missing), so device reading cannot start. This is a system limitation, not a signing problem; re-signing, switching certificates or reinstalling will not help."
+        }
+        if code == Int64(GXMGTokenError.legacyFailed.rawValue) {
+            // -45: the stable (legacy) query route ran and
+            // produced no token. Route-level copy, kept apart
+            // from the race wording: this route is not a race,
+            // and on the bands that reach it there is no other
+            // route behind it.
+            return "The stable (legacy) query route did not produce an access token on this system, so device reading cannot start. Keep the iPhone unlocked with the screen on and read again; re-signing, switching certificates or reinstalling will not help."
+        }
         if code == Int64(GXMGTokenError.consume.rawValue) {
             return "The kernel refused the sandbox extension token for this path."
         }
@@ -559,11 +577,19 @@ enum DeviceAccessProvider {
                 return "The signing's application identifier belongs to a different bundle id, so the system service refused the connection (error 4097) and device reading cannot start. Reinstall from the official direct-install page so the installed bundle id matches the signing; signing again under another mismatched bundle id fails the same way."
             }
             if mgStableRouteRestored {
-                return "Device reading did not get through this time. iOS 27.3.1 reads through the stable route that release restored — not the iOS 27.3 race — so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help."
+                return "Device reading did not get through this time. This system (iOS 27.3.1 or a later 27.3 patch) reads through the stable route that 27.3.1 restored — not the iOS 27.3 race — so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help."
             }
             return "Device reading did not get through this time. On iOS 27.3 it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help."
         }
         if code == Int64(GXMGTokenError.raceFailed.rawValue) {
+            // A bundle-id mismatch refuses the connection before
+            // any route runs (4097), so it outranks the race
+            // reading here just as it does on the parent-grant
+            // branch: blaming the race for a signature refusal
+            // sends the user retrying a read that cannot start.
+            if Hotd0g.bundleMismatch() {
+                return "The signing's application identifier belongs to a different bundle id, so the system service refused the connection (error 4097) and device reading cannot start. Reinstall from the official direct-install page so the installed bundle id matches the signing; signing again under another mismatched bundle id fails the same way."
+            }
             // The grant landed and the race itself lost: on
             // 27.3.0 that is the intermittent system limit, so the
             // copy stays on retry — no signing blame there either.
@@ -575,7 +601,12 @@ enum DeviceAccessProvider {
             }
             return "The iOS 27.3 MobileGestalt cache race did not obtain access this time. Under the system limit it succeeds only intermittently: keep the iPhone unlocked with the screen on and try reading again."
         }
-        return "MobileGestalt access was denied. Check the OS version and App Group signing."
+        // Every named code has its own copy above; anything
+        // left (today only -40, which no current caller can
+        // produce, and any future code) keeps the generic
+        // sentence but carries the raw code, so the report is
+        // diagnosable instead of a bare denial.
+        return "MobileGestalt access was denied. Check the OS version and App Group signing. (error \(code))"
     }
 
     static func releaseLiveAccess(_ handle: Int64) {
@@ -3615,6 +3646,19 @@ final class GestaltManager: ObservableObject {
                 case .cannotVerify, .credentialUnavailable, .checksumFailed: stage = "device proof"
                 default: break
                 }
+            case RestoreEngine.SandboxFailure.invalidBackup:
+                // A backup that failed its own integrity
+                // review is not a "read failure": name it, so
+                // the user re-exports instead of retrying the
+                // same damaged file.
+                category = "invalidBackup"
+                text = RestoreEngine.VerificationIssue.corrupted.message
+                    ?? LilaCopy.localized("备份文件已损坏或不完整，无法通过完整性校验。请重新导出备份后再导入。",
+                                          "The backup file is damaged or incomplete and failed its integrity check. Export the backup again and re-import.")
+            case RestoreEngine.SandboxFailure.legacyConfirmationRequired:
+                category = "legacyConfirmation"
+                text = LilaCopy.localized("这是旧格式备份，需要先在备份页完成一次确认才能导入，文件本身没有损坏。",
+                                          "This is a legacy-format backup: it needs one confirmation on the backup page before it can be imported. The file itself is not damaged.")
             case LocalPlistWorkspace.Failure.tooLarge:
                 category = "tooLarge"
                 size = LocalPlistWorkspace.selectedFileSize(url)
@@ -3968,6 +4012,22 @@ final class GestaltManager: ObservableObject {
                 },
                 readBack: {
                     try await files.loadDevice().document
+                },
+                rollback: { preWrite in
+                    // Write the pre-write backup back through
+                    // the same commit path, against a fresh
+                    // device snapshot. Any failure is reported
+                    // by the engine as a failed rollback; the
+                    // backup itself stays in the library.
+                    do {
+                        let data = try await files.backupData(preWrite)
+                        let document = try GestaltDocument(data: data)
+                        let current = try await files.loadDevice()
+                        _ = try await files.commit(document, expected: current, restoring: preWrite)
+                        return true
+                    } catch {
+                        return false
+                    }
                 },
                 accessGranted: { DeviceAccessProvider.liveAccessAvailable })
         }

@@ -363,38 +363,48 @@ struct W6SafetyBackupsView: View {
 struct W6FileSettingsView: View {
     @State private var settings = W6FileSettings.load()
     @State private var browser = W6BrowserSettings.load()
+    @AppStorage(FileShortcutGate.readKey) private var fileGateRead = false
+    @AppStorage(FileShortcutGate.writeKey) private var fileGateWrite = false
     @State private var newGroupID = ""
 
     var body: some View {
         List {
             Section {
                 Toggle(L("Allow deleting"), isOn: $settings.allowDeleting)
-                Toggle(L("Keep data before restore"), isOn: $settings.keepDataBeforeRestore)
                 Toggle(L("Reopen last folder"), isOn: $settings.reopenLastFolder)
-                Toggle(L("Show item counts"), isOn: $settings.showItemCounts)
-                Toggle(L("Show folder sizes"), isOn: $settings.showFolderSizes)
+                // Removed from this page (full-source audit):
+                // "Keep data before restore", "Show item
+                // counts" and "Show folder sizes" were stored
+                // but read by nothing — switches that change
+                // nothing are not settings. Their stored
+                // fields remain in W6FileSettings for data
+                // compatibility only.
             } header: {
                 Text(L("File settings"))
             } footer: {
                 Text(L("Deleting always moves items to Recently Deleted first; permanent deletion only happens there, on request."))
             }
             Section {
-                Toggle(L("Shortcuts can read files"), isOn: $settings.shortcutsReadEnabled)
-                Toggle(L("Shortcuts can write files"), isOn: $settings.shortcutsWriteEnabled)
+                // One gate store only: these bind the same
+                // FileShortcutGate keys the Shortcuts Actions
+                // page shows (previously a second, disconnected
+                // pair lived in W6FileSettings and governed
+                // nothing). File actions are not provided yet,
+                // so the gates are shown disabled, as there.
+                Toggle(L("Shortcuts can read files"), isOn: $fileGateRead)
+                    .disabled(true)
+                Toggle(L("Shortcuts can write files"), isOn: $fileGateWrite)
+                    .disabled(true)
             } header: {
                 Text(L("Shortcuts access"))
             } footer: {
-                Text(L("Both switches are off by default; shortcut file actions stay inert until the matching switch is on."))
+                Text(L("Not provided yet: shortcut file actions are reserved; the gates take effect when they land."))
             }
             Section {
                 Toggle(L("Show inode"), isOn: $browser.showInode)
-                Picker(L("List style"), selection: $browser.listStyle) {
-                    Text(L("Plain")).tag(W6ListStyle.plain)
-                    Text(L("Grouped")).tag(W6ListStyle.grouped)
-                }
-                Stepper(value: $browser.fontSize, in: W6BrowserSettings.fontSizeRange, step: 1) {
-                    Text(String(format: L("Font size: %.0f pt"), browser.clampedFontSize))
-                }
+                // "List style" and "Font size" removed with
+                // the same audit: stored, presented, and read
+                // by nothing.
             } header: {
                 Text(L("Browser settings"))
             }

@@ -436,6 +436,10 @@ struct R2UIKitKeysView: View {
                 LabeledContent(LilaCopy.localized("当前作用域", "Current scope"), value: model.scope.label)
             }
             Section {
+                if visibleKeys.isEmpty {
+                    Text(LilaCopy.localized("没有匹配「\(query)」的键名，换个关键词试试。", "No key names match “\(query)”; try another search term."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 ForEach(visibleKeys) { item in
                     VStack(alignment: .leading, spacing: 6) {
                         Toggle(isOn: Binding(

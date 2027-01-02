@@ -226,6 +226,16 @@ struct OTAUpdatePrompt: ViewModifier {
                 if importRejected, !signingCenter.message.isEmpty {
                     Section { Text(signingCenter.message).foregroundStyle(.red) }
                 }
+                if importRejected, let handoffError = signingCenter.lastHandoffError {
+                    Section {
+                        InstallSiteUpdateFallback(center: center, reason: handoffError)
+                    }
+                }
+                if let rejection = center.lastHandoffRejection {
+                    Section {
+                        InstallSiteUpdateFallback(center: center, reason: rejection)
+                    }
+                }
             }
             .navigationTitle(LilaCopy.localized("发现新版本", "Update available"))
             .navigationBarTitleDisplayMode(.inline)

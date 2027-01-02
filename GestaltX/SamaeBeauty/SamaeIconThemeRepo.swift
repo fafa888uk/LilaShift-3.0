@@ -64,6 +64,14 @@ struct SamaeIconThemeApplyReport: Equatable, Sendable {
     var skippedNotInstalled: Int
     var skippedExcluded: Int
     var failedBundleID: String?
+    /// Targets never attempted because the loop stopped at
+    /// the first failure — the summary must not let them
+    /// vanish into the applied/skipped counts.
+    var notAttemptedCount: Int = 0
+    /// Why the failed target failed, for the summary line;
+    /// without it the user cannot tell a permission problem
+    /// from a damaged PNG.
+    var failureReason: String? = nil
 }
 
 enum SamaeIconThemeRepo {
@@ -435,6 +443,7 @@ enum SamaeIconThemeRepo {
         }
         var applied = 0
         var failed: String?
+        var failureReason: String?
         for icon in planned.targets {
             do {
                 _ = try IconThemeStore.shared.apply(
@@ -443,6 +452,7 @@ enum SamaeIconThemeRepo {
                 applied += 1
             } catch {
                 failed = icon.bundleID
+                failureReason = error.localizedDescription
                 log("[icon-repo] failed \(icon.bundleID): \(error.localizedDescription)")
                 break
             }
@@ -451,6 +461,8 @@ enum SamaeIconThemeRepo {
             appliedCount: applied,
             skippedNotInstalled: planned.skippedNotInstalled,
             skippedExcluded: planned.skippedExcluded,
-            failedBundleID: failed)
+            failedBundleID: failed,
+            notAttemptedCount: planned.targets.count - applied - (failed == nil ? 0 : 1),
+            failureReason: failureReason)
     }
 }

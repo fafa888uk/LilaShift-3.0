@@ -113,6 +113,11 @@ enum WatchCommitOutcome: Equatable {
     case baseChangedSinceRead
     case payloadTooLarge
     case incompleteUpload
+    /// Backup or write threw — distinct from a digest/base
+    /// problem, and the caller must not report it as one.
+    case writeFailed
+    /// The write landed but the read-back differs.
+    case readBackMismatch
 }
 
 /// The watch-side commit logic, kept transport-free so it can
@@ -137,10 +142,14 @@ enum WatchCommitPerformer {
         do {
             try makeBackup()
             try write(payload)
-            let verify = try readBack()
-            return verify == payload ? .success : .baseChangedSinceRead
         } catch {
-            return .baseChangedSinceRead
+            return .writeFailed
+        }
+        do {
+            let verify = try readBack()
+            return verify == payload ? .success : .readBackMismatch
+        } catch {
+            return .readBackMismatch
         }
     }
 }

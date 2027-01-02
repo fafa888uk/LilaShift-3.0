@@ -20,7 +20,7 @@
 
 | 项目 | 本次核实的上游 | 4.2.1 处理 |
 |---|---|---|
-| GestaltX | [main `311f789`](https://github.com/huami1314/GestaltX/commit/311f78999d9f5f062f7e3b4c6374684782be5382)，最新发布 [v1.1.1](https://github.com/huami1314/GestaltX/releases/tag/v1.1.1) | 保留已移植的修复与铃声库；配对、通知捕获、土耳其语完整本地化仍未并入；不将分叉提交数当作缺失功能数 |
+| GestaltX | [main `311f789`](https://github.com/huami1314/GestaltX/commit/311f78999d9f5f062f7e3b4c6374684782be5382)，最新发布 [v1.1.1](https://github.com/huami1314/GestaltX/releases/tag/v1.1.1)；访问层基线已于 6.4.13 全量审核轮对齐至 v1.2.4（build 12230121） | 保留已移植的修复与铃声库；配对、通知捕获、土耳其语完整本地化仍未并入；不将分叉提交数当作缺失功能数 |
 | ZIPFoundation | [0.9.21](https://github.com/weichsel/ZIPFoundation/releases/tag/0.9.21)，`e7048f0569f0ba37df26f8357f560b9d25e9a284` | 从 0.9.20 升级并精确固定版本与提交；保留应用自身的路径、符号链接、体积、CRC 与取消检查 |
 | Erosion-CN | [v1.0.7](https://github.com/Kianuni/Erosion-CN/releases/tag/v1.0.7)，[main `094df45`](https://github.com/Kianuni/Erosion-CN/commit/094df45ddaedb044385ada4a4bf0f22e6a6252cb) | 已对照；近期广告缓存路径、白名单与旧机型电池开关属于本应用尚未集成的功能；既有只读诊断与键表来源未出现新的对应文件修改 |
 | MGKeys | [master `db9cf77`](https://github.com/PoomSmart/MGKeys/commit/db9cf77fa9d5330070b3dcb73fc1fd6a271fc421) | 与当前 77 个已用键的名称/版本数据来源一致；修正“仅研究、未复用数据”的旧描述并补齐随包 MIT 全文 |

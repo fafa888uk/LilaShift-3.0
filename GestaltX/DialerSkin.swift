@@ -346,12 +346,13 @@ enum DialerSkin {
 
         var errorDescription: String? {
             switch self {
-            case .openFailed: return "Could not open the Phone keypad directory."
-            case .invalidName: return "Invalid keypad file name."
-            case .tooLarge: return "Keypad image is too large."
-            case .changed: return "The keypad files changed. Read again before applying."
-            case .containerNotFound: return "The Phone app container could not be found."
-            case .invalidTheme(let reason): return reason
+            case .openFailed: return LilaCopy.localized("打不开电话拨号盘目录。", "Could not open the Phone keypad directory.")
+            case .invalidName: return LilaCopy.localized("拨号盘文件名不合法。", "Invalid keypad file name.")
+            case .tooLarge: return LilaCopy.localized("拨号盘图片太大。", "Keypad image is too large.")
+            case .changed: return LilaCopy.localized("拨号盘文件已变化，请重新读取后再应用。", "The keypad files changed. Read again before applying.")
+            case .containerNotFound: return LilaCopy.localized("找不到电话应用的容器。", "The Phone app container could not be found.")
+            case .invalidTheme(let reason):
+                return LilaCopy.localized("主题包不合法：", "Invalid theme package: ") + reason
             }
         }
     }

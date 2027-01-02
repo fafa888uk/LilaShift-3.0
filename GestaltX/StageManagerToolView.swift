@@ -151,6 +151,11 @@ struct StageManagerToolView: View {
                 Text(L("Pending"))
                     .font(.subheadline)
                     .foregroundStyle(.orange)
+            } else if capability.stageManagerPartiallyConfigured(in: model.preview) {
+                Text(LilaCopy.localized("部分配置：七键与设备类别标记不一致，台前调度不会完整生效；重新开启或恢复可对齐。",
+                                        "Partially configured: the seven keys and the device-class marker disagree, so Stage Manager will not fully take effect. Enable again or restore to align them."))
+                    .font(.subheadline)
+                    .foregroundStyle(.orange)
             } else {
                 Text(L(capability.isEnabled(in: model.preview) ? "Configured" : "Not Configured"))
                     .font(.subheadline)

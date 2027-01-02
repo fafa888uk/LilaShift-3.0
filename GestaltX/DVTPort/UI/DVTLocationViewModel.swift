@@ -301,6 +301,9 @@ final class DVTLocationViewModel: ObservableObject {
     @Published private(set) var selectedAltitude = 10.0
     @Published var selectedPlaceName: String = ""
     @Published private(set) var favorites: [FavoriteLocation] = []
+    /// Stored favorites existed but failed to decode on the
+    /// last refresh; the page shows the recovery note for it.
+    @Published private(set) var favoritesCorrupted = false
     /// One private export per request. The map never shares a file
     /// prepared from a previous selection.
     @Published private(set) var gpxExport: TemporaryExport?
@@ -385,7 +388,22 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     func refreshFavorites() {
-        favorites = FavoriteLocationStore().loadFavorites()
+        switch FavoriteLocationStore().loadFavoritesResult() {
+        case .stored(let stored):
+            favorites = stored
+            favoritesCorrupted = false
+        case .firstUse:
+            favorites = FavoriteLocationStore().loadFavorites()
+            favoritesCorrupted = false
+        case .corrupted:
+            // Stored favorites exist but no longer decode:
+            // show an empty list plus the failure, never the
+            // starter examples posing as the user's own, and
+            // never let a later save silently overwrite the
+            // preserved corrupt copy without the user acting.
+            favorites = []
+            favoritesCorrupted = true
+        }
     }
 
     // MARK: - VPN gate
@@ -560,7 +578,13 @@ final class DVTLocationViewModel: ObservableObject {
                     // probe stage with the fresh report instead of
                     // blaming the verify.
                     vpnState = .notConnected(provider == .builtIn ? .interfaceOnly : reprobe.result)
-                    lastCheckDetail = Self.probeFailureDetail(reprobe)
+                    // Keep the original verify failure in the
+                    // detail: the probe report alone would hide
+                    // that a verify was attempted and how it
+                    // failed.
+                    lastCheckDetail = Self.probeFailureDetail(reprobe) + LilaCopy.localized(
+                        "；此前配对验证失败（\(error.pageDiagnosticLabel)）",
+                        "; the earlier pair-verify failed (\(error.pageDiagnosticLabel))")
                     lastError = error
                     setMechanism(error.status())
                     refreshPairingState()
@@ -587,7 +611,19 @@ final class DVTLocationViewModel: ObservableObject {
                 return
             } catch {
                 guard !Task.isCancelled, provider == tunnelApp else { return }
-                lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
+                // A non-DVT error has no FFI code: carry the
+                // -1 unknown sentinel (rendered as "ffi
+                // unknown" by pageDiagnosticLabel) instead of
+                // a fabricated 0/0, and still surface the
+                // mechanism status and a detail line — a bare
+                // lastError left the page with no diagnosis.
+                let wrapped = DVTError.underlying(code: -1, subCode: -1, message: String(describing: error))
+                lastError = wrapped
+                setMechanism(wrapped.status())
+                refreshPairingState()
+                lastCheckDetail = LilaCopy.localized(
+                    "诊断：配对验证阶段 · 非预期错误（\(wrapped.pageDiagnosticLabel)）",
+                    "Diagnostics: pair-verify stage · unexpected error (\(wrapped.pageDiagnosticLabel))")
                 return
             }
         }
@@ -1468,11 +1504,23 @@ final class DVTLocationViewModel: ObservableObject {
                                      "Pick a point on the map before starting virtual location.")
             return
         }
-        guard !vpnChecking, !loopbackStarting, !pairingActive else { return }
+        guard !vpnChecking, !loopbackStarting, !pairingActive else {
+            movementError = LilaCopy.localized(
+                "通道检查或配对正在进行，等它完成后再开始虚拟定位。",
+                "A channel check or pairing is still running; start virtual location after it finishes.")
+            return
+        }
         if !channelReady { await checkVPN() }
         guard channelReady, !sessionPhase.isBusy, !sessionPhase.isLive, !Task.isCancelled,
               !gpxBusy, validMotion,
-              let coordinate = (motionMode == .route ? routePoints.first?.coordinate : selectedCoordinate) else { return }
+              let coordinate = (motionMode == .route ? routePoints.first?.coordinate : selectedCoordinate) else {
+            movementError = !channelReady
+                ? LilaCopy.localized("通道还没就绪：先完成上方的通道检查，确认回环与配对可用后再开始。",
+                                     "The channel is not ready: finish the channel check above and confirm loopback and pairing work first.")
+                : LilaCopy.localized("当前状态不能开始：已有会话在进行或路线已失效，先停止当前会话或重新选点。",
+                                     "Cannot start in the current state: a session is already running or the route is no longer valid. Stop the current session or pick a point again.")
+            return
+        }
         lastError = nil
         session = nil
         // A fresh start is a new attempt, not a recovery: a
@@ -1501,7 +1549,7 @@ final class DVTLocationViewModel: ObservableObject {
             setMechanism(error.status())
             await syncSessionPhase(session: session)
         } catch {
-            lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
+            lastError = .underlying(code: -1, subCode: -1, message: String(describing: error))
             sessionPhase = .failed
         }
     }
@@ -1704,15 +1752,29 @@ final class DVTLocationViewModel: ObservableObject {
         guard !trimmed.isEmpty else { return }
         var all = favorites
         all.append(FavoriteLocation(
-            name: trimmed, latitude: coordinate.latitude, longitude: coordinate.longitude))
-        FavoriteLocationStore().saveFavorites(all)
-        favorites = all
+            name: trimmed, latitude: coordinate.latitude, longitude: coordinate.longitude,
+            altitude: selectedAltitude))
+        // The in-memory list only changes once the save is
+        // verified on disk; a failed save says so instead of
+        // showing a favorite that will be gone next launch.
+        if FavoriteLocationStore().saveFavorites(all) {
+            favorites = all
+        } else {
+            movementError = LilaCopy.localized(
+                "收藏没有保存成功，列表未变更，请重试。",
+                "The favorite could not be saved; the list was left unchanged. Try again.")
+        }
     }
 
     func removeFavorite(_ favorite: FavoriteLocation) {
         let all = favorites.filter { $0.id != favorite.id }
-        FavoriteLocationStore().saveFavorites(all)
-        favorites = all
+        if FavoriteLocationStore().saveFavorites(all) {
+            favorites = all
+        } else {
+            movementError = LilaCopy.localized(
+                "删除收藏没有保存成功，列表未变更，请重试。",
+                "Removing the favorite could not be saved; the list was left unchanged. Try again.")
+        }
     }
 
     private enum GPXWorkResult: Sendable {

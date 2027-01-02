@@ -236,6 +236,9 @@ def attribution_issues(notices, tweaks):
         yield "Inconsistent Nugget attribution in notices or SystemTweaksView"
     if "https://github.com/huami1314/Facet/releases/tag/v0.2.3" not in notices:
         yield "Missing Facet v0.2.3 source"
+    for facet_tag in ("v0.2.6", "v0.4.12"):
+        if f"https://github.com/huami1314/Facet/releases/tag/{facet_tag}" not in notices:
+            yield f"Missing Facet {facet_tag} source"
     if ("https://github.com/gregsramblings/ios-charging-monitor" not in notices
             or "selected HID PMU" not in notices):
         yield "Missing selected battery sensor attribution"

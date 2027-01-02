@@ -112,9 +112,18 @@ enum SystemOverwriteEngine {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try bytes.write(to: url, options: .atomic)
-        let meta: [String: Any] = ["target": path, "bytes": bytes.count]
-        if let data = try? JSONSerialization.data(withJSONObject: meta, options: [.sortedKeys]) {
-            try? data.write(to: metaURL(for: path), options: .atomic)
+        // snapshotTargets() discovers snapshots through
+        // meta.json; a snapshot whose meta write failed would
+        // exist on disk yet be invisible to restore. The meta
+        // write is therefore part of the snapshot: on failure
+        // the orphan bytes are removed and the error surfaces.
+        do {
+            let meta: [String: Any] = ["target": path, "bytes": bytes.count]
+            let data = try JSONSerialization.data(withJSONObject: meta, options: [.sortedKeys])
+            try data.write(to: metaURL(for: path), options: .atomic)
+        } catch {
+            try? FileManager.default.removeItem(at: url)
+            throw error
         }
     }
 

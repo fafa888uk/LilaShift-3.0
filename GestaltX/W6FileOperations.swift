@@ -73,12 +73,21 @@ enum W6SafetyVault {
         return decoded.sorted { $0.createdAt > $1.createdAt }
     }
 
-    private static func saveBackups(_ backups: [W6SafetyBackup]) {
+    /// Writes the backup manifest and reads it back: a
+    /// backup whose record did not land does not exist as far
+    /// as restore is concerned, so the save reports failure
+    /// and the caller must not proceed as if backed up.
+    @discardableResult
+    private static func saveBackups(_ backups: [W6SafetyBackup]) -> Bool {
         let fm = FileManager.default
-        try? fm.createDirectory(at: root, withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(backups) {
-            try? data.write(to: manifestURL, options: [.atomic])
-        }
+        do {
+            try fm.createDirectory(at: root, withIntermediateDirectories: true)
+            let data = try JSONEncoder().encode(backups)
+            try data.write(to: manifestURL, options: [.atomic])
+            let back = try Data(contentsOf: manifestURL)
+            let decoded = try JSONDecoder().decode([W6SafetyBackup].self, from: back)
+            return decoded.map(\.id) == backups.map(\.id)
+        } catch { return false }
     }
 
     /// Copies `url` into the vault before it is overwritten or
@@ -112,7 +121,14 @@ enum W6SafetyVault {
                 id: folderName, originalPath: url.path,
                 vaultRelativePath: folderName + "/" + url.lastPathComponent,
                 isDirectory: isDirectory.boolValue, byteCount: storedBytes, createdAt: Date())
-            saveBackups(loadBackups() + [backup])
+            guard saveBackups(loadBackups() + [backup]) else {
+                // The copy exists but its record did not land:
+                // remove the orphan copy and report no backup,
+                // so the caller stops instead of overwriting
+                // the original believing a restore point exists.
+                try? fm.removeItem(at: folder)
+                return nil
+            }
             return backup
         } catch {
             return nil
@@ -175,12 +191,17 @@ enum W6RecentlyDeleted {
         return decoded.sorted { $0.deletedAt > $1.deletedAt }
     }
 
-    private static func save(_ items: [W6TrashedItem]) {
+    @discardableResult
+    private static func save(_ items: [W6TrashedItem]) -> Bool {
         let fm = FileManager.default
-        try? fm.createDirectory(at: root, withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(items) {
-            try? data.write(to: manifestURL, options: [.atomic])
-        }
+        do {
+            try fm.createDirectory(at: root, withIntermediateDirectories: true)
+            let data = try JSONEncoder().encode(items)
+            try data.write(to: manifestURL, options: [.atomic])
+            let back = try Data(contentsOf: manifestURL)
+            let decoded = try JSONDecoder().decode([W6TrashedItem].self, from: back)
+            return decoded.map(\.id) == items.map(\.id)
+        } catch { return false }
     }
 
     /// Moves `url` into Recently Deleted (the default delete).
@@ -215,7 +236,14 @@ enum W6RecentlyDeleted {
                 id: id, originalPath: url.path, name: url.lastPathComponent,
                 isDirectory: isDirectory.boolValue, byteCount: bytes,
                 fileCount: files, deletedAt: Date())
-            save(load() + [item])
+            guard save(load() + [item]) else {
+                // The record did not land: move the payload
+                // back to its original location so the delete
+                // simply does not happen, rather than leaving
+                // the file in a trash no manifest knows about.
+                try? fm.moveItem(at: payload, to: url)
+                return nil
+            }
             return item
         } catch {
             return nil

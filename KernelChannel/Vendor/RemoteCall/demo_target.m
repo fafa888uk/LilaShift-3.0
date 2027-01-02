@@ -19,9 +19,16 @@
 //  engine on both pointer widths; see Vendor/Backend/
 //  VENDORED.md). The legacy static offsets table and the
 //  effective-offsets overlay of the Cyanide tree are likewise
-//  not imported: this tree has no static row, the resolver
-//  always runs the full live proof, and the layout below is the
-//  only offsets source its engine reads.
+//  not imported as a blind trust source. The 6.4.13 audit
+//  restored one narrow piece of that table: a minimal vetted
+//  row set (RCVettedRows below) used only as a pointed hint —
+//  when the full live scan cannot prove a unique slot, the
+//  vetted value for an exactly-listed (machine, build) pair is
+//  re-checked against the threads the scan already walked and
+//  adopted only on a strict-frame confirmation with no rival
+//  slot strictly ahead. Unlisted pairs still run the full scan
+//  and fail closed; the layout below remains the only offsets
+//  source its engine reads.
 //
 #import "demo_target.h"
 
@@ -37,6 +44,8 @@
 #import <pthread.h>
 #import <string.h>
 #import <sys/stat.h>
+#import <sys/sysctl.h>
+#import <sys/utsname.h>
 #import <unistd.h>
 
 extern int proc_listpids(uint32_t type, uint32_t typeInfo,
@@ -241,6 +250,50 @@ static BOOL RCResolveProc(const RCDemoLayout *layout, pid_t wanted,
         @"PID %d is absent from its kernel hash bucket", wanted]);
 }
 
+// MARK: - Vetted static rows (hint only, never blind trust)
+//
+// The diagnosis behind this table (2027-01-02): the original
+// port dropped the listed-build static rows entirely, so every
+// resolution depended on the sampling live scan below — on
+// iPhone18,4 / 24A446 the scan instant found no blocked saved
+// state (zero candidates) or a tie, and the live proof failed
+// closed even though the build is listed and measured. The
+// rows here are the minimum vetted set, taken from the GPL-3.0
+// offsets table for the exact build (offsets_24a94425.h in the
+// source tree of THIRD_PARTY_NOTICES entry 20/21); a row is
+// selected by exact (machine, build) match only and is never
+// extrapolated to another model or build.
+typedef struct {
+    const char *machine;   // uname machine, e.g. "iPhone18,4"
+    const char *build;     // kern.osversion, e.g. "24A446"
+    uint32_t kstackptr;    // thread_machine_kstackptr
+    uint32_t slideField;   // task_shared_region_slide field offset
+} RCVettedRow;
+
+static const RCVettedRow RCVettedRows[] = {
+    // iPhone Air, iOS 27.0.1 (24A446): kstackptr from the
+    // build's vetted offsets header; the slide field offset is
+    // inherited from the same base table as the other listed
+    // 24A446 rows.
+    { "iPhone18,4", "24A446", 0x150, 0x644 },
+};
+
+static const RCVettedRow *RCVettedRowForCurrentTarget(void)
+{
+    struct utsname uts = {0};
+    if (uname(&uts) != 0) return NULL;
+    char build[32] = {0};
+    size_t buildSize = sizeof(build);
+    if (sysctlbyname("kern.osversion", build, &buildSize, NULL, 0) != 0)
+        return NULL;
+    for (size_t i = 0; i < sizeof(RCVettedRows) / sizeof(RCVettedRows[0]); ++i) {
+        if (strcmp(uts.machine, RCVettedRows[i].machine) == 0 &&
+            strcmp(build, RCVettedRows[i].build) == 0)
+            return &RCVettedRows[i];
+    }
+    return NULL;
+}
+
 // kstackptr lives in machine_thread near upcb/contextData and holds the thread's
 // blocked kernel stack saved-state frame. Every blocked thread satisfies the
 // same frame relationship this tree already relies on in RCDuoA13TROSlot:
@@ -254,11 +307,16 @@ static BOOL RCResolveProc(const RCDemoLayout *layout, pid_t wanted,
 //
 // The live scan is inherently sampling: this process's own threads can all be
 // in user mode at that instant, leaving no blocked saved state to confirm.
-// This tree carries no static offsets row to fall back to (the Cyanide tree
-// uses its vetted table location for listed builds), so a scan that cannot
-// prove a unique slot fails the resolution closed instead of guessing.
+// When the scan cannot prove a unique slot, an exactly-listed vetted row
+// (RCVettedRows) may still rescue the resolution — conservatively: the
+// vetted value is only a pointed hint, re-checked against the threads the
+// scan already walked, and adopted only when at least one strict frame
+// confirms it and no other slot has strictly more confirmations on either
+// scoreboard. Anything else fails closed, with the two failure shapes
+// (no candidate at all vs. a tie) reported separately, with counts.
 static BOOL RCResolveKstackPtrOffset(RCDemoLayout *layout, uint64_t firstThread,
-                                     const uint8_t *firstBuf, size_t firstSize)
+                                     const uint8_t *firstBuf, size_t firstSize,
+                                     NSString **error)
 {
     enum { RCKStackMin = 0x120, RCKStackMax = 0x178,
            RCKStackSlots = (RCKStackMax - RCKStackMin) / 8 + 1 };
@@ -275,7 +333,10 @@ static BOOL RCResolveKstackPtrOffset(RCDemoLayout *layout, uint64_t firstThread,
     const uint64_t kernelTextHi = kernelTextLo + 0x08000000ULL;
     const BOOL haveKernelText = kernelTextLo != 0 &&
         kernelTextHi > kernelTextLo;
-    if (!spOff || spOff < 0x10 || !chain) return NO;
+    if (!spOff || spOff < 0x10 || !chain) {
+        return RCFail(error,
+            @"live thread kstackptr proof lacks its saved-state anchors");
+    }
 
     while (cur && visitedCount < 32) {
         BOOL seen = NO;
@@ -345,18 +406,68 @@ static BOOL RCResolveKstackPtrOffset(RCDemoLayout *layout, uint64_t firstThread,
             }
         }
     }
-    if (bestSlot == UINT32_MAX || bestCount == 0) return NO;
-    // Prefer the kernel-text-validated score when any saved state provided
-    // one; otherwise fall back to frame-only counts. Either way the winner
-    // must be strictly unique. A one-off lookalike slot with fewer
-    // confirmations is ignored, while a tied competing slot still fails.
-    for (uint32_t s = 0; s < RCKStackSlots; ++s) {
-        if (s == bestSlot) continue;
-        const uint32_t other = useText ? textCounts[s] : counts[s];
-        if (other == bestCount) return NO;
+    BOOL unique = YES;
+    if (bestSlot == UINT32_MAX || bestCount == 0) {
+        unique = NO;
+    } else {
+        // Prefer the kernel-text-validated score when any saved state
+        // provided one; otherwise fall back to frame-only counts.
+        // Either way the winner must be strictly unique. A one-off
+        // lookalike slot with fewer confirmations is ignored, while
+        // a tied competing slot still fails.
+        for (uint32_t s = 0; s < RCKStackSlots; ++s) {
+            if (s == bestSlot) continue;
+            const uint32_t other = useText ? textCounts[s] : counts[s];
+            if (other == bestCount) { unique = NO; break; }
+        }
     }
-    layout->thread_machine_kstackptr = RCKStackMin + bestSlot * 8;
-    return YES;
+    if (unique) {
+        layout->thread_machine_kstackptr = RCKStackMin + bestSlot * 8;
+        return YES;
+    }
+
+    // Conservative vetted-row recheck (see RCVettedRows): the
+    // listed value is adopted only when the scan's own walk
+    // confirms it — at least one strict frame on either
+    // scoreboard, and no other slot strictly ahead of it on
+    // either scoreboard.
+    const RCVettedRow *row = RCVettedRowForCurrentTarget();
+    if (row && row->kstackptr >= RCKStackMin &&
+        row->kstackptr <= RCKStackMax &&
+        ((row->kstackptr - RCKStackMin) % 8) == 0) {
+        uint32_t v = (row->kstackptr - RCKStackMin) / 8;
+        BOOL confirmed = counts[v] >= 1 || textCounts[v] >= 1;
+        BOOL rivalAhead = NO;
+        for (uint32_t s = 0; s < RCKStackSlots; ++s) {
+            if (s == v) continue;
+            if (counts[s] > counts[v] || textCounts[s] > textCounts[v])
+                rivalAhead = YES;
+        }
+        if (confirmed && !rivalAhead) {
+            layout->thread_machine_kstackptr = row->kstackptr;
+            return YES;
+        }
+    }
+
+    // Split failures, with counts: zero candidates (the sampling
+    // instant had no blocked saved state at all) is a different
+    // fact from a tie, and the two must not share one sentence.
+    uint32_t total = 0, top = 0, topSlots = 0;
+    for (uint32_t s = 0; s < RCKStackSlots; ++s) {
+        uint32_t score = counts[s] > textCounts[s] ? counts[s] : textCounts[s];
+        total += score;
+        if (score > top) { top = score; topSlots = 1; }
+        else if (score == top && score > 0) { topSlots++; }
+    }
+    if (total == 0) {
+        return RCFail(error, [NSString stringWithFormat:
+            @"live thread kstackptr frame proof found no blocked saved state "
+             "(0 candidates across %zu threads scanned)", visitedCount]);
+    }
+    return RCFail(error, [NSString stringWithFormat:
+        @"live thread kstackptr frame proof was not unique "
+         "(%u slots tied at %u confirmation(s) across %zu threads scanned)",
+        topSlots, top, visitedCount]);
 }
 
 static BOOL RCResolveTaskAndThread(RCDemoLayout *layout, NSString **error)
@@ -462,9 +573,8 @@ static BOOL RCResolveTaskAndThread(RCDemoLayout *layout, NSString **error)
     layout->arm_kernel_saved_state_sp = 0x60;
     layout->thread_machine_kstackptr = 0;
     if (!RCResolveKstackPtrOffset(layout, thread, threadBuf,
-                                  sizeof(threadBuf))) {
-        return RCFail(error,
-            @"live thread kstackptr frame proof was not unique");
+                                  sizeof(threadBuf), error)) {
+        return NO;
     }
     // The PAC key slots are present on both the 39-bit (A18/24A446) and
     // 42-bit layouts. The previous 39-bit zeroes were what kept this
@@ -621,9 +731,29 @@ static BOOL RCResolveSharedCacheSlide(RCDemoLayout *layout, NSString **error)
         }
     }
     if (survivors != 1) {
-        return RCFail(error, [NSString stringWithFormat:
-            @"live shared cache slide field was not unique (%zu candidates)",
-            survivors]);
+        // Same conservative rule as the kstackptr hint: for an
+        // exactly-listed (machine, build) pair, the vetted slide
+        // field offset may decide — but only when that very
+        // offset already passed the structural discriminator in
+        // this scan (zeroed high word, nonzero region count).
+        // A vetted value the live object does not corroborate
+        // is never adopted.
+        const RCVettedRow *row = RCVettedRowForCurrentTarget();
+        BOOL adopted = NO;
+        if (row) {
+            for (size_t j = 0; j < structuralCount; ++j) {
+                if (structuralCandidates[j] == row->slideField) {
+                    slideOff = row->slideField;
+                    adopted = YES;
+                    break;
+                }
+            }
+        }
+        if (!adopted) {
+            return RCFail(error, [NSString stringWithFormat:
+                @"live shared cache slide field was not unique (%zu candidates)",
+                survivors]);
+        }
     }
     layout->task_shared_region_slide = slideOff;
     return YES;

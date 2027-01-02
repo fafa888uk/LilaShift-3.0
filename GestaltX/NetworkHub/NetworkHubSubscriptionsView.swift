@@ -247,6 +247,7 @@ private struct NetworkHubSubscriptionEditor: View {
                 Section(hubText("HTTPS 来源", "HTTPS source")) {
                     TextField("https://", text: $source)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .privacySensitive()
                     TextField("User-Agent", text: $userAgent).textInputAutocapitalization(.never)
                         .autocorrectionDisabled().privacySensitive()
                     Picker(hubText("前台自动更新", "Automatic refresh in foreground"), selection: $interval) {

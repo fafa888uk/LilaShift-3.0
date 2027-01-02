@@ -34,6 +34,11 @@ final class AppGlassModel: ObservableObject {
     @Published private(set) var scanningName: String?
     @Published private(set) var failedIDs = Set<String>()
     @Published private(set) var scanCount = 0
+    /// True once any status check in this session really read
+    /// a target's state: the measured proof that the file
+    /// channel works on this device, whatever the build table
+    /// infers. The view's write gating keys on it.
+    @Published private(set) var channelProven = false
 
     func cancelScan() {
         guard let scan else { return } // Never interrupt a restore.
@@ -97,7 +102,7 @@ final class AppGlassModel: ObservableObject {
                     let target = targets[index]
                     self.statuses[target.id] = entry.status
                     if entry.failed { self.failedIDs.insert(target.id) }
-                    else { self.failedIDs.remove(target.id) }
+                    else { self.failedIDs.remove(target.id); self.channelProven = true }
                     self.completed = byIndex.count
                     if next < targets.count {
                         let launch = next
@@ -173,7 +178,7 @@ final class AppGlassModel: ObservableObject {
             if let reason = entry.errorMessage {
                 failedIDs.insert(target.id)
                 alertMessage = reason
-            } else { failedIDs.remove(target.id) }
+            } else { failedIDs.remove(target.id); channelProven = true }
         }
     }
 
@@ -236,13 +241,21 @@ final class AppGlassModel: ObservableObject {
     func insertWeChat() {
         let target = AppGlassCatalog.wechat
         let lock = lockWeChatCache
+        var insertFailures: [String] = []
         run(target) {
             let result = try AppGlassStore.insertWeChatLiquidGlass(lockAfterInsert: lock)
+            insertFailures = result.failures
             return result.status
         } onSuccess: { [weak self] _ in
-            self?.alertMessage = LilaCopy.localized(
+            var message = LilaCopy.localized(
                 "插入完成。完全退出微信后重新打开查看效果；已有该实验的账号已自动跳过。",
                 "Insert finished. Fully quit WeChat, then reopen it. Accounts that already had the experiment were skipped.")
+            if !insertFailures.isEmpty {
+                message += "\n" + LilaCopy.localized(
+                    "另有 \(insertFailures.count) 个账号插入失败：\(insertFailures[0])",
+                    "\(insertFailures.count) account(s) failed to insert: \(insertFailures[0])")
+            }
+            self?.alertMessage = message
         }
     }
 
@@ -345,6 +358,18 @@ struct AppGlassView: View {
     @State private var showTokenImport = false
     @State private var pendingAction: PendingAction?
 
+    /// The build table lists this build as blocking the legacy
+    /// file channel. Write entries stay disabled while that is
+    /// the only evidence; a status check that really reads a
+    /// target container proves the channel on this device and
+    /// re-enables them (the same measured discipline as the
+    /// probe page).
+    private var buildBlocked: Bool {
+        if case .blocked = VersionSentinel.state(forBuild: SystemDeviceIdentitySource().osBuild) { return true }
+        return false
+    }
+    private var supportBlocked: Bool { buildBlocked && !model.channelProven }
+
     private struct PendingAction: Identifiable {
         let id = UUID()
         let target: AppGlassTarget
@@ -416,6 +441,12 @@ struct AppGlassView: View {
             Text(L("Needs the token access channel; if this iOS version has patched it, this page explains why it is unavailable."))
                 .font(.footnote)
                 .foregroundStyle(LilaColors.muted)
+            if supportBlocked {
+                Text(LilaCopy.localized("本机构建在构建表上封堵了旧文件通道，写入入口已禁用：先对任一应用点「检查状态」，能真实读到该应用状态后写入会放行；读不到时以检查结果为准。",
+                                        "This build is listed as blocking the legacy file channel, so the write entries are disabled: tap Check Status on any app first — once a check really reads that app's state the writes unlock; if it cannot read, the check result governs."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.warning)
+            }
         }
     }
 
@@ -594,17 +625,17 @@ struct AppGlassView: View {
                 pendingAction = PendingAction(target: target, kind: .enable)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(busy)
+            .disabled(busy || supportBlocked)
             Button(L("Disable")) {
                 pendingAction = PendingAction(target: target, kind: .disable)
             }
             .buttonStyle(.bordered)
-            .disabled(busy)
+            .disabled(busy || supportBlocked)
             Button(L("Restore")) {
                 pendingAction = PendingAction(target: target, kind: .restore)
             }
             .buttonStyle(.bordered)
-            .disabled(busy || !(status?.accounts.contains { $0.hasBackup } ?? false))
+            .disabled(busy || supportBlocked || !(status?.accounts.contains { $0.hasBackup } ?? false))
         }
         .font(.subheadline)
     }
@@ -632,10 +663,12 @@ struct AppGlassView: View {
                         model.setXHSProfile(mode: 1)
                     }
                     .buttonStyle(.bordered)
+                    .disabled(supportBlocked)
                     Button(LilaCopy.localized("全局版", "Global profile")) {
                         model.setXHSProfile(mode: 0)
                     }
                     .buttonStyle(.bordered)
+                    .disabled(supportBlocked)
                 }
                 .font(.subheadline)
             }
@@ -664,6 +697,7 @@ struct AppGlassView: View {
                         Text(LilaCopy.localized("批量还原", "Restore all"))
                     }
                     .buttonStyle(.bordered)
+                    .disabled(supportBlocked)
                 }
                 .font(.subheadline)
                 .disabled(model.busyID != nil || model.batchBusy)
@@ -764,7 +798,7 @@ struct AppGlassView: View {
                                     .font(.caption)
                                     .foregroundStyle(LilaColors.warning)
                             }
-                            if let note = item.scheme.note {
+                            if let note = item.scheme.displayNote {
                                 Text(note)
                                     .font(.caption)
                                     .foregroundStyle(LilaColors.muted)
@@ -774,7 +808,7 @@ struct AppGlassView: View {
                             }
                             .buttonStyle(.bordered)
                             .font(.subheadline)
-                            .disabled(experimentBusy)
+                            .disabled(experimentBusy || supportBlocked)
                         }
                     }
                 }
@@ -787,9 +821,12 @@ struct AppGlassView: View {
         let remoteKeys = hotUpdate.remoteKeys(for: bundleID)
         let exclusions = hotUpdate.extraExclusions
         Task {
-            let message = await Task.detached(priority: .userInitiated) {
-                (try? ProbeStore.applyExperiment(bundleID: bundleID, remoteKeys: remoteKeys, extraExclusions: exclusions))
-                    ?? LilaCopy.localized("实验写入失败，已保持原文件不变。", "Experimental write failed; the original file was left unchanged.")
+            let message = await Task.detached(priority: .userInitiated) { () -> String in
+                do {
+                    return try ProbeStore.applyExperiment(bundleID: bundleID, remoteKeys: remoteKeys, extraExclusions: exclusions)
+                } catch {
+                    return LilaCopy.localized("实验写入失败，已保持原文件不变。原因：\(error.localizedDescription)", "Experimental write failed; the original file was left unchanged. Reason: \(error.localizedDescription)")
+                }
             }.value
             experimentBusy = false
             model.alertMessage = message

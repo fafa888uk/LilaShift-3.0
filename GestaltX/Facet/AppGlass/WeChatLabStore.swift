@@ -177,10 +177,21 @@ enum WeChatLabStore {
         var itemData = itemData
         let url = backupURL(featureID: feature.id, dir: dir)
         var recordsByKey: [String: [String: Any]] = [:]
-        if let data = try? Data(contentsOf: url),
-           let root = try? PropertyListSerialization.propertyList(
-               from: data, options: [], format: nil) as? [String: Any],
-           let records = root["keys"] as? [[String: Any]] {
+        if FileManager.default.fileExists(atPath: url.path) {
+            // A backup that exists but cannot be parsed must
+            // stop the restore, not degrade into "no key ever
+            // existed": restoring from an empty reading would
+            // write wrong state and leave the only copy of the
+            // real backup orphaned. The file stays in place
+            // for a later retry.
+            guard let data = try? Data(contentsOf: url),
+                  let root = try? PropertyListSerialization.propertyList(
+                      from: data, options: [], format: nil) as? [String: Any],
+                  let records = root["keys"] as? [[String: Any]] else {
+                throw WeChatLabError.message(LilaCopy.localized(
+                    "微信实验室的备份文件存在但无法解析，已停止恢复以免写错状态；备份文件已保留，可稍后重试。",
+                    "The WeChat Lab backup file exists but cannot be parsed. The restore stopped so it cannot write the wrong state; the backup file was kept for a later retry."))
+            }
             for record in records {
                 if let key = record["key"] as? String { recordsByKey[key] = record }
             }

@@ -517,7 +517,7 @@ enum OneClickRestoreEngine {
                                    detail: LilaCopy.localized("\(state.originals.count) 条记录对应的应用容器都已变化，未写入；请到 Duo 页逐个确认。",
                                                               "All \(state.originals.count) recorded installs changed containers; nothing written. Check the Duo page."))
                 }
-                let summary = try DuoAdaptationEngine.apply(changes: changes)
+                let summary = try DuoAdaptationEngine.apply(changes: changes).summary
                 return Outcome(id: id, title: title, state: .restored,
                                detail: skipped > 0
                                    ? LilaCopy.localized("已写回 \(changes.count) 个应用的原始标记；\(skipped) 个应用容器已变化已跳过。\(summary)",
@@ -530,11 +530,14 @@ enum OneClickRestoreEngine {
                                detail: outcome.detail)
             case "carPlay":
                 let scan = try CarPlayWallpaperStore.scan()
-                let count = try CarPlayWallpaperStore.restoreAll(entries: scan.entries)
-                return Outcome(id: id, title: title, state: count > 0 ? .restored : .skipped,
-                               detail: count > 0
+                let result = CarPlayWallpaperStore.restoreAll(entries: scan.entries)
+                let count = result.restored
+                return Outcome(id: id, title: title,
+                               state: !result.failures.isEmpty ? .failed : (count > 0 ? .restored : .skipped),
+                               detail: (count > 0
                                    ? LilaCopy.localized("已写回 \(count) 张 CarPlay 壁纸原图并回读校验。", "Restored \(count) CarPlay wallpapers and verified by read-back.")
                                    : LilaCopy.localized("没有可还原的 CarPlay 壁纸。", "No CarPlay wallpapers to restore."))
+                                   + (result.failures.isEmpty ? "" : " " + result.failures.joined(separator: " ")))
             case "dialer":
                 guard let container = DialerSkin.phoneContainer() else {
                     return Outcome(id: id, title: title, state: .skipped,

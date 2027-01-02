@@ -656,7 +656,7 @@ enum AppGlassStore {
     /// Insert the Liquid Glass key for accounts that do not have
     /// it yet. Accounts that already carry the key are skipped
     /// (the regular toggle owns them) and reported as such.
-    static func insertWeChatLiquidGlass(lockAfterInsert: Bool = true) throws -> (status: AppGlassStatus, inserted: Int, skipped: Int) {
+    static func insertWeChatLiquidGlass(lockAfterInsert: Bool = true) throws -> (status: AppGlassStatus, inserted: Int, skipped: Int, failures: [String]) {
         let started = weChatExptDirectoriesIncludingUnstarted()
         let known = Set((try? weChatExptDirectories()) ?? [])
         let dirs = Array(Set(started).union(known)).sorted()
@@ -738,7 +738,7 @@ enum AppGlassStore {
         if inserted == 0 && skipped == 0 && !failures.isEmpty {
             throw AppGlassError.underlying(failures.joined(separator: "\n"))
         }
-        return (try weChatStatus(), inserted, skipped)
+        return (try weChatStatus(), inserted, skipped, failures)
     }
 
     static func restoreWeChat() throws -> AppGlassStatus {

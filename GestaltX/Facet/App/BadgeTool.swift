@@ -45,6 +45,15 @@ struct BadgeTool: View {
             }
 
             Section(L("Apps")) {
+                if model.items.isEmpty {
+                    Text(LilaCopy.localized("还没有读到带角标的应用。应用产生通知角标后会出现在这里；若刚装好应用，先打开一次让系统登记。",
+                                            "No apps with badges were read yet. Apps appear here once they carry a notification badge; open a newly installed app once so the system registers it."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if filtered.isEmpty {
+                    Text(LilaCopy.localized("没有匹配这个搜索词的应用。换个名称或 Bundle ID 再试。",
+                                            "No app matches this search. Try another name or Bundle ID."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 ForEach(filtered) { item in
                     Button {
                         editingApp = item

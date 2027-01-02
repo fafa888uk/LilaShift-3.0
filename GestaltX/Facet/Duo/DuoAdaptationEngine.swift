@@ -42,18 +42,6 @@ struct DuoSDKVersion: Comparable, Hashable, Codable, CustomStringConvertible {
     var minor: Int
     var patch: Int
 
-    /// Match the running system's SDK generation: tagging an app
-    /// with a newer SDK than the OS (27.1 on iOS 27.0) makes
-    /// LaunchServices lay it out with mismatched metrics — top
-    /// offset and black bars on the Duo inner display.
-    static var target: DuoSDKVersion {
-        let os = ProcessInfo.processInfo.operatingSystemVersion
-        let cap = DuoSDKVersion(major: 27, minor: 1, patch: 0)
-        let system = DuoSDKVersion(major: os.majorVersion,
-                                   minor: os.minorVersion, patch: 0)
-        return min(cap, system)
-    }
-
     static func < (a: DuoSDKVersion, b: DuoSDKVersion) -> Bool {
         (a.major, a.minor, a.patch) < (b.major, b.minor, b.patch)
     }
@@ -525,14 +513,28 @@ enum DuoAdaptationEngine {
 
     // MARK: - Apply
 
+    /// The outcome of an apply: the human-readable summary,
+    /// plus the SDK each changed app had in the store at the
+    /// moment of the write. Callers recording "originals" for
+    /// a later restore must use these pre-write values — the
+    /// reading a page captured when it loaded can be older
+    /// than the write itself.
+    struct ApplyOutcome {
+        let summary: String
+        let preWriteSDKs: [String: DuoSDKVersion]
+    }
+
     /// Write the requested SDK triples into the live store.
-    /// Returns a human-readable summary of what changed.
-    static func apply(changes: [String: DuoSDKVersion]) throws -> String {
+    static func apply(changes: [String: DuoSDKVersion]) throws -> ApplyOutcome {
         do {
             let (path, original, apps) = try load()
-            return try withStoreLease(path: path) {
+            let preWrite = Dictionary(uniqueKeysWithValues:
+                apps.filter { changes[$0.bundleID] != nil }
+                    .map { ($0.bundleID, $0.sdk) })
+            let summary = try withStoreLease(path: path) {
                 try applyLocked(path: path, original: original, apps: apps, changes: changes)
             }
+            return ApplyOutcome(summary: summary, preWriteSDKs: preWrite)
         } catch {
             throw DuoAdaptationError.from(error)
         }

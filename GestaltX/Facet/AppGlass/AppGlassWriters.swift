@@ -294,6 +294,16 @@ extension AppGlassStore {
         for (path, bytes) in originals {
             do {
                 try Hotd0g.write(path, bytes)
+                // A rollback counts as landed only when the
+                // bytes read back match the originals — the
+                // same standard restoreSnapshot holds itself
+                // to. A write call that returns while the file
+                // holds something else is not a rollback.
+                guard try Hotd0g.readOptional(path) == bytes else {
+                    allLanded = false
+                    LilaLog.io.error("appglass rollback read-back mismatch context=\(context, privacy: .public) path=\(path, privacy: .public)")
+                    continue
+                }
             } catch {
                 allLanded = false
                 LilaLog.io.error("appglass rollback failed context=\(context, privacy: .public) error=\(error.localizedDescription, privacy: .public)")

@@ -404,6 +404,18 @@ enum BeautifyEvaluator {
                 break
             }
         }
+        // The entry's own route was measured failing: the
+        // badge must say so even when the build sentinel does
+        // not gate this build. Falling through to .available
+        // here is the badge/content split the glass page was
+        // caught on — one verdict for the label, another for
+        // the write path.
+        if (entry.channel == .hotd0g || entry.channel == .containerLease),
+           routeMeasured == false {
+            return .systemBlocked(reason: LilaCopy.localized(
+                "本条目使用的文件通道已实测不可用，写入不会生效。",
+                "The file route this entry uses was measured unavailable; writes will not take effect."))
+        }
         switch entry.hardware {
         case .none:
             break

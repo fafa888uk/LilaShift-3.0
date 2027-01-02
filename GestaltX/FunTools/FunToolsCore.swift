@@ -933,6 +933,21 @@ enum FunSwitches {
         (PlistStore.shared.value(forKey: item.key, domain: item.domain) as? Bool) ?? false
     }
 
+    enum State {
+        case on, off, unknown
+    }
+
+    /// Tri-state read: a switch whose preference file cannot
+    /// be read at all is .unknown, not "off" — showing it off
+    /// invites a write on top of state nobody has seen. An
+    /// absent key in a readable file is off (these switches
+    /// write true or remove the key).
+    static func state(of item: FunSwitch) -> State {
+        guard let dict = try? PlistStore.shared.verifiedDictionary(for: item.domain)
+        else { return .unknown }
+        return (dict[item.key] as? Bool) == true ? .on : .off
+    }
+
     /// Writes one switch (plus companions), then reads back and
     /// verifies. PlistStore snapshots originals before writing,
     /// so `restore` can put the exact pre-edit state back.
@@ -1050,7 +1065,11 @@ enum FunRingtones {
     }
 
     /// Deletes one imported tone after backing it up locally.
-    static func delete(_ tone: FunRingtone) throws {
+    /// Returns whether the Ringtones.plist index entry was
+    /// also removed, so the caller can say so when only the
+    /// file is gone.
+    @discardableResult
+    static func delete(_ tone: FunRingtone) throws -> Bool {
         let path = directory + "/" + tone.name
         if let data = try Hotd0g.readOptional(path) {
             try FunToolsPaths.ensure(FunToolsPaths.backups)
@@ -1064,7 +1083,7 @@ enum FunRingtones {
         }
         // Line I1 / T-01: drop the index entry with the file so
         // Ringtones.plist never points at a tone that is gone.
-        RingtoneLibraryMapping.unregister(fileName: tone.name)
+        return RingtoneLibraryMapping.unregister(fileName: tone.name)
     }
 
     /// Converts picked audio to a shareable .m4r in Documents

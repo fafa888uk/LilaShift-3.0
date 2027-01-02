@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #import "FacetFontSubset.h"
+#import <stdint.h>
 #import <stdlib.h>
 #import <string.h>
 
@@ -407,7 +408,10 @@ NSData *FacetFontSubsetTTF(NSData *font, uint32_t faceIndex,
     uint8_t *keep = calloc(numGlyphs, 1);
     uint32_t *stack = malloc((size_t)numGlyphs * sizeof(uint32_t));
     typedef struct { uint32_t cp; uint32_t gid; } CM;
-    CM *maps = malloc(count * sizeof(CM));
+    // count arrives from the caller; refuse a size whose
+    // byte count would overflow size_t instead of wrapping
+    // into a small allocation the loop then overruns.
+    CM *maps = count <= SIZE_MAX / sizeof(CM) ? malloc(count * sizeof(CM)) : NULL;
     if (!keep || !stack || !maps) { free(lo); free(keep); free(stack); free(maps);
         if (error) *error = SubErr(@"oom"); return nil; }
     size_t mapCount = 0;

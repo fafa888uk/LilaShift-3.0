@@ -121,9 +121,16 @@ enum SystemTweaksStore {
             for key in changes.keys {
                 if let value = dict[key] { record[key] = value }
             }
-            if let data = try? PropertyListSerialization.data(
-                fromPropertyList: record, format: .binary, options: 0) {
-                FileManager.default.createFile(atPath: backup.path, contents: data)
+            // The backup is the only way back; if it cannot
+            // be written, the apply stops here instead of
+            // modifying the target with no restore point.
+            guard let data = try? PropertyListSerialization.data(
+                fromPropertyList: record, format: .binary, options: 0),
+                  FileManager.default.createFile(atPath: backup.path, contents: data),
+                  FileManager.default.fileExists(atPath: backup.path) else {
+                throw TweakError.zh(
+                    "原值备份写入失败，已停止写入以免改动后无法恢复。",
+                    "Backing up the original values failed; nothing was written, so the change stays reversible.")
             }
         }
         for (key, value) in changes {
@@ -154,14 +161,29 @@ enum SystemTweaksStore {
             default: matches = false
             }
             guard matches else {
+                // Roll back to the pre-write state: restore the
+                // original bytes, or — when the file did not
+                // exist before — remove what was created. The
+                // message only claims a rollback that was
+                // verified; a failed rollback says so.
+                var rolledBack = false
                 if let original,
                    let restore = try? PropertyListSerialization.data(
                     fromPropertyList: original, format: .binary, options: 0) {
                     try? Hotd0g.write(path, restore)
+                    rolledBack = ((try? Hotd0g.readOptional(path)) ?? nil) == restore
+                } else if original == nil {
+                    try? Hotd0g.remove(path)
+                    rolledBack = !Hotd0g.fileExists(path)
+                }
+                if rolledBack {
+                    throw TweakError.zh(
+                        "写入后回读校验不一致，已回滚原文件。",
+                        "Read-back verification failed; the original file was restored.")
                 }
                 throw TweakError.zh(
-                    "写入后回读校验不一致，已回滚原文件。",
-                    "Read-back verification failed; the original file was restored.")
+                    "写入后回读校验不一致，且回滚未能确认：文件可能处于中间状态，请用本页的恢复功能处理。",
+                    "Read-back verification failed and the rollback could not be confirmed: the file may be in an intermediate state — use this page's restore.")
             }
         }
     }
@@ -519,6 +541,9 @@ struct SystemTweaksView: View {
             return LilaCopy.localized(
                 "禁止系统升级已关闭，7 个键已删除并回读校验通过（\(applied)/\(SystemTweaksStore.otaPaths.count) 处路径）。重启后软件更新恢复正常检查。",
                 "Update block removed and verified (\(applied)/\(SystemTweaksStore.otaPaths.count) paths). Reboot to restore update checks.")
+                + (partial ? LilaCopy.localized(
+                    "注意：有一处路径没能处理，该路径上的键可能仍在，关闭可能不完全。",
+                    " Note: one path could not be processed; its keys may still be present, so the block may not be fully removed.") : "")
         }
     }
 
@@ -792,7 +817,7 @@ struct SigningHealthView: View {
             return L("The signing's application identifier belongs to a different bundle id, so the system service refused the connection (error 4097) and device reading cannot start. Reinstall from the official direct-install page so the installed bundle id matches the signing; signing again under another mismatched bundle id fails the same way.")
         }
         if stableRouteRestored {
-            return L("Device reading did not get through this time. iOS 27.3.1 reads through the stable route that release restored — not the iOS 27.3 race — so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.")
+            return L("Device reading did not get through this time. This system (iOS 27.3.1 or a later 27.3 patch) reads through the stable route that 27.3.1 restored — not the iOS 27.3 race — so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.")
         }
         return L("Device reading did not get through this time. On iOS 27.3 it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.")
     }

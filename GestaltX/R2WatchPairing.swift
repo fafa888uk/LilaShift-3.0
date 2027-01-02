@@ -51,15 +51,32 @@ enum R2WatchPairingStore {
     struct State: Equatable {
         var activeMaxVersion: Int?
         var activeMinVersion: Int?
+        var activeMinChipVersion: Int?
+        var activeMinQuickSwitchVersion: Int?
+        var activeEOLChipIDs: String?
         var newerOn: Bool { (activeMaxVersion ?? 0) > stockMaxVersion }
-        var legacyOn: Bool { activeMinVersion == 1 }
+        /// Legacy pairing writes five keys as one state; it
+        /// counts as on only when every one of them reads back
+        /// as written. A subset is a partial record — reported
+        /// as such, never as fully on.
+        var legacyOn: Bool {
+            activeMinVersion == 1 && activeMinChipVersion == 1
+                && activeMinQuickSwitchVersion == 1 && activeEOLChipIDs == ""
+        }
+        var legacyPartial: Bool {
+            !legacyOn && (activeMinVersion == 1 || activeMinChipVersion == 1
+                || activeMinQuickSwitchVersion == 1 || activeEOLChipIDs != nil)
+        }
     }
 
     static func loadState() -> State {
         let dict = PlistStore.shared.dictionary(for: .nanoRegistry)
         return State(
             activeMaxVersion: (dict[maxVerKey] as? NSNumber)?.intValue,
-            activeMinVersion: (dict[minVerKey] as? NSNumber)?.intValue)
+            activeMinVersion: (dict[minVerKey] as? NSNumber)?.intValue,
+            activeMinChipVersion: (dict[minChipVerKey] as? NSNumber)?.intValue,
+            activeMinQuickSwitchVersion: (dict[minQuickSwitchKey] as? NSNumber)?.intValue,
+            activeEOLChipIDs: dict[eolChipIDsKey] as? String)
     }
 
     static var hasBackup: Bool { PlistStore.shared.hasBackup(.nanoRegistry) }
@@ -131,6 +148,7 @@ final class R2WatchPairingModel: ObservableObject {
     @Published var unlockNewer = false
     @Published var targetMax = R2WatchPairingStore.defaultTargetMaxVersion
     @Published var unlockLegacy = false
+    @Published var legacyPartial = false
     @Published var activeMaxVersion: Int?
     @Published var activeMinVersion: Int?
     @Published var hasBackup = false
@@ -157,6 +175,7 @@ final class R2WatchPairingModel: ObservableObject {
             ? (state.activeMaxVersion ?? R2WatchPairingStore.defaultTargetMaxVersion)
             : R2WatchPairingStore.defaultTargetMaxVersion
         unlockLegacy = state.legacyOn
+        legacyPartial = state.legacyPartial
         baselineNewer = unlockNewer
         baselineMax = targetMax
         baselineLegacy = unlockLegacy
@@ -181,6 +200,7 @@ final class R2WatchPairingModel: ObservableObject {
                 baselineNewer = unlockNewer
                 baselineMax = targetMax
                 baselineLegacy = unlockLegacy
+                legacyPartial = state.legacyPartial
                 status = LilaCopy.localized(
                     "已写入并回读确认。重新打开手表 App 尝试配对；若配对服务自开机以来已缓存旧兼容表，重启 iPhone 一次。",
                     "Written and verified by read-back. Reopen the Watch app to pair; if the pairing service has cached the old table since boot, restart your iPhone once.")
@@ -278,6 +298,12 @@ struct R2WatchPairingView: View {
                     Text(LilaCopy.localized("配对停更 / 老款手表", "Pair a retired / older Watch"))
                 }
                 .disabled(model.busy)
+                if model.legacyPartial {
+                    Text(LilaCopy.localized(
+                        "记录不完整：磁盘上的老款配对键只有一部分符合，当前按未完全开启处理；打开开关并保存可写齐，或关闭并保存可清干净。",
+                        "Incomplete record: only some of the legacy pairing keys on disk match, so this is treated as not fully on. Turn it on and save to complete the set, or off and save to clear it."))
+                        .font(.caption).foregroundStyle(.orange)
+                }
             } header: {
                 Text(LilaCopy.localized("老款手表", "Older Watch"))
             } footer: {

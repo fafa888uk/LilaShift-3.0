@@ -89,11 +89,67 @@ enum RingtoneLibraryMapping {
         return dict
     }
 
-    private static func backupCurrentPlist() {
-        guard let data = (try? Hotd0g.readOptional(plistPath)) ?? nil else { return }
-        try? FunToolsPaths.ensure(FunToolsPaths.backups)
-        try? data.write(to: FunToolsPaths.backups.appendingPathComponent(
-            "Ringtones.plist.bak"), options: .atomic)
+    /// Missing and unreadable are different states for a
+    /// writer: merging into an empty reading of a plist that
+    /// exists but cannot be parsed would erase every other
+    /// tone's entry. Writers consult this before touching
+    /// anything; read-only callers keep using readRoot().
+    enum RootState {
+        case missing
+        case unreadable
+        case loaded([String: Any])
+    }
+
+    static func readRootState() -> RootState {
+        guard Hotd0g.fileExists(plistPath) else { return .missing }
+        guard let data = (try? Hotd0g.readOptional(plistPath)) ?? nil,
+              let object = try? PropertyListSerialization.propertyList(
+                from: data, options: [], format: nil),
+              let dict = object as? [String: Any] else { return .unreadable }
+        return .loaded(dict)
+    }
+
+    /// Backs the current plist up under a timestamped name so
+    /// successive imports keep successive restore points
+    /// instead of overwriting one fixed file. Returns false
+    /// when a plist exists but the backup could not be
+    /// written — callers must stop rather than modify the
+    /// index with no way back.
+    @discardableResult
+    private static func backupCurrentPlist() -> Bool {
+        guard let data = (try? Hotd0g.readOptional(plistPath)) ?? nil else {
+            return !Hotd0g.fileExists(plistPath)
+        }
+        do {
+            try FunToolsPaths.ensure(FunToolsPaths.backups)
+            let stamp = Int(Date().timeIntervalSince1970)
+            try data.write(to: FunToolsPaths.backups.appendingPathComponent(
+                "Ringtones-\(stamp).plist.bak"), options: .atomic)
+            return true
+        } catch { return false }
+    }
+
+    /// The newest timestamped backup, for the restore entry
+    /// point; nil when none exists.
+    static func latestBackupURL() -> URL? {
+        let names = (try? FileManager.default.contentsOfDirectory(
+            atPath: FunToolsPaths.backups.path)) ?? []
+        return names.filter { $0.hasPrefix("Ringtones-") && $0.hasSuffix(".plist.bak") }
+            .sorted().last
+            .map { FunToolsPaths.backups.appendingPathComponent($0) }
+    }
+
+    /// Writes a chosen backup back over the live plist and
+    /// verifies by read-back.
+    @discardableResult
+    static func restoreLatestBackup() -> Bool {
+        guard let url = latestBackupURL(),
+              let data = try? Data(contentsOf: url) else { return false }
+        do {
+            try Hotd0g.write(plistPath, data)
+        } catch { return false }
+        guard let back = (try? Hotd0g.readOptional(plistPath)) ?? nil else { return false }
+        return back == data
     }
 
     private static func writeAndVerify(root: [String: Any],
@@ -118,13 +174,21 @@ enum RingtoneLibraryMapping {
         Hotd0g.consumeSavedTokens()
         let entry = makeEntry(fileName: fileName, displayName: displayName,
                               durationSeconds: durationSeconds)
-        backupCurrentPlist()
-        let merged = mergedPlist(root: readRoot(), entry: entry)
+        let root: [String: Any]
+        switch readRootState() {
+        case .unreadable: return false
+        case .missing: root = [:]
+        case .loaded(let loaded): root = loaded
+        }
+        guard backupCurrentPlist() else { return false }
+        let merged = mergedPlist(root: root, entry: entry)
         return writeAndVerify(root: merged) { root in
             guard let tones = root["Ringtones"] as? [String: Any],
                   let stored = tones[fileName] as? [String: Any] else { return false }
             return (stored["GUID"] as? String) == entry.guid
                 && (stored["Name"] as? String) == entry.name
+                && ((stored["Total Time"] as? NSNumber)?.doubleValue
+                    ?? (stored["Total Time"] as? Double)) == entry.totalTime
         }
     }
 
@@ -132,8 +196,14 @@ enum RingtoneLibraryMapping {
     @discardableResult
     static func unregister(fileName: String) -> Bool {
         Hotd0g.consumeSavedTokens()
-        backupCurrentPlist()
-        let pruned = removingFromPlist(root: readRoot(), fileName: fileName)
+        let root: [String: Any]
+        switch readRootState() {
+        case .unreadable: return false
+        case .missing: return true
+        case .loaded(let loaded): root = loaded
+        }
+        guard backupCurrentPlist() else { return false }
+        let pruned = removingFromPlist(root: root, fileName: fileName)
         return writeAndVerify(root: pruned) { root in
             ((root["Ringtones"] as? [String: Any]) ?? [:])[fileName] == nil
         }

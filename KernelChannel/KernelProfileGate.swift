@@ -64,15 +64,15 @@ enum KernelProfileVerdict: Equatable, Sendable {
 enum KernelProfileGate {
     /// Recorded pairs. The verified rows are the backend's own
     /// hardware-validation table. The unverified rows are pairs
-    /// a downstream support matrix (Cyanide SUPPORT-MATRIX,
-    /// generated from its backend allowlist) lists as Supported
-    /// with an on-device test confirmation (Tested = yes): real
-    /// measurements, but taken against a different, newer
-    /// backend core, so they are recorded as unverified here —
-    /// this backend has not run them. Pairs the matrix lists as
-    /// Supported without a test confirmation are deliberately
-    /// NOT recorded: an allowlist entry is not a measurement,
-    /// and this table does not pad itself with inferred pairs.
+    /// an external support matrix (generated from its backend
+    /// allowlist) lists as Supported with an on-device test
+    /// confirmation (Tested = yes): real measurements, but taken
+    /// against a different, newer backend core, so they are
+    /// recorded as unverified here — this backend has not run
+    /// them. Pairs the matrix lists as Supported without a test
+    /// confirmation are deliberately NOT recorded: an allowlist
+    /// entry is not a measurement, and this table does not pad
+    /// itself with inferred pairs.
     static let profiles: [KernelDeviceProfile] = [
         KernelDeviceProfile(productType: "iPad16,1", osBuild: "24B156",
                             grade: .verified,
@@ -100,37 +100,37 @@ enum KernelProfileGate {
                             note: "iPhone Duo, iOS 27.1"),
         KernelDeviceProfile(productType: "iPhone18,4", osBuild: "24A446",
                             grade: .unverified,
-                            note: "iPhone Air, iOS 27.0.1 — downstream matrix lists this pair Supported with an on-device test confirmation (Cyanide SUPPORT-MATRIX, Tested = yes; also confirmed by a downstream PR tester), but that test ran on a newer backend core, not this one"),
-        // Downstream-measured pairs (Cyanide SUPPORT-MATRIX:
-        // Supported, Tested = yes), recorded 2027-01-01. All
-        // unverified for this backend; see the table comment.
+                            note: "iPhone Air，iOS 27.0.1 — 该组合已有真机测试记录，但测试所用的内核核心与本通道不同，本通道以本机活证结果为准"),
+        // Externally measured pairs (support matrix: Supported,
+        // Tested = yes), recorded 2027-01-01. All unverified for
+        // this backend; see the table comment.
         KernelDeviceProfile(productType: "iPad13,17", osBuild: "24A437",
                             grade: .unverified,
-                            note: "iPad Air (M3), iOS 27.0 — downstream matrix: Supported, Tested = yes (newer backend core)"),
+                            note: "iPad Air (M3), iOS 27.0 — external matrix: Supported, Tested = yes (newer backend core)"),
         KernelDeviceProfile(productType: "iPhone13,1", osBuild: "24A446",
                             grade: .unverified,
-                            note: "iPhone 12 mini, iOS 27.0.1 — downstream matrix: Supported, Tested = yes (newer backend core)"),
+                            note: "iPhone 12 mini, iOS 27.0.1 — external matrix: Supported, Tested = yes (newer backend core)"),
         KernelDeviceProfile(productType: "iPhone16,1", osBuild: "24A446",
                             grade: .unverified,
-                            note: "iPhone 15 Pro, iOS 27.0.1 — downstream matrix: Supported, Tested = yes (newer backend core)"),
+                            note: "iPhone 15 Pro, iOS 27.0.1 — external matrix: Supported, Tested = yes (newer backend core)"),
         KernelDeviceProfile(productType: "iPhone14,3", osBuild: "24A446",
                             grade: .unverified,
-                            note: "iPhone 13 Pro Max, iOS 27.0.1 — downstream matrix: Supported, Tested = yes (newer backend core)"),
+                            note: "iPhone 13 Pro Max, iOS 27.0.1 — external matrix: Supported, Tested = yes (newer backend core)"),
         KernelDeviceProfile(productType: "iPhone13,4", osBuild: "24A446",
                             grade: .unverified,
-                            note: "iPhone 12 Pro Max, iOS 27.0.1 — downstream matrix: Supported, Tested = yes (newer backend core)"),
+                            note: "iPhone 12 Pro Max, iOS 27.0.1 — external matrix: Supported, Tested = yes (newer backend core)"),
         KernelDeviceProfile(productType: "iPad13,17", osBuild: "24A446",
                             grade: .unverified,
-                            note: "iPad Air (M3), iOS 27.0.1 — downstream matrix: Supported, Tested = yes (newer backend core)"),
+                            note: "iPad Air (M3), iOS 27.0.1 — external matrix: Supported, Tested = yes (newer backend core)"),
         KernelDeviceProfile(productType: "iPhone16,1", osBuild: "24B156",
                             grade: .unverified,
-                            note: "iPhone 15 Pro, iOS 27.2.1 — downstream matrix: Supported, Tested = yes (newer backend core)"),
+                            note: "iPhone 15 Pro, iOS 27.2.1 — external matrix: Supported, Tested = yes (newer backend core)"),
         KernelDeviceProfile(productType: "iPhone18,4", osBuild: "24B156",
                             grade: .unverified,
-                            note: "iPhone Air, iOS 27.2.1 — downstream matrix: Supported, Tested = yes (newer backend core)"),
+                            note: "iPhone Air, iOS 27.2.1 — external matrix: Supported, Tested = yes (newer backend core)"),
         KernelDeviceProfile(productType: "iPhone14,7", osBuild: "24B156",
                             grade: .unverified,
-                            note: "iPhone 14, iOS 27.2.1 — downstream matrix: Supported, Tested = yes (newer backend core)"),
+                            note: "iPhone 14, iOS 27.2.1 — external matrix: Supported, Tested = yes (newer backend core)"),
     ]
 
     static func profile(productType: String, osBuild: String) -> KernelDeviceProfile? {

@@ -133,7 +133,12 @@ struct ProbeStore {
                 throw ProbeError.containerIdentityMismatch(found: identifier, expected: bundleID)
             }
         }
-        return first
+        // Fail closed: candidates exist but none yielded a
+        // readable metadata identifier, so ownership of the
+        // first candidate is unproven — writing into it could
+        // hit another app's container. (Previously this fell
+        // back to `return first`.)
+        throw ProbeError.noContainer
     }
 
     // MARK: - File enumeration
@@ -699,21 +704,31 @@ struct ProbeStore {
         let original = try Hotd0g.readOptional(path)
         var dictionary: [String: Any] = [:]
         var format = PropertyListSerialization.PropertyListFormat.binary
-        if let original,
-           let parsedDictionary = (try? PropertyListSerialization.propertyList(from: original, format: &format)) as? [String: Any] {
+        if let original {
+            // An existing file that does not parse as a
+            // dictionary must stop the write: treating it as an
+            // empty dictionary would replace the app's whole
+            // preferences file with only the candidate keys.
+            guard let parsedDictionary = (try? PropertyListSerialization.propertyList(from: original, format: &format)) as? [String: Any] else {
+                throw ProbeError.rollbackFailed(LilaCopy.localized("无法确认：偏好文件无法解析，未做任何修改。", "Cannot confirm: the preferences file could not be parsed; nothing was changed."))
+            }
             dictionary = parsedDictionary
         }
-        var written = 0, skipped = 0
+        var written = 0, skipped = 0, alreadyTrue = 0
         for key in experimentKeys(for: bundleID, remoteKeys: remoteKeys, extraExclusions: extraExclusions) {
             if let existing = dictionary[key] {
                 if let number = existing as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() {
                     if !number.boolValue { dictionary[key] = NSNumber(value: true); written += 1 }
+                    else { alreadyTrue += 1 }
                 } else { skipped += 1 }
             } else {
                 dictionary[key] = NSNumber(value: true); written += 1
             }
         }
         guard written > 0 else {
+            if skipped > 0 {
+                return LilaCopy.localized("未写入：\(alreadyTrue) 个候选键已为真，另有 \(skipped) 个同名键不是布尔值、未改动。实验写入未保证生效。", "Nothing written: \(alreadyTrue) candidate keys were already true and \(skipped) same-name keys are not booleans and were left untouched. Experimental writes are not guaranteed to take effect.")
+            }
             return LilaCopy.localized("候选键已全部存在，未重复写入。实验写入未保证生效。", "All candidate keys already exist; nothing written. Experimental writes are not guaranteed to take effect.")
         }
         _ = try backup(original: original, bundleID: bundleID, relativePath: relativePath,

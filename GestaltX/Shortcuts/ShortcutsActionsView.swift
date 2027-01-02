@@ -89,8 +89,18 @@ struct ShortcutsActionsView: View {
             }
 
             Section {
+                // Reserved gates with no consumer yet: shown
+                // for the record, but not operable — a switch
+                // the user can flip that changes nothing is a
+                // fake control, so both stay disabled and
+                // labelled until the file actions land.
                 Toggle(LilaCopy.localized("允许快捷指令读取文件", "Allow Shortcuts to read files"), isOn: $fileReadEnabled)
+                    .disabled(true)
                 Toggle(LilaCopy.localized("允许快捷指令写入文件", "Allow Shortcuts to write files"), isOn: $fileWriteEnabled)
+                    .disabled(true)
+                Text(LilaCopy.localized("尚未提供：文件类动作上线后开关才会生效。",
+                                        "Not provided yet: these switches take effect only when the file actions land."))
+                    .font(.caption).foregroundStyle(.orange)
             } header: {
                 Text(LilaCopy.localized("文件类动作门控（预留）", "File action gates (reserved)"))
             } footer: {

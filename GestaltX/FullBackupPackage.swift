@@ -160,7 +160,8 @@ enum FullBackupPackage {
                 found[entry.path] = bytes
             }
         }
-        guard let manifest, manifest.format == formatID else {
+        guard let manifest, manifest.format == formatID,
+              manifest.formatVersion == 1 else {
             throw PackageError.invalidPackage
         }
         for item in manifest.items {

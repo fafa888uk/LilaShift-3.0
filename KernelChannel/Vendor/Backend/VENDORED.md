@@ -22,8 +22,8 @@ lifetime rules now come exclusively from upstream Terminus.
 
 ## Additive RemoteCall integration
 
-`Sources/RemoteCall/demo_target.{h,m}` and
-`Sources/RemoteCall/remotecall/{layout.h,duo_milestone.*,duo_worker_io.*}` are
+`Vendor/RemoteCall/demo_target.{h,m}` and
+`Vendor/RemoteCall/remotecall/{layout.h,duo_milestone.*,duo_worker_io.*}` are
 copied from upstream `demo/app/`. The only local change is an additive
 operation-callback API in `duo_milestone.h/.m`
 (`krw_duo_perform_operation` and `RCDuoRemote*` helpers) so Facet can run
@@ -152,3 +152,16 @@ Retained local semantics (divergences from the source tree):
 - RCDemoResolveTarget is wired into the facade: session start
   runs it, and the remote-call surface plus the facade
   primitives (KernelPrimitives) stay gated on a passed proof.
+
+## 6.4.13 audit addition — vetted static rows (RemoteCall)
+
+`Vendor/RemoteCall/demo_target.m` now carries a minimal vetted
+row table (RCVettedRows): exact (machine, build) selection,
+hint-only use. The single row is iPhone18,4 / 24A446 with
+kstackptr 0x150 (from the GPL-3.0 offsets_24a94425.h of the
+source tree in THIRD_PARTY_NOTICES entry 20) and slide field
+0x644 inherited from that build's base table (entry 21).
+Adoption requires the live scan's own pointed re-check to
+confirm the value; unlisted pairs are unaffected. The two
+kstackptr failure shapes (zero candidates vs. tie) now report
+separately, with counts.
