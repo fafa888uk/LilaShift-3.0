@@ -135,7 +135,6 @@ public final class FavoriteLocationStore {
                 ),
             ]
         }
-        return decoded
     }
 
     /// Saves and verifies by reading back. Returns whether

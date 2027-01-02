@@ -1127,7 +1127,7 @@ final class NetworkHubModel {
         // that points somewhere else, is a failed export, not
         // a file the user discovers is broken in another app.
         let text = node.export
-        guard let parsed = try? HubParsedSubscription.parse(Data(text.utf8)),
+        guard let parsed = try? HubSubscriptionParser.parse(Data(text.utf8)),
               parsed.nodes.contains(where: {
                   $0.host.lowercased() == node.host.lowercased() && $0.port == node.port
               }) else {
