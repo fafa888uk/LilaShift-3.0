@@ -45,8 +45,13 @@ import IDevice
 /// `DVTPairingPortDiscovery` implements that fallback, and a
 /// port it validates is recorded here so the probe, the
 /// pair-verify and the tunnel create all dial the same
-/// endpoint. The override is in-memory only: every app
-/// launch starts from the default port again.
+/// endpoint. The validated port is also persisted with the
+/// pairing record (`DVTPairingStore`) and seeded back on
+/// first use after a launch, so a cold start dials it ahead
+/// of the default instead of starting from the default alone
+/// and depending on a fresh discovery round. A stale seed
+/// costs one fast refused connection: the probe's candidate
+/// order always re-tests the default right behind it.
 enum DVTLoopbackEndpoint {
     static let host = "10.7.0.1"
     static let port: UInt16 = 49152
@@ -57,28 +62,49 @@ enum DVTLoopbackEndpoint {
 
     private static let discoveredPortLock = NSLock()
     private static var discoveredPort: UInt16?
+    private static var seededPersistedPort = false
 
     /// The port the engine actually dials: the discovered
     /// port once discovery has validated one, else the
-    /// default. Never persisted — a stale override must not
-    /// survive a reboot that may hand the listener 49152
-    /// again.
+    /// default. On first use after a launch the persisted
+    /// record of the last validated port seeds the override
+    /// (see the type comment); a seed is only ever a dial
+    /// candidate — the probe validates an answer before
+    /// pair-verify relies on it, exactly as with a port
+    /// discovered in this process.
     static var effectivePort: UInt16 {
-        discoveredPortLock.withLock { discoveredPort ?? port }
+        discoveredPortLock.withLock {
+            if discoveredPort == nil, !seededPersistedPort {
+                seededPersistedPort = true
+                if let persisted = (try? DVTPairingStore().loadVerifiedServicePort()) ?? nil,
+                   persisted != port {
+                    discoveredPort = persisted
+                }
+            }
+            return discoveredPort ?? port
+        }
     }
 
     /// Records a port that discovery found AND the loopback
     /// probe validated (something answered there through the
     /// tunnel). Callers must not record an unprobed port.
+    /// The record is persisted at the same moment, so the
+    /// next cold start seeds from it; persistence is a hint
+    /// for the dial order, never pairing material, so a
+    /// Keychain failure here must not fail the probe — the
+    /// in-memory record still stands for this process.
     static func noteDiscoveredPort(_ candidate: UInt16) {
         guard candidate != port else { return }
         discoveredPortLock.withLock { discoveredPort = candidate }
+        try? DVTPairingStore().saveVerifiedServicePort(candidate)
     }
 
     /// Drops the override (tests, and any future "forget"
-    /// flow that must return the engine to first principles).
+    /// flow that must return the engine to first principles),
+    /// in memory and in the persisted record alike.
     static func resetDiscoveredPort() {
         discoveredPortLock.withLock { discoveredPort = nil }
+        try? DVTPairingStore().deleteVerifiedServicePort()
     }
 }
 
