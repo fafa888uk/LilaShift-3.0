@@ -2,6 +2,15 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.4.13] - Build 60000050
+
+- Full-source audit release: every module re-checked against its upstream sources, with the signing chain walked end to end on the real failure case (WeChat 8.0.80, bound profile, rename re-sign). Signing preflight, execution and read-back now share one set of invariants; the archive verifier de-duplicates executables and the protected-extension strip is idempotent.
+- In-app update: team compatibility is checked before the download starts, every failure reason carries its own next step, and failures that cannot be fixed on-device link straight to this device's page on the direct-install site.
+- App Glass experiments: the support banner and the write buttons now agree — on builds where the file channel is blocked the experiment writes are disabled with the reason shown, and "already present" is only ever reported from a real read-back of the target app's preference file.
+- Device reading: the iOS 27.3.1 stable-route copy is patch-aware, the library-missing and legacy-route failures have their own wording, and the DVT pairing diagnostics name the failing stage with its FFI codes.
+- Kernel channel lab: the live proof on iPhone Air (iPhone18,4, iOS 27.0.1) was traced to the missing listed-build static rows; a minimal vetted row set is restored as a hint only (exact build match, pointed re-check, fail-closed otherwise), and the two kstackptr failure shapes now report separately with counts.
+- Dozens of smaller audit fixes: no more silent failures in file operations, backups, icon/badge/wallet tooling and settings transfer; empty pages show an empty state with a reason; dead settings and an unimplemented statistics toggle were removed rather than left as decoration.
+
 ## [6.4.12] - Build 60000049
 
 - Signing keeps the original bundle ID by default: renaming only happens after explicit confirmation when the chosen profile does not cover the original ID, and the signing page states up front whether this run renames, and to what. Wildcard profiles are recognized automatically — the original ID, every extension and the profile's full entitlements are used as-is.
