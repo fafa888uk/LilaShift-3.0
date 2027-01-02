@@ -135,10 +135,16 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
             // missing profile, and the anchor must not paper
             // over it. LilaShift's own components never take
             // this path.
+            let derivationDiagnosis: Bool
+            switch diagnosis {
+            case .identifierMismatch, .identifierAndCertificateMismatch:
+                derivationDiagnosis = true
+            default:
+                derivationDiagnosis = false
+            }
             if source != pending.bundleID, let anchor,
                !SigningPolicy.requiredIDs.contains(target),
-               diagnosis == .identifierMismatch
-                || diagnosis == .identifierAndCertificateMismatch {
+               derivationDiagnosis {
                 return Self(id: source, target: target, status: status(of: anchor))
             }
             let status: Status
