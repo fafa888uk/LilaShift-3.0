@@ -328,7 +328,15 @@ actor NetworkHubVault {
         // instead of a silent divergence.
         let written = try Self.read(file)
         let roundTripped = try Self.open(written, key: key)
-        guard roundTripped == library else { throw HubError.storageFailure }
+        // HubLibrary carries no Equatable conformance, and adding
+        // one would ripple through every public model type in its
+        // graph for this single call site. Compare encodings
+        // instead: the value read back must re-encode to the exact
+        // bytes `seal` produced from the value that was saved —
+        // the strongest statement a vault read-back can make.
+        guard try JSONEncoder().encode(roundTripped) == JSONEncoder().encode(library) else {
+            throw HubError.storageFailure
+        }
         loaded = library
         return library
     }
