@@ -94,13 +94,22 @@ struct AuroraRootView: View {
             // respring; expiry restores the native size.
             ResolutionWatchdogCenter.shared.noteAppLaunched()
             SharedLocalization.mirrorSelection(appLanguage)
-            // The three due checks go through the foreground
-            // coordinator: this .task and the didBecomeActive
-            // below both fire on a cold launch, and only one
-            // coordinated round may run.
-            await ForegroundChecksCoordinator.shared.runDueChecks()
-            if cloudRestoreCandidate == nil {
-                cloudRestoreCandidate = await CloudBackupAuto.availableRestore()
+            // The due checks are scheduled past the first
+            // frame instead of running inside the launch
+            // window: the round — the source auto-update's
+            // network pass first — used to compete with the
+            // first screen for the main actor. One runloop
+            // turn lets the frame commit before the round
+            // starts; the coordinator's own spacing still
+            // coalesces this trigger with the didBecomeActive
+            // one below. The cloud-restore candidate check
+            // rides along behind the round, as before.
+            Task {
+                await Task.yield()
+                await ForegroundChecksCoordinator.shared.runDueChecks()
+                if cloudRestoreCandidate == nil {
+                    cloudRestoreCandidate = await CloudBackupAuto.availableRestore()
+                }
             }
         }
         .alert(L("Cloud Backup"), isPresented: Binding(get: { cloudRestoreResult != nil },

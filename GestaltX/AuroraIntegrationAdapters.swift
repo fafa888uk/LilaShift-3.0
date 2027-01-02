@@ -48,6 +48,20 @@ final class AppDocumentSession: ObservableObject {
         }
     }
 
+    /// Starts the backup-index warm-up without making the
+    /// caller wait for it. At launch the intake used to await
+    /// the whole index scan before the automatic device read
+    /// could start, which put seconds of disk work on the
+    /// read's critical path; the two have no data dependency,
+    /// so the warm-up now runs alongside, and the
+    /// preparation's own coalescing lets a later consumer
+    /// (the backups page) await the same round through
+    /// `prepareBackupIndex()` instead of starting another.
+    @MainActor
+    func warmBackupIndex() {
+        Task { await prepareBackupIndex() }
+    }
+
     /// Silent automatic entry is session-scoped. Explicit "Read" actions
     /// are still handled by the existing manager and may always be retried.
     @MainActor
