@@ -527,6 +527,7 @@ enum RestoreEngine {
                     createPreWriteBackup: (DocumentSnapshot) async throws -> BackupRecord,
                     execute: (BackupRecord, BackupRecord) async throws -> GestaltDocument,
                     readBack: () async throws -> GestaltDocument,
+                    rollback: (BackupRecord) async -> Bool = { _ in false },
                     accessGranted: @Sendable () -> Bool = { false }) async -> Report {
         var outcomes: [StepOutcome] = []
         var preWriteBackup: BackupRecord?
@@ -647,11 +648,26 @@ enum RestoreEngine {
             record(.execute, false, L("Pre-write backup missing. No system changes were made."))
             return abort(L("pre-write backup missing"))
         }
+        // A write that failed midway, or whose read-back does
+        // not match, must not leave the device in the
+        // half-restored state: the pre-write backup is written
+        // back automatically and the rollback's own result is
+        // recorded in the failing step's detail — success is
+        // never claimed for the rollback either; its outcome
+        // is stated, and on failure the pre-write backup stays
+        // in the library for a manual restore.
+        func rollbackNote() async -> String {
+            if await rollback(preWrite) {
+                return L("Rolled back to the pre-write backup automatically.")
+            }
+            return L("Automatic rollback FAILED — restore the pre-write backup manually from the backup library.")
+        }
         let restored: GestaltDocument
         do {
             restored = try await execute(plan.record, preWrite)
         } catch {
-            record(.execute, false, error.localizedDescription)
+            let note = await rollbackNote()
+            record(.execute, false, error.localizedDescription + " " + note)
             return abort(L("restore execution failed"))
         }
         record(.execute, true, AL("Write completed. Verification follows."))
@@ -661,11 +677,13 @@ enum RestoreEngine {
         do {
             let reread = try await readBack()
             guard reread.matches(restored) else {
-                record(.readBackVerify, false, L("The write did not match the readback."))
+                let note = await rollbackNote()
+                record(.readBackVerify, false, L("The write did not match the readback.") + " " + note)
                 return abort(L("read-back mismatch"))
             }
         } catch {
-            record(.readBackVerify, false, error.localizedDescription)
+            let note = await rollbackNote()
+            record(.readBackVerify, false, error.localizedDescription + " " + note)
             return abort(L("read-back failed"))
         }
         record(.readBackVerify, true, L("Readback: verified."))

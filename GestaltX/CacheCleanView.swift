@@ -600,7 +600,10 @@ struct CacheCleanSections: View {
         guard let app = apps.first(where: { $0.bundleID == rule.bundleID })
                 ?? W6CrossAppBrowser.installedApps()
                     .first(where: { $0.bundleID == rule.bundleID }),
-              let root = app.containerURL else { return }
+              let root = app.containerURL else {
+            messages[rule.bundleID] = L("The app container could not be opened; the access channel is unavailable on this device or iOS version.")
+            return
+        }
         isWorking = true
         Task.detached(priority: .userInitiated) {
             let result = CacheCleanEngine.cleanFolder(
@@ -611,6 +614,13 @@ struct CacheCleanSections: View {
                         bundleID: rule.bundleID, appName: rule.appName,
                         relativePath: rule.relativePath,
                         freedBytes: result.freedBytes, date: Date()))
+                } else {
+                    // A failed custom-folder clean used to
+                    // vanish silently; the row now carries the
+                    // reason like the single-app path does.
+                    messages[rule.bundleID] = String(
+                        format: L("Clean failed: %@"),
+                        result.failures.first ?? L("The app container could not be opened; the access channel is unavailable on this device or iOS version."))
                 }
                 measureCustomRules()
                 isWorking = false
@@ -625,8 +635,13 @@ struct CacheCleanSections: View {
         let rules = customRules
         Task.detached(priority: .userInitiated) {
             var logEntries: [CacheCleanLogEntry] = []
+            var failureMessages: [String: String] = [:]
             for app in chosen {
-                guard let root = app.containerURL else { continue }
+                guard let root = app.containerURL else {
+                    failureMessages[app.bundleID] =
+                        L("The app container could not be opened; the access channel is unavailable on this device or iOS version.")
+                    continue
+                }
                 let result = CacheCleanEngine.cleanAppCache(
                     containerRoot: root,
                     expectedIdentities: scanIdentities[app.bundleID] ?? [:])
@@ -635,6 +650,10 @@ struct CacheCleanSections: View {
                         bundleID: app.bundleID, appName: app.name,
                         relativePath: "", freedBytes: result.freedBytes,
                         date: Date()))
+                } else {
+                    failureMessages[app.bundleID] = String(
+                        format: L("Clean failed: %@"),
+                        result.failures.first ?? L("The app container could not be opened; the access channel is unavailable on this device or iOS version."))
                 }
                 for path in CacheCleanCustomRuleStore.alwaysSelectedPaths(
                     forBundleID: app.bundleID, in: rules) {
@@ -645,12 +664,23 @@ struct CacheCleanSections: View {
                             bundleID: app.bundleID, appName: app.name,
                             relativePath: path,
                             freedBytes: folderResult.freedBytes, date: Date()))
+                    } else if failureMessages[app.bundleID] == nil {
+                        failureMessages[app.bundleID] = String(
+                            format: L("Clean failed: %@"),
+                            folderResult.failures.first ?? L("The app container could not be opened; the access channel is unavailable on this device or iOS version."))
                     }
                 }
             }
             await MainActor.run {
                 for entry in logEntries.reversed() {
                     cleanLog = CacheCleanLogStore.append(entry)
+                }
+                // Per-item outcomes are written back to the
+                // rows: a batch clean that failed for one app
+                // says so on that app's row instead of the
+                // selection just clearing in silence.
+                for (bundleID, message) in failureMessages {
+                    messages[bundleID] = message
                 }
                 selection = []
                 isWorking = false

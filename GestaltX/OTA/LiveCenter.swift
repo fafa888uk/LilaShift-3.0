@@ -243,7 +243,7 @@ struct LiveSections: View {
             Button(LilaCopy.localized("恢复内置资源", "Restore built-in resources"), role: .destructive) { pending = .reset }
                 .disabled(live.busy)
         } header: {
-            Text(verbatim: "Live Update")
+            Text(LilaCopy.localized("实时资源更新", "Live Update"))
         }
         .confirmationDialog(LilaCopy.localized("请先完成编辑或写入操作，再切换资源。", "Finish editing or writing before changing resources."),
                             isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),

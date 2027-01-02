@@ -10,8 +10,20 @@ private func fontText(_ chinese: String, _ english: String) -> String {
 
 private func fontFailure(_ error: Error) -> String {
     if let issue = error as? FontLibraryIssue { return issue.localizedDescription }
+    if error is CancellationError {
+        return fontText("已取消，字体库未改变。", "Cancelled. The font library was not changed.")
+    }
+    let ns = error as NSError
+    if ns.domain == NSCocoaErrorDomain, ns.code == NSFileReadNoPermissionError || ns.code == NSFileWriteNoPermissionError {
+        return fontText("没有访问这个文件的权限。请从「文件」中重新选择，并允许访问。",
+                        "No permission to access that file. Pick it again in Files and allow access.")
+    }
+    // Keep the actionable guidance, but carry the system's
+    // own reason as a detail instead of replacing every
+    // failure with the same storage guess.
     return fontText("文件读取或保存失败。请确认已下载到本机，且有足够的可用空间。",
                     "Could not read or save the file. Check that it is downloaded and that storage is available.")
+        + "（" + error.localizedDescription + "）"
 }
 
 private struct FontProfileDocument: FileDocument {

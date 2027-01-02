@@ -635,13 +635,22 @@ enum CarPlayWallpaperStore {
         FacetLog.shared.append("[carplay] restored \(entry.fileName), read-back verified")
     }
 
-    static func restoreAll(entries: [CarPlayCacheEntry]) throws -> Int {
+    /// Batch restore collects per-item results instead of
+    /// throwing at the first failure: one bad entry must not
+    /// discard the count of the ones already restored, and
+    /// the caller reports both halves.
+    static func restoreAll(entries: [CarPlayCacheEntry]) -> (restored: Int, failures: [String]) {
         var restored = 0
+        var failures: [String] = []
         for entry in entries where entry.hasBackup && entry.isReplaced {
-            try restore(entry: entry)
-            restored += 1
+            do {
+                try restore(entry: entry)
+                restored += 1
+            } catch {
+                failures.append("\(entry.fileName): \(error.localizedDescription)")
+            }
         }
-        return restored
+        return (restored, failures)
     }
 
     /// 清除全部壁纸缓存与原图备份（破坏性，调用方必须二次确认）。

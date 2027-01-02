@@ -1130,8 +1130,23 @@ final class NetworkHubTunnelController {
                     }
                 }
                 updateStatus()
-                error = hubText("连接未能建立，已保持断开。请检查节点可用性与签名权限后重试。",
-                                "The connection could not be established and remains disconnected. Check the node and signing entitlements, then try again.")
+                let failureStage = HubTunnelDiagnostics.latestStartFailureStage(session: activeDiagnosticsSession)
+                let stageCopy: String
+                switch failureStage {
+                case "resolve":
+                    stageCopy = hubText("连接未能建立，已保持断开：隧道扩展没能取得一份有效配置（配置解析失败）。请在紫序里重新选一次节点再连接；反复出现请导出诊断日志反馈。",
+                                        "The connection could not be established and remains disconnected: the tunnel extension could not resolve a valid configuration. Pick the node again in LilaShift and reconnect; if it keeps happening, export the diagnostics log when reporting it.")
+                case "settings":
+                    stageCopy = hubText("连接未能建立，已保持断开：系统拒绝了隧道网络设置。请确认本机 VPN 配置未被其它应用占用后重试；反复出现请重启设备再试。",
+                                        "The connection could not be established and remains disconnected: iOS rejected the tunnel network settings. Make sure no other app holds this device's VPN configuration, then retry; if it keeps happening, restart the device.")
+                case "core":
+                    stageCopy = hubText("连接未能建立，已保持断开：代理核心启动失败，节点配置可能不受支持或已损坏。请换一个节点重试，或重新导入该节点。",
+                                        "The connection could not be established and remains disconnected: the proxy core failed to start, so the node configuration may be unsupported or damaged. Try another node, or re-import this one.")
+                default:
+                    stageCopy = hubText("连接未能建立，已保持断开。请检查节点可用性与签名权限后重试。",
+                                        "The connection could not be established and remains disconnected. Check the node and signing entitlements, then try again.")
+                }
+                error = stageCopy
                     + (disableFailed
                         ? hubText("另外，自动重连关闭保存失败，系统仍可能尝试自动重连；请在系统设置中关闭该 VPN 的按需连接。",
                                   " Also, saving auto-reconnect off failed and the system may still try to reconnect; turn off on-demand for this VPN in system settings.")
@@ -2174,7 +2189,7 @@ struct NetworkHubTunnelView: View {
         if form.mode == .rules, canConnect, !tunnel.busy {
             Section(hubText("优先规则", "Priority rules")) {
                 TextEditor(text: Binding(get: { rules }, set: { value in
-                    if HubDefaultRules.isBundledText(value) {
+                    if HubDefaultRules.isBundledOrNearCopy(value) {
                         // The bundled set is a factory asset: it never
                         // enters the editable store. Collapsing to the
                         // sentinel keeps the built-in in force without
@@ -2196,7 +2211,7 @@ struct NetworkHubTunnelView: View {
                         // Legacy stores may hold a copied bundled set
                         // (older builds copied it on "restore"). Collapse
                         // it back to the sentinel on sight.
-                        if HubDefaultRules.isBundledText(rules) { rules = "" }
+                        if HubDefaultRules.isBundledOrNearCopy(rules) { rules = "" }
                     }
                 if rules.isEmpty {
                     Text(hubText("当前未设置自定义规则，连接时将使用内置默认分流规则（国内直连、海外分流，含中国地址集与全局兜底）；导入或输入自己的规则后以自己的为准。GEOIP 的 cn 中国地址集已内置，离线可用。",
@@ -2484,6 +2499,32 @@ enum HubTunnelDiagnostics {
             let trimmed = trimmedLines(existing: existing, appending: line, now: now)
             try? (trimmed.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
         }
+    }
+
+    /// The stage of the newest extension-side start failure
+    /// recorded for this session ("resolve", "settings" or
+    /// "core"), or nil when the extension recorded none the app
+    /// can see. The extension already classifies every start
+    /// failure by stage in this same timeline; the failure copy
+    /// reads it back instead of guessing from the outside.
+    /// Best-effort: the extension writes asynchronously, so a
+    /// just-failed start may not be visible yet — callers fall
+    /// back to the generic copy on nil.
+    static func latestStartFailureStage(session: String?) -> String? {
+        guard let session, let directory = storeDirectory else { return nil }
+        let url = directory.appendingPathComponent(fileName)
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        for line in text.split(separator: "\n", omittingEmptySubsequences: true).reversed() {
+            let line = String(line)
+            guard line.contains("\"actor\":\"ext\""),
+                  line.contains("\"session\":\"\(session)\""),
+                  line.contains("\"event\":\"startFailed\""),
+                  let stageRange = line.range(of: "\"stage\":\"") else { continue }
+            let rest = line[stageRange.upperBound...]
+            guard let end = rest.firstIndex(of: "\"") else { continue }
+            return String(rest[..<end])
+        }
+        return nil
     }
 
     private static var storeDirectory: URL? {

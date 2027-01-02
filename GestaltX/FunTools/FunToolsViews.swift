@@ -185,9 +185,11 @@ struct FunRingtoneView: View {
             if let tone = pendingDelete {
                 Button(ft("删除（先备份）", "Delete (back up first)"), role: .destructive) {
                     pendingDelete = nil
-                    runner.run({ try FunRingtones.delete(tone); return tone.name }) { (deleted: String) in
-                        runner.status = ft("已删除 \(deleted)，备份在紫序文档/FunToolsBackups。",
-                                           "Deleted \(deleted); backup kept in Documents/FunToolsBackups.")
+                    runner.run({ let indexed = try FunRingtones.delete(tone); return (tone.name, indexed) }) { (result: (String, Bool)) in
+                        runner.status = ft("已删除 \(result.0)，备份在紫序文档/FunToolsBackups。",
+                                           "Deleted \(result.0); backup kept in Documents/FunToolsBackups.")
+                            + (result.1 ? "" : ft("但铃声索引条目未能同步移除，设置里可能仍显示一条失效条目，可稍后重试删除。",
+                                                  " But the ringtone index entry could not be removed; Settings may still show a stale entry — retry the delete later."))
                         refresh()
                     }
                 }
@@ -226,6 +228,12 @@ struct FunContainersView: View {
                 if runner.busy { ProgressView() }
             }
             Section(ft("应用容器（\(shown.count)）", "App containers (\(shown.count))")) {
+                if shown.isEmpty {
+                    Text(search.isEmpty
+                         ? ft("还没有读到任何容器：点「重新扫描容器」再试；仍为空时多半是令牌通道不可用，列表下方会给出原因。", "No containers read yet: tap Rescan containers to retry; if it stays empty the token channel is likely unavailable and the reason appears below the list.")
+                         : ft("没有匹配「\(search)」的容器，换个关键词试试。", "No containers match “\(search)”; try another search term."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 ForEach(shown) { container in
                     NavigationLink {
                         FunContainerDetailView(container: container)
@@ -459,7 +467,13 @@ struct FunCacheCleanView: View {
             }
             Button(ft("取消", "Cancel"), role: .cancel) { pendingApp = nil }
         } message: {
-            Text(ft("只删除已测量的缓存文件，删除不可恢复。", "Only measured cache files are deleted, permanently."))
+            if let container = pendingApp {
+                let report = measured[container.id]
+                Text(ft("应用：\(container.bundleID)\n容器：\(container.path)\n将删除 \(report?.entries.count ?? 0) 个文件 · \(FunToolsPaths.bytes(report?.deletableBytes ?? 0))，删除不可恢复。",
+                        "App: \(container.bundleID)\nContainer: \(container.path)\n\(report?.entries.count ?? 0) files · \(FunToolsPaths.bytes(report?.deletableBytes ?? 0)) will be deleted, permanently."))
+            } else {
+                Text(ft("只删除已测量的缓存文件，删除不可恢复。", "Only measured cache files are deleted, permanently."))
+            }
         }
     }
 
@@ -505,6 +519,7 @@ private struct FunSwitchListView: View {
     let domain: PlistDomain
     @StateObject private var runner = FunRunner()
     @State private var states: [String: Bool] = [:]
+    @State private var unknownKeys: Set<String> = []
     @State private var confirmsRestore = false
 
     var body: some View {
@@ -517,9 +532,14 @@ private struct FunSwitchListView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.title)
                             Text(item.detail).font(.caption).foregroundStyle(.secondary)
+                            if unknownKeys.contains(item.key) {
+                                Text(ft("状态未确认：偏好文件读不到，已停用此开关。",
+                                        "State unconfirmed: the preference file cannot be read, so this switch is disabled."))
+                                    .font(.caption).foregroundStyle(.orange)
+                            }
                         }
                     }
-                    .disabled(runner.busy)
+                    .disabled(runner.busy || unknownKeys.contains(item.key))
                 }
                 if runner.busy { ProgressView() }
             }
@@ -551,8 +571,20 @@ private struct FunSwitchListView: View {
 
     private func reload() {
         let items = items
-        runner.run({ Dictionary(uniqueKeysWithValues: items.map { ($0.key, FunSwitches.isOn($0)) }) }) {
-            states = $0
+        runner.run({ () -> ([String: Bool], Set<String>) in
+            var values: [String: Bool] = [:]
+            var unknown: Set<String> = []
+            for item in items {
+                switch FunSwitches.state(of: item) {
+                case .on: values[item.key] = true
+                case .off: values[item.key] = false
+                case .unknown: unknown.insert(item.key)
+                }
+            }
+            return (values, unknown)
+        }) { result in
+            states = result.0
+            unknownKeys = result.1
         }
     }
 
@@ -1013,6 +1045,11 @@ struct FunWiFiShareView: View {
                         Text(ft("固定（存钥匙串）", "Fixed (stored in Keychain)")).tag(FunWiFiPINMode.fixed)
                     }
                     Toggle(ft("允许上传", "Allow uploads"), isOn: $allowUpload)
+                    if !isFolderMode {
+                        Text(ft("已选非共享根目录：该目录下全部文件都会对局域网内知道 PIN 的人可见（全浏览模式只接受浏览器登录密码、不接受链接里带 PIN 的旧书签）。请确认目录里没有私人文件再开始分享。",
+                                "A non-shared root is selected: every file under it becomes visible to anyone on the LAN who knows the PIN (full-browse mode accepts only the browser sign-in password, not old PIN-in-link bookmarks). Check it holds no private files before starting."))
+                            .font(.caption).foregroundStyle(.orange)
+                    }
                     Button {
                         server.start(root: selectedRoot, pinMode: pinMode,
                                      allowUpload: allowUpload)

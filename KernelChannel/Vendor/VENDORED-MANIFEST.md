@@ -1,8 +1,12 @@
 # Vendored manifest — kernel channel backend
 
-Generated 2027-01-01 for the experimental kernel channel (milestone 1).
-Every file below is an unmodified copy; the per-file origin and license
-are recorded here so the bundle can be audited without reading the
+Generated 2027-01-01 for the experimental kernel channel (milestone 1);
+header corrected in the 6.4.13 full-source audit. Most files below are
+unmodified copies, but the tree is not pristine: the RemoteCall
+live-proof layer (demo_target) and the Backend KernelPrimitives /
+KernelLiveProof adaptations are LilaShift-modified, as recorded per
+file in Backend/VENDORED.md. The per-file origin and license are
+recorded here so the bundle can be audited without reading the
 source tree. The channel glue code outside Vendor/ is LilaShift code.
 
 | File | Origin | License |

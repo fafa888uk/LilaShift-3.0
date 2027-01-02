@@ -333,10 +333,13 @@ final class StatusBarStore {
         try Hotd0g.remove(archiveFile)
         log("removed StatusBarOverrides.archive (reboot required; do not respring)")
 
-        let activePath = usesArchive ? archiveFile : file
-        if try Hotd0g.readOptional(activePath) != nil {
-            let name = usesArchive ? "StatusBarOverrides.archive" : "statusBarOverrides"
-            throw StatusBarStoreError.io(L("verification failed:") + " " + name)
+        // Both files are verified gone, not just the active
+        // one: a surviving inactive file is tomorrow's stale
+        // override the moment the system switches surfaces.
+        for (path, name) in [(file, "statusBarOverrides"), (archiveFile, "StatusBarOverrides.archive")] {
+            if try Hotd0g.readOptional(path) != nil {
+                throw StatusBarStoreError.io(L("verification failed:") + " " + name)
+            }
         }
         try? Hotd0g.remove(inPlaceBackupPath)
         try? Hotd0g.remove(inPlaceArchiveBackupPath)
@@ -350,6 +353,13 @@ final class StatusBarStore {
         }
         try? Hotd0g.remove(inPlaceArchiveBackupPath)
         log("removed and verified StatusBarOverrides.archive (reboot required)")
+    }
+
+    /// Whether the override surface this iOS reads currently
+    /// holds a file at all. The model's saved config is the
+    /// user's intent; this is the disk evidence for it.
+    func overrideSurfacePresent() -> Bool {
+        Hotd0g.fileExists(usesArchive ? archiveFile : file)
     }
 
     func diagnostics() -> String {
@@ -437,7 +447,22 @@ final class StatusBarModel: ObservableObject {
     init() {
         if let saved = loadConfig() {
             config = saved
-            applied = saved
+            // The saved config records intent, not disk state:
+            // the override file can be gone (system cleanup,
+            // a restore done elsewhere) while the intent file
+            // survives. Only claim it as applied when the
+            // override surface is actually there; otherwise
+            // start from "nothing confirmed applied" and say
+            // so, instead of letting canApply pretend the
+            // page and the disk agree.
+            if saved.isEmpty || StatusBarStore.shared.overrideSurfacePresent() {
+                applied = saved
+            } else {
+                applied = StatusBarConfig()
+                diagnostics = LilaCopy.localized(
+                    "上次保存的状态栏设置未能在磁盘上确认（覆盖文件不存在），已按未生效处理；需要时重新点应用。",
+                    "The saved status-bar settings could not be confirmed on disk (the override file is missing), so they are treated as not applied; apply again if needed.")
+            }
         }
     }
 

@@ -45,7 +45,22 @@ enum ProbeRemoteConfig {
         var group: String?
         var category: String?
         var note: String?
+        /// Chinese counterpart of `note`, so the built-in
+        /// schemes do not show English notes on a Chinese UI.
+        /// Remote configs may omit it; the display then falls
+        /// back to `note`.
+        var noteZH: String?
         var keys: [String]?
+
+        /// The note in the UI language: the Chinese text on a
+        /// Chinese UI when the scheme carries one, otherwise
+        /// whichever text exists.
+        var displayNote: String? {
+            if let noteZH, let note {
+                return LilaCopy.localized(noteZH, note)
+            }
+            return noteZH ?? note
+        }
     }
     struct ExtraApp: Codable, Sendable { var name: String; var bundleID: String }
     struct UI: Codable, Sendable {
@@ -106,6 +121,7 @@ enum ProbeRemoteConfig {
             "com.netease.cloudmusic": AppScheme(
                 name: "NetEase Cloud Music", status: "experimental", group: "experiment",
                 category: "Music", note: "Tightened scheme: pure liquid_glass/glass keys only.",
+                noteZH: "收紧方案：只含纯液态玻璃/玻璃键。",
                 keys: ["liquid_glass", "liquidGlass", "liquidGlassEnabled", "enable_liquid_glass",
                        "liquid_glass_enabled", "duo_liquid_glass", "foldable_liquid_glass",
                        "ios26_liquid_glass", "ios27_liquid_glass", "netease_liquid_glass",
@@ -128,6 +144,7 @@ enum ProbeRemoteConfig {
     private static func genericScheme(name: String) -> AppScheme {
         AppScheme(name: name, status: "experimental", group: "experiment", category: nil,
                   note: "Derived generic keys; not guaranteed to take effect.",
+                  noteZH: "推导的通用键，不保证生效。",
                   keys: ["liquid_glass", "liquidGlassEnabled", "enable_liquid_glass",
                          "ios_liquid_glass_adapter_enable", "clicfg_ios26_liquid_glass_enabled",
                          "enable_home_liquid_glass"])

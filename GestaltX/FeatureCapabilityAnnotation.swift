@@ -796,12 +796,42 @@ enum FeatureCapabilityAnnotationResolver {
             }())
         let prerequisites = base.prerequisites + [sentinelPrereq]
         if case .blocked(let build) = sentinel {
-            return FeatureCapabilityAnnotation(
-                featureID: base.featureID, availability: .unavailable,
-                prerequisites: prerequisites, recommendation: .notRecommended,
-                recommendationReason: LilaCopy.localized("本机构建（\(build)）已封堵文件通道：自 iOS 27.3 beta 2（构建 24C5049d）起跨应用容器访问被系统挡住，文件浏览与统计会直接返回不可达，App 玻璃的跨应用读写在本机用不了；停留在 27.3 beta 1 及之前构建的设备不受影响。",
-                                                         "This build (\(build)) blocks the file channel: from iOS 27.3 beta 2 (build 24C5049d) the system stops cross-app container access, file browsing and statistics return unreachable, and the app-glass cross-app reads/writes cannot run here. Devices still on 27.3 beta 1 or earlier builds are unaffected."),
-                evidence: evidence, staticNote: fallbackNote)
+            // The sentinel is a static build-table inference
+            // about the worse_query line; the app-glass page
+            // itself rides the measured token channel, and a
+            // same-build counterexample is on record (build
+            // 24C101: the table said blocked, the page wrote
+            // successfully). A static inference must not
+            // override a measurement:
+            // - token measured usable → keep the measured
+            //   verdict, and say the table disagrees;
+            // - token measured unusable → both lines agree it
+            //   cannot run here;
+            // - token not measured yet → undetermined, stated
+            //   as not-yet-measured rather than blocked.
+            switch base.availability {
+            case .available, .experimental:
+                return FeatureCapabilityAnnotation(
+                    featureID: base.featureID, availability: base.availability,
+                    prerequisites: prerequisites, recommendation: base.recommendation,
+                    recommendationReason: LilaCopy.localized("构建表推断本机构建（\(build)）封堵了旧文件通道，但本页实际走的令牌通道已实测可用，以实测为准：跨应用读写能否成功以页内回读结果为准。构建表只是静态推断，不能覆盖实测。",
+                                                             "The build table infers this build (\(build)) blocks the legacy file channel, but the token channel this page actually rides measures usable, and the measurement governs: whether a cross-app write lands is decided by the page's own read-back. The build table is a static inference and does not override a measurement."),
+                    evidence: evidence, staticNote: fallbackNote)
+            case .unavailable:
+                return FeatureCapabilityAnnotation(
+                    featureID: base.featureID, availability: .unavailable,
+                    prerequisites: prerequisites, recommendation: .notRecommended,
+                    recommendationReason: LilaCopy.localized("本机构建（\(build)）在构建表上封堵了旧文件通道，且令牌通道实测也不可用，App 玻璃的跨应用读写在本机用不了；先在签名体检处理令牌，仍不行再考虑停留在 27.3 beta 1 及之前构建的设备。",
+                                                             "This build (\(build)) blocks the legacy file channel per the build table, and the token channel also measures unusable, so the app-glass cross-app reads/writes cannot run here. Deal with the token on the signing check first; if that does not help, a device still on 27.3 beta 1 or earlier builds is unaffected."),
+                    evidence: evidence, staticNote: fallbackNote)
+            case .undetermined:
+                return FeatureCapabilityAnnotation(
+                    featureID: base.featureID, availability: .undetermined,
+                    prerequisites: prerequisites, recommendation: .undetermined,
+                    recommendationReason: LilaCopy.localized("尚未实测：构建表推断本机构建（\(build)）封堵了旧文件通道，但本页的令牌通道还没有实测结果，不能据此判定不可用；进入页面实测后以实测结果为准。",
+                                                             "Not measured yet: the build table infers this build (\(build)) blocks the legacy file channel, but this page's token channel has no measurement yet, so it cannot be judged unusable from the table alone; the page's own measurement governs once taken."),
+                    evidence: evidence, staticNote: fallbackNote)
+            }
         }
         return FeatureCapabilityAnnotation(
             featureID: base.featureID, availability: base.availability,

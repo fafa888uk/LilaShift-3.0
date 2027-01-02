@@ -100,6 +100,11 @@ final class OTAStore: @unchecked Sendable {
     }
 
     /// 是否参与匿名统计，默认关闭（隐私优先，需用户主动开启）。
+    /// Retained for stored-preference compatibility only:
+    /// no statistics collection exists and nothing consumes
+    /// this value (the settings toggle was removed rather
+    /// than promise a reporting pipeline that was never
+    /// built).
     var statisticsOptIn: Bool {
         get { defaults.bool(forKey: Keys.statisticsOptIn) }
         set { defaults.set(newValue, forKey: Keys.statisticsOptIn) }
@@ -141,10 +146,13 @@ final class OTAStore: @unchecked Sendable {
         guard !defaults.bool(forKey: migratedKey) else { return [] }
         let legacy = defaults.stringArray(
             forKey: ignoredBuildsKey(channel: channel, variant: nil)) ?? []
-        defaults.set(true, forKey: migratedKey)
         if !legacy.isEmpty {
             defaults.set(legacy.sorted(), forKey: key)
+            guard defaults.stringArray(forKey: key) == legacy.sorted() else {
+                return legacy.sorted()
+            }
         }
+        defaults.set(true, forKey: migratedKey)
         return legacy.sorted()
     }
 
@@ -368,10 +376,20 @@ final class OTAStore: @unchecked Sendable {
         try? Data(contentsOf: cacheFileURL(for: url))
     }
 
-    /// 写入指定 URL 的缓存数据与 ETag。
+    /// 写入指定 URL 的缓存数据与 ETag。ETag 只在数据写完
+    /// 并回读一致后才落：写失败时清掉 ETag，避免后续条件
+    /// 请求拿着 ETag 却读不到对应字节。
     func storeCached(data: Data, etag: String?, for url: URL) {
-        try? FileManager.default.createDirectory(at: httpCacheDirectory, withIntermediateDirectories: true)
-        try? data.write(to: cacheFileURL(for: url), options: [.atomic])
+        do {
+            try FileManager.default.createDirectory(at: httpCacheDirectory, withIntermediateDirectories: true)
+            try data.write(to: cacheFileURL(for: url), options: [.atomic])
+            guard try Data(contentsOf: cacheFileURL(for: url)) == data else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+        } catch {
+            defaults.removeObject(forKey: Keys.etagPrefix + url.absoluteString)
+            return
+        }
         if let etag {
             defaults.set(etag, forKey: Keys.etagPrefix + url.absoluteString)
         } else {
@@ -390,10 +408,15 @@ final class OTAStore: @unchecked Sendable {
 
     /// 保存传输检查点（清单全文随存，恢复时无需先联网即可
     /// 核对清单与续传数据是否仍匹配）。
-    func saveTransferCheckpoint(_ checkpoint: OTATransferCheckpoint) {
-        guard let data = try? JSONEncoder().encode(checkpoint) else { return }
-        defaults.set(data, forKey: transferCheckpointKey(channel: checkpoint.channel,
-                                                         variant: checkpoint.variant))
+    /// 保存检查点并回读核对；编码或回读失败返回 false，
+    /// 调用方据此感知「这次没存上」，不再默认续传点已落盘。
+    @discardableResult
+    func saveTransferCheckpoint(_ checkpoint: OTATransferCheckpoint) -> Bool {
+        guard let data = try? JSONEncoder().encode(checkpoint) else { return false }
+        let key = transferCheckpointKey(channel: checkpoint.channel,
+                                        variant: checkpoint.variant)
+        defaults.set(data, forKey: key)
+        return defaults.data(forKey: key) == data
     }
 
     /// 读取指定通道+包型的传输检查点，无记录或解码失败返回 nil。

@@ -72,6 +72,33 @@ struct KeyCatalogView: View {
                 .disabled(model.busy || !model.loaded || !model.isDirty(shownEntries))
             }
 
+            if let loadError = model.loadError {
+                Section(kcText("读取失败", "Load failed")) {
+                    Text(loadError)
+                        .font(.subheadline)
+                        .foregroundStyle(.red)
+                    Button(kcText("重试", "Retry")) {
+                        Task { await model.retry(shownEntries) }
+                    }
+                }
+            }
+            if !model.skippedDomains.isEmpty {
+                Section {
+                    Text(kcText("以下偏好域这次没读到，对应行显示的是默认值，不要据此判断开关状态：\(model.skippedDomains.joined(separator: "、"))",
+                                "These preference domains could not be read this time; their rows show defaults, not real switch state: \(model.skippedDomains.joined(separator: ", "))"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if shownEntries.isEmpty {
+                Section {
+                    ContentUnavailableView(
+                        kcText("没有可显示的选项", "No options to show"),
+                        systemImage: "tray",
+                        description: Text(kcText("这个目录在当前筛选下没有任何条目。", "This catalog has no entries under the current filter.")))
+                }
+            }
+
             ForEach(shownGroups) { group in
                 if group.diagnostic {
                     Section {

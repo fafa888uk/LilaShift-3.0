@@ -235,6 +235,15 @@ final class FacetModuleModel: ObservableObject {
     func clearSandboxTokens() {
         Hotd0g.clearImportedTokens()
         FacetLog.shared.append("[facet] saved sandbox tokens cleared")
+        // The verdicts on screen were earned with the tokens
+        // that just went away; reset and re-probe so the pages
+        // stop claiming an availability the cleared state no
+        // longer supports.
+        availability = .checking
+        probeIfNeeded(force: true)
+        for path in Array(toolAvailability.keys) {
+            probeTool(path: path, force: true)
+        }
     }
 
     var hasSavedSandboxTokens: Bool {
@@ -387,6 +396,14 @@ final class FacetWalletModel: ObservableObject {
         if case .success(let list) = await WorkDeadline.run(
             stage: L("Scanning Wallet…"), seconds: 30, { store.backups() }) {
             backups = list
+        } else if errorText == nil {
+            // The backups sub-scan failing must not look like
+            // "this card has no backups": say the list itself
+            // could not be read (an existing card-scan error
+            // takes precedence and already explains more).
+            errorText = LilaCopy.localized("备份列表读取失败或超时，暂时无法确认这张卡有没有备份。",
+                                           "The backup list failed to load or timed out, so whether this card has backups is unknown right now.")
+            errorKind = .io
         }
     }
 
@@ -634,6 +651,13 @@ struct FacetToolHost<Content: View>: View {
         }
         .task { module.probeTool(path: probePath) }
         .onAppear { autoImportIfNeeded() }
+        // The probe usually finishes after onAppear: when the
+        // verdict lands on unavailable, the clipboard
+        // auto-import gets its chance then, not only on the
+        // next foreground.
+        .onChange(of: module.toolAvailability[probePath]) { _, _ in
+            autoImportIfNeeded()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { autoImportIfNeeded() }
         }

@@ -85,10 +85,20 @@ enum PosterBoardStore {
         return list.sorted { $0.date > $1.date }
     }
 
-    private static func saveInstalled(_ list: [PosterBoardInstalled]) {
-        try? fm.createDirectory(at: recordsDir, withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(list) {
-            try? data.write(to: manifestURL, options: .atomic)
+    /// The installed manifest is the only record of what
+    /// restore may remove; a failed save must surface, not be
+    /// swallowed while the caller reports success (the
+    /// wallpaper would be on disk with no way to undo it).
+    /// Saved bytes are read back and decoded before returning.
+    private static func saveInstalled(_ list: [PosterBoardInstalled]) throws {
+        try fm.createDirectory(at: recordsDir, withIntermediateDirectories: true)
+        let data = try JSONEncoder().encode(list)
+        try data.write(to: manifestURL, options: .atomic)
+        let back = try Data(contentsOf: manifestURL)
+        let decoded = try JSONDecoder().decode([PosterBoardInstalled].self, from: back)
+        guard decoded.map(\.id) == list.map(\.id) else {
+            throw PosterBoardError.zh("已安装壁纸清单保存后回读不一致，记录可能不完整，请勿依赖一键还原，先导出诊断。",
+                                      "The installed-wallpaper manifest did not read back as written; the record may be incomplete. Do not rely on one-tap restore — export diagnostics first.")
         }
     }
 
@@ -103,16 +113,23 @@ enum PosterBoardStore {
         return try? JSONDecoder().decode(Baseline.self, from: data)
     }
 
-    private static func snapshotBaselineIfNeeded(container: URL) {
+    /// The baseline snapshot is the evidence restore uses to
+    /// prove nothing pre-existing was touched; if it cannot
+    /// be written, the write that follows must not proceed
+    /// unrecorded.
+    private static func snapshotBaselineIfNeeded(container: URL) throws {
         guard loadBaseline() == nil else { return }
         var providers: [String: [String]] = [:]
         for ext in [collectionsLegacy, collectionsModern, photosProvider, mercuryProvider] {
             let dir = descriptorsURL(container: container, ext: ext)
             providers[ext] = (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
         }
-        try? fm.createDirectory(at: recordsDir, withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(Baseline(providers: providers)) {
-            try? data.write(to: baselineURL, options: .atomic)
+        try fm.createDirectory(at: recordsDir, withIntermediateDirectories: true)
+        let data = try JSONEncoder().encode(Baseline(providers: providers))
+        try data.write(to: baselineURL, options: .atomic)
+        guard loadBaseline() != nil else {
+            throw PosterBoardError.zh("写入前的基线快照保存失败，已中止以免动到原有壁纸。",
+                                      "The pre-write baseline snapshot could not be saved; aborted so existing wallpapers stay untouched.")
         }
     }
 
@@ -463,7 +480,15 @@ enum PosterBoardStore {
             if isDirectory(item) {
                 try copyTree(from: item, to: target)
             } else {
-                try Hotd0g.writeCreating(target.path, try Data(contentsOf: item))
+                let bytes = try Data(contentsOf: item)
+                try Hotd0g.writeCreating(target.path, bytes)
+                // Per-file read-back: the descriptor is only
+                // installed when every file in it reads back
+                // as written, not just the identifier marker.
+                guard (try? Hotd0g.readOptional(target.path)) == bytes else {
+                    throw PosterBoardError.zh("写入后回读校验失败（\(item.lastPathComponent)），壁纸未确认安装。",
+                                              "Read-back verification failed for \(item.lastPathComponent); the wallpaper is not confirmed installed.")
+                }
             }
         }
     }
@@ -481,7 +506,7 @@ enum PosterBoardStore {
     @discardableResult
     static func apply(packs: [URL], log: (String) -> Void = { _ in }) throws -> Int {
         let container = try findContainer()
-        snapshotBaselineIfNeeded(container: container)
+        try snapshotBaselineIfNeeded(container: container)
         let target = collectionsTarget(container: container)
         var written = 0
         var records: [PosterBoardInstalled] = []
@@ -526,7 +551,7 @@ enum PosterBoardStore {
         if !records.isEmpty {
             var list = installed()
             list.append(contentsOf: records)
-            saveInstalled(list)
+            try saveInstalled(list)
         }
         return written
     }
@@ -537,14 +562,14 @@ enum PosterBoardStore {
     static func installLocalDescriptor(at folder: URL, label: String,
                                        log: (String) -> Void = { _ in }) throws -> String {
         let container = try findContainer()
-        snapshotBaselineIfNeeded(container: container)
+        try snapshotBaselineIfNeeded(container: container)
         let target = collectionsTarget(container: container)
         let name = UUID().uuidString.uppercased()
         randomizeID(in: folder)
         try writeDescriptor(at: folder, container: container, ext: target, name: name)
         var list = installed()
         list.append(PosterBoardInstalled(id: name, ext: target, name: label, date: Date()))
-        saveInstalled(list)
+        try saveInstalled(list)
         log("installed local descriptor \(label) -> \(target) [\(name)]")
         return name
     }
@@ -561,7 +586,7 @@ enum PosterBoardStore {
         guard !fm.fileExists(atPath: dir.path) else {
             throw PosterBoardError.zh("删除后回读仍在，未确认移除。", "The descriptor is still there after removal; not confirmed removed.")
         }
-        saveInstalled(installed().filter { $0.id != item.id })
+        try saveInstalled(installed().filter { $0.id != item.id })
     }
 
     /// The two honest halves of a restore-all outcome: items
@@ -596,7 +621,7 @@ enum PosterBoardStore {
                 remaining.append(item)
             }
         }
-        saveInstalled(remaining)
+        try saveInstalled(remaining)
         if let baseline = loadBaseline() {
             for (ext, names) in baseline.providers {
                 let dir = descriptorsURL(container: container, ext: ext)

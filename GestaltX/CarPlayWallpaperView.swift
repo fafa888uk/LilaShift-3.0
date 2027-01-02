@@ -139,10 +139,16 @@ final class CarPlayWallpaperModel: ObservableObject {
     func restoreAll() async {
         let current = entries
         await run(LilaCopy.localized("正在恢复全部原图…", "Restoring all originals…")) {
-            let count = try CarPlayWallpaperStore.restoreAll(entries: current)
-            return LilaCopy.localized(
-                "已恢复 \(count) 张原图，回读校验通过。重新连接车机后生效。",
-                "Restored \(count) original wallpaper(s); read-back verification passed. Reconnect to the car to apply.")
+            let result = CarPlayWallpaperStore.restoreAll(entries: current)
+            var message = LilaCopy.localized(
+                "已恢复 \(result.restored) 张原图，回读校验通过。重新连接车机后生效。",
+                "Restored \(result.restored) original wallpaper(s); read-back verification passed. Reconnect to the car to apply.")
+            if !result.failures.isEmpty {
+                message += "\n" + LilaCopy.localized(
+                    "另有 \(result.failures.count) 张恢复失败：\(result.failures[0])",
+                    "\(result.failures.count) failed to restore: \(result.failures[0])")
+            }
+            return message
         }
     }
 

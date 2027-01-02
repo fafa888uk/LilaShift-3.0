@@ -633,6 +633,24 @@ enum Carrier5GStore {
         for slot in CarrierSlot.allCases {
             results.append(restoreOriginal(slot: slot, log: log))
         }
+        // Final read-back: a restore result is only believed
+        // once a fresh inspection shows each slot bound to
+        // its recorded original target. A slot that reported
+        // ok but inspects differently gets a failure result
+        // appended — the batch never ends on an unverified
+        // claim.
+        for (index, slot) in CarrierSlot.allCases.enumerated() {
+            let after = CarrierBundleEngine.inspect(directory: bundleLinksPath, slot: slot)
+            guard let original = after.originalBackup else { continue }
+            if after.linkTarget != original.target {
+                let text = L("Restore read-back mismatch: this slot is bound to \(after.linkTarget ?? "nothing") instead of its original \(original.target).")
+                log("[carrier5g] restore-all read-back mismatch \(slot.linkName)")
+                if index < results.count {
+                    results[index] = CarrierOperationResult(
+                        ok: false, message: text, userMessage: text, status: after)
+                }
+            }
+        }
         // Directory mode last: restores above already applied
         // their per-operation mode; finish on the recorded
         // pre-lock mode when one exists.

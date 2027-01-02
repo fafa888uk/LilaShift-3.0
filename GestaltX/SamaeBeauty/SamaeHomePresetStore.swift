@@ -456,11 +456,11 @@ final class SamaeHomePresetStore: @unchecked Sendable {
                                      "Auto-saved before restore-original \(stamp)"),
             automatic: true)
         var log: [String] = []
-        try IconThemeStore.shared.restoreAll(log: { log.append($0) })
+        let restoredCount = try IconThemeStore.shared.restoreAllReturningCount(log: { log.append($0) })
         return SamaeHomePresetSwitchReport(
             presetName: LilaCopy.localized("原状", "Original"),
             automaticBackupName: automatic.name,
-            restoredIconCount: 0)
+            restoredIconCount: restoredCount)
     }
 
     private static func timestamp() -> String {

@@ -18,6 +18,8 @@ struct SystemOverwriteView: View {
     @State private var passes: [SystemOverwriteEngine.PassEntry] = []
     @State private var residue: [String] = []
     @State private var selectedResidue: Set<String> = []
+    @State private var confirmsResidueDelete = false
+    @State private var confirmsOverwrite = false
     @State private var snapshots: [String] = []
     @State private var suffixInputs: [String: String] = [:]
 
@@ -37,7 +39,7 @@ struct SystemOverwriteView: View {
                         .foregroundStyle(.secondary).lineLimit(1)
                 }
                 Button(LilaCopy.localized("选择源文件", "Choose Source File")) { picking = true }
-                Button(LilaCopy.localized("覆盖目标文件", "Overwrite Target")) { applyOverwrite() }
+                Button(LilaCopy.localized("覆盖目标文件", "Overwrite Target")) { confirmsOverwrite = true }
                     .disabled(busy || sourceData == nil || targetPath.isEmpty)
             } header: {
                 Text(LilaCopy.localized("自定义覆盖", "Custom Overwrite"))
@@ -99,7 +101,7 @@ struct SystemOverwriteView: View {
                 }
                 Button(LilaCopy.localized("扫描残留", "Scan Residue")) { refreshResidue() }
                 Button(LilaCopy.localized("删除所选（\(selectedResidue.count)）", "Delete Selected (\(selectedResidue.count))"),
-                       role: .destructive) { deleteSelected() }
+                       role: .destructive) { confirmsResidueDelete = true }
                     .disabled(busy || selectedResidue.isEmpty)
             } header: {
                 Text(LilaCopy.localized("残留清理", "Residue Cleanup"))
@@ -127,6 +129,25 @@ struct SystemOverwriteView: View {
         .navigationTitle(LilaCopy.localized("系统覆盖与清理", "System Overwrite & Cleanup"))
         .navigationBarTitleDisplayMode(.inline)
         .task { refreshAll() }
+        .confirmationDialog(
+            LilaCopy.localized("删除所选残留？此操作没有备份、不可恢复。",
+                               "Delete the selected residue? There is no backup; this cannot be undone."),
+            isPresented: $confirmsResidueDelete, titleVisibility: .visible) {
+            Button(LilaCopy.localized("删除 \(selectedResidue.count) 项", "Delete \(selectedResidue.count) item(s)"),
+                   role: .destructive) { deleteSelected() }
+            Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(selectedResidue.sorted().joined(separator: "\n"))
+        }
+        .confirmationDialog(
+            LilaCopy.localized("覆盖目标文件？", "Overwrite the target file?"),
+            isPresented: $confirmsOverwrite, titleVisibility: .visible) {
+            Button(LilaCopy.localized("覆盖", "Overwrite"), role: .destructive) { applyOverwrite() }
+            Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(LilaCopy.localized("目标：\(targetPath)\n源文件：\(sourceData?.count ?? 0) 字节。覆盖前会自动快照原文件，可在本页还原。",
+                                     "Target: \(targetPath)\nSource: \(sourceData?.count ?? 0) bytes. The original is snapshotted before overwriting and can be restored on this page."))
+        }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result {
                 let scoped = url.startAccessingSecurityScopedResource()
@@ -158,7 +179,6 @@ struct SystemOverwriteView: View {
             let found = SystemOverwriteEngine.scanResidue()
             DispatchQueue.main.async {
                 residue = found
-                selectedResidue.formUnion(found)
             }
         }
     }

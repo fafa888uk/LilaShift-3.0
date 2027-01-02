@@ -118,10 +118,39 @@ struct Capability: Identifiable, Equatable {
 
     func isEnabled(in document: GestaltDocument?) -> Bool {
         guard let fields = document?.extra else { return false }
-        return keys.allSatisfy { key in
+        let keysOn = keys.allSatisfy { key in
             guard let value = fields[key] else { return false }
             return GestaltDocument.valuesEqual(value, values[key] ?? enabled)
         }
+        guard keysOn else { return false }
+        // Stage Manager is two halves: the seven CacheExtra
+        // keys AND the CacheData device-class marker. Keys
+        // alone do not make iPad mode — the marker is what
+        // the system reads — so "enabled" requires both.
+        if id == "stageManager" {
+            return document?.medusaMarkerValue() == true
+        }
+        return true
+    }
+
+    /// Stage Manager only: the two halves disagree (some or
+    /// all keys set without the marker, or the marker set
+    /// without the keys). The status row shows this as a
+    /// partial configuration instead of a binary verdict
+    /// either half alone would falsify.
+    func stageManagerPartiallyConfigured(in document: GestaltDocument?) -> Bool {
+        guard id == "stageManager", let document else { return false }
+        let fields = document.extra
+        let anyKeyOn = keys.contains { key in
+            guard let value = fields[key] else { return false }
+            return GestaltDocument.valuesEqual(value, values[key] ?? enabled)
+        }
+        let allKeysOn = keys.allSatisfy { key in
+            guard let value = fields[key] else { return false }
+            return GestaltDocument.valuesEqual(value, values[key] ?? enabled)
+        }
+        let markerOn = document.medusaMarkerValue() == true
+        return (anyKeyOn || markerOn) && !(allKeysOn && markerOn)
     }
 
     func apply(_ choice: PresetChoice, to document: inout GestaltDocument, restoringFrom snapshot: DocumentSnapshot) {

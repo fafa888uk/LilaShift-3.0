@@ -37,7 +37,9 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
         var blocks: Bool { self != .matched && self != .deviceUnknown }
 
         // A hint is not a second signing policy. The worker still validates the
-        // original package, the selected profiles and the device on execution.
+        // original package and the selected profiles on execution, and
+        // re-runs the import device-coverage gate (checkImport) on the
+        // exact profile set immediately before signing.
         var nextStep: String? {
             switch self {
             case .matched: return nil
@@ -138,6 +140,14 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
             let derivationDiagnosis: Bool
             switch diagnosis {
             case .identifierMismatch, .identifierAndCertificateMismatch:
+                // Note: .identifierAndCertificateMismatch cannot
+                // actually occur on this derivation path — an
+                // anchor exists only when some profile contains
+                // the certificate, and diagnoseProfile returns
+                // the combined case only when no profile does.
+                // It stays in the pattern so the derivation gate
+                // and the direct-diagnosis mapping below share
+                // one definition of "identifier-side failure".
                 derivationDiagnosis = true
             default:
                 derivationDiagnosis = false
@@ -970,6 +980,14 @@ final class SigningCenter: ObservableObject {
     @Published private(set) var overviewError = ""
     @Published private(set) var busy = false
     @Published private(set) var message = UserDefaults.standard.string(forKey: SigningCenter.lastKey) ?? ""
+
+    /// The structured reason of the most recent OTA handoff
+    /// rejection (nil when the last handoff import succeeded
+    /// or none ran). The update pages read this to offer the
+    /// direct-install fallback for the reasons that cannot be
+    /// fixed on this device, instead of leaving the user with
+    /// text directions only.
+    @Published private(set) var lastHandoffError: OTAUpdateHandoffError?
     /// Whether `message` reports a failure, so the status
     /// line beside the install button can colour it. Stage
     /// updates and successes clear it.
@@ -1994,6 +2012,31 @@ final class SigningCenter: ObservableObject {
         } catch { record(signingDescription(error), failed: true); return false }
     }
 
+    /// Next-step text for the two export paths, chosen by the
+    /// actual failure instead of one template for all of them:
+    /// a team/device profile rejection is fixed by replacing
+    /// the material, a storage/keychain failure by freeing
+    /// space or re-importing the identity, and anything else
+    /// keeps the general material check.
+    static func exportNextStep(for error: Error) -> String {
+        if let local = error as? SigningLocalError {
+            switch local {
+            case .profileTeamMismatch, .profileDeviceMismatch, .profileDeviceUnknown:
+                return signCopy("这份描述文件与当前证书或本机设备对不上：换回与证书同团队、且包含本机设备的描述文件后重试，在签名页重新校验材料",
+                                      "The profile does not match this certificate or this device: switch back to a profile from the certificate's team that includes this device, re-check the material on the signing page, then retry")
+            case .storage, .keychain:
+                return signCopy("本机存储或钥匙串读写失败：先确认储存空间充足，再到签名页重新导入证书后重试",
+                                      "Local storage or keychain access failed: free up storage space, re-import the certificate on the signing page, then retry")
+            case .staleTask:
+                return signCopy("材料状态已变化：回到签名页刷新概览后重新发起导出",
+                                      "The material state changed: refresh the overview on the signing page, then start the export again")
+            default:
+                break
+            }
+        }
+        return signCopy("核对原包名、设备和所有扩展的描述文件后重试", "Check the original ID, device and profiles for every extension")
+    }
+
     @discardableResult
     func exportLocalIPA(_ selected: PendingImport) async -> LocalSignedIPA? {
         guard !busy, !overviewStale, overview.usesImportedIdentity,
@@ -2011,7 +2054,7 @@ final class SigningCenter: ObservableObject {
             return item
         } catch {
             record(signingFailureMessage(stage: signCopy("签名导出", "Signing for export"), error: error,
-                    next: signCopy("核对原包名、设备和所有扩展的描述文件后重试", "Check the original ID, device and profiles for every extension")), failed: true)
+                    next: Self.exportNextStep(for: error)), failed: true)
             return nil
         }
     }
@@ -2042,7 +2085,7 @@ final class SigningCenter: ObservableObject {
             return item
         } catch {
             record(signingFailureMessage(stage: signCopy("导出绑定证书", "exporting the bound certificate"), error: error,
-                    next: signCopy("确认绑定证书与描述文件仍可读取后重试", "Check the bound certificate and profiles still read back, then retry")), failed: true)
+                    next: Self.exportNextStep(for: error)), failed: true)
             return nil
         }
     }
@@ -2095,11 +2138,20 @@ final class SigningCenter: ObservableObject {
     /// 导入在签名页的后续流程完全一致。
     @discardableResult
     func importOTAUpdate(url: URL, credential: OTAUpdateHandoffCredential) async -> Bool {
-        await runImport(
+        lastHandoffError = nil
+        return await runImport(
             stage: signCopy("导入更新包", "importing the update package"),
             next: signCopy("回到软件更新页重新校验下载后再试", "re-verify the download on the Software Update page and try again")) {
             try await worker.importOTAUpdateIPA(url, credential: credential)
         }
+    }
+
+    /// Pre-download material gate for the OTA update page:
+    /// delegates to the worker's precheck (same terms as the
+    /// import-time verification, judged before a byte is
+    /// downloaded). Consumes nothing.
+    func otaUpdateMaterialRejection(variant: OTAPackageVariant) async -> OTAUpdateHandoffError? {
+        await worker.otaUpdateMaterialRejection(variant: variant)
     }
 
     private func runImport(stage: String, next: String,
@@ -2131,8 +2183,36 @@ final class SigningCenter: ObservableObject {
                 record(issue.message, failed: false)
                 return false
             }
+            // The OTA handoff path never strips (there is no
+            // strip source), so a protected extension in an
+            // update package is a dead end for this channel —
+            // not a strip proposal. Name that instead of
+            // borrowing the plain-import "strip and continue"
+            // next step, which this path cannot offer.
+            if protectedStripSource == nil,
+               let issue = error as? SigningPackageIssue,
+               case .protectedComponents = issue {
+                let failure = signingFailureMessage(
+                    stage: stage,
+                    reason: signCopy("更新包包含受保护扩展，无法通过更新通道导入",
+                                     "the update package contains protected extensions and cannot be imported through the update channel"),
+                    next: signCopy("改用官网直装获取完整安装包",
+                                   "get the full package from the official direct-install site instead"))
+                record(failure, failed: true)
+                _ = await readOverview()
+                record(failure, failed: true)
+                return false
+            }
             let recovery: String
-            if let issue = error as? SigningPackageIssue { recovery = issue.next }
+            if let handoffError = error as? OTAUpdateHandoffError {
+                // Per-reason next step from the handoff error
+                // itself — never the caller's generic template
+                // (a team mismatch retried through re-download
+                // fails identically forever).
+                lastHandoffError = handoffError
+                recovery = handoffError.nextStep
+            }
+            else if let issue = error as? SigningPackageIssue { recovery = issue.next }
             else if case .useRenewal? = error as? SigningLocalError {
                 recovery = signCopy("打开「软件更新」或「续签中心」", "Open Software Update or Renewal")
             } else { recovery = next }

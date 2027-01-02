@@ -43,7 +43,14 @@ enum RespringBridge {
     static let maxAge: TimeInterval = 120
 
     static func request() {
-        sharedDefaults.first?.set(Date().timeIntervalSince1970, forKey: pendingKey)
+        // Write to EVERY candidate suite: the consumer scans
+        // all of them, but writing only the first left the
+        // request invisible whenever the first suite was not
+        // the one the host app actually reads.
+        let stamp = Date().timeIntervalSince1970
+        for defaults in sharedDefaults {
+            defaults.set(stamp, forKey: pendingKey)
+        }
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .facetTriggerRespring, object: nil)
         }

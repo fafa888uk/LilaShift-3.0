@@ -117,7 +117,7 @@ struct AuroraRootView: View {
                     do {
                         let report = try await CloudBackupService.restore(version: candidate)
                         cloudRestoreResult = CloudBackupView.restoreMessage(report)
-                    } catch { cloudRestoreResult = error.localizedDescription }
+                    } catch { cloudRestoreResult = CloudBackupError.failureReason(for: error) }
                 }
             }
             Button(L("Not now"), role: .cancel) { cloudRestoreCandidate = nil }
@@ -759,6 +759,15 @@ struct AuroraProfileView: View {
                 Label(title ?? feature.displayName, systemImage: feature.systemImage)
             }
             .accessibilityIdentifier("aurora-profile-link.\(feature.id)")
+        } else {
+            // A registry miss must not silently swallow the
+            // row: the profile page would lose an entry with
+            // no trace. Show the gap and log the id.
+            Label(title ?? id, systemImage: "questionmark.square.dashed")
+                .foregroundStyle(LilaColors.muted)
+                .onAppear {
+                    FacetLog.shared.append("[profile] catalogRow: no feature registered for id \(id)")
+                }
         }
     }
 }

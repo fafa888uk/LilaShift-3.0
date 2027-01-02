@@ -41,6 +41,26 @@ struct ControlCenterLayoutView: View {
                 }
             }
 
+            if pages.isEmpty && modules.isEmpty && loadError == nil {
+                Section {
+                    ContentUnavailableView {
+                        Label(LilaCopy.localized("没有读到控制中心布局", "No Control Center layout was read"),
+                              systemImage: "square.grid.2x2")
+                    } description: {
+                        Text(LilaCopy.localized("布局文件为空或当前通道读不到内容；不是显示故障。重新载入或先确认文件通道可用。",
+                                                "The layout file is empty or the current channel cannot read it — this is not a display fault. Reload, or check the file channel first."))
+                    } actions: {
+                        Button {
+                            Task { await load() }
+                        } label: {
+                            Label(LilaCopy.localized("重新载入", "Reload"),
+                                  systemImage: "arrow.clockwise")
+                        }
+                        .disabled(busy)
+                    }
+                }
+            }
+
             ForEach($pages) { $page in
                 Section {
                     ForEach(page.controls) { control in

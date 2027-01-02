@@ -51,6 +51,11 @@ struct LocalPlistWorkspaceView: View {
             }
             Section {
                 Button(LilaCopy.localized("导入plist副本", "Import Plist Copy"), systemImage: "doc.badge.plus") { importing = true }
+                if records.isEmpty {
+                    Text(LilaCopy.localized("还没有导入任何副本。点上方「导入plist副本」选一个 plist 文件开始；副本与原件互不影响。",
+                                            "No copies imported yet. Tap Import Plist Copy above to pick a plist file; copies never affect the originals."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 ForEach(records) { record in
                     Button { select(record) } label: {
                         Label(record.name, systemImage: record.id == selected?.id ? "checkmark.circle.fill" : "doc")

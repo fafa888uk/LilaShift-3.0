@@ -19,13 +19,43 @@
 
 import Foundation
 
+/// The host app's in-app language choice, mirrored into
+/// the App Group suites (the host writes
+/// `LilaShift.language.v3` there for exactly this purpose).
+/// The extension's own `Locale.preferredLanguages` only
+/// reflects the system / per-app iOS setting, so without
+/// this read the widget kept rendering in the system
+/// language after the user picked another language in the
+/// app. "system" (and no mirror) means follow the system.
+private var mirroredLanguageCode: String? {
+    for defaults in InstalledAppGroups.defaults(for: .widget) {
+        guard let code = defaults.string(forKey: "LilaShift.language.v3"),
+              !code.isEmpty, code != "system" else { continue }
+        return code
+    }
+    return nil
+}
+
 func L(_ key: String) -> String {
-    NSLocalizedString(key, comment: "")
+    if let code = mirroredLanguageCode {
+        // Resolve from the mirrored language's own lproj in
+        // this extension's copy of the catalog; fall back to
+        // the script-level lproj (zh-Hant for the regional
+        // Traditional codes), then to the default lookup.
+        let candidates = code.hasPrefix("zh-Hant") ? [code, "zh-Hant"] : [code]
+        for candidate in candidates {
+            if let path = Bundle.main.path(forResource: candidate, ofType: "lproj"),
+               let bundle = Bundle(path: path) {
+                return NSLocalizedString(key, bundle: bundle, comment: "")
+            }
+        }
+    }
+    return NSLocalizedString(key, comment: "")
 }
 
 enum LilaCopy {
     static func localized(_ chinese: String, _ english: String) -> String {
-        let preferred = Locale.preferredLanguages.first ?? "en"
+        let preferred = mirroredLanguageCode ?? Locale.preferredLanguages.first ?? "en"
         guard preferred.hasPrefix("zh") else { return english }
         if preferred.hasPrefix("zh-Hant") || preferred.hasPrefix("zh-TW") || preferred.hasPrefix("zh-HK") {
             return chinese.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? chinese

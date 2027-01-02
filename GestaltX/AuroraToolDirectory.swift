@@ -490,7 +490,7 @@ struct AuroraToolsView: View {
         // support states the badges render (FeatureSupport
         // Center) — one source for both.
         let visible = availableOnly
-            ? features.filter { support.state(for: $0.id) == .available }
+            ? features.filter { support.state(for: $0.id).isUsable }
             : features
         if visible.isEmpty, !features.isEmpty {
             Text(LilaCopy.localized("当前筛选下没有可用功能。", "No available features under this filter."))

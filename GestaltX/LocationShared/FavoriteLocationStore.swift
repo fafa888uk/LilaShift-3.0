@@ -68,15 +68,46 @@ public final class FavoriteLocationStore {
 
     private enum Keys {
         static let favorites = "reloc.favorites"
+        static let favoritesCorrupted = "reloc.favorites.corrupted"
     }
 
     private static let starterAppleParkID = UUID(uuidString: "10000000-0000-4000-8000-000000000001")!
     private static let starterTokyoStationID = UUID(uuidString: "10000000-0000-4000-8000-000000000002")!
     private static let starterTaipei101ID = UUID(uuidString: "10000000-0000-4000-8000-000000000003")!
 
+    /// What the favorites read found: a stored list, a
+    /// genuine first use (nothing stored), or stored bytes
+    /// that no longer decode. The corrupt case must never be
+    /// conflated with first use — the starter examples would
+    /// pose as the user's own favorites and the next save
+    /// would overwrite the real data for good.
+    public enum LoadResult {
+        case stored([FavoriteLocation])
+        case firstUse
+        case corrupted
+    }
+
+    public func loadFavoritesResult() -> LoadResult {
+        guard let data = defaults.data(forKey: Keys.favorites) else { return .firstUse }
+        guard let decoded = try? JSONDecoder().decode([FavoriteLocation].self, from: data) else {
+            // Preserve the unreadable bytes under a side key
+            // before anything can overwrite the slot, so the
+            // user's real favorites stay recoverable.
+            if defaults.data(forKey: Keys.favoritesCorrupted) == nil {
+                defaults.set(data, forKey: Keys.favoritesCorrupted)
+            }
+            return .corrupted
+        }
+        return .stored(decoded)
+    }
+
     public func loadFavorites() -> [FavoriteLocation] {
-        guard let data = defaults.data(forKey: Keys.favorites),
-              let decoded = try? JSONDecoder().decode([FavoriteLocation].self, from: data) else {
+        switch loadFavoritesResult() {
+        case .stored(let favorites):
+            return favorites
+        case .corrupted:
+            return []
+        case .firstUse:
             return [
                 FavoriteLocation(
                     id: Self.starterAppleParkID,
@@ -107,9 +138,18 @@ public final class FavoriteLocationStore {
         return decoded
     }
 
-    public func saveFavorites(_ favorites: [FavoriteLocation]) {
-        if let encoded = try? JSONEncoder().encode(favorites) {
-            defaults.set(encoded, forKey: Keys.favorites)
+    /// Saves and verifies by reading back. Returns whether
+    /// the stored bytes now decode to exactly what was saved,
+    /// so callers can keep their in-memory list unchanged on
+    /// failure instead of claiming a save that never landed.
+    @discardableResult
+    public func saveFavorites(_ favorites: [FavoriteLocation]) -> Bool {
+        guard let encoded = try? JSONEncoder().encode(favorites) else { return false }
+        defaults.set(encoded, forKey: Keys.favorites)
+        guard let readBack = defaults.data(forKey: Keys.favorites),
+              let decoded = try? JSONDecoder().decode([FavoriteLocation].self, from: readBack) else {
+            return false
         }
+        return decoded == favorites
     }
 }

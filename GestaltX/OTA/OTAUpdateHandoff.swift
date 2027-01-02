@@ -64,6 +64,9 @@ enum OTAUpdateHandoffError: Error, Equatable {
     case validityNotExtended
     /// 能延寿的描述文件未覆盖包内全部组件。
     case componentsUncovered
+    /// 已存描述文件不包含本机设备（仅前置校验使用：
+    /// 下载前就能查，导入时不重复判）。
+    case deviceNotCovered
 
     var userMessage: String {
         switch self {
@@ -107,6 +110,70 @@ enum OTAUpdateHandoffError: Error, Equatable {
             return LilaCopy.localized(
                 "已保存的描述文件没有覆盖更新包内的全部组件（主程序与扩展），请补齐描述文件后再更新。",
                 "The saved profiles do not cover every component in the update package (main app and extensions). Add the missing profiles first.")
+        case .deviceNotCovered:
+            return LilaCopy.localized(
+                "已保存的描述文件不包含本机设备，用这份材料签出的包本机装不上，请重新导入包含本机的描述文件。",
+                "The saved profiles do not include this device, so a package signed with them cannot install here. Re-import profiles that include this device.")
+        }
+    }
+
+    /// 与原因配套的「下一步」：每种失败只给对得上原因的
+    /// 下一步，不许套模板（团队不一致时「重新校验下载」
+    /// 再试多少次都一样失败，旧文案正是这么误导的）。
+    var nextStep: String {
+        switch self {
+        case .teamMismatch:
+            return LilaCopy.localized(
+                "换回原团队的证书再更新，或用下方入口去官网直装用原团队重签更新（同团队重签能保留数据）。",
+                "Switch back to the original team's certificate, or use the direct-install entry below to re-sign the update with the original team (same-team re-signing keeps your data).")
+        case .validityNotExtended:
+            return LilaCopy.localized(
+                "先续签或更换一份能把有效期延到当前到期之后的描述文件，再回来更新。",
+                "Renew, or replace the profiles with ones that extend validity beyond the current expiry, then update again.")
+        case .componentsUncovered:
+            return LilaCopy.localized(
+                "补齐覆盖更新包全部组件的描述文件，再回来更新。",
+                "Add the profiles that cover every component of the update package, then update again.")
+        case .missingMaterial:
+            return LilaCopy.localized(
+                "先在签名页导入证书和描述文件，再回来更新。",
+                "Import a certificate and profiles on the signing page first, then update again.")
+        case .receiptUnavailable:
+            return LilaCopy.localized(
+                "当前安装包的签名信息读不到，本机更新走不通，改用下方入口去官网直装更新。",
+                "The installed package's signing receipt cannot be read, so the in-app update cannot proceed; use the direct-install entry below instead.")
+        case .deviceNotCovered:
+            return LilaCopy.localized(
+                "重新导入包含本机设备的描述文件，再回来更新。",
+                "Re-import profiles that include this device, then update again.")
+        case .variantMismatch, .variantUnverifiable, .packageMismatch:
+            return LilaCopy.localized(
+                "这是更新包本身的问题，重复下载再试也不会变好；等新包发布后回更新页重新校验下载。",
+                "This is a problem with the update package itself; re-downloading will not change it. Wait for a new package, then re-verify the download on the Software Update page.")
+        case .unknown, .expired, .alreadyUsed:
+            return LilaCopy.localized(
+                "回到软件更新页重新校验下载后再试。",
+                "Re-verify the download on the Software Update page and try again.")
+        }
+    }
+
+    /// 属于「本机签不了、必须走官网直装」的原因时，给出
+    /// 直装站深链的 reason 枚举值；能在本机修好的原因
+    /// （材料缺失、覆盖不全等先给本机下一步）返回 nil 的
+    /// 同时也给值——直装站是兜底出口，两种原因都挂。
+    /// 凭据类与包本身类不挂：前者回更新页重走即可，后者
+    /// 直装站拿到的也是同一个坏包。
+    var installSiteReason: String? {
+        switch self {
+        case .teamMismatch: return "teamMismatch"
+        case .variantMismatch: return "variantMismatch"
+        case .validityNotExtended: return "validityNotExtended"
+        case .missingMaterial: return "missingMaterial"
+        case .componentsUncovered: return "componentsUncovered"
+        case .receiptUnavailable: return "receiptUnavailable"
+        case .deviceNotCovered, .unknown, .expired, .alreadyUsed,
+             .packageMismatch, .variantUnverifiable:
+            return nil
         }
     }
 }

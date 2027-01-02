@@ -320,6 +320,15 @@ actor NetworkHubVault {
         let encrypted = try Self.seal(library, key: key)
         try prepareDirectory()
         try encrypted.write(to: file, options: [.atomic, .completeFileProtection])
+        // Read the written bytes back and decrypt them
+        // before trusting the save: `loaded` is only updated
+        // once the on-disk copy provably round-trips to the
+        // same library. A failed read-back keeps the old
+        // in-memory state and surfaces as a storage failure
+        // instead of a silent divergence.
+        let written = try Self.read(file)
+        let roundTripped = try Self.open(written, key: key)
+        guard roundTripped == library else { throw HubError.storageFailure }
         loaded = library
         return library
     }

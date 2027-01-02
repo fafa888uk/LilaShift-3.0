@@ -2936,7 +2936,9 @@ No App Group was found in the final signature.	最终签名中没有任何 App G
 The only usable App Group belongs to the host app (such as LiveContainer), so access was refused to protect its certificate and data. Give the host an extra unused App Group, or install LilaShift standalone.	唯一可用的 App Group 属于宿主应用（如 LiveContainer），为保护其证书与数据已拒绝访问。请给宿主多签一个未使用的 App Group，或独立安装紫序。
 Signed App Groups found in the final signature: %@	最终签名中读到的 App Group：%@
 Device reading did not get through this time. On iOS 27.3 it relies on a system parent-authorization race that succeeds only intermittently, so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.	这次设备读取没有成功。iOS 27.3 上，读取只能走系统父授权竞速，本身就是概率成功，所以这次失败不是签名问题：保持手机解锁、屏幕亮着，再读一次即可。重签、换证书、重装都解决不了。
-Device reading did not get through this time. iOS 27.3.1 reads through the stable route that release restored — not the iOS 27.3 race — so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.	这次设备读取没有成功。iOS 27.3.1 已恢复稳定读取路线，走的不是 iOS 27.3 的竞速，所以这次失败不是签名问题：保持手机解锁、屏幕亮着，再读一次即可。重签、换证书、重装都解决不了。
+Device reading did not get through this time. This system (iOS 27.3.1 or a later 27.3 patch) reads through the stable route that 27.3.1 restored — not the iOS 27.3 race — so this failure is not a signing problem: keep the iPhone unlocked with the screen on and read again. Re-signing, switching certificates or reinstalling will not help.	这次设备读取没有成功。本机系统（iOS 27.3.1 或更高的 27.3 补丁版本）走的是 27.3.1 恢复的稳定读取路线，不是 iOS 27.3 的竞速，所以这次失败不是签名问题：保持手机解锁、屏幕亮着，再读一次即可。重签、换证书、重装都解决不了。
+The system container manager component is unavailable on this build (its symbols are missing), so device reading cannot start. This is a system limitation, not a signing problem; re-signing, switching certificates or reinstalling will not help.	本机系统构建缺少容器管理组件（符号缺失），设备读取无法启动。这是系统限制，不是签名问题；重签、换证书、重装都解决不了。
+The stable (legacy) query route did not produce an access token on this system, so device reading cannot start. Keep the iPhone unlocked with the screen on and read again; re-signing, switching certificates or reinstalling will not help.	稳定（旧式）查询路线在当前系统上没有产出访问令牌，设备读取无法启动。请保持 iPhone 解锁、屏幕亮着，再读一次；重签、换证书、重装都解决不了。
 Device reading did not get through this time. The stable route restored in iOS 27.3.1 did not get through, and the fallback race did not obtain access either: keep the iPhone unlocked with the screen on and try reading again.	这次设备读取没有成功。iOS 27.3.1 恢复的稳定路线没能读通，兜底的竞速也没拿到访问权：保持手机解锁、屏幕亮着，再试一次读取。
 The signing's application identifier belongs to a different bundle id, so the system service refused the connection (error 4097) and device reading cannot start. Reinstall from the official direct-install page so the installed bundle id matches the signing; signing again under another mismatched bundle id fails the same way.	签名里的应用标识属于另一个包名，系统服务因此拒绝连接（错误 4097），设备读取无法开始。请到官网直装页重新安装，让安装包名与签名对齐；换一个对不上的包名再签，还是会同样失败。
 Device reading timed out before access could be confirmed. Try reading again.	设备读取超时，未能在时限内确认访问权限。请重新读取。
@@ -4402,6 +4404,20 @@ Splash Ads: Scan & Lock	开屏广告：扫描与锁定
 The access channel could not open this container.	访问通道打不开这个容器。
 The container for this app could not be located on this device.	这台设备上定位不到这个应用的容器。
 The registry is only an index — restore checks each target's live state first. Restore re-opens permissions and removes the placeholder; cache contents already cleared are rebuilt by the app itself.	登记只是索引——还原前会先核对每个目标的实时状态。还原会恢复权限并删除占位文件；已被清空的缓存内容由应用自己重建。
+Lock this target?	锁定这个目标？
+Clear All App Caches?	清除全部应用缓存？
+Rolled back to the pre-write backup automatically.	已自动回滚到写入前的备份。
+Automatic rollback FAILED — restore the pre-write backup manually from the backup library.	自动回滚失败——请从备份库手动恢复写入前的备份。
+Not provided yet: shortcut file actions are reserved; the gates take effect when they land.	尚未提供：快捷指令文件动作还在预留中，动作上线后门控开关才会生效。
+Open Network Hub	打开网络中心
+Network Hub	网络中心
+Set US Region	设置美国地区
+Bundle Identifier	应用标识符
+Clear every app badge through the badge store, verified by read-back.	通过角标存储清除全部应用角标，并回读验证。
+Clear the badge of one app, by bundle identifier, verified by read-back.	按应用标识符清除单个应用的角标，并回读验证。
+Open LilaShift and refresh SpringBoard.	打开紫序并刷新主屏幕。
+Clear every app badge, then open LilaShift and refresh SpringBoard.	清除全部应用角标，然后打开紫序并刷新主屏幕。
+Internal automation: set the device region to US (LL / LL/A) with the given regulatory model, verified by read-back.	内部自动化：按给定的监管型号把设备地区设为美国（LL / LL/A），并回读验证。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -67,6 +67,7 @@ enum SystemAdjustCatalog {
 
 struct SystemAdjustView: View {
     @State private var states: [String: Bool] = [:]
+    @State private var unknownKeys: Set<String> = []
     @State private var busy = false
     @State private var status = ""
     @State private var confirmsRestore = false
@@ -107,9 +108,16 @@ struct SystemAdjustView: View {
                 Toggle(isOn: Binding(
                     get: { states[item.key] ?? false },
                     set: { toggle(item, on: $0) })) {
-                    Text(item.title)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.title)
+                        if unknownKeys.contains(item.key) {
+                            Text(saText("状态未确认：偏好文件读不到，已停用此开关。",
+                                        "State unconfirmed: the preference file cannot be read, so this switch is disabled."))
+                                .font(.caption).foregroundStyle(.orange)
+                        }
+                    }
                 }
-                .disabled(busy)
+                .disabled(busy || unknownKeys.contains(item.key))
             }
         }
     }
@@ -118,12 +126,21 @@ struct SystemAdjustView: View {
         let items = SystemAdjustCatalog.liveSwitches
         canRestore = false
         run({
-            let states = Dictionary(uniqueKeysWithValues: items.map { ($0.key, FunSwitches.isOn($0)) })
+            var values: [String: Bool] = [:]
+            var unknown: Set<String> = []
+            for item in items {
+                switch FunSwitches.state(of: item) {
+                case .on: values[item.key] = true
+                case .off: values[item.key] = false
+                case .unknown: unknown.insert(item.key)
+                }
+            }
             let targets = try SystemAdjustCatalog.restoreTargets()
-            return (states, !targets.isEmpty)
+            return (values, !targets.isEmpty, unknown)
         }, reloadOnFailure: false) {
             states = $0.0
             canRestore = $0.1
+            unknownKeys = $0.2
         }
     }
 

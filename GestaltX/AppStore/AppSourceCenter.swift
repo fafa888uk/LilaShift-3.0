@@ -590,6 +590,13 @@ final class AppSourceCenter: ObservableObject {
         /// The dialog must not offer a confirmation that is
         /// already known to fail at the component gate.
         var blockedExtensions: [String: Int] = [:]
+        /// The verified annotation correction in force when the
+        /// rename was staged, if any. confirmRename hands it to
+        /// finishInstall so the installed link is recorded under
+        /// the IPA's actual identity, exactly as on the
+        /// no-rename path; dropping it here would file the link
+        /// under the source's printed (wrong) identity.
+        var annotationCorrection: AppSourceReader.VerifiedAnnotationCorrection? = nil
         var id: String { app.bundleIdentifier + "@" + version.version }
 
         var confirmableCandidates: [String] {
@@ -974,6 +981,8 @@ final class AppSourceCenter: ObservableObject {
             await reader.discard(result.file)
             guard imported, let pending = SigningCenter.shared.overview.pendingImport,
                   pending.bundleID == result.info.bundleID,
+                  pending.version == (result.info.version ?? ""),
+                  pending.build == (result.info.build ?? ""),
                   let stagedURL = await SigningCenter.shared.pendingPackageURL() else {
                 record(SigningCenter.shared.message, failed: true)
                 return false
@@ -1032,6 +1041,19 @@ final class AppSourceCenter: ObservableObject {
             record(AppSourceIssue.noDownload.errorDescription ?? "", failed: true)
             return false
         }
+        // Preflight before the expensive download: without
+        // usable signing material the install cannot proceed
+        // at all, and finding that out after downloading the
+        // whole package is the late-check failure this audit
+        // removes. The signing centre's own blocker list is
+        // the single source for what is missing.
+        if let blocker = SigningCenter.shared.signingMaterialBlockers.first {
+            record(LilaCopy.localized(
+                "还不能安装：\(blocker)请先在签名页补齐材料，再回来安装。",
+                "Cannot install yet: \(blocker) Add the missing material on the signing page first, then come back to install."),
+                   failed: true)
+            return false
+        }
         busyAppID = app.bundleIdentifier
         defer { busyAppID = nil }
         record(LilaCopy.localized(
@@ -1058,9 +1080,26 @@ final class AppSourceCenter: ObservableObject {
                     actualBundleID: staged.bundleID, actualVersion: staged.version,
                     sourceURL: sourceURL)
             }
+            // The second identity gate must cover the version
+            // and build too, not only the bundle ID: a staged
+            // package whose ID matches the listing but whose
+            // version or build differs is a different package
+            // than the one the listing offered. A verified
+            // correction already vouches for all three fields;
+            // without one, the staged identity has to pass the
+            // same annotation check the download passed.
+            let stagedMatches = pending.map { staged in
+                correction != nil || !AppSourceReader.annotationMismatch(
+                    app: app, version: version,
+                    info: DVTIPAPackageInfo(
+                        bundleID: staged.bundleID, version: staged.version,
+                        build: staged.build, isFairPlayEncrypted: false),
+                    sourceURL: sourceURL)
+            } ?? false
             guard imported, let pending,
                   app.hasSyntheticBundleID || pending.bundleID == app.bundleIdentifier
-                    || correction != nil else {
+                    || correction != nil,
+                  stagedMatches else {
                 record(SigningCenter.shared.message, failed: true)
                 return false
             }
@@ -1077,7 +1116,8 @@ final class AppSourceCenter: ObservableObject {
                     app: app, sourceURL: sourceURL, version: version,
                     pending: pending, candidates: candidates,
                     blockedExtensions: renameExtensionBlock(
-                        pending, candidates: candidates))
+                        pending, candidates: candidates),
+                    annotationCorrection: correction)
                 record(AppSourceIssue.renameNeeded.errorDescription ?? "", failed: true)
                 return false
             }
@@ -1098,7 +1138,8 @@ final class AppSourceCenter: ObservableObject {
         defer { busyAppID = nil }
         _ = await finishInstall(
             app: rename.app, version: rename.version, sourceURL: rename.sourceURL,
-            pending: rename.pending, renameTarget: target)
+            pending: rename.pending, renameTarget: target,
+            annotationCorrection: rename.annotationCorrection)
     }
 
     private func finishInstall(app: AppSourceApp, version: AppSourceVersion,

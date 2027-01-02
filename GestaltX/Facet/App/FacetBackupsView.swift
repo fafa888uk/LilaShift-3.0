@@ -41,6 +41,7 @@ struct FacetBackupsView: View {
         var statusBarBackupDate: Date?
     }
     @State private var snapshot = Snapshot()
+    @State private var snapshotLoadFailed = false
     /// Backup whose card face is shown full-size (line H).
     @State private var previewEntry: BackupEntry?
 
@@ -125,6 +126,19 @@ struct FacetBackupsView: View {
                         busy: statusBar.busy
                     ) {
                         Task { await statusBar.restoreOriginal() }
+                    }
+                }
+            }
+
+            if snapshotLoadFailed && !snapshot.loaded {
+                Section {
+                    Label(LilaCopy.localized("备份清单读取失败或超时，下面可能不是最新状态。", "The backup list failed to load or timed out; what follows may be stale."),
+                          systemImage: "exclamationmark.triangle")
+                        .font(.footnote).foregroundStyle(.orange)
+                    Button {
+                        Task { await reloadAllInPlaceBackups() }
+                    } label: {
+                        Label(LilaCopy.localized("重新载入", "Reload"), systemImage: "arrow.clockwise")
                     }
                 }
             }
@@ -244,6 +258,9 @@ struct FacetBackupsView: View {
                 return snap
             }) {
             snapshot = snap
+            snapshotLoadFailed = false
+        } else {
+            snapshotLoadFailed = true
         }
     }
 }

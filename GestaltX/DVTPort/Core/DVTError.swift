@@ -377,9 +377,45 @@ enum DVTError: Error, Sendable {
     var pageDiagnosticLabel: String {
         switch self {
         case let .underlying(code, subCode, _):
+            // Negative codes are the unknown sentinel for
+            // errors that never crossed the FFI boundary.
+            if code < 0 { return "ffi unknown" }
             return "ffi \(code)/\(subCode)"
         default:
+            // Named cases that `fromFFI` maps from one fixed
+            // FFI code (or one fixed code family) carry that
+            // code here too, so a page screenshot attributes
+            // the failure to the same code the log line names.
+            // Stage-dependent cases (vpnUnreachable /
+            // sessionLost / timedOut) and purely local cases
+            // keep the bare name — no single code is honest
+            // for them.
+            if let ffi = Self.fixedFFICode(for: self) {
+                return "\(diagnosticLabel) (ffi \(ffi))"
+            }
             return diagnosticLabel
+        }
+    }
+
+    /// The fixed FFI code (or code family) a named case is
+    /// built from in `fromFFI`, for `pageDiagnosticLabel`.
+    /// Keep this table in step with `fromFFI` above.
+    private static func fixedFFICode(for error: DVTError) -> String? {
+        switch error {
+        case .pairVerifyFailed: return "103/5"
+        case .srpAuthFailed: return "103/6"
+        case .pairingRejected: return "103/3"
+        case .malformedPairingData: return "103/1|2|4|7"
+        case .hostIdentityMismatch: return "18"
+        case .dvtServiceNotFound: return "21"
+        case .developerDiskImageMissing: return "29"
+        case .developerModeNotEnabled: return "24"
+        case .versionHandshakeFailed: return "13"
+        case .tunnelFailed: return "101"
+        case .dvtChannelFailed: return "105"
+        case .userCancelled: return "27"
+        case .invalidArgument: return "33|34"
+        default: return nil
         }
     }
 

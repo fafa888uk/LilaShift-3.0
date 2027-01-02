@@ -26,15 +26,19 @@ extension KernelSession {
     func capabilityVerdict() -> CapabilityVerdict {
         switch gateState {
         case .supported(let profile):
+            let profileEvidence: String
+            if let profile {
+                profileEvidence = profile.grade == .verified
+                    ? "recorded pair, hardware-verified"
+                    : "recorded pair, measured downstream; not hardware-verified on this backend"
+            } else {
+                profileEvidence = "device/build pair not recorded — untested"
+            }
             return CapabilityVerdict(
                 featureID: KernelChannelFeature.id,
                 state: .available,
                 evidence: ["system version inside the iOS 27.0–27.2.1 supported range",
-                           profile == nil
-                               ? "device/build pair not recorded — untested"
-                               : (profile!.grade == .verified
-                                   ? "recorded pair, hardware-verified"
-                                   : "recorded pair, measured downstream; not hardware-verified on this backend")])
+                           profileEvidence])
         case .unsupported(let reason):
             return CapabilityVerdict(
                 featureID: KernelChannelFeature.id,

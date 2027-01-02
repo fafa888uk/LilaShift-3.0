@@ -36,6 +36,7 @@ struct AppArchiveView: View {
     @State private var selectedDeletable: Set<String> = []
     @State private var deletionReport: CacheDeletionReport?
     @State private var confirmsDeleteCache = false
+    @State private var confirmsClearCaches = false
     @State private var showingFileImporter = false
     @State private var pendingUserFileRestore: AppArchiveInfo?
     @State private var exportError: String?
@@ -188,7 +189,7 @@ struct AppArchiveView: View {
                                role: .destructive) { confirmsDeleteCache = true }
                         .disabled(isWorking)
                     }
-                    Button(L("Clear App Caches"), role: .destructive) { clearCaches() }
+                    Button(L("Clear App Caches"), role: .destructive) { confirmsClearCaches = true }
                         .disabled(isWorking)
                 }
                 if let deletionReport {
@@ -236,6 +237,13 @@ struct AppArchiveView: View {
             } message: {
                 Text(L("The archive file will be deleted. This cannot be undone."))
             }
+        .alert(L("Clear All App Caches?"), isPresented: $confirmsClearCaches) {
+            Button(L("Clear"), role: .destructive) { clearCaches() }
+            Button(L("Cancel"), role: .cancel) { }
+        } message: {
+            Text(L("Files") + ": \(cacheReport?.totalFiles ?? 0) · "
+                 + L("Safe to delete") + ": \(formatBytes(cacheReport?.deletableBytes ?? 0))")
+        }
         .alert(L("Delete Selected Cache Files?"), isPresented: $confirmsDeleteCache) {
             Button(L("Delete"), role: .destructive) { deleteSelectedCache() }
             Button(L("Cancel"), role: .cancel) { }

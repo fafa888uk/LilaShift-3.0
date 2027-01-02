@@ -108,7 +108,7 @@ final class Carrier5GModel: ObservableObject {
     }
 
     func refresh() {
-        run { log in Carrier5GStore.loadStatus(log: log) } apply: { [weak self] loaded in
+        run { log in Carrier5GStore.loadStatus(log: log) } deadlineSeconds: 30 apply: { [weak self] loaded in
             self?.status = loaded
         }
     }
@@ -269,18 +269,30 @@ final class Carrier5GModel: ObservableObject {
         }
     }
 
-    private func run<T>(_ work: @escaping (@escaping (String) -> Void) -> T,
-                        apply: @escaping (T) -> Void) {
+    /// Every operation races a deadline (status reads 30 s,
+    /// writes 60 s): a stuck channel used to leave this page
+    /// on a spinner forever, because the detached work had no
+    /// bound and busy only cleared when it returned.
+    private func run<T: Sendable>(_ work: @escaping @Sendable (@escaping (String) -> Void) -> T,
+                                  deadlineSeconds: Double = 60,
+                                  apply: @escaping (T) -> Void) {
         guard !busy else { return }
         busy = true
         let collector = LineCollector(tag: "carrier5g")
         Task {
-            let value = await Task.detached(priority: .userInitiated) {
+            let result: Result<T, Error> = await WorkDeadline.run(
+                stage: LilaCopy.localized("运营商绑定操作", "Carrier binding operation"),
+                seconds: deadlineSeconds) {
                 work { collector.add($0) }
-            }.value
+            }
             logLines.append(contentsOf: collector.snapshot)
             busy = false
-            apply(value)
+            switch result {
+            case .success(let value):
+                apply(value)
+            case .failure(let error):
+                alertMessage = error.localizedDescription
+            }
         }
     }
 }
@@ -1011,6 +1023,7 @@ struct Carrier5GView: View {
             return L("Each planned slot is backed up first, and the changes only take effect after a restart.")
         case .unlockAll:
             return L("For each slot, a local carrier bundle is built from the slot's current profile with the standalone 5G and VoNR switches switched on, and the slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.")
+                + " " + LilaCopy.localized("注意：卡槽 1 与卡槽 2 都会被改写，不只当前卡槽。", "Note: both slot 1 and slot 2 are rewritten, not just the current slot.")
         case .restoreOriginal(let slot):
             return slotTitle(slot) + ": " + L("the original binding saved before the first switch is put back, and the change only takes effect after a restart.")
         case .restoreAll:

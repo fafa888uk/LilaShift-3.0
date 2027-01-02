@@ -783,7 +783,7 @@ struct CloudBackupView: View {
                 guard id == transferID, !Task.isCancelled else { return }
                 pendingFileRestore = envelope
             } catch {
-                if id == transferID && !Task.isCancelled { message = error.localizedDescription }
+                if id == transferID && !Task.isCancelled { message = CloudBackupError.failureReason(for: error) }
             }
         }
     }
@@ -813,7 +813,7 @@ struct CloudBackupView: View {
                 exportBackupURL = url
                 message = L("Encrypted backup file is ready to share.")
             } catch {
-                if id == transferID && !Task.isCancelled { message = error.localizedDescription }
+                if id == transferID && !Task.isCancelled { message = CloudBackupError.failureReason(for: error) }
             }
         }
     }

@@ -1120,8 +1120,23 @@ final class NetworkHubModel {
     }
 
     func exportNode(_ node: HubNode) {
+        // The single-node export goes through the same
+        // parser the import path uses, and the parsed result
+        // must describe the same endpoint, before any file is
+        // written: an export that cannot be re-imported, or
+        // that points somewhere else, is a failed export, not
+        // a file the user discovers is broken in another app.
+        let text = node.export
+        guard let parsed = try? HubParsedSubscription.parse(Data(text.utf8)),
+              parsed.nodes.contains(where: {
+                  $0.host.lowercased() == node.host.lowercased() && $0.port == node.port
+              }) else {
+            self.error = hubText("导出校验失败：生成的文件无法重新导入或端点不一致，已取消导出。",
+                                 "Export check failed: the generated file cannot be re-imported or its endpoint differs. Export cancelled.")
+            return
+        }
         do {
-            try writeExport(Data(node.export.utf8), filename: "LilaShift-node." + node.format.fileExtension,
+            try writeExport(Data(text.utf8), filename: "LilaShift-node." + node.format.fileExtension,
                             kind: .nodeConfiguration)
         } catch { self.error = HubError.storageFailure.userFacingMessage }
     }
@@ -1239,12 +1254,13 @@ final class NetworkHubModel {
         let cap = 1_000
         let issues = parsed.nodes.prefix(cap).compactMap { HubTunnelConfiguration.conversionIssue(for: $0, origin: origin) }
         if !issues.isEmpty {
-            var text = hubText("其中 \(issues.count) 个节点参数不受支持、暂时无法连接：\(issues[0])",
+            let text = hubText("其中 \(issues.count) 个节点参数不受支持、暂时无法连接：\(issues[0])",
                                "\(issues.count) of the imported nodes cannot be connected yet: \(issues[0])")
-            if parsed.nodes.count > cap {
-                text += hubText("（仅检查了前 \(cap) 个节点）", " (only the first \(cap) nodes were checked)")
-            }
             parts.append(text)
+        }
+        if parsed.nodes.count > cap {
+            parts.append(hubText("共 \(parsed.nodes.count) 个节点，转换预检只查了前 \(cap) 个，其余节点的参数问题会在连接时才暴露。",
+                                 "\(parsed.nodes.count) nodes in total; the conversion pre-check covered only the first \(cap), so parameter problems in the rest surface at connect time."))
         }
         let warned = parsed.nodes.prefix(cap).filter {
             !HubTunnelConfiguration.conversionWarnings(for: $0).isEmpty

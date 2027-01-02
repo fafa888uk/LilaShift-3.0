@@ -58,13 +58,40 @@ enum FunWiFiSharePolicy {
         return decoded
     }
 
+    /// Constant-time string equality for credential
+    /// comparison: the loop always walks the longer input so
+    /// the comparison does not leak the matching prefix
+    /// length through timing.
+    static func constantTimeEqual(_ a: String, _ b: String) -> Bool {
+        let x = Array(a.utf8), y = Array(b.utf8)
+        var diff = x.count ^ y.count
+        for i in 0..<max(x.count, y.count) {
+            let xi: UInt8 = i < x.count ? x[i] : 0
+            let yi: UInt8 = i < y.count ? y[i] : 0
+            diff |= Int(xi ^ yi)
+        }
+        return diff == 0
+    }
+
     /// True when the request carries the share PIN, either as
-    /// Basic Auth or as the legacy first path component.
+    /// Basic Auth or as the legacy first path component. The
+    /// path form puts the PIN in URLs (browser history, proxy
+    /// logs, screenshots), so full-browse shares — an
+    /// arbitrary user-picked folder — do not accept it.
     static func isAuthorized(pin: String, authorizationHeader: String?,
-                             path: String) -> Bool {
+                             path: String, allowPathPIN: Bool = true) -> Bool {
         guard !pin.isEmpty else { return false }
-        if basicAuthPIN(header: authorizationHeader) == pin { return true }
-        return path == "/" + pin || path.hasPrefix("/" + pin + "/")
+        if let presented = basicAuthPIN(header: authorizationHeader),
+           constantTimeEqual(presented, pin) { return true }
+        guard allowPathPIN else { return false }
+        guard path.hasPrefix("/") else { return false }
+        let rest = path.dropFirst(1)
+        let first = rest.prefix(while: { $0 != "/" })
+        guard constantTimeEqual(String(first), pin) else { return false }
+        // The PIN must be the whole first component: the path
+        // is exactly /<pin> or /<pin>/...
+        return rest.count == first.count || rest.dropFirst(first.count).hasPrefix("/")
+    }
     }
 
     /// Strips the legacy `/<pin>` path prefix when present.
@@ -184,6 +211,40 @@ final class FunWiFiServer: ObservableObject {
     /// folder the user picked on the share page.
     private(set) var shareRoot: URL = FunToolsPaths.shareFolder
     private(set) var allowUpload = true
+    /// The legacy PIN-in-path form is accepted only when the
+    /// legacy Wi-Fi Share folder is served; a user-picked
+    /// folder (full-browse mode) requires Basic Auth.
+    private var pathPINAllowed = true
+    /// Timestamps of recent PIN failures on this server, for
+    /// the 401 backoff: repeated guessing gets slower, not
+    /// louder.
+    private var recentPINFailures: [Date] = []
+
+    /// Records a PIN failure and returns how long the 401
+    /// response should be delayed: free up to 5 failures in a
+    /// minute, then exponential up to 30 s.
+    private func pinFailureDelay() -> TimeInterval {
+        let now = Date()
+        recentPINFailures = recentPINFailures.filter { now.timeIntervalSince($0) < 60 }
+        recentPINFailures.append(now)
+        let count = recentPINFailures.count
+        guard count > 5 else { return 0 }
+        return min(pow(2.0, Double(count - 5)), 30)
+    }
+
+    private func sendPINRequired(_ connection: NWConnection) {
+        let delay = pinFailureDelay()
+        let sendNow = { [weak self] in
+            self?.send(connection, status: "401 Unauthorized", type: "text/plain",
+                       body: Data("PIN required".utf8),
+                       extraHeaders: ["WWW-Authenticate: Basic realm=\"LilaShift Wi-Fi Share\""])
+        }
+        if delay > 0 {
+            queue.asyncAfter(deadline: .now() + delay) { sendNow() }
+        } else {
+            sendNow()
+        }
+    }
 
     var folder: URL { FunToolsPaths.shareFolder }
 
@@ -199,6 +260,8 @@ final class FunWiFiServer: ObservableObject {
             try FunToolsPaths.ensure(root)
             shareRoot = root.standardizedFileURL
             self.allowUpload = allowUpload
+            pathPINAllowed = shareRoot == folder.standardizedFileURL
+            recentPINFailures = []
             pin = pinMode == .fixed
                 ? FunWiFiFixedPINStore.loadOrCreate()
                 : String(format: "%06d", Int.random(in: 0...999_999))
@@ -345,10 +408,8 @@ final class FunWiFiServer: ObservableObject {
         let (rawPath, _) = Self.splitTarget(head.path)
         guard FunWiFiSharePolicy.isAuthorized(
             pin: pin, authorizationHeader: head.headers["authorization"],
-            path: rawPath) else {
-            send(connection, status: "401 Unauthorized", type: "text/plain",
-                 body: Data("PIN required".utf8),
-                 extraHeaders: ["WWW-Authenticate: Basic realm=\"LilaShift Wi-Fi Share\""])
+            path: rawPath, allowPathPIN: pathPINAllowed) else {
+            sendPINRequired(connection)
             return
         }
         let declared = head.headers["content-length"].flatMap(Int.init)
@@ -592,10 +653,8 @@ final class FunWiFiServer: ObservableObject {
         let (rawPath, query) = Self.splitTarget(request.path)
         guard FunWiFiSharePolicy.isAuthorized(
             pin: pin, authorizationHeader: request.headers["authorization"],
-            path: rawPath) else {
-            send(connection, status: "401 Unauthorized", type: "text/plain",
-                 body: Data("PIN required".utf8),
-                 extraHeaders: ["WWW-Authenticate: Basic realm=\"LilaShift Wi-Fi Share\""])
+            path: rawPath, allowPathPIN: pathPINAllowed) else {
+            sendPINRequired(connection)
             return
         }
         let route = FunWiFiSharePolicy.routePath(pin: pin, path: rawPath)

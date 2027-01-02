@@ -199,6 +199,12 @@ final class OTAUpdateCenter: ObservableObject {
     @Published private(set) var isChecking = false
     /// 最近一次错误的可读说明（简体中文）。
     @Published private(set) var lastError: String?
+
+    /// The structured reason the pre-download material gate
+    /// last rejected an update with (nil when it passed or
+    /// has not run). The update pages read this to show the
+    /// direct-install fallback next to the rejection text.
+    @Published private(set) var lastHandoffRejection: OTAUpdateHandoffError?
     /// 最近一次成功检查时间。
     @Published private(set) var lastCheckDate: Date?
     /// 当前下载进度。
@@ -670,6 +676,27 @@ final class OTAUpdateCenter: ObservableObject {
             return
         }
         guard transferPhase.allowsStart else { return }
+        // Pre-download material gate: the saved signing
+        // material is judged against the incoming package's
+        // variant BEFORE any byte is downloaded. A team
+        // mismatch (or any other material rejection) used to
+        // surface only at import time, after the user had
+        // downloaded the whole package for nothing; now the
+        // download never starts and the reason — with its own
+        // next step, not a template — is stated up front. The
+        // import-time verification still runs in full later;
+        // this gate consumes nothing.
+        if case .updateAvailable? = updateStatus, let manifest = latestManifest {
+            if let rejection = await SigningCenter.shared
+                .otaUpdateMaterialRejection(variant: manifest.effectiveVariant) {
+                lastHandoffRejection = rejection
+                lastError = rejection.userMessage + " · "
+                    + LilaCopy.localized("下一步：", "Next step: ")
+                    + rejection.nextStep
+                return
+            }
+            lastHandoffRejection = nil
+        }
         await transfer(resuming: false)
     }
 

@@ -680,6 +680,9 @@ static int64_t GXMGRaceTokenForGroup(NSString *group, NSMutableDictionary<NSStri
 /// is not device-verified yet, so read correctness there
 /// still has to be proven on a real device, not assumed from
 /// a granted handle.
+// Objective-C half of the 27.3 race gate; the Swift half is
+// `mgCacheRouteRequired` in GestaltX/GestaltManager.swift.
+// The two must agree — if the boundary moves, move both.
 static BOOL GXMGNeedsRace(void) {
     NSOperatingSystemVersion os = NSProcessInfo.processInfo.operatingSystemVersion;
     if (os.majorVersion == 27 && os.minorVersion == 3) return os.patchVersion == 0;
@@ -1019,7 +1022,9 @@ static int64_t GXMGLegacyTokenForGroup(NSString *group, NSMutableDictionary<NSSt
                 if (gMGAPI.release) gMGAPI.release(parentHandle);
                 parentHandle = -1;
             }
-            if (handle < 0 && handle != GXMGTokenErrorProtectedGroup) handle = GXMGTokenErrorLegacyFailed;
+            if (handle < 0 && handle != GXMGTokenErrorProtectedGroup &&
+                handle != GXMGTokenErrorConsume && handle != GXMGTokenErrorLibrary)
+                handle = GXMGTokenErrorLegacyFailed;
             diagnostics[@"handle"] = @(handle);
             if (handle >= 0) {
                 BOOL writable = access(GXMGSystemGroupCaches.fileSystemRepresentation, W_OK) == 0;
@@ -1045,7 +1050,9 @@ static int64_t GXMGLegacyTokenForGroup(NSString *group, NSMutableDictionary<NSSt
                 handle = GXMGLegacyTokenForGroup(group, diagnostics);
                 if (handle >= 0) break;
             }
-            if (handle < 0 && handle != GXMGTokenErrorProtectedGroup) handle = GXMGTokenErrorLegacyFailed;
+            if (handle < 0 && handle != GXMGTokenErrorProtectedGroup &&
+                handle != GXMGTokenErrorConsume && handle != GXMGTokenErrorLibrary)
+                handle = GXMGTokenErrorLegacyFailed;
             diagnostics[@"handle"] = @(handle);
             if (handle >= 0) {
                 BOOL writable = access(GXMGSystemGroupCaches.fileSystemRepresentation, W_OK) == 0;

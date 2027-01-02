@@ -17,7 +17,13 @@ enum BadgeError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .access(let s): return s
-        case .sqlite(let s): return "SQLite: \(s)"
+        case .sqlite(let s):
+            // The payload is sqlite3_errmsg output — a system
+            // string, not a sentence for the user. Lead with a
+            // translated reason and keep the engine text as a
+            // technical detail, the same pattern the plist and
+            // status-bar stores use.
+            return LilaCopy.localized("角标数据库读写失败。技术详情：", "The badge database read/write failed. Technical detail: ") + s
         }
     }
 }

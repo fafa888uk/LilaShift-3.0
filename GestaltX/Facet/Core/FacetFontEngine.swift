@@ -64,6 +64,16 @@ enum FacetFontEngine {
     /// `codepoints`. Throws on a malformed or CFF (no-glyf) font.
     static func subset(font: Data, faceIndex: UInt32 = 0,
                        codepoints: [UInt32]) throws -> Data {
+        // An empty codepoint set used to fall into the C
+        // entry with a nil buffer and come back as a generic
+        // "subset failed"; name the actual problem.
+        guard !codepoints.isEmpty else {
+            // Bridge rule: this file carries no user-visible
+            // copy — errors are stage strings and the caller
+            // localizes them for display.
+            throw FacetFontEngineError.subsetFailed(
+                "no code points to keep; cannot build a subset font")
+        }
         var error: NSError?
         let result = codepoints.withUnsafeBufferPointer { pointer -> Data? in
             guard let baseAddress = pointer.baseAddress else { return nil }
@@ -72,7 +82,8 @@ enum FacetFontEngine {
         }
         guard let result else {
             throw FacetFontEngineError.subsetFailed(
-                error?.localizedDescription ?? "subset failed")
+                "font subsetting failed: "
+                + (error?.localizedDescription ?? "unknown"))
         }
         return result
     }
@@ -90,7 +101,8 @@ enum FacetFontEngine {
         guard let result = FacetFontEdit(font, glyphScale,
                                          lineGapScale, &error) else {
             throw FacetFontEngineError.editFailed(
-                error?.localizedDescription ?? "font edit failed")
+                "font edit failed: "
+                + (error?.localizedDescription ?? "unknown"))
         }
         return result
     }

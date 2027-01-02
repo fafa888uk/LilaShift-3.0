@@ -191,6 +191,7 @@ private struct IconThemeEditorSheet: View {
     @State private var viewportSize: CGSize = .zero
     @State private var isInteracting = false
     @State private var rendering = false
+    @State private var pickError: String?
 
     private let minZoom: CGFloat = 1.0
     private let maxZoom: CGFloat = 5.0
@@ -204,6 +205,12 @@ private struct IconThemeEditorSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                if let pickError {
+                    Section {
+                        Label(pickError, systemImage: "exclamationmark.triangle")
+                            .font(.footnote).foregroundStyle(.orange)
+                    }
+                }
                 Section(L("Target App")) {
                     if !homeApps.isEmpty {
                         Button {
@@ -221,7 +228,11 @@ private struct IconThemeEditorSheet: View {
 
                 Section {
                     LibraryPickerButton(kind: .icon) { item in
-                            guard let data = item.file, let image = UIImage(data: data) else { return }
+                            guard let data = item.file, let image = UIImage(data: data) else {
+                                pickError = LilaCopy.localized("选图失败：资源库素材读取不到或不是有效图片。", "Photo pick failed: the library item could not be read or is not a valid image.")
+                                return
+                            }
+                            pickError = nil
                             normalized = image
                             zoom = 1
                             lastZoom = 1
@@ -355,6 +366,8 @@ private struct IconThemeEditorSheet: View {
                             if let png {
                                 onApply(bid, name, png, hide)
                                 dismiss()
+                            } else {
+                                pickError = LilaCopy.localized("裁剪渲染失败：图片未能生成，请换一张图或缩小缩放后再试。", "Crop render failed: the image could not be produced. Try another photo or a smaller zoom.")
                             }
                         }
                     }
@@ -372,8 +385,11 @@ private struct IconThemeEditorSheet: View {
                             Skins.normalize(image, maxDimension: 1024)
                         }.value
                         normalized = prep
+                        pickError = nil
                         zoom = 1.0; lastZoom = 1.0
                         offset = .zero; lastOffset = .zero
+                    } else {
+                        pickError = LilaCopy.localized("选图失败：这张图片读取不到或格式不受支持，请换一张再试。", "Photo pick failed: the image could not be read or its format is unsupported. Try another photo.")
                     }
                     pickerItem = nil
                 }

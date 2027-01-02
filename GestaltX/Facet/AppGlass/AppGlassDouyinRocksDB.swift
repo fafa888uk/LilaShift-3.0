@@ -1480,7 +1480,12 @@ extension AppGlassStore {
             guard let data = try? Data(contentsOf: source) else { continue }
             do {
                 try Hotd0g.writeCreating(dir + "/" + relative, data)
-                restored += 1
+                // Counted only when the bytes read back equal
+                // the backup bytes; a write call that returned
+                // is not proof the file holds them.
+                if (try? Hotd0g.readOptional(dir + "/" + relative)) == data {
+                    restored += 1
+                }
             } catch {
                 continue
             }
@@ -1588,7 +1593,13 @@ extension AppGlassStore {
                 }
             }
         } catch {
-            _ = douyinRocksDBRestore(container: container, backupDir: backupDir)
+            let rollback = douyinRocksDBRestore(container: container, backupDir: backupDir)
+            if rollback.expected > 0, rollback.restored < rollback.expected {
+                throw AppGlassError.underlying(
+                    error.localizedDescription + "\n" + LilaCopy.localized(
+                        "回滚未完全成功：\(rollback.restored)/\(rollback.expected) 个文件已恢复，备份 \(backupDir.lastPathComponent) 已保留，可在本页再次执行恢复。",
+                        "The rollback was partial: \(rollback.restored) of \(rollback.expected) files were restored. Backup \(backupDir.lastPathComponent) was kept; run Restore on this page to retry."))
+            }
             throw error
         }
 
@@ -1600,11 +1611,13 @@ extension AppGlassStore {
             enabled ? copy.census.allTrue : copy.census.allPresentFalse
         }
         guard verified else {
-            _ = douyinRocksDBRestore(container: container, backupDir: backupDir)
+            let rollback = douyinRocksDBRestore(container: container, backupDir: backupDir)
+            let rollbackNote = rollback.expected > 0 && rollback.restored == rollback.expected
+                ? "the original files were restored from backup " + backupDir.lastPathComponent
+                : "rollback restored only \(rollback.restored) of \(rollback.expected) files; backup "
+                    + backupDir.lastPathComponent + " was kept for a manual restore"
             throw AppGlassError.verificationFailed(
-                "rocksdb read-back mismatch after patching; "
-                + "the original files were restored from backup "
-                + backupDir.lastPathComponent)
+                "rocksdb read-back mismatch after patching; " + rollbackNote)
         }
         FacetLog.shared.append(
             "[douyin-rocksdb] patched \(copies.count) copy(ies) across "

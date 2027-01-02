@@ -36,14 +36,37 @@ enum BarkPushStore {
         return String(decoding: data, as: UTF8.self)
     }
 
-    private static func write(_ account: String, _ value: String) {
-        SecItemDelete(query(account) as CFDictionary)
-        guard !value.isEmpty else { return }
-        var add = query(account)
-        add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        add[kSecValueData] = Data(value.utf8)
-        SecItemAdd(add as CFDictionary, nil)
+    /// Writes one item atomically: update in place first,
+    /// add only when missing, and verify by reading back.
+    /// (The old delete-then-add sequence silently lost the
+    /// stored value whenever the add failed, and never
+    /// checked either status.) Returns whether the value is
+    /// stored as given afterwards; an empty value deletes
+    /// the item and verifies the deletion.
+    @discardableResult
+    private static func write(_ account: String, _ value: String) -> Bool {
+        if value.isEmpty {
+            let status = SecItemDelete(query(account) as CFDictionary)
+            return status == errSecSuccess || status == errSecItemNotFound
+        }
+        let data = Data(value.utf8)
+        let updateStatus = SecItemUpdate(query(account) as CFDictionary,
+                                         [kSecValueData: data] as CFDictionary)
+        if updateStatus == errSecItemNotFound {
+            var add = query(account)
+            add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            add[kSecValueData] = data
+            guard SecItemAdd(add as CFDictionary, nil) == errSecSuccess else { return false }
+        } else if updateStatus != errSecSuccess {
+            return false
+        }
+        return read(account) == value
     }
+
+    @discardableResult
+    static func saveServer(_ value: String) -> Bool { write(serverAccount, value) }
+    @discardableResult
+    static func saveDeviceKey(_ value: String) -> Bool { write(keyAccount, value) }
 
     static var server: String {
         get { read(serverAccount) ?? BarkPushClient.defaultServer }
@@ -144,6 +167,7 @@ struct BarkPushView: View {
     @State private var level: BarkPushClient.Level = .timeSensitive
     @State private var sending = false
     @State private var status: String?
+    @State private var showRealKeyInTemplate = false
 
     private var configured: Bool {
         BarkPushClient.normalizedServer(server) != nil && !deviceKey.trimmingCharacters(in: .whitespaces).isEmpty
@@ -156,11 +180,11 @@ struct BarkPushView: View {
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .onChange(of: server) { _, newValue in BarkPushStore.server = newValue }
+                    .onSubmit { persistSettings() }
                 SecureField(LilaCopy.localized("设备 Key", "Device key"), text: $deviceKey)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .onChange(of: deviceKey) { _, newValue in BarkPushStore.deviceKey = newValue }
+                    .onSubmit { persistSettings() }
                 if server.hasPrefix("http://") {
                     Text(LilaCopy.localized("当前是 http 地址：设备 Key 会明文经过网络。自建服务建议套 https。",
                                              "This is an http address: the device key travels unencrypted. Prefer https for a self-hosted server."))
@@ -202,9 +226,19 @@ struct BarkPushView: View {
 
             Section {
                 Text(BarkPushClient.callTemplate(server: server.isEmpty ? BarkPushClient.defaultServer : server,
-                                                 deviceKey: deviceKey.isEmpty ? "你的Key" : deviceKey))
+                                                 deviceKey: showRealKeyInTemplate ? deviceKey : "你的Key"))
                     .font(.footnote.monospaced())
                     .textSelection(.enabled)
+                Button(showRealKeyInTemplate
+                       ? LilaCopy.localized("隐藏真实 Key", "Hide the real key")
+                       : LilaCopy.localized("显示真实 Key（注意泄露风险）", "Show the real key (leak risk)")) {
+                    showRealKeyInTemplate.toggle()
+                }
+                .font(.footnote)
+                if showRealKeyInTemplate {
+                    Text(LilaCopy.localized("真实 Key 已显示：这个地址等于推送凭证，截图或转发给别人后对方就能向这台设备推送，请只在自己的脚本里使用。", "The real key is shown: this address is a push credential — anyone who gets it from a screenshot or forward can push to this device. Keep it in your own scripts only."))
+                        .font(.footnote).foregroundStyle(LilaColors.warning)
+                }
                 Text(LilaCopy.localized("把这个地址填进你的服务器脚本、快捷指令或自动化里即可推送：路径依次是标题与正文，参数可加 group（分组）、icon（图标地址）、sound（提示音）、url（点击跳转）。POST 方式发到 /push，JSON 字段为 device_key、title、body、group、level。",
                                          "Put this address in your server scripts, Shortcuts or automations: the path carries title and body; parameters include group, icon (image URL), sound and url (tap-through). POST to /push with JSON fields device_key, title, body, group and level."))
                     .font(.footnote).foregroundStyle(.secondary)
@@ -214,6 +248,18 @@ struct BarkPushView: View {
         }
         .navigationTitle(LilaCopy.localized("Bark 推送", "Bark Push"))
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { persistSettings() }
+    }
+
+    /// Persists the server and key once, when editing ends
+    /// (submit or leaving the page) instead of on every
+    /// keystroke; a failed save is stated, not swallowed.
+    private func persistSettings() {
+        let serverOK = BarkPushStore.saveServer(server)
+        let keyOK = BarkPushStore.saveDeviceKey(deviceKey.trimmingCharacters(in: .whitespaces))
+        if !serverOK || !keyOK {
+            status = LilaCopy.localized("保存失败：服务器地址或设备 Key 没能写进钥匙串，请重试。", "Save failed: the server address or device key could not be stored in the Keychain. Try again.")
+        }
     }
 
     private func send() {

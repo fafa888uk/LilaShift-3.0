@@ -344,6 +344,15 @@ final class IconThemeStore {
                 "The original icon is back in the layout; the custom icon file is pending cleanup: \(removal.detail). Refresh SpringBoard, then long-press the custom icon on the Home Screen to delete the leftover, or retry cleanup here later."))
     }
 
+    /// restoreAll plus the number of themed-icon records it
+    /// cleared, so callers reporting the outcome do not have
+    /// to hardcode a count they never measured.
+    func restoreAllReturningCount(log: (String) -> Void) throws -> Int {
+        let count = try readRecords().count
+        try restoreAll(log: log)
+        return count
+    }
+
     func restoreAll(log: (String) -> Void) throws {
         try Hotd0g.grant(libraryRoot)
         migrateLegacyIfNeeded()
