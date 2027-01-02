@@ -700,6 +700,11 @@ struct SigningView: View {
                 Text(signCopy("扩展：\(blockingExtensions.count) 个不匹配，且当前无法剥离（原因见上方清单）。",
                               "Extensions: \(blockingExtensions.count) unmatched and cannot be stripped right now (see the checklist above for why)."))
             }
+            if !blockingExtensions.isEmpty,
+               let anchorID = center.overview.explicitAnchorIdentifier(for: pending, renameTarget: confirmedRenameTarget) {
+                Text(signCopy("原因：描述文件 \(anchorID) 是专属包名描述文件，只覆盖主程序这一个包名；扩展的包名是主包名加后缀，系统安装时逐个组件校验，这份描述文件罩不住扩展，带着扩展签出的包会被系统拒装。出路：剥离这些扩展只签主程序，或换一份通配描述文件再签。",
+                              "Why: profile \(anchorID) is an explicit single-ID profile and covers only the main app's identifier. Extension IDs are the main ID plus a suffix and the system verifies every component at install time, so this profile cannot cover them and a package signed with the extensions kept would be refused at install. Ways out: strip the extensions and sign the main app only, or switch to a wildcard profile."))
+            }
         }
         .font(.footnote).foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)

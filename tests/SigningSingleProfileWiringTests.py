@@ -1,40 +1,42 @@
 #!/usr/bin/env python3
-"""Single-profile mode: one profile signs the whole package.
+"""One profile per covered component: no single-profile derivation.
 
-Audit (ZSIGN-SIGNING-COMPARE-20270102, P0-1/P1-1/P1-2): the
-vendored engine is zsign itself, and zsign/Feather/Ksign all sign
-with a single asset — one profile for the whole package,
-extensions never need profiles of their own. LilaShift's policy
-layer instead required a matching profile per component, which
-made a single explicit-ID profile (the shape certificate
-stations issue) a triple dead end: the preflight blocked on the
-main identifier, the rename preflight demanded a profile per
-renamed extension, and stripping demanded a signable main app
-first. Two more gaps compounded it: the vendored matcher's
-exact-equality comparison (the local fix for upstream's suffix
-mis-match) could never hit a wildcard asset, so wildcard-signed
-extensions got the main asset's rights and no profile; and the
-entitlement whitelist dropped granted keys (aps-environment and
-friends), breaking features in packages that installed fine.
+History: an earlier design borrowed the zsign shape — one
+profile signs the whole package, extensions take the main
+component's profile with rights derived onto their own
+identifiers. Field evidence on 2027-01-02 disproved it for
+explicit-ID profiles: signing Facet with a bound profile
+(app.lime5765.wolf7394), a rename and the widget extension
+kept produced a package that passed every in-app gate and was
+then refused by installd (ApplicationVerificationFailed,
+0xe8008015, naming the extension). The system verifies every
+component against its own embedded profile — exact or
+wildcard match — and a profile bound to the main identifier
+never covers a sub-identifier extension. Derivation is
+removed everywhere: the signer, the entitlement waiver and
+the preflight mirror.
 
 The wiring pinned here:
-1. the signer falls back to the main component's profile for a
-   third-party extension no saved profile even covers, and
-   derives that extension's rights from the anchor profile;
-   an extension with a covering-but-unusable profile keeps its
-   failure, and LilaShift's own components never fall back;
-2. the preflight mirrors the same rule (anchor verdict for
-   uncovered extensions only);
-3. the bridge expands each asset's match key to the component
-   it signs, so exact matching hits for wildcard and reused
+1. the signer's selection loop takes only profiles that
+   cover each component's own effective identifier — no
+   anchor fallback, no derived array; an uncovered extension
+   fails at material selection (by name under a rename);
+2. entitlements carry no derivation waiver: the pattern
+   match against the component's own identifier is the only
+   way through, for main app and extensions alike;
+3. the preflight judges every component on its own
+   identifier too — no row borrows the main component's
+   verdict;
+4. the bridge still expands each asset's match key to the
+   component it signs, so exact matching hits for wildcard
    assets — while prepare.py keeps the exact comparison (the
    upstream suffix match does not come back);
-4. third-party rights pass the profile's grants through,
-   rewriting only the identifiers that must name the component
-   (application/team identifier, keychain groups); the named
-   narrowings (foreign/unrelated keychain groups, system app
-   groups, the host-only Wi-Fi key) stay;
-5. renaming stays a pure, deterministic derivation: the same
+5. third-party rights pass the profile's grants through,
+   rewriting only the identifiers that must name the
+   component (application/team identifier, keychain groups);
+   the named narrowings (foreign/unrelated keychain groups,
+   system app groups, the host-only Wi-Fi key) stay;
+6. renaming stays a pure, deterministic derivation: the same
    certificate and app always produce identical identifiers.
 """
 import pathlib
@@ -55,22 +57,21 @@ def body_of(source: str, start_marker: str, end_marker: str) -> str:
     return source[start:end]
 
 
-class SignerFallbackTests(unittest.TestCase):
-    def test_fallback_conditions(self):
-        body = body_of(ENGINE, "var derived: [Bool] = []",
+class SignerSelectionTests(unittest.TestCase):
+    def test_no_anchor_fallback_in_the_selection_loop(self):
+        body = body_of(ENGINE, "var selected: [SigningProfile] = []",
                        "if let plan, !missing.isEmpty")
-        # Anchor exists, third-party component, and no profile
-        # even covers the identifier.
-        self.assertIn("let anchor = selected.first", body)
-        self.assertIn("!SigningPolicy.requiredIDs.contains(effectiveID)", body)
-        self.assertIn("SigningPolicy.matches(pattern: $0.identifier, id: effectiveID)", body)
-        self.assertIn("selected.append(anchor)", body)
-        self.assertIn("derived.append(true)", body)
+        # Only a profile covering the component's own
+        # effective identifier is ever selected.
+        self.assertIn("usableProfile(for: effectiveID)", body)
+        self.assertNotIn("selected.append(anchor)", body)
+        self.assertNotIn("derived", body)
+        # An uncovered component under a rename is collected
+        # by name; otherwise the diagnosis throw below fires.
+        self.assertIn("missing.append(SigningRenameError.Component(", body)
 
-    def test_derivation_reaches_the_rights_call(self):
-        self.assertIn("singleProfileDerivation: derived[i])", ENGINE)
-        call = body_of(ENGINE, "guard LSSignBundle(", "underlying: SigningFailure.signingFailed")
-        self.assertIn("paths, entitlements, effectiveIDs", call)
+    def test_no_derivation_waiver_anywhere_in_the_engine(self):
+        self.assertNotIn("singleProfileDerivation", ENGINE)
 
 
 class BridgeExpansionTests(unittest.TestCase):
@@ -119,24 +120,25 @@ class PassthroughTests(unittest.TestCase):
         self.assertIn('group == team + ".*"', body)
         self.assertIn("id.hasPrefix(groupID + \".\") ? app : nil", body)
 
-    def test_derivation_waives_only_the_match(self):
+    def test_entitlements_require_a_covering_profile(self):
         body = body_of(ENGINE, "static func entitlements(allowed:",
                        "static func singleProvisionedDevice")
-        self.assertIn("singleProfileDerivation", body)
-        self.assertIn("|| matches(pattern:", body)
-        # The team checks are outside the waiver.
+        # The component's own identifier must match the
+        # profile's pattern; the team check stands beside it,
+        # outside any waiver (there is none left).
+        self.assertIn("matches(pattern: String(pattern.dropFirst(team.count + 1)), id: id)", body)
         self.assertIn('allowed["com.apple.developer.team-identifier"] as? String == team', body)
+        self.assertNotIn("singleProfileDerivation", body)
 
 
 class PreflightMirrorTests(unittest.TestCase):
-    def test_evaluate_anchor_rule(self):
+    def test_evaluate_lends_no_anchor_verdict(self):
         body = body_of(CENTER, "static func evaluate(_ pending: PendingImport",
                        "static func prioritize")
-        self.assertIn("let anchor = selected(for: mainTarget", body)
-        self.assertIn("case .identifierMismatch, .identifierAndCertificateMismatch:", body)
-        self.assertIn("derivationDiagnosis = true", body)
-        self.assertIn("!SigningPolicy.requiredIDs.contains(target)", body)
-        self.assertIn("status: status(of: anchor)", body)
+        self.assertNotIn("derivationDiagnosis", body)
+        self.assertNotIn("status: status(of: anchor)", body)
+        # The extension's own identifier diagnosis decides.
+        self.assertIn("case .identifierMismatch: verdict = .wrongIdentifier", body)
 
 
 class DeterminismTests(unittest.TestCase):
@@ -149,7 +151,7 @@ class DeterminismTests(unittest.TestCase):
 
     def test_determinism_is_pinned_by_a_unit_test(self):
         self.assertIn("func testRenamePlanIsDeterministicAcrossRepeatedSigns", POLICY_TESTS)
-        self.assertIn("func testSingleProfileDerivationWaivesOnlyThePatternMatch", POLICY_TESTS)
+        self.assertIn("func testEntitlementsRefuseAComponentTheProfileDoesNotCover", POLICY_TESTS)
         self.assertIn("func testKeychainGroupsRewritePerComponent", POLICY_TESTS)
         self.assertIn("func testOtherAppsTakeTheProfilesGrantsAsIssued", POLICY_TESTS)
 

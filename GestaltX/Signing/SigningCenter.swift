@@ -121,42 +121,19 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
         return ids.map { source in
             let target = mapping[source] ?? source
             let diagnosis = SigningPolicy.diagnoseProfile(componentID: target, profiles: facts, now: now)
-            // Single-profile mode mirrors the signer: when
-            // the main component has a usable profile and no
-            // saved profile's identifier even covers an
-            // extension (the normal shape of a single
-            // explicit-ID profile, which is issued for the
-            // main identifier only), the extension is signed
-            // under the main component's profile with rights
-            // derived for its own identifier, so its row
-            // takes the anchor's verdict instead of blocking
-            // the install. An extension that does have a
-            // covering profile which is expired or lacks the
-            // certificate keeps its own verdict — that is
-            // broken material for this component, not a
-            // missing profile, and the anchor must not paper
-            // over it. LilaShift's own components never take
-            // this path.
-            let derivationDiagnosis: Bool
-            switch diagnosis {
-            case .identifierMismatch, .identifierAndCertificateMismatch:
-                // Note: .identifierAndCertificateMismatch cannot
-                // actually occur on this derivation path — an
-                // anchor exists only when some profile contains
-                // the certificate, and diagnoseProfile returns
-                // the combined case only when no profile does.
-                // It stays in the pattern so the derivation gate
-                // and the direct-diagnosis mapping below share
-                // one definition of "identifier-side failure".
-                derivationDiagnosis = true
-            default:
-                derivationDiagnosis = false
-            }
-            if source != pending.bundleID, let anchor,
-               !SigningPolicy.requiredIDs.contains(target),
-               derivationDiagnosis {
-                return Self(id: source, target: target, status: status(of: anchor))
-            }
+            // Every component is judged on its own identifier,
+            // exactly as the signer and the system judge it:
+            // a profile bound to the main identifier does not
+            // cover a sub-identifier extension, so an extension
+            // no saved profile covers takes the identifier
+            // verdict and blocks — it is never lent the main
+            // component's verdict. (An earlier mirror here did
+            // lend it, and the package it waved through was
+            // rejected by the system at install time.) An
+            // extension whose covering profile is expired or
+            // lacks the certificate likewise keeps its own
+            // verdict — broken material for this component,
+            // not a missing profile.
             let verdict: Status
             switch diagnosis {
             case .ok:
@@ -328,6 +305,25 @@ extension SigningOverview {
                 && !SigningPolicy.isExplicitIdentifier($0.facts.identifier)
                 && SigningPolicy.matches(pattern: $0.facts.identifier, id: pending.bundleID)
         }.map(\.facts.identifier).first
+    }
+
+    /// The identifier of the usable profile that signs the main
+    /// component under this rename target, when that profile is
+    /// an explicit single-identifier profile. An explicit profile
+    /// covers exactly one bundle identifier — the main app's —
+    /// so any extension the package keeps is uncovered and the
+    /// combination cannot install; the plan summary names this
+    /// shape and its ways out instead of letting the run reach
+    /// the system's install-time refusal. Nil when no usable
+    /// profile signs the main component, or when the signing
+    /// profile is a wildcard (which covers the extensions too).
+    func explicitAnchorIdentifier(for pending: PendingImport, renameTarget: String?, now: Date = Date()) -> String? {
+        guard pending == pendingImport, appleIDUsername == nil, !pending.isLilaShiftUpdate,
+              let checks = pendingProfileChecks else { return nil }
+        let mainTarget = renameTarget ?? pending.bundleID
+        guard let anchor = SigningComponentCheck.selected(for: mainTarget, profiles: checks, now: now),
+              SigningPolicy.isExplicitIdentifier(anchor.facts.identifier) else { return nil }
+        return anchor.facts.identifier
     }
 
     func pendingMemoryGrant(for pending: PendingImport, renameTarget: String?, now: Date = Date()) -> Bool? {

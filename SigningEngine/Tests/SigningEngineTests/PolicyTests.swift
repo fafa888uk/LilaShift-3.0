@@ -117,29 +117,25 @@ final class PolicyTests: XCTestCase {
         XCTAssertEqual(groups([], id: "example.app"), [])
     }
 
-    func testSingleProfileDerivationWaivesOnlyThePatternMatch() throws {
+    func testEntitlementsRefuseAComponentTheProfileDoesNotCover() throws {
         // A profile issued for the main identifier does not
-        // cover its extensions by pattern: without derivation
-        // the rights computation refuses, with it the rights
-        // are derived onto the extension's own identifier
-        // from the profile's grants.
+        // cover its extensions, and there is no waiver: the
+        // rights computation refuses an uncovered component
+        // identifier outright, because the system would
+        // refuse the signed component at install time.
         let source = allowed("example.app")
         XCTAssertThrowsError(try SigningPolicy.entitlements(
             allowed: source, team: team, id: "example.app.share"))
-        let derived = try SigningPolicy.entitlements(
-            allowed: source, team: team, id: "example.app.share",
-            singleProfileDerivation: true)
-        XCTAssertEqual(derived["application-identifier"] as? String, team + ".example.app.share")
-        XCTAssertEqual(derived["com.apple.developer.team-identifier"] as? String, team)
-        XCTAssertEqual(derived["keychain-access-groups"] as? [String], [team + ".*"])
-        XCTAssertEqual(derived[group] as? [String], ["group." + bundle, "group.other"])
-        // Derivation never waives the team checks: a profile
-        // of another team still refuses.
+        // The covered identifier itself still computes.
+        let own = try SigningPolicy.entitlements(
+            allowed: source, team: team, id: "example.app")
+        XCTAssertEqual(own["application-identifier"] as? String, team + ".example.app")
+        // The team checks were never waivable either: a
+        // profile of another team still refuses.
         var foreign = allowed("example.app")
         foreign["com.apple.developer.team-identifier"] = "OTHERTEAM99"
         XCTAssertThrowsError(try SigningPolicy.entitlements(
-            allowed: foreign, team: team, id: "example.app.share",
-            singleProfileDerivation: true))
+            allowed: foreign, team: team, id: "example.app.share"))
     }
     func testReinstallingSameProfileIsNotRenewal() {
         let expiry = now.addingTimeInterval(60)
@@ -342,35 +338,55 @@ final class PolicyTests: XCTestCase {
         XCTAssertTrue(expected.validates(expected, previous: now.addingTimeInterval(-1)))
     }
 
-    func testEmbeddedProfileCoversDerivedAndForeignShapes() {
+    func testEmbeddedProfileCoversMatchesTheSystemRule() {
         let main = "com.example.app"
         let ext = "com.example.app.ext"
-        // Ordinary shape: the profile is bound to the
-        // component itself, exactly or by wildcard pattern.
+        // The profile covers the component it is bound to,
+        // exactly or by wildcard pattern — main app and
+        // extension alike.
         XCTAssertTrue(SigningPolicy.embeddedProfileCovers(
-            profileIdentifier: ext, componentID: ext, mainID: main))
+            profileIdentifier: ext, componentID: ext))
         XCTAssertTrue(SigningPolicy.embeddedProfileCovers(
-            profileIdentifier: "com.example.*", componentID: ext, mainID: main))
+            profileIdentifier: "com.example.*", componentID: ext))
         XCTAssertTrue(SigningPolicy.embeddedProfileCovers(
-            profileIdentifier: main, componentID: main, mainID: main))
-        // Derived shape: the main component's explicit
-        // profile embedded verbatim in a sub-identifier
-        // extension (single-profile mode) reads back fine.
+            profileIdentifier: "*", componentID: ext))
         XCTAssertTrue(SigningPolicy.embeddedProfileCovers(
-            profileIdentifier: main, componentID: ext, mainID: main))
+            profileIdentifier: main, componentID: main))
+        XCTAssertTrue(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: "com.example.*", componentID: main))
+        // An explicit profile bound to the main identifier
+        // does NOT cover a sub-identifier extension. This is
+        // the field failure of 2027-01-02 (Facet + a bound
+        // profile + rename, extension kept): the readback
+        // used to accept the main profile inside the
+        // extension, and installd rejected the installed
+        // package with 0xe8008015. Renaming changes only the
+        // prefix — the same cell under the bound identifier
+        // stays uncovered.
+        XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: main, componentID: ext))
+        XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: "app.lime5765.wolf7394",
+            componentID: "app.lime5765.wolf7394.FacetWidgets"))
+        XCTAssertTrue(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: "app.lime5765.*",
+            componentID: "app.lime5765.wolf7394.FacetWidgets"))
+        XCTAssertTrue(SigningPolicy.embeddedProfileCovers(
+            profileIdentifier: "app.lime5765.wolf7394",
+            componentID: "app.lime5765.wolf7394"))
         // Foreign profiles stay refused: bound to another
         // app, to a sibling extension, or to the main app
         // while the component is not its sub-identifier.
         XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
-            profileIdentifier: "com.other.app", componentID: ext, mainID: main))
+            profileIdentifier: "com.other.app", componentID: ext))
         XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
-            profileIdentifier: "com.example.app.other", componentID: ext, mainID: main))
+            profileIdentifier: "com.example.app.other", componentID: ext))
         XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
-            profileIdentifier: main, componentID: "com.example.other", mainID: main))
+            profileIdentifier: main, componentID: "com.example.other"))
         XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
-            profileIdentifier: main, componentID: "com.example.appendix", mainID: main))
+            profileIdentifier: main, componentID: "com.example.appendix"))
         XCTAssertFalse(SigningPolicy.embeddedProfileCovers(
-            profileIdentifier: "com.other.app", componentID: main, mainID: main))
+            profileIdentifier: "com.other.app", componentID: main))
     }
 }
 

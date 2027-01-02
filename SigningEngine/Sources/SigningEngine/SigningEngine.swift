@@ -271,24 +271,21 @@ public struct SigningProfile: Sendable {
                        allowMissingTunnel: allowMissingTunnel, variant: variant)
     }
 
-    /// Rights for one component. `singleProfileDerivation`
-    /// is the single-profile mode: this profile signs the
-    /// whole package (the zsign shape) and the component's
-    /// identifier is not the one the profile was issued for,
-    /// so the pattern match is waived and the identifiers
-    /// are derived onto the component instead. Only the
-    /// caller that anchored the package on this profile may
-    /// pass it, and never for LilaShift's own components.
+    /// Rights for one component. The profile must cover the
+    /// component's own identifier (exact or wildcard match);
+    /// there is no waiver for a profile issued for another
+    /// identifier, the main component's included — the system
+    /// rejects a component whose embedded profile does not
+    /// cover it, so rights are never derived from a profile
+    /// bound elsewhere.
     func rights(bundleID: String, allowMissingTunnel: Bool = false,
                 variant: SigningPolicy.BuildVariant = .full,
-                enhancements: SigningEnhancements = .none,
-                singleProfileDerivation: Bool = false) throws -> Data {
+                enhancements: SigningEnhancements = .none) throws -> Data {
         let values = try PropertyListSerialization.propertyList(from: entitlementData, format: nil) as? [String: Any] ?? [:]
         let rights = try SigningPolicy.entitlements(allowed: values, team: team, id: bundleID,
                                                     allowMissingTunnel: allowMissingTunnel,
                                                     variant: variant,
-                                                    enhancements: enhancements,
-                                                    singleProfileDerivation: singleProfileDerivation)
+                                                    enhancements: enhancements)
         return try PropertyListSerialization.data(fromPropertyList: rights, format: .xml, options: 0)
     }
 }
@@ -367,23 +364,25 @@ public enum SigningPolicy {
         return id.hasPrefix(String(pattern.dropLast(1)))
     }
 
-    /// Whether the profile embedded in one component is the
-    /// profile that was allowed to sign it. The ordinary shape
-    /// is a profile whose identifier matches the component's
-    /// own identifier. Single-profile derivation is the one
-    /// exception: the main component's profile is embedded
-    /// verbatim into every extension, so an extension also
-    /// accepts a profile matching the main identifier, as long
-    /// as the extension is a sub-identifier of the main
-    /// component (the shape the package inventory enforces).
-    /// A profile bound to any other identifier — a sibling
-    /// extension's, or an unrelated app's — stays foreign.
+    /// Whether the profile embedded in one component is a
+    /// profile the system will accept for that component.
+    /// This is installd's rule, and the only rule: the
+    /// profile's application-identifier (team prefix already
+    /// stripped when the profile was parsed) must match the
+    /// component's own identifier, exactly or by wildcard
+    /// pattern. A profile bound to the main identifier does
+    /// NOT cover a sub-identifier extension — the system
+    /// verifies every component against its own embedded
+    /// profile and rejects the package (0xe8008015) when an
+    /// extension carries a profile bound to anything else,
+    /// the main identifier included. The preflight in the app
+    /// judges coverage through this same predicate, so what
+    /// the plan promises and what the readback accepts cannot
+    /// drift apart.
     public static func embeddedProfileCovers(
-        profileIdentifier: String, componentID: String, mainID: String
+        profileIdentifier: String, componentID: String
     ) -> Bool {
-        if matches(pattern: profileIdentifier, id: componentID) { return true }
-        return componentID.hasPrefix(mainID + ".")
-            && matches(pattern: profileIdentifier, id: mainID)
+        matches(pattern: profileIdentifier, id: componentID)
     }
 
 
@@ -696,14 +695,12 @@ public enum SigningPolicy {
     static func entitlements(allowed: [String: Any], team: String, id: String,
                              allowMissingTunnel: Bool = false,
                              variant: BuildVariant = .full,
-                             enhancements: SigningEnhancements = .none,
-                             singleProfileDerivation: Bool = false) throws -> [String: Any] {
+                             enhancements: SigningEnhancements = .none) throws -> [String: Any] {
         let app = team + "." + id
         guard validID(id),
               let pattern = allowed["application-identifier"] as? String,
               pattern.hasPrefix(team + "."),
-              singleProfileDerivation
-                || matches(pattern: String(pattern.dropFirst(team.count + 1)), id: id),
+              matches(pattern: String(pattern.dropFirst(team.count + 1)), id: id),
               allowed["com.apple.developer.team-identifier"] as? String == team else {
             throw SigningFailure.profileMismatch
         }
@@ -1242,11 +1239,10 @@ public enum BundleSigner {
 
     public static func embeddedProfiles(in app: URL) throws -> [SigningProfile] {
         let components = try inventory(app)
-        guard let main = components.first else { throw SigningFailure.invalidPackage }
         return try components.map { item in
             let profile = try SigningProfile(data: Data(contentsOf: item.root.appendingPathComponent("embedded.mobileprovision")))
             guard SigningPolicy.embeddedProfileCovers(
-                profileIdentifier: profile.identifier, componentID: item.id, mainID: main.id)
+                profileIdentifier: profile.identifier, componentID: item.id)
             else { throw SigningFailure.profileMismatch }
             return profile
         }
@@ -1302,13 +1298,15 @@ public enum BundleSigner {
     /// and wildcard material never renames at all. Every
     /// component is preflighted against its effective
     /// (possibly renamed) identifier before any Info.plist
-    /// is touched. A third-party extension with no usable
-    /// profile of its own is signed under the main
-    /// component's profile (single-profile mode, rights
-    /// derived for its own identifier) instead of failing
-    /// the package; only LilaShift's own components keep
-    /// the fail-by-name behaviour (`SigningRenameError`),
-    /// because their capability gates must stay exact.
+    /// is touched, and every component — main app and each
+    /// extension alike — needs a usable profile that covers
+    /// its own identifier: the system verifies each
+    /// component against its embedded profile, so an
+    /// extension no profile covers fails here, at material
+    /// selection (by name under a rename, by diagnosis
+    /// otherwise), instead of being signed under the main
+    /// component's profile into a package the system would
+    /// refuse at install time.
     public static func signWithOutcome(
         copy app: URL, identity: SigningIdentity, profiles: [SigningProfile],
         renewalExpiry: Date? = nil, now: Date = Date(),
@@ -1365,42 +1363,11 @@ public enum BundleSigner {
         }
         let effectiveIDs = components.map { plan?.componentIDs[$0.id] ?? $0.id }
         var selected: [SigningProfile] = []
-        var derived: [Bool] = []
         var missing: [SigningRenameError.Component] = []
         for (index, item) in components.enumerated() {
             let effectiveID = effectiveIDs[index]
             if let profile = usableProfile(for: effectiveID) {
                 selected.append(profile)
-                derived.append(false)
-            } else if index > 0, let anchor = selected.first,
-                      !SigningPolicy.requiredIDs.contains(effectiveID),
-                      !profiles.contains(where: {
-                          SigningPolicy.matches(pattern: $0.identifier, id: effectiveID)
-                      }) {
-                // Single-profile mode, the shape zsign and
-                // the tools built on it sign with: the one
-                // profile that signs the main component signs
-                // the whole package. An explicit profile is
-                // issued for the main identifier only, so an
-                // extension normally has no profile whose
-                // identifier even covers it; requiring one
-                // made every package with extensions
-                // unsignable from a single profile. The
-                // extension is signed with the anchor profile
-                // and rights derived from it for the
-                // extension's own identifier (marked in
-                // `derived`). This only fires when no profile
-                // covers the extension at all: an extension
-                // with a covering profile that is expired or
-                // lacks the certificate keeps the failure
-                // below — broken material for that component,
-                // not a missing profile. Material that does
-                // carry per-component profiles keeps the exact
-                // multi-profile path. LilaShift's own
-                // components never take it: their capability
-                // gates stay exact.
-                selected.append(anchor)
-                derived.append(true)
             } else if plan != nil, index > 0 {
                 missing.append(SigningRenameError.Component(
                     originalID: item.id, renamedID: effectiveID))
@@ -1508,13 +1475,10 @@ public enum BundleSigner {
             // Entitlements are generated for the effective
             // identifier, so a renamed package gets the
             // profile-bound application-identifier and the
-            // App Groups that profile grants. Components
-            // under single-profile derivation get their
-            // rights derived from the anchor profile.
+            // App Groups that profile grants.
             try signingStageTagged(.entitlementGeneration, effectiveIDs[i]) {
                 try profile.rights(bundleID: effectiveIDs[i], variant: variant,
-                                   enhancements: i == 0 ? enhancements : .none,
-                                   singleProfileDerivation: derived[i])
+                                   enhancements: i == 0 ? enhancements : .none)
             }
                 .write(to: rights)
             paths.append(file.path)
@@ -1523,11 +1487,10 @@ public enum BundleSigner {
         // The bridge expands each asset's match key to the
         // component it signs (the effective identifier), so
         // the vendored matcher's exact comparison hits for
-        // wildcard and single-profile assets too; without
-        // the expansion a wildcard asset's application
-        // identifier ("TEAM.*") never equals any component
-        // and its extensions are stamped with the main
-        // asset's rights and no profile.
+        // wildcard assets too; without the expansion a
+        // wildcard asset's application identifier ("TEAM.*")
+        // never equals any component and its extensions are
+        // stamped with the main asset's rights and no profile.
         // The readback below pairs components with selected
         // profiles and generated rights strictly by index.
         // That pairing is sound only because the selection
@@ -1536,7 +1499,6 @@ public enum BundleSigner {
         // letting a future selection change silently pair a
         // component with another component's profile.
         guard selected.count == components.count,
-              derived.count == components.count,
               effectiveIDs.count == components.count,
               paths.count == components.count,
               entitlements.count == components.count else {
