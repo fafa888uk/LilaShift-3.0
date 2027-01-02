@@ -193,7 +193,21 @@ class KernelLiveProofTests(unittest.TestCase):
         self.assertNotIn("live thread kstackptr frame proof was not unique\");\n    }", DEMO)
 
     def test_slide_hint_needs_structural_corroboration(self):
-        self.assertIn("structuralCandidates[j] == row->slideField", DEMO)
+        self.assertIn("RCRead(layout->self_task + row->slideField", DEMO)
+        self.assertIn("fieldCount != 0", DEMO)
+        self.assertIn("(uint64_t)fieldSlide == expectedSlide", DEMO)
+        # The failure split must count on the same scoreboard the
+        # uniqueness verdict used, not a max of both boards.
+        self.assertIn("const uint32_t *board = useText ? textCounts : counts", DEMO)
+
+    def test_carrier_refresh_call_is_fully_parenthesized(self):
+        carrier = read("GestaltX/Facet/Carrier5G/Carrier5GView.swift")
+        self.assertIn("run({ log in Carrier5GStore.loadStatus(log: log) }, deadlineSeconds: 30)", carrier)
+        self.assertNotIn("} deadlineSeconds:", carrier)
+
+    def test_statusbar_import_balances_scoped_access(self):
+        tool = read("GestaltX/Facet/App/StatusBarTool.swift")
+        self.assertIn("defer { if started { url.stopAccessingSecurityScopedResource() } }", tool)
 
     def test_gate_has_no_upstream_name(self):
         self.assertNotIn("Cyanide", GATE)

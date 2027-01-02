@@ -452,9 +452,14 @@ static BOOL RCResolveKstackPtrOffset(RCDemoLayout *layout, uint64_t firstThread,
     // Split failures, with counts: zero candidates (the sampling
     // instant had no blocked saved state at all) is a different
     // fact from a tie, and the two must not share one sentence.
+    // The counts come from the same scoreboard the uniqueness
+    // check above used (text-validated when any text score
+    // exists, frame-only otherwise) — mixing boards here would
+    // report numbers that contradict the actual verdict.
+    const uint32_t *board = useText ? textCounts : counts;
     uint32_t total = 0, top = 0, topSlots = 0;
     for (uint32_t s = 0; s < RCKStackSlots; ++s) {
-        uint32_t score = counts[s] > textCounts[s] ? counts[s] : textCounts[s];
+        uint32_t score = board[s];
         total += score;
         if (score > top) { top = score; topSlots = 1; }
         else if (score == top && score > 0) { topSlots++; }
@@ -733,19 +738,26 @@ static BOOL RCResolveSharedCacheSlide(RCDemoLayout *layout, NSString **error)
     if (survivors != 1) {
         // Same conservative rule as the kstackptr hint: for an
         // exactly-listed (machine, build) pair, the vetted slide
-        // field offset may decide — but only when that very
-        // offset already passed the structural discriminator in
-        // this scan (zeroed high word, nonzero region count).
-        // A vetted value the live object does not corroborate
-        // is never adopted.
+        // field offset may decide — but only when the live field
+        // itself corroborates it. The vetted offset names the
+        // field's own byte offset, which need not sit on the
+        // scan's 8-byte grid, so corroboration reads the field
+        // word directly at that offset: its slide bits must
+        // equal the live slide and its region count must be
+        // nonzero. A vetted value the live object does not
+        // corroborate is never adopted.
         const RCVettedRow *row = RCVettedRowForCurrentTarget();
         BOOL adopted = NO;
-        if (row) {
-            for (size_t j = 0; j < structuralCount; ++j) {
-                if (structuralCandidates[j] == row->slideField) {
+        if (row && row->slideField != 0) {
+            uint32_t fieldWord = 0;
+            if (RCRead(layout->self_task + row->slideField,
+                       &fieldWord, sizeof(fieldWord))) {
+                uint32_t fieldSlide = fieldWord & 0xFFF;
+                uint32_t fieldCount = (fieldWord >> 12) & 0xFFFF;
+                if (fieldCount != 0 &&
+                    (uint64_t)fieldSlide == expectedSlide) {
                     slideOff = row->slideField;
                     adopted = YES;
-                    break;
                 }
             }
         }

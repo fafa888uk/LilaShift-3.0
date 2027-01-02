@@ -108,7 +108,7 @@ final class Carrier5GModel: ObservableObject {
     }
 
     func refresh() {
-        run { log in Carrier5GStore.loadStatus(log: log) } deadlineSeconds: 30 apply: { [weak self] loaded in
+        run({ log in Carrier5GStore.loadStatus(log: log) }, deadlineSeconds: 30) { [weak self] loaded in
             self?.status = loaded
         }
     }
