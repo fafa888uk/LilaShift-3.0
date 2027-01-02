@@ -114,6 +114,21 @@ enum CloudBackupError: Equatable, LocalizedError {
                                       "The existing binding must present its current credential before a device key can be pinned. Reopen this page and try again.")
         }
     }
+
+    /// The reason shown for a failed cloud step, on the backup
+    /// page and in the automatic pass's persistent failure slot
+    /// alike. A transport timeout is not a failed backup — the
+    /// network path stalled and the outcome is simply unconfirmed
+    /// (the backup may well have landed) — so it gets its own
+    /// copy instead of the raw URLError text. Every other error
+    /// keeps the established description.
+    static func failureReason(for error: Error) -> String {
+        if let transport = error as? URLError, transport.code == .timedOut {
+            return LilaCopy.localized("网络响应慢，本次结果未确认，请稍后刷新查看。",
+                                      "The network was slow to respond, so this result is unconfirmed. Refresh in a moment to check.")
+        }
+        return (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+    }
 }
 
 // MARK: - Keychain (key + device token)
@@ -1038,7 +1053,24 @@ enum CloudBackupService {
         return decoded.deviceTail
     }
 
+    /// The version list is an idempotent GET, so one transport
+    /// timeout — a stalled network path, not a server refusal —
+    /// earns a single retry after a short pause before the caller
+    /// hears about it. Without this, one slow pre-flight list
+    /// killed a whole backup before its upload even started, and
+    /// the raw timeout read as if the backup itself had failed.
+    /// The upload POST is never retried, here or anywhere: it is
+    /// confirmed by readback instead.
     static func list() async throws -> [RemoteVersion] {
+        do {
+            return try await listOnce()
+        } catch let transport as URLError where transport.code == .timedOut {
+            try await Task.sleep(nanoseconds: 3_000_000_000)
+            return try await listOnce()
+        }
+    }
+
+    private static func listOnce() async throws -> [RemoteVersion] {
         guard let token = CloudBackupKeyStore.loadToken()?.token else { throw CloudBackupError.notBound }
         let (data, _) = try await send("api/cloud-backup/list", method: "GET", expectedToken: token)
         let versions = try JSONDecoder().decode(ListResponse.self, from: data).versions
@@ -1469,8 +1501,7 @@ enum CloudBackupAuto {
                 // forever.
                 guard CloudBackupAuto.clearPending() else { return .unconfirmed }
             } catch {
-                lastFailureReason = (error as? LocalizedError)?.errorDescription
-                    ?? error.localizedDescription
+                lastFailureReason = CloudBackupError.failureReason(for: error)
                 return .unconfirmed
             }
         }
@@ -1495,8 +1526,7 @@ enum CloudBackupAuto {
             lastFailureReason = nil
             return .uploaded(version)
         } catch {
-            lastFailureReason = (error as? LocalizedError)?.errorDescription
-                ?? error.localizedDescription
+            lastFailureReason = CloudBackupError.failureReason(for: error)
             return .unconfirmed
         }
     }

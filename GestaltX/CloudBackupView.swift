@@ -763,7 +763,7 @@ struct CloudBackupView: View {
             do {
                 message = try await operation()
             } catch {
-                message = error.localizedDescription
+                message = CloudBackupError.failureReason(for: error)
             }
             await refresh()
             isWorking = false
