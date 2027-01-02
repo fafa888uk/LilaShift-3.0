@@ -209,11 +209,85 @@ class DVTProbeDeadlineWiringTests(unittest.TestCase):
         vm = read(VIEW_MODEL)
         self.assertIn("private nonisolated static func probeProgressText", vm)
         probe = read(PROBE)
+        # Two of the four probe parameters are the scan pair,
+        # whose probe the task group captures — those carry
+        # @escaping as well (see the escaping test below).
+        # The discovery pair only calls its probe in line and
+        # keeps the plain form.
         self.assertEqual(
-            probe.count("probe: @Sendable (UInt16) async -> Bool"), 4)
+            probe.count("probe: @escaping @Sendable (UInt16) async -> Bool"), 2)
+        self.assertEqual(
+            probe.count("probe: @Sendable (UInt16) async -> Bool"), 2)
         self.assertIn("let clampedProbe: @Sendable (UInt16) async -> Bool",
                       probe)
         self.assertNotIn("probe: (UInt16) async -> Bool", probe)
+
+    def test_scan_probes_are_escaping_because_the_task_group_captures_them(self):
+        # Build #25 failed at the export step on exactly two
+        # errors, both in the scan: "escaping closure captures
+        # non-escaping parameter 'probe'" at the two
+        # `group.addTask` lines. The @Sendable batch had
+        # flown the probe from the group's child closures
+        # without declaring the parameter @escaping; the
+        # wrapper needs it too, because it hands its own
+        # parameter over to the detailed form's @escaping
+        # one. The pins below keep both declarations in the
+        # escaping form, and keep the discovery pair in the
+        # plain form its in-line use matches.
+        probe = read(PROBE)
+        wrapper = region(
+            probe, "static func probeScannedEndpoint(",
+            "/// What one scan round did")
+        self.assertIn(
+            "probe: @escaping @Sendable (UInt16) async -> Bool", wrapper)
+        scan = region(
+            probe, "static func probeScannedEndpointDetailed",
+            "// MARK: - Opening LocalDevVPN")
+        self.assertIn(
+            "probe: @escaping @Sendable (UInt16) async -> Bool", scan)
+        self.assertEqual(
+            scan.count("group.addTask { (port, await probe(port)) }"), 2)
+        discovered_wrapper = region(
+            probe, "static func probeDiscoveredEndpoint(",
+            "/// What one discovery round produced")
+        self.assertIn(
+            "probe: @Sendable (UInt16) async -> Bool", discovered_wrapper)
+        self.assertNotIn("@escaping", discovered_wrapper)
+        discovered = region(
+            probe, "static func probeDiscoveredEndpointDetailed",
+            "/// The scan fallback")
+        self.assertIn(
+            "probe: @Sendable (UInt16) async -> Bool", discovered)
+        self.assertNotIn("@escaping", discovered)
+        # The in-line sequential call is the discovery
+        # probe's only use — the reason the plain form is
+        # the matching declaration there.
+        self.assertIn("if await probe(candidate)", discovered)
+
+    def test_progress_callbacks_stay_plain_sendable(self):
+        # All three detailed probes take the same optional
+        # progress callback. It is only ever called in line
+        # (the scan calls it from the group's drain loop,
+        # not from a child task) and handed from one
+        # non-escaping parameter to another, so the plain
+        # @Sendable form is the matching declaration: an
+        # @escaping variant would change the pinned string
+        # and break the count.
+        probe = read(PROBE)
+        self.assertEqual(
+            probe.count("onProgress: (@Sendable (Progress) -> Void)? = nil"), 3)
+
+    def test_view_model_gpx_operation_stays_escaping_sendable(self):
+        # The view model's one declared closure parameter:
+        # `runGPX` stores its operation in a Task, so the
+        # @escaping @Sendable form is the matching
+        # declaration and stays pinned. The page declares no
+        # closure parameters at all.
+        vm = read(VIEW_MODEL)
+        self.assertIn(
+            "_ operation: @escaping @Sendable () throws -> GPXWorkResult", vm)
+        page = read(PAGE)
+        self.assertNotIn("@escaping", page)
 
 
 if __name__ == "__main__":
