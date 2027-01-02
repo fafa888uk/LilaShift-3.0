@@ -92,7 +92,6 @@ enum FunWiFiSharePolicy {
         // is exactly /<pin> or /<pin>/...
         return rest.count == first.count || rest.dropFirst(first.count).hasPrefix("/")
     }
-    }
 
     /// Strips the legacy `/<pin>` path prefix when present.
     static func routePath(pin: String, path: String) -> String {

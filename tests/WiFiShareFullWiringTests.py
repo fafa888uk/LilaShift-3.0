@@ -18,6 +18,114 @@ def read(path):
     return path.read_text(encoding="utf-8")
 
 
+def brace_depth_at_line_starts(text):
+    """Maps each line number to the brace depth at its first
+    code token, skipping comments and string contents (string
+    interpolation re-enters code mode). Returns (depths,
+    final_depth, went_negative)."""
+    import re as _re
+
+    lines = text.split("\n")
+    depths = {}
+    depth = 0
+    negative = False
+    stack = []  # ('line',) ('block', n) ('str', multiline, hashes) ('interp', paren)
+    i, line, n = 0, 1, len(text)
+    pending = True
+    while i < n:
+        c = text[i]
+        if c == "\n":
+            line += 1
+            pending = True
+            i += 1
+            if stack and stack[-1][0] == "line":
+                stack.pop()
+            continue
+        if stack and stack[-1][0] == "line":
+            i += 1
+            continue
+        if stack and stack[-1][0] == "block":
+            if text.startswith("/*", i):
+                stack[-1] = ("block", stack[-1][1] + 1)
+                i += 2
+            elif text.startswith("*/", i):
+                d = stack[-1][1] - 1
+                if d == 0:
+                    stack.pop()
+                else:
+                    stack[-1] = ("block", d)
+                i += 2
+            else:
+                i += 1
+            continue
+        if stack and stack[-1][0] == "str":
+            _, multiline, hashes = stack[-1]
+            if multiline and text.startswith('"""' + "#" * hashes, i):
+                stack.pop()
+                i += 3 + hashes
+                continue
+            if not multiline:
+                if c == "\n":
+                    stack.pop()
+                    continue
+                if text.startswith('"' + "#" * hashes, i):
+                    stack.pop()
+                    i += 1 + hashes
+                    continue
+            if hashes == 0 and c == "\\" and i + 1 < n and text[i + 1] == "(":
+                stack.append(("interp", 1))
+                i += 2
+                continue
+            if hashes > 0 and text.startswith("\\" + "#" * hashes + "(", i):
+                stack.append(("interp", 1))
+                i += 2 + hashes
+                continue
+            i += 1 if hashes else 2 if c == "\\" else 1
+            continue
+        if text.startswith("//", i):
+            stack.append(("line",))
+            i += 2
+            continue
+        if text.startswith("/*", i):
+            stack.append(("block", 1))
+            i += 2
+            continue
+        m = _re.match(r'(#*)"""', text[i:i + 8])
+        if m:
+            stack.append(("str", True, len(m.group(1))))
+            i += len(m.group(0))
+            continue
+        m = _re.match(r'(#*)"', text[i:i + 8])
+        if m:
+            stack.append(("str", False, len(m.group(1))))
+            i += len(m.group(0))
+            continue
+        if c == "(" and stack and stack[-1][0] == "interp":
+            stack[-1] = ("interp", stack[-1][1] + 1)
+            i += 1
+            continue
+        if c == ")" and stack and stack[-1][0] == "interp":
+            p = stack[-1][1] - 1
+            if p == 0:
+                stack.pop()
+            else:
+                stack[-1] = ("interp", p)
+            i += 1
+            continue
+        if pending and not c.isspace():
+            depths.setdefault(line, depth)
+            pending = False
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth < 0:
+                negative = True
+                depth = 0
+        i += 1
+    return depths, depth, negative
+
+
 class WiFiShareFullWiringTests(unittest.TestCase):
     def test_basic_auth_pin_gate(self):
         server = read(SERVER)
@@ -79,6 +187,31 @@ class WiFiShareFullWiringTests(unittest.TestCase):
         self.assertIn("Wi-Fi full-folder sharing (design reference, GPL-3.0)",
                       notices)
         self.assertIn("FunWiFiServer.swift", notices)
+
+    def test_policy_members_stay_inside_the_enum(self):
+        # Structural pin: an extra closing brace after
+        # isAuthorized once closed FunWiFiSharePolicy early and
+        # pushed five static members to the top level, which
+        # broke the test target's build ("Static methods may
+        # only be declared on a type"). Braces must balance and
+        # every policy member must sit inside the enum.
+        server = read(SERVER)
+        depths, final_depth, negative = brace_depth_at_line_starts(server)
+        self.assertFalse(negative, "brace depth went negative")
+        self.assertEqual(final_depth, 0, "braces do not balance")
+        lines = server.split("\n")
+        for name in ("basicAuthPIN", "constantTimeEqual", "isAuthorized",
+                     "routePath", "isContained", "resolve", "uniqueName",
+                     "sanitizedUploadName"):
+            for lineno, text_line in enumerate(lines, 1):
+                if f"static func {name}" in text_line:
+                    self.assertEqual(
+                        depths.get(lineno), 1,
+                        f"{name} must be a direct member of the enum "
+                        f"(line starts at depth {depths.get(lineno)})")
+                    break
+            else:
+                self.fail(f"static func {name} not found")
 
 
 if __name__ == "__main__":
