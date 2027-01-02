@@ -481,7 +481,7 @@ enum DVTVPNProbe {
     /// out from `probeCombined` so the selection logic is
     /// unit-testable with fakes.
     static func probeScannedEndpoint(
-        probe: @Sendable (UInt16) async -> Bool = { port in
+        probe: @escaping @Sendable (UInt16) async -> Bool = { port in
             await DVTLoopbackProbe.probe(
                 port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
         }
@@ -519,11 +519,17 @@ enum DVTVPNProbe {
     /// left before the deadline. The probe is `@Sendable`
     /// throughout this file for the same reason: the scan
     /// flies it from concurrent child tasks, so a probe that
-    /// captured mutable state would race with itself.
+    /// captured mutable state would race with itself. The
+    /// scan pair's probe is also `@escaping` — the task
+    /// group's child closures capture it, and the
+    /// `probeScannedEndpoint` wrapper hands its own
+    /// parameter over to this one. The discovery pair keeps
+    /// the plain form: it only ever calls its probe in
+    /// line, in sequence, so nothing captures it.
     static func probeScannedEndpointDetailed(
         deadline: ContinuousClock.Instant? = nil,
         onProgress: (@Sendable (Progress) -> Void)? = nil,
-        probe: @Sendable (UInt16) async -> Bool = { port in
+        probe: @escaping @Sendable (UInt16) async -> Bool = { port in
             await DVTLoopbackProbe.probe(
                 port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
         }
