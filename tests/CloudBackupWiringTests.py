@@ -92,8 +92,8 @@ class CloudBackupContractTests(unittest.TestCase):
         self.assertLess(auto.index("CloudBackupService.confirm("), auto.index("CloudBackupService.upload("))
         # A failed confirmation now reports an explicit outcome to the backup page.
         check = auto[auto.index("CloudBackupService.confirm("):auto.index("CloudBackupService.upload(")]
-        self.assertIn("lastFailureReason = (error as? LocalizedError)?.errorDescription", check)
-        self.assertLess(check.index("lastFailureReason = (error as? LocalizedError)?.errorDescription"), check.index("buildPayload()"))
+        self.assertIn("lastFailureReason = CloudBackupError.failureReason(for: error)", check)
+        self.assertLess(check.index("lastFailureReason = CloudBackupError.failureReason(for: error)"), check.index("buildPayload()"))
         self.assertNotIn("try? await CloudBackupService.confirm", auto)
 
     def test_lost_receipt_is_reconciled_without_an_extra_post(self):
@@ -325,7 +325,7 @@ class CloudBackupAutoTests(unittest.TestCase):
         wire = request.index("await URLSession.shared.data")
         self.assertLess(request.index("try verifyBinding("), wire)
         self.assertGreater(request.rindex("try verifyBinding("), wire)
-        self.assertIn(".scoped(to: token)", function_body(CORE, "static func list()"))
+        self.assertIn(".scoped(to: token)", function_body(CORE, "private static func listOnce()"))
         self.assertIn("copy.bindingID = CloudBackupService.identity(token)", function_body(CORE, "func scoped(to token:"))
         self.assertIn("CloudBackupService.restore(version: version)", VIEW)
         self.assertIn("CloudBackupService.restore(version: candidate)", read("GestaltX/AuroraRootView.swift"))
@@ -454,7 +454,7 @@ class CloudBackupPendingRecoveryTests(unittest.TestCase):
         self.assertIn("CloudBackupAuto.clearPending()", gate)
         # Clearing falls through to the normal payload/upload flow.
         self.assertIn("buildPayload()", gate)
-        self.assertIn("lastFailureReason = (error as? LocalizedError)?.errorDescription", gate)
+        self.assertIn("lastFailureReason = CloudBackupError.failureReason(for: error)", gate)
 
     def test_preflight_local_errors_count_as_definitely_unsent(self):
         unsent = function_body(CORE, "static func definitelyUnsent(")
@@ -524,7 +524,7 @@ class CloudBackupAutoFailureReasonTests(unittest.TestCase):
     unchanged pass clears it, and the page shows it under the
     automatic-backup row in the same style as the auto-bind error."""
 
-    REASON = "lastFailureReason = (error as? LocalizedError)?.errorDescription"
+    REASON = "lastFailureReason = CloudBackupError.failureReason(for: error)"
 
     def test_failure_reason_is_persisted_like_the_auto_bind_error(self):
         self.assertIn("static var lastFailureReason: String?", CORE)
@@ -536,7 +536,11 @@ class CloudBackupAutoFailureReasonTests(unittest.TestCase):
     def test_both_catches_record_the_failure_reason(self):
         body = function_body(CORE, "static func uploadIfChanged()")
         self.assertEqual(body.count(self.REASON), 2)
-        self.assertIn("?? error.localizedDescription", body)
+        # Non-timeout errors keep the established description: the
+        # fallback lives inside the shared mapper, not at the
+        # call sites.
+        mapper = function_body(CORE, "static func failureReason(for error:")
+        self.assertIn("?? error.localizedDescription", mapper)
         # The pending-confirmation catch records before the pass
         # reaches the payload build; the final catch records after
         # the upload attempt. Both still return .unconfirmed.
@@ -622,6 +626,65 @@ class CloudBackupReceiptPendingRecoveryTests(unittest.TestCase):
         self.assertLess(pending.index("decode(CloudUploadReceipt.self, from: pending)"),
                         pending.index("decode(CloudUploadIntent.self, from: pending)"))
         self.assertIn("try await confirm(prior, token: token, key: key)", pending)
+
+
+class CloudBackupListTimeoutRetryTests(unittest.TestCase):
+    """A stalled pre-flight list must not kill a backup: the list
+    GET is idempotent, so one transport timeout earns exactly one
+    retry inside the shared list() entry — never at call sites,
+    and never for the upload POST, which stays readback-confirmed.
+    A timeout that still surfaces is presented as an unconfirmed
+    result in the feature's own copy, not as a lost backup."""
+
+    def test_list_retries_once_on_timeout_inside_the_shared_entry(self):
+        body = function_body(CORE, "static func list()")
+        self.assertIn("catch let transport as URLError where transport.code == .timedOut", body)
+        # Exactly two attempts: the first try and the single retry.
+        self.assertEqual(body.count("try await listOnce()"), 2)
+        # The retry waits briefly instead of hammering the stalled path.
+        first = body.index("try await listOnce()")
+        second = body.index("try await listOnce()", first + 1)
+        self.assertIn("Task.sleep", body[first:second])
+        # The real request still lives in the single-attempt helper.
+        once = function_body(CORE, "private static func listOnce()")
+        self.assertIn('send("api/cloud-backup/list", method: "GET"', once)
+        self.assertNotIn("timedOut", once)
+
+    def test_no_list_call_site_grows_its_own_retry(self):
+        # Callers keep calling plain list(); the retry is not
+        # scattered across the manual flow, the automatic pass or
+        # the confirmation paths.
+        for signature in ("static func backUpNow(", "static func uploadIfChanged()",
+                          "static func confirm(pending:", "static func confirm(_ receipt:"):
+            self.assertNotIn("listOnce", function_body(CORE, signature))
+
+    def test_upload_post_is_never_retried(self):
+        upload = function_body(CORE, "static func upload(envelope:")
+        self.assertEqual(upload.count('send("api/cloud-backup/upload"'), 1)
+        self.assertNotIn("timedOut", upload)
+        self.assertNotIn("Task.sleep", upload)
+        # The transport itself sends once per call, for every method.
+        send = function_body(CORE, "private static func send(url:")
+        self.assertEqual(send.count("URLSession.shared.data(for:"), 1)
+        self.assertNotIn("Task.sleep", send)
+
+    def test_timeout_maps_to_unconfirmed_copy_not_raw_url_error(self):
+        mapper = function_body(CORE, "static func failureReason(for error:")
+        self.assertIn("error as? URLError", mapper)
+        self.assertIn("transport.code == .timedOut", mapper)
+        self.assertIn("网络响应慢，本次结果未确认，请稍后刷新查看。", mapper)
+        self.assertIn("this result is unconfirmed", mapper)
+        # Real failures keep their own descriptions via the fallback.
+        self.assertIn("(error as? LocalizedError)?.errorDescription ?? error.localizedDescription",
+                      mapper)
+
+    def test_page_and_auto_pass_present_the_mapped_reason(self):
+        run = function_body(VIEW, "private func run(")
+        self.assertIn("message = CloudBackupError.failureReason(for: error)", run)
+        auto = function_body(CORE, "static func uploadIfChanged()")
+        self.assertEqual(auto.count("lastFailureReason = CloudBackupError.failureReason(for: error)"), 2)
+        # The raw two-step expression no longer writes the slot.
+        self.assertNotIn("lastFailureReason = (error as? LocalizedError)?.errorDescription", CORE)
 
 
 if __name__ == "__main__":
