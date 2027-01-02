@@ -120,8 +120,8 @@ class PreflightMirrorTests(unittest.TestCase):
         body = body_of(CENTER, "static func evaluate(_ pending: PendingImport",
                        "static func prioritize")
         self.assertIn("let anchor = selected(for: mainTarget", body)
-        self.assertIn("diagnosis == .identifierMismatch", body)
-        self.assertIn("diagnosis == .identifierAndCertificateMismatch", body)
+        self.assertIn("case .identifierMismatch, .identifierAndCertificateMismatch:", body)
+        self.assertIn("derivationDiagnosis = true", body)
         self.assertIn("!SigningPolicy.requiredIDs.contains(target)", body)
         self.assertIn("status: status(of: anchor)", body)
 
