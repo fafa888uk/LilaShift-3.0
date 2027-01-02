@@ -1240,12 +1240,8 @@ struct AuroraBeautifyView: View {
             // Preset anchors carry their presetMatch so the
             // link lands on their own switch on the preset
             // page — the same route global search takes.
-            var linked = feature
-            if let query = entry.presetQuery {
-                linked.presetMatch = LilaFeature.PresetMatch(
-                    query: query, title: entry.titleZH)
-            }
-            AuroraFeatureLink(feature: linked, pressKind: .row) {
+            AuroraFeatureLink(feature: linkedFeature(feature, for: entry),
+                              pressKind: .row) {
                 entryContent(entry, availability: availability)
             }
             .accessibilityIdentifier("beautify-entry.\(entry.id)")
@@ -1253,6 +1249,21 @@ struct AuroraBeautifyView: View {
             entryContent(entry, availability: availability)
                 .accessibilityIdentifier("beautify-entry.\(entry.id)")
         }
+    }
+
+    /// The feature a row links to, with the row's preset
+    /// anchor attached when it carries one. Computed by a
+    /// plain function, outside the view builder: a builder
+    /// branch may only produce views, so the mutation that
+    /// prepares the link target cannot live inside one.
+    private func linkedFeature(_ feature: LilaFeature,
+                               for entry: BeautifyEntry) -> LilaFeature {
+        var linked = feature
+        if let query = entry.presetQuery {
+            linked.presetMatch = LilaFeature.PresetMatch(
+                query: query, title: entry.titleZH)
+        }
+        return linked
     }
 
     private func entryContent(_ entry: BeautifyEntry,
