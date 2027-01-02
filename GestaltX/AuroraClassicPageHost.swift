@@ -237,7 +237,7 @@ struct AuroraFeatureRouteView: View {
         case .barkPush: BarkPushView()
         case .funFontInstaller: FunFontInstallerView()
         case .systemOverwrite: SystemOverwriteView()
-        case .duoAdaptation: FacetToolHost(title: L("Duo Full-Screen Adaptation"), probePath: "/private/var/containers/Data/System/com.apple.lsd/Library/Caches") { DuoAdaptationView() }
+        case .duoAdaptation: FacetToolHost(title: L("Duo Full-Screen Adaptation")) { DuoAdaptationView() }
         case .carrier5G: FacetToolHost(title: LilaCopy.localized("独立 5G", "Standalone 5G"), probePath: "/private/var/mobile/Library/Carrier Bundles") { Carrier5GView() }
         case .probeMode: FacetToolHost(title: LilaCopy.localized("探查模式", "Probe Mode")) { ProbeModeView() }
         case .posterBoard: FacetToolHost(title: LilaCopy.localized("系统壁纸库", "System Wallpaper Store")) { PosterBoardView() }
