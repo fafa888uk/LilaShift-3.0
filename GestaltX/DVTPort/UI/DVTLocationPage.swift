@@ -367,6 +367,11 @@ struct DVTLocationPage: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+                if let probeProgress = viewModel.probeProgress {
+                    Text(probeProgress)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             case .connected:
                 Label(LilaCopy.localized("本机服务已响应", "Local service responded"), systemImage: "checkmark.circle.fill")
                     .font(.subheadline.weight(.semibold))

@@ -103,6 +103,15 @@ final class DVTLocationViewModel: ObservableObject {
     /// instead of repeating the generic hint. Non-secret by
     /// construction (ports and error codes only).
     @Published private(set) var lastCheckDetail: String?
+    /// Stage progress of the check currently running: which
+    /// probe stage is active and, for the port scan, how far
+    /// it has got. The probe is hard-bounded (45 s) but a dead
+    /// path legitimately spends much of it in the fallbacks;
+    /// without this line the page showed one static "checking"
+    /// text for the whole run and a bounded check read as an
+    /// endless spinner (real-device report, 2027-01-03).
+    /// Cleared when the check settles.
+    @Published private(set) var probeProgress: String?
     @Published private(set) var loopbackStatus: NEVPNStatus?
     private var verifiedProvider: DVTTunnelApp?
     private var recheckAfterTransition = false
@@ -428,6 +437,7 @@ final class DVTLocationViewModel: ObservableObject {
                 verifiedProvider = nil
             }
             vpnChecking = false
+            probeProgress = nil
             if recheckAfterTransition {
                 recheckAfterTransition = false
                 if !Task.isCancelled { Task { [weak self] in await self?.checkVPN() } }
@@ -468,7 +478,8 @@ final class DVTLocationViewModel: ObservableObject {
                 return
             }
         } else { updateLoopbackStatus(nil) }
-        let report = await DVTVPNProbe.probeCombinedDetailed()
+        let report = await DVTVPNProbe.probeCombinedDetailed(
+            onProgress: makeProbeProgressHandler())
         let result = report.result
         guard !Task.isCancelled, provider == tunnelApp else { vpnState = .unknown; return }
         lastTunnelCheck = Date()
@@ -505,6 +516,40 @@ final class DVTLocationViewModel: ObservableObject {
         }
     }
 
+    /// The probe's progress callback, bound to this view
+    /// model: each stage update is rendered to its line and
+    /// published on the main actor. The probe runs off-actor,
+    /// so the hop is explicit; progress is cosmetic, so a
+    /// slightly reordered line is acceptable.
+    private func makeProbeProgressHandler() -> @Sendable (DVTVPNProbe.Progress) -> Void {
+        { [weak self] progress in
+            let text = Self.probeProgressText(progress)
+            Task { @MainActor [weak self] in self?.probeProgress = text }
+        }
+    }
+
+    /// The progress line for one probe stage, in the page's
+    /// existing status wording: which stage is running and,
+    /// for the two multi-port stages, how far it has got.
+    private static func probeProgressText(_ progress: DVTVPNProbe.Progress) -> String {
+        switch progress {
+        case .polling:
+            return LilaCopy.localized(
+                "正在尝试已存端口…", "Trying the saved port…")
+        case .discovering:
+            return LilaCopy.localized(
+                "正在广播搜索本机服务…", "Browsing for the local service…")
+        case let .probingDiscovered(done, total):
+            return LilaCopy.localized(
+                "正在验证发现的端口（\(done)/\(total)）…",
+                "Verifying discovered ports (\(done)/\(total))…")
+        case let .scanning(done, total):
+            return LilaCopy.localized(
+                "正在扫描端口（\(done)/\(total)）…",
+                "Scanning ports (\(done)/\(total))…")
+        }
+    }
+
     /// The diagnostic line for a probe-stage failure: which
     /// ports were dialled and what the discovery round found,
     /// so "service not responding" stops being the whole story.
@@ -524,6 +569,20 @@ final class DVTLocationViewModel: ObservableObject {
                     " · 服务发现候选 \(found) 均无应答",
                     " · discovery candidate(s) \(found) did not answer either")
             }
+        }
+        if let bounds = report.scanBounds {
+            if report.deadlineExceeded {
+                detail += LilaCopy.localized(
+                    " · 端口扫描超时未完成（已覆盖 \(bounds.lowerBound)-\(bounds.upperBound)）",
+                    " · the port scan ran out of time (covered \(bounds.lowerBound)-\(bounds.upperBound))")
+            } else {
+                detail += LilaCopy.localized(
+                    " · 端口扫描 \(bounds.lowerBound)-\(bounds.upperBound) 均无应答",
+                    " · port scan \(bounds.lowerBound)-\(bounds.upperBound) found no answer")
+            }
+        } else if report.deadlineExceeded {
+            detail += LilaCopy.localized(
+                " · 检查超时未完成", " · the check ran out of time")
         }
         return detail
     }
@@ -568,7 +627,8 @@ final class DVTLocationViewModel: ObservableObject {
                     DVTLogger.info("pair-verify dropped after the probe passed; re-probing once before a single retry")
                     try? await Task.sleep(for: .milliseconds(800))
                     guard !Task.isCancelled, provider == tunnelApp else { return }
-                    let reprobe = await DVTVPNProbe.probeCombinedDetailed()
+                    let reprobe = await DVTVPNProbe.probeCombinedDetailed(
+                        onProgress: makeProbeProgressHandler())
                     guard !Task.isCancelled, provider == tunnelApp else { return }
                     if reprobe.result == .connected {
                         answeredPort = reprobe.answeredPort ?? answeredPort
