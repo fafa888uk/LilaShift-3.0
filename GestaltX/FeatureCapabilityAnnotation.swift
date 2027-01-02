@@ -796,42 +796,35 @@ enum FeatureCapabilityAnnotationResolver {
             }())
         let prerequisites = base.prerequisites + [sentinelPrereq]
         if case .blocked(let build) = sentinel {
-            // The sentinel is a static build-table inference
-            // about the worse_query line; the app-glass page
-            // itself rides the measured token channel, and a
-            // same-build counterexample is on record (build
-            // 24C101: the table said blocked, the page wrote
-            // successfully). A static inference must not
-            // override a measurement:
-            // - token measured usable → keep the measured
-            //   verdict, and say the table disagrees;
-            // - token measured unusable → both lines agree it
-            //   cannot run here;
-            // - token not measured yet → undetermined, stated
-            //   as not-yet-measured rather than blocked.
+            // The hard block decides the badge on its own:
+            // app glass rides the file channel, and from
+            // 24C5049d the system hard-stops that channel.
+            // The one apparent counterexample on record
+            // (24C101 reporting success against a "blocked"
+            // table) was traced by the page-side audit to a
+            // false read-back in the probe store, not a real
+            // write success, so it does not weaken the block.
+            // Only the wording follows the token state, so
+            // the badge and the page can never contradict
+            // each other the way they did when a usable token
+            // kept the badge at "experimental" here.
+            let reason: String
             switch base.availability {
             case .available, .experimental:
-                return FeatureCapabilityAnnotation(
-                    featureID: base.featureID, availability: base.availability,
-                    prerequisites: prerequisites, recommendation: base.recommendation,
-                    recommendationReason: LilaCopy.localized("构建表推断本机构建（\(build)）封堵了旧文件通道，但本页实际走的令牌通道已实测可用，以实测为准：跨应用读写能否成功以页内回读结果为准。构建表只是静态推断，不能覆盖实测。",
-                                                             "The build table infers this build (\(build)) blocks the legacy file channel, but the token channel this page actually rides measures usable, and the measurement governs: whether a cross-app write lands is decided by the page's own read-back. The build table is a static inference and does not override a measurement."),
-                    evidence: evidence, staticNote: fallbackNote)
+                reason = LilaCopy.localized("本机构建（\(build)）自 iOS 27.3 beta 2 起已封堵 App 玻璃实际走的文件通道：尽管令牌实测可用，跨应用读写在本机仍然用不了，页面内同样按不可用处理。",
+                                            "This build (\(build)) hard-blocks the file channel app glass actually rides, from iOS 27.3 beta 2 on: the token measures usable, but the cross-app reads and writes still cannot run here, and the page treats them as unavailable too.")
             case .unavailable:
-                return FeatureCapabilityAnnotation(
-                    featureID: base.featureID, availability: .unavailable,
-                    prerequisites: prerequisites, recommendation: .notRecommended,
-                    recommendationReason: LilaCopy.localized("本机构建（\(build)）在构建表上封堵了旧文件通道，且令牌通道实测也不可用，App 玻璃的跨应用读写在本机用不了；先在签名体检处理令牌，仍不行再考虑停留在 27.3 beta 1 及之前构建的设备。",
-                                                             "This build (\(build)) blocks the legacy file channel per the build table, and the token channel also measures unusable, so the app-glass cross-app reads/writes cannot run here. Deal with the token on the signing check first; if that does not help, a device still on 27.3 beta 1 or earlier builds is unaffected."),
-                    evidence: evidence, staticNote: fallbackNote)
+                reason = LilaCopy.localized("本机构建（\(build)）已封堵 App 玻璃走的文件通道，且令牌通道实测也不可用，两条线一致：跨应用读写在本机用不了；先在签名体检处理令牌，仍不行再考虑停留在 27.3 beta 1 及之前构建的设备。",
+                                            "This build (\(build)) blocks the file channel app glass rides, and the token channel also measures unusable — both lines agree the cross-app reads and writes cannot run here. Deal with the token on the signing check first; if that does not help, a device still on 27.3 beta 1 or earlier builds is unaffected.")
             case .undetermined:
-                return FeatureCapabilityAnnotation(
-                    featureID: base.featureID, availability: .undetermined,
-                    prerequisites: prerequisites, recommendation: .undetermined,
-                    recommendationReason: LilaCopy.localized("尚未实测：构建表推断本机构建（\(build)）封堵了旧文件通道，但本页的令牌通道还没有实测结果，不能据此判定不可用；进入页面实测后以实测结果为准。",
-                                                             "Not measured yet: the build table infers this build (\(build)) blocks the legacy file channel, but this page's token channel has no measurement yet, so it cannot be judged unusable from the table alone; the page's own measurement governs once taken."),
-                    evidence: evidence, staticNote: fallbackNote)
+                reason = LilaCopy.localized("本机构建（\(build)）已封堵 App 玻璃走的文件通道，这条硬线单独决定徽标：跨应用读写在本机用不了；令牌尚未实测，进入页面时会再实测，但不改变文件通道已被封堵的结论。",
+                                            "This build (\(build)) blocks the file channel app glass rides, and that hard line decides the badge on its own: the cross-app reads and writes cannot run here. The token has not been measured yet and is measured when the page opens, but that does not change the file channel being blocked.")
             }
+            return FeatureCapabilityAnnotation(
+                featureID: base.featureID, availability: .unavailable,
+                prerequisites: prerequisites, recommendation: .notRecommended,
+                recommendationReason: reason,
+                evidence: evidence, staticNote: fallbackNote)
         }
         return FeatureCapabilityAnnotation(
             featureID: base.featureID, availability: base.availability,

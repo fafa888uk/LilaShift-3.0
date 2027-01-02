@@ -718,6 +718,16 @@ public enum SigningPolicy {
                 // propagate it to another IPA, so it stays out
                 // of the passthrough as a named narrowing.
                 "com.apple.developer.networking.wifi-info",
+                // The two kernel memory keys are decided solely
+                // by the enhancement gate below (inject when
+                // requested and granted, throw when requested
+                // without the grant). Left in the passthrough
+                // they would leak in whenever the profile grants
+                // them, even when nobody requested the
+                // enhancement — an unrequested entitlement in
+                // the signed output.
+                SigningEnhancements.increasedMemoryKey,
+                SigningEnhancements.extendedVirtualAddressingKey,
             ]
             for (key, value) in allowed where !managedKeys.contains(key) {
                 rights[key] = value

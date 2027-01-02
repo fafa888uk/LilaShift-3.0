@@ -126,7 +126,14 @@ final class FeatureCardDetailTests: XCTestCase {
              "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
              "page.appGlass", "page.liquidGlassCustom", "page.adLock",
              "page.posterBoard", "page.systemAdjust",
-             "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"])
+             "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
+             // M4 audit fix: these three pages write system
+             // configuration (carrier bundle rebinding, the
+             // seven-key iPad-mode set, pairing keys) and were
+             // previously mislabelled read-only; they belong in
+             // the system-writing set with their own recovery
+             // text below.
+             "page.carrier5G", "page.stageManager", "page.watchPairing"])
         for id in FeatureCardDetailBuilder.systemWritingPageIDs {
             guard let item = FeatureCatalog.pageItems.first(where: { $0.id == id }) else {
                 XCTFail("System-writing page \(id) is not in the catalog")
@@ -154,6 +161,12 @@ final class FeatureCardDetailTests: XCTestCase {
                 expectedRecovery = try XCTUnwrap(item.preferencePage).recovery
             case "page.facetRespring":
                 expectedRecovery = L("No recovery needed")
+            case "page.carrier5G":
+                expectedRecovery = LilaCopy.localized("在本页恢复原绑定（原绑定永久备份）后重启。", "Restore the original binding on this page (kept as a permanent backup), then reboot.")
+            case "page.stageManager":
+                expectedRecovery = LilaCopy.localized("在本页关闭 iPad 模式（写前原值已备份）后重启。", "Turn iPad mode off on this page (pre-write values are backed up), then reboot.")
+            case "page.watchPairing":
+                expectedRecovery = LilaCopy.localized("在本页恢复配对键的原值。", "Restore the pairing keys' original values on this page.")
             default:
                 expectedRecovery = L("Restore from the Backups page.")
             }
