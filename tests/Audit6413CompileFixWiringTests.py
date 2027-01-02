@@ -23,6 +23,15 @@ suite cannot see and only a real build could:
 
 Each pin asserts the corrected reference form, so a future
 edit that reintroduces the dangling form fails here first.
+
+Run 7 got one layer deeper and exposed a fourth, in
+`NetworkHubVault.save`: the M6 read-back compared the
+round-tripped library with `==`, but `HubLibrary` has no
+`Equatable` conformance — and adding one would ripple
+through every public model type in its graph for that
+single call site. The read-back now compares canonical
+encodings: the value read back must re-encode to the exact
+bytes `seal` produced from the value that was saved.
 """
 import pathlib
 import re
@@ -32,6 +41,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FAVORITES = (ROOT / "GestaltX/LocationShared/FavoriteLocationStore.swift").read_text(encoding="utf-8")
 HUB_MODEL = (ROOT / "GestaltX/NetworkHub/NetworkHubModel.swift").read_text(encoding="utf-8")
 WORKER = (ROOT / "GestaltX/Signing/SigningWorker.swift").read_text(encoding="utf-8")
+VAULT = (ROOT / "GestaltX/NetworkHub/NetworkHubVault.swift").read_text(encoding="utf-8")
 
 
 def body_of(source: str, start_marker: str, end_marker: str) -> str:
@@ -78,6 +88,24 @@ class OTAUpdateMaterialRejectionStoreTests(unittest.TestCase):
         self.assertIsNone(
             re.search(r"(?<![\w.])store\.loadPeerDevice", body),
             "`store` is a signAndInstall local, not in scope here",
+        )
+
+
+class VaultReadBackComparisonTests(unittest.TestCase):
+    def test_save_readback_compares_encodings(self):
+        body = body_of(VAULT, "private func save(_ value: HubLibrary)",
+                       "private func validateDirectory()")
+        self.assertIn(
+            "JSONEncoder().encode(roundTripped) == JSONEncoder().encode(library)",
+            body,
+        )
+        self.assertIn("throw HubError.storageFailure", body)
+
+    def test_no_value_equality_on_hub_library(self):
+        self.assertIsNone(
+            re.search(r"roundTripped\s*==\s*library", VAULT),
+            "HubLibrary has no Equatable conformance; comparing "
+            "it with `==` does not type-check",
         )
 
 
