@@ -92,14 +92,40 @@ class OTAUpdateMaterialRejectionStoreTests(unittest.TestCase):
 
 
 class VaultReadBackComparisonTests(unittest.TestCase):
-    def test_save_readback_compares_encodings(self):
+    def test_save_readback_compares_decrypted_plaintext_bytes(self):
         body = body_of(VAULT, "private func save(_ value: HubLibrary)",
                        "private func validateDirectory()")
-        self.assertIn(
-            "JSONEncoder().encode(roundTripped) == JSONEncoder().encode(library)",
-            body,
-        )
+        # The read-back decrypts the written file and compares the
+        # plaintext bytes against the bytes captured at seal time.
+        self.assertIn("sealWithPlaintext(library, key: key)", body)
+        self.assertIn("openPlaintext(written, key: key)", body)
+        self.assertIn("readBackPlaintext == plaintext", body)
         self.assertIn("throw HubError.storageFailure", body)
+        # The decode check stays: the read-back plaintext must
+        # still decode into a valid library.
+        self.assertIn("decodeLibrary(readBackPlaintext", body)
+
+    def test_save_readback_never_reencodes_the_decoded_value(self):
+        # JSONEncoder does not guarantee key order; comparing a
+        # re-encoding of the decoded library against the original
+        # encoding fails on healthy data (run 8: 18 vault tests
+        # threw storageFailure on exactly this). That form must
+        # not come back.
+        self.assertNotIn("encode(roundTripped)", VAULT)
+        self.assertNotIn(
+            "JSONEncoder().encode(roundTripped) == JSONEncoder().encode(library)",
+            VAULT,
+        )
+
+    def test_seal_and_open_delegate_to_byte_level_forms(self):
+        seal = body_of(VAULT, "private static func seal(_ library: HubLibrary",
+                       "private static func open(_ data: Data")
+        self.assertIn("sealWithPlaintext(library, key: key).ciphertext", seal)
+        opened = body_of(VAULT, "private static func open(_ data: Data",
+                         "private static func decodeLibrary")
+        self.assertIn("decodeLibrary(openPlaintext(data, key: key)", opened)
+        self.assertIn("func sealWithPlaintext", VAULT)
+        self.assertIn("func openPlaintext", VAULT)
 
     def test_no_value_equality_on_hub_library(self):
         self.assertIsNone(

@@ -317,26 +317,25 @@ actor NetworkHubVault {
     private func save(_ value: HubLibrary) throws -> HubLibrary {
         let library = try value.validated()
         guard let key = try key(create: true) else { throw HubError.storageFailure }
-        let encrypted = try Self.seal(library, key: key)
+        let (encrypted, plaintext) = try Self.sealWithPlaintext(library, key: key)
         try prepareDirectory()
         try encrypted.write(to: file, options: [.atomic, .completeFileProtection])
         // Read the written bytes back and decrypt them
         // before trusting the save: `loaded` is only updated
-        // once the on-disk copy provably round-trips to the
-        // same library. A failed read-back keeps the old
-        // in-memory state and surfaces as a storage failure
-        // instead of a silent divergence.
+        // once the on-disk copy provably decrypts to the
+        // exact plaintext that was sealed. A failed read-back
+        // keeps the old in-memory state and surfaces as a
+        // storage failure instead of a silent divergence.
+        // The comparison is on the decrypted plaintext bytes
+        // themselves, never on a re-encoding of the decoded
+        // value: JSONEncoder does not guarantee key order, so
+        // encoding a decoded library a second time can order
+        // the same content differently and the comparison
+        // would fail on healthy data.
         let written = try Self.read(file)
-        let roundTripped = try Self.open(written, key: key)
-        // HubLibrary carries no Equatable conformance, and adding
-        // one would ripple through every public model type in its
-        // graph for this single call site. Compare encodings
-        // instead: the value read back must re-encode to the exact
-        // bytes `seal` produced from the value that was saved —
-        // the strongest statement a vault read-back can make.
-        guard try JSONEncoder().encode(roundTripped) == JSONEncoder().encode(library) else {
-            throw HubError.storageFailure
-        }
+        let readBackPlaintext = try Self.openPlaintext(written, key: key)
+        guard readBackPlaintext == plaintext else { throw HubError.storageFailure }
+        _ = try Self.decodeLibrary(readBackPlaintext, validatingImport: false)
         loaded = library
         return library
     }
@@ -453,21 +452,32 @@ actor NetworkHubVault {
     }
 
     private static func seal(_ library: HubLibrary, key: SymmetricKey) throws -> Data {
+        try sealWithPlaintext(library, key: key).ciphertext
+    }
+
+    /// Seals the library and also returns the exact plaintext bytes
+    /// that were encrypted, so a read-back can compare decrypted
+    /// bytes against them directly (see `save`).
+    private static func sealWithPlaintext(_ library: HubLibrary, key: SymmetricKey) throws -> (ciphertext: Data, plaintext: Data) {
         let plaintext = try JSONEncoder().encode(library)
         guard plaintext.count <= HubLibrary.maxStoredBytes else { throw HubError.tooLarge }
         guard let combined = try AES.GCM.seal(plaintext, using: key, authenticating: context).combined else {
             throw HubError.storageFailure
         }
-        return combined
+        return (combined, plaintext)
     }
 
     private static func open(_ data: Data, key: SymmetricKey, validatingImport: Bool = false) throws -> HubLibrary {
+        try decodeLibrary(openPlaintext(data, key: key), validatingImport: validatingImport)
+    }
+
+    /// Decrypts vault ciphertext back to its original plaintext
+    /// bytes without decoding, for byte-exact read-back checks.
+    private static func openPlaintext(_ data: Data, key: SymmetricKey) throws -> Data {
         guard data.count <= HubLibrary.maxStoredBytes + 28 else { throw HubError.tooLarge }
-        let plaintext: Data
         do {
-            plaintext = try AES.GCM.open(AES.GCM.SealedBox(combined: data), using: key, authenticating: context)
+            return try AES.GCM.open(AES.GCM.SealedBox(combined: data), using: key, authenticating: context)
         } catch { throw HubError.invalidBackup }
-        return try decodeLibrary(plaintext, validatingImport: validatingImport)
     }
 
     private static func decodeLibrary(_ plaintext: Data, validatingImport: Bool) throws -> HubLibrary {

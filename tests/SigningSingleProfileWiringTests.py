@@ -100,6 +100,19 @@ class PassthroughTests(unittest.TestCase):
             self.assertIn('"%s"' % key, body)
         self.assertIn("rights[key] = value", body)
 
+    def test_kernel_memory_keys_are_managed_not_passed_through(self):
+        # The enhancement gate below the passthrough is the sole
+        # decider for the two kernel memory keys: requested and
+        # granted injects, requested without the grant throws, and
+        # unrequested must never appear. If either key fell back
+        # into the passthrough, a granted-but-unrequested profile
+        # would leak it into the signed output (run 8:
+        # EnhancementTests.testMemoryInjectedOnlyWhenGranted).
+        body = body_of(ENGINE, "let managedKeys: Set<String> = [",
+                       "let keychain = rewrittenKeychainGroups")
+        self.assertIn("SigningEnhancements.increasedMemoryKey", body)
+        self.assertIn("SigningEnhancements.extendedVirtualAddressingKey", body)
+
     def test_keychain_rewrite_is_deterministic(self):
         body = body_of(ENGINE, "static func rewrittenKeychainGroups",
                        "static func entitlements")

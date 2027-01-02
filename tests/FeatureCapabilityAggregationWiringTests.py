@@ -98,6 +98,27 @@ class FeatureCapabilityAggregationWiringTests(unittest.TestCase):
         self.assertIn("不代表不可用", HOME)
         self.assertIn("does not mean the feature cannot be used", HOME)
 
+    def test_appglass_blocked_sentinel_hard_blocks_the_badge(self):
+        # Run 8: testAppGlassBlockedSentinelOverridesUsableToken
+        # failed — the audit round's "measurement overrides the
+        # build table" branch kept the badge at .experimental on
+        # a hard-blocked build whenever the token measured
+        # usable. App glass rides the file channel, so a blocked
+        # sentinel decides the badge on its own; only the reason
+        # wording follows the token state.
+        start = ANNOTATION.index("private static func appGlassAnnotation")
+        end = ANNOTATION.index("// MARK: - Virtual location", start)
+        body = ANNOTATION[start:end]
+        blocked = body[body.index("if case .blocked(let build) = sentinel"):
+                       body.index("evidence: evidence, staticNote: fallbackNote)")]
+        self.assertIn("availability: .unavailable", blocked)
+        self.assertNotIn("availability: base.availability", blocked)
+        self.assertNotIn("availability: .undetermined", blocked)
+        # The superseded "static inference must not override a
+        # measurement" rationale is gone with the branch.
+        self.assertNotIn("does not override a measurement", ANNOTATION)
+        self.assertNotIn("不能覆盖实测", ANNOTATION)
+
 
 if __name__ == "__main__":
     unittest.main()
