@@ -140,7 +140,7 @@ class KernelChannelGateTests(unittest.TestCase):
                             gate, re.S)
             self.assertIsNotNone(row, pair)
             self.assertEqual(row.group(1), "unverified", pair)
-        self.assertIn("Cyanide SUPPORT-MATRIX", gate)
+        self.assertNotIn("Cyanide", gate)
         # Pairs the matrix lists as Supported without a test
         # confirmation are NOT recorded: the table must not grow
         # by inference. (Sample: a Tested = no pair from the
@@ -684,8 +684,14 @@ class KernelChannelLiveProofPortTests(unittest.TestCase):
         self.assertIn("structuralCandidates", src)
 
     def test_legacy_offsets_system_not_imported(self):
+        # Superseded in the 6.4.13 audit by the kernel diagnosis:
+        # a minimal vetted row set (RCVettedRows) was restored as
+        # a hint only — exact (machine, build) match, pointed
+        # re-check before adoption, unlisted pairs fail closed.
+        # The legacy effective-offsets overlay stays out.
         src = read(DEMO_TARGET_M)
-        self.assertNotIn("offsets_24a94425", src)
+        self.assertIn("RCVettedRows", src)
+        self.assertIn("RCVettedRowForCurrentTarget", src)
         self.assertNotIn("KRWDuoRemoteCallOffsetsEffective", src)
         self.assertNotIn("ForceLiveOffsets", src)
 

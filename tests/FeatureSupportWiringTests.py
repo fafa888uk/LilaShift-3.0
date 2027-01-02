@@ -83,7 +83,7 @@ class FeatureSupportTests(unittest.TestCase):
     def test_available_only_filter(self):
         directory = read("GestaltX/AuroraToolDirectory.swift")
         self.assertIn('accessibilityIdentifier("aurora-tools-available-only")', directory)
-        self.assertIn("support.state(for: $0.id) == .available", directory)
+        self.assertIn("support.state(for: $0.id).isUsable", directory)
 
     def test_centre_injected_at_root(self):
         root = read("GestaltX/AuroraRootView.swift")

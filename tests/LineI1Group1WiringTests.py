@@ -32,7 +32,7 @@ class LineI1Group1WiringTests(unittest.TestCase):
         self.assertIn("mergedPlist", src)
         self.assertIn("removingFromPlist", src)
         # Backup before write, binary format, read-back verify.
-        self.assertIn("Ringtones.plist.bak", src)
+        self.assertIn("Ringtones-\\(stamp).plist.bak", src)
         self.assertIn("format: .binary", src)
         self.assertIn("writeAndVerify", src)
         # Entry shape from the spec: GUID / Name / Total Time.

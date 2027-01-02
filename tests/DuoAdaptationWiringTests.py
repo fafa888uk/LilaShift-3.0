@@ -22,7 +22,8 @@ class DuoAdaptationWiringTests(unittest.TestCase):
         engine = (DUO / "DuoAdaptationEngine.swift").read_text(encoding="utf-8")
         for size in ("592", "604", "608"):
             self.assertIn(size + ":", engine)
-        self.assertIn("DuoSDKVersion(major: 27, minor: 1, patch: 0)", engine)
+        compat = (DUO / "DuoCompatibility.swift").read_text(encoding="utf-8")
+        self.assertIn("DuoSDKVersion(major: 27, minor: 1, patch: 0)", compat)
         self.assertIn("com.ss.iphone.ugc.Aweme", engine)
         self.assertIn("GPL-3.0", engine)
         self.assertIn("ForceDuoApp", engine)

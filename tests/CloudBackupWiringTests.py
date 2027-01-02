@@ -203,7 +203,7 @@ class CloudBackupContractTests(unittest.TestCase):
         self.assertNotIn("try? await CloudBackupService.restore", root)
         self.assertIn("CloudBackupService.restore(version: candidate)", root)
         self.assertIn("CloudBackupView.restoreMessage(report)", root)
-        self.assertIn("cloudRestoreResult = error.localizedDescription", root)
+        self.assertIn("cloudRestoreResult = CloudBackupError.failureReason(for: error)", root)
 
     def test_restore_decrypts_before_applying(self):
         body = function_body(CORE, "static func restore(version selected:")

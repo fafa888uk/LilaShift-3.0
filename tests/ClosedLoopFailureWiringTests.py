@@ -57,12 +57,24 @@ PARENT_RACE_KEY = (
     "again. Re-signing, switching certificates or reinstalling will "
     "not help.")
 STABLE_PARENT_KEY = (
-    "Device reading did not get through this time. iOS 27.3.1 "
-    "reads through the stable route that release restored — not "
-    "the iOS 27.3 race — so this failure is not a signing "
-    "problem: keep the iPhone unlocked with the screen on and read "
-    "again. Re-signing, switching certificates or reinstalling will "
-    "not help.")
+    "Device reading did not get through this time. This system "
+    "(iOS 27.3.1 or a later 27.3 patch) reads through the stable "
+    "route that 27.3.1 restored — not the iOS 27.3 race — so this "
+    "failure is not a signing problem: keep the iPhone unlocked "
+    "with the screen on and read again. Re-signing, switching "
+    "certificates or reinstalling will not help.")
+LIBRARY_KEY = (
+    "The system container manager component is unavailable on "
+    "this build (its symbols are missing), so device reading "
+    "cannot start. This is a system limitation, not a signing "
+    "problem; re-signing, switching certificates or reinstalling "
+    "will not help.")
+LEGACY_KEY = (
+    "The stable (legacy) query route did not produce an access "
+    "token on this system, so device reading cannot start. Keep "
+    "the iPhone unlocked with the screen on and read again; "
+    "re-signing, switching certificates or reinstalling will not "
+    "help.")
 MISMATCH_KEY = (
     "The signing's application identifier belongs to a different "
     "bundle id, so the system service refused the connection "
@@ -186,7 +198,8 @@ class ClosedLoopFailureWiringTests(unittest.TestCase):
         generator = read(GENERATOR)
         catalog = json.loads(read(CATALOG))["strings"]
         for key in (PARENT_RACE_KEY, STABLE_PARENT_KEY, MISMATCH_KEY,
-                    PROTECTED_GROUPS_KEY, REGISTRATION_KEY):
+                    PROTECTED_GROUPS_KEY, REGISTRATION_KEY, LIBRARY_KEY,
+                    LEGACY_KEY):
             with self.subTest(key=key[:40]):
                 self.assertIn(key, generator)
                 self.assertIn(key, catalog)
