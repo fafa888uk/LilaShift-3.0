@@ -7,8 +7,9 @@ import ZIPFoundation
 /// No file names or device information in persistent error messages.
 /// Only a positively identified encrypted slice gets the protection verdict.
 enum SigningPackageIssue: Error, Equatable, Sendable {
-    case zip, unsafePath, collision, payload, checksum, executable, protectedCode
-    case protectedExtension, protectedLibrary
+    case zip, unsafePath, collision, payload, checksum, executable
+    case protectedCode(String), protectedLibrary(String)
+    case protectedComponents([String])
     case bundleID, version, build, componentCount, installedIdentity
 
     var message: String {
@@ -19,9 +20,9 @@ enum SigningPackageIssue: Error, Equatable, Sendable {
         case .payload: return signCopy("Payload 下应恰好有一个主应用（.app）。", "Expected exactly one .app in Payload.")
         case .checksum: return signCopy("解压后的数据长度或校验值不符。", "The extracted size or checksum does not match.")
         case .executable: return signCopy("主程序、扩展或框架的可执行文件缺失，或与 Info.plist 不符。", "An executable is missing or inconsistent with its Info.plist.")
-        case .protectedCode: return signCopy("IPA 主程序受保护，已停止导入。", "The main executable is protected. Import stopped.")
-        case .protectedExtension: return signCopy("IPA 中的扩展或内嵌应用受保护，已停止导入。", "A bundled app or extension is protected. Import stopped.")
-        case .protectedLibrary: return signCopy("IPA 中的框架或动态库受保护，已停止导入。", "A framework or library is protected. Import stopped.")
+        case .protectedCode(let name): return signCopy("IPA 主程序受 FairPlay 保护（\(name)），已停止导入。这个 IPA 是从 App Store 加密分发的，无法重新签名，请改用未加密的 IPA。", "The main executable is FairPlay-protected (\(name)). Import stopped. This IPA was distributed encrypted from the App Store and cannot be re-signed; use an unencrypted IPA instead.")
+        case .protectedLibrary(let name): return signCopy("IPA 中的框架或动态库受 FairPlay 保护（\(name)），已停止导入。", "A framework or library in the IPA is FairPlay-protected (\(name)). Import stopped.")
+        case .protectedComponents(let names): return signCopy("IPA 中的扩展受 FairPlay 保护、无法签名：\(names.joined(separator: "、"))。主程序本身未受保护，剥离这些扩展后可以继续导入。", "Extensions in this IPA are FairPlay-protected and cannot be signed: \(names.joined(separator: ", ")). The main app itself is not protected; import can continue after stripping these extensions.")
         case .bundleID: return signCopy("主应用的包名格式不正确。", "The main bundle identifier is invalid.")
         case .version: return signCopy("主应用缺少有效的版本号（CFBundleShortVersionString）。", "Missing or invalid CFBundleShortVersionString.")
         case .build: return signCopy("主应用缺少有效的构建号（CFBundleVersion）。", "Missing or invalid CFBundleVersion.")
@@ -33,11 +34,45 @@ enum SigningPackageIssue: Error, Equatable, Sendable {
     var next: String {
         switch self {
         case .zip, .checksum: return signCopy("重新下载完整文件，再从「文件」导入", "Download the entire file again, then import from Files")
-        case .protectedCode, .protectedExtension, .protectedLibrary: return signCopy("请选择你有权签名的开发或测试构建；更换证书不会改变保护状态", "Choose a development or test build you are entitled to sign; a new certificate will not change its protection")
+        case .protectedCode, .protectedLibrary: return signCopy("请选择你有权签名的开发或测试构建；更换证书不会改变保护状态", "Choose a development or test build you are entitled to sign; a new certificate will not change its protection")
+        case .protectedComponents: return signCopy("在签名页确认剥离这些受保护扩展后重新导入，或换用不带这些扩展的 IPA", "Confirm stripping these protected extensions on the signing page and import again, or use an IPA without them")
         case .installedIdentity: return signCopy("请从原安装渠道更新紫序", "Update LilaShift through its original channel")
         case .componentCount: return signCopy("请分别导入覆盖所有组件的描述文件", "Import matching profiles for every component")
         default: return signCopy("请开发者核对导出设置并重新导出 IPA，再试一次", "Ask the developer to check export settings and export the IPA again")
         }
+    }
+}
+
+/// One component of an extracted package whose slices are
+/// positively FairPlay-encrypted (a slice reported cryptid != 0).
+/// Named by the path of its bundle directory relative to the
+/// app root, so an import verdict can say exactly which
+/// component is protected instead of stopping at a class label.
+struct ProtectedComponent: Equatable, Sendable {
+    enum Kind: Equatable, Sendable {
+        /// The main app executable: encryption here is fatal,
+        /// there is nothing left to sign without it.
+        case main
+        /// An .appex or nested .app: an independent component
+        /// the user can confirm stripping at import time.
+        case extensionComponent
+        /// A framework or loose dylib: the main app links it,
+        /// so stripping would produce a broken package; fatal.
+        case library
+    }
+    /// Component directory relative to the app root
+    /// ("" for the main executable, e.g. "PlugIns/Share.appex"
+    /// or "Frameworks/Foo.framework" for the rest).
+    let relativePath: String
+    let kind: Kind
+    /// The component's own bundle identifier, when its
+    /// Info.plist could be read.
+    let bundleID: String?
+    /// Executable file name, for loose dylibs and the main app.
+    let executableName: String
+
+    var displayName: String {
+        relativePath.isEmpty ? (bundleID ?? executableName) : relativePath
     }
 }
 
@@ -139,7 +174,13 @@ enum SigningArchive {
 
     /// Validate before opening any executable. Extract a single Payload/*.app
     /// in a fresh directory. ZIP entries never choose the destination root.
-    static func extract(_ input: URL, in staging: URL) throws -> URL {
+    /// Protected extensions are only removed when their relative
+    /// paths are in `strippingProtectedExtensions` (the set the
+    /// user confirmed on the signing page); the returned list
+    /// names what was actually stripped, in path order.
+    static func extract(_ input: URL, in staging: URL,
+                        strippingProtectedExtensions: Set<String> = [])
+        throws -> (app: URL, strippedProtectedExtensions: [String]) {
         let scoped = input.startAccessingSecurityScopedResource()
         defer { if scoped { input.stopAccessingSecurityScopedResource() } }
         let fm = FileManager.default
@@ -225,18 +266,65 @@ enum SigningArchive {
             }
         }
         let app = payload.appendingPathComponent(name, isDirectory: true)
-        try verifyExecutables(in: app)
-        return app
+        let protected = try verifyExecutables(in: app)
+        let stripped = try resolveProtectedComponents(
+            protected, in: app, strippingProtectedExtensions: strippingProtectedExtensions)
+        return (app, stripped)
     }
 
-    static func verifyExecutables(in app: URL) throws {
+    /// Applies the protection verdicts of one extracted app.
+    /// A protected main executable or library is fatal and is
+    /// thrown named; protected extensions are removed only when
+    /// every one of them is in the confirmed strip set —
+    /// otherwise the whole set is thrown as one named proposal
+    /// so the user confirms all of them in a single decision.
+    /// Returns the relative paths actually stripped.
+    static func resolveProtectedComponents(
+        _ protected: [ProtectedComponent], in app: URL,
+        strippingProtectedExtensions: Set<String>) throws -> [String] {
+        if let main = protected.first(where: { $0.kind == .main }) {
+            throw SigningPackageIssue.protectedCode(main.displayName)
+        }
+        if let library = protected.first(where: { $0.kind == .library }) {
+            throw SigningPackageIssue.protectedLibrary(library.displayName)
+        }
+        let extensions = protected.filter { $0.kind == .extensionComponent }
+        guard !extensions.isEmpty else { return [] }
+        let confirmed = Set(extensions.map(\.relativePath))
+        guard confirmed.isSubset(of: strippingProtectedExtensions) else {
+            throw SigningPackageIssue.protectedComponents(confirmed.sorted())
+        }
+        let fm = FileManager.default
+        var stripped: [String] = []
+        for component in extensions {
+            let directory = app.appendingPathComponent(component.relativePath, isDirectory: true)
+            try fm.removeItem(at: directory)
+            stripped.append(component.relativePath)
+        }
+        return stripped.sorted()
+    }
+
+    /// Gate form for call sites that only need the old verdict:
+    /// any protected component fails the check, named.
+    static func verifyNoProtectedComponents(in app: URL) throws {
+        let protected = try verifyExecutables(in: app)
+        _ = try resolveProtectedComponents(protected, in: app, strippingProtectedExtensions: [])
+    }
+
+    /// Validates every executable in the extracted app and
+    /// returns the components positively identified as
+    /// FairPlay-encrypted, in path order. Structural problems
+    /// (missing or inconsistent executables, unsafe paths)
+    /// still throw; only the protection verdict became a
+    /// returned value, so the caller decides per class.
+    static func verifyExecutables(in app: URL) throws -> [ProtectedComponent] {
         let fm = FileManager.default
         var enumerationFailed = false
         guard let files = fm.enumerator(at: app, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
                                         errorHandler: { _, _ in enumerationFailed = true; return false }) else {
             throw SigningPackageIssue.executable
         }
-        var executables: [URL] = []
+        var executables: [(url: URL, bundleID: String?)] = []
         for case let item as URL in files {
             let properties = try item.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
             guard properties.isSymbolicLink != true else { throw SigningPackageIssue.unsafePath }
@@ -246,24 +334,39 @@ enum SigningArchive {
                       let dict = info as? [String: Any], let name = dict["CFBundleExecutable"] as? String,
                       !name.isEmpty, !name.contains("/"), !name.contains("\\"), !name.utf8.contains(0),
                       name != ".", name != ".." else { throw SigningPackageIssue.executable }
-                executables.append(item.deletingLastPathComponent().appendingPathComponent(name))
-            } else if item.pathExtension == "dylib" { executables.append(item) }
+                executables.append((item.deletingLastPathComponent().appendingPathComponent(name),
+                                    dict["CFBundleIdentifier"] as? String))
+            } else if item.pathExtension == "dylib" { executables.append((item, nil)) }
         }
         guard !enumerationFailed, !executables.isEmpty else { throw SigningPackageIssue.executable }
-        for url in Set(executables).sorted(by: { $0.path < $1.path }) {
+        let appPath = app.standardizedFileURL.path
+        var protected: [ProtectedComponent] = []
+        for entry in executables.sorted(by: { $0.url.path < $1.url.path }) {
+            let url = entry.url
             try Task.checkCancellation()
             guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else {
                 throw SigningPackageIssue.executable
             }
             guard try IPAAuditMachOParser.validateForImport(Data(contentsOf: url, options: .mappedIfSafe)) else {
                 let owner = url.deletingLastPathComponent()
+                let ownerPath = owner.standardizedFileURL.path
+                let kind: ProtectedComponent.Kind
+                let relativePath: String
                 if url.pathExtension == "dylib" || owner.pathExtension == "framework" {
-                    throw SigningPackageIssue.protectedLibrary
+                    kind = .library
+                    relativePath = ownerPath == appPath ? url.lastPathComponent
+                        : String(ownerPath.dropFirst(appPath.count + 1))
+                } else if ownerPath != appPath {
+                    kind = .extensionComponent
+                    relativePath = String(ownerPath.dropFirst(appPath.count + 1))
+                } else {
+                    kind = .main
+                    relativePath = ""
                 }
-                if owner.standardizedFileURL.path != app.standardizedFileURL.path {
-                    throw SigningPackageIssue.protectedExtension
-                }
-                throw SigningPackageIssue.protectedCode
+                protected.append(ProtectedComponent(
+                    relativePath: relativePath, kind: kind,
+                    bundleID: entry.bundleID, executableName: url.lastPathComponent))
+                continue
             }
             // Restoring the executable bit is best-effort polish
             // on a file this same process just wrote: a refused
@@ -277,6 +380,7 @@ enum SigningArchive {
                     .error("setAttributes 0o755 failed for \(url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
+        return protected
     }
 
     /// Main bundle Info.plist of an IPA, for the sign-time

@@ -660,8 +660,15 @@ final class IPAAuditTests: XCTestCase {
             XCTAssertEqual($0 as? SigningPackageIssue, .executable)
         }
         try makeMachO(cryptid: 1).write(to: root.appendingPathComponent("Main"))
-        XCTAssertThrowsError(try SigningArchive.verifyExecutables(in: root)) {
-            XCTAssertEqual($0 as? SigningPackageIssue, .protectedCode)
+        // The protection verdict is a returned, named list —
+        // only the gate form still throws, with the component
+        // named in the error.
+        let protected = try SigningArchive.verifyExecutables(in: root)
+        XCTAssertEqual(protected.count, 1)
+        XCTAssertEqual(protected.first?.kind, .main)
+        XCTAssertEqual(protected.first?.bundleID, "test.app")
+        XCTAssertThrowsError(try SigningArchive.verifyNoProtectedComponents(in: root)) {
+            XCTAssertEqual($0 as? SigningPackageIssue, .protectedCode("test.app"))
         }
     }
 
@@ -673,13 +680,75 @@ final class IPAAuditTests: XCTestCase {
         try infoPlist(bundleID: "org.demo.app.share", executable: "Share").write(to: ext.appendingPathComponent("Info.plist"))
         try makeMachO(cryptid: 0).write(to: app.appendingPathComponent("App"))
         try makeMachO(cryptid: 1).write(to: ext.appendingPathComponent("Share"))
-        XCTAssertThrowsError(try SigningArchive.verifyExecutables(in: app)) {
-            XCTAssertEqual($0 as? SigningPackageIssue, .protectedExtension)
+        let extensionOnly = try SigningArchive.verifyExecutables(in: app)
+        XCTAssertEqual(extensionOnly.count, 1)
+        XCTAssertEqual(extensionOnly.first?.kind, .extensionComponent)
+        XCTAssertEqual(extensionOnly.first?.relativePath, "PlugIns/Share.appex")
+        XCTAssertEqual(extensionOnly.first?.bundleID, "org.demo.app.share")
+        XCTAssertThrowsError(try SigningArchive.verifyNoProtectedComponents(in: app)) {
+            XCTAssertEqual($0 as? SigningPackageIssue, .protectedComponents(["PlugIns/Share.appex"]))
         }
         try makeMachO(cryptid: 0).write(to: ext.appendingPathComponent("Share"))
         try makeMachO(cryptid: 1).write(to: app.appendingPathComponent("Library.dylib"))
-        XCTAssertThrowsError(try SigningArchive.verifyExecutables(in: app)) {
-            XCTAssertEqual($0 as? SigningPackageIssue, .protectedLibrary)
+        let libraryOnly = try SigningArchive.verifyExecutables(in: app)
+        XCTAssertEqual(libraryOnly.count, 1)
+        XCTAssertEqual(libraryOnly.first?.kind, .library)
+        XCTAssertEqual(libraryOnly.first?.relativePath, "Library.dylib")
+        XCTAssertThrowsError(try SigningArchive.verifyNoProtectedComponents(in: app)) {
+            XCTAssertEqual($0 as? SigningPackageIssue, .protectedLibrary("Library.dylib"))
+        }
+    }
+
+    func testExtractStripsProtectedExtensionsOnlyWithConfirmation() throws {
+        let directory = try tempDirectory()
+        // Main app clean, one FairPlay-encrypted share
+        // extension: the dongman shape (protected extension,
+        // unprotected main executable).
+        let entries = [
+            ZipEntrySpec(path: "Payload/Demo.app/Info.plist",
+                         data: try infoPlist(bundleID: "com.example.dongman", executable: "Demo")),
+            ZipEntrySpec(path: "Payload/Demo.app/Demo", data: makeMachO(cryptid: 0)),
+            ZipEntrySpec(path: "Payload/Demo.app/PlugIns/Share.appex/Info.plist",
+                         data: try infoPlist(bundleID: "com.example.dongman.share", executable: "Share")),
+            ZipEntrySpec(path: "Payload/Demo.app/PlugIns/Share.appex/Share", data: makeMachO(cryptid: 1)),
+        ]
+        let ipa = try writeIPA(in: directory, name: "protected-ext.ipa", entries: entries)
+        // Without a confirmed strip set the extract refuses
+        // and names the whole protected set as one proposal.
+        let staging1 = try tempDirectory()
+        XCTAssertThrowsError(try SigningArchive.extract(ipa, in: staging1)) {
+            XCTAssertEqual($0 as? SigningPackageIssue, .protectedComponents(["PlugIns/Share.appex"]))
+        }
+        // A partial or wrong set is not a confirmation.
+        let staging2 = try tempDirectory()
+        XCTAssertThrowsError(try SigningArchive.extract(
+            ipa, in: staging2, strippingProtectedExtensions: ["PlugIns/Other.appex"])) {
+            XCTAssertEqual($0 as? SigningPackageIssue, .protectedComponents(["PlugIns/Share.appex"]))
+        }
+        // With the confirmed set the extract succeeds, the
+        // extension directory is gone and the strip is
+        // reported back by name.
+        let staging3 = try tempDirectory()
+        let result = try SigningArchive.extract(
+            ipa, in: staging3, strippingProtectedExtensions: ["PlugIns/Share.appex"])
+        XCTAssertEqual(result.strippedProtectedExtensions, ["PlugIns/Share.appex"])
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: result.app.appendingPathComponent("PlugIns/Share.appex").path))
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: result.app.appendingPathComponent("Demo").path))
+
+        // A protected main executable stays a hard refusal
+        // even with a strip set: there is nothing left to
+        // sign without it.
+        let mainProtected = try writeIPA(in: directory, name: "protected-main.ipa", entries: [
+            ZipEntrySpec(path: "Payload/Demo.app/Info.plist",
+                         data: try infoPlist(bundleID: "com.example.dongman", executable: "Demo")),
+            ZipEntrySpec(path: "Payload/Demo.app/Demo", data: makeMachO(cryptid: 1)),
+        ])
+        let staging4 = try tempDirectory()
+        XCTAssertThrowsError(try SigningArchive.extract(
+            mainProtected, in: staging4, strippingProtectedExtensions: ["PlugIns/Share.appex"])) {
+            XCTAssertEqual($0 as? SigningPackageIssue, .protectedCode("com.example.dongman"))
         }
     }
 
@@ -697,11 +766,11 @@ final class IPAAuditTests: XCTestCase {
                     .write(to: dir.appendingPathComponent("Info.plist"))
                 try (part == "Main" ? main : zeroFill).write(to: dir.appendingPathComponent(part))
             }
-            try SigningArchive.verifyExecutables(in: app)
+            _ = try SigningArchive.verifyExecutables(in: app)
             let last = try XCTUnwrap(plugins.last)
             let binary = app.appendingPathComponent("PlugIns/\(last).appex/\(last)")
             try makeMachOWithSection(sectionFlags: 0x12, sectionSize: 1_048_576, sectionOffset: 0).write(to: binary)
-            try SigningArchive.verifyExecutables(in: app)
+            _ = try SigningArchive.verifyExecutables(in: app)
             try makeMachOWithSection(sectionFlags: 0x11, sectionSize: 1_048_576, sectionOffset: 0).write(to: binary)
             XCTAssertThrowsError(try SigningArchive.verifyExecutables(in: app))
             try invalid.write(to: binary)
@@ -711,8 +780,13 @@ final class IPAAuditTests: XCTestCase {
                 guard let issue = error as? IPAAuditError else { return XCTFail("Audit reason lost: \(error)") }
                 XCTAssertTrue(signingDescription(issue).contains(issue.message))
             }
+            // An encrypted extension no longer fails the
+            // check itself: it is reported in the returned
+            // list, named by its component path.
             try makeMachO(cryptid: 1).write(to: binary)
-            XCTAssertThrowsError(try SigningArchive.verifyExecutables(in: app))
+            let protected = try SigningArchive.verifyExecutables(in: app)
+            XCTAssertEqual(protected.map(\.relativePath), ["PlugIns/\(last).appex"])
+            XCTAssertEqual(protected.first?.kind, .extensionComponent)
         }
     }
 
@@ -1108,7 +1182,7 @@ final class IPAAuditTests: XCTestCase {
         XCTAssertEqual(try DVTIPAPackageInspector.inspect(ipa).bundleID, report.bundleID)
         XCTAssertEqual(try SideloadIPAParser.parse(at: ipa).bundleId, report.bundleID)
         let output = try tempDirectory()
-        let extracted = try SigningArchive.extract(ipa, in: output)
+        let extracted = try SigningArchive.extract(ipa, in: output).app
         XCTAssertEqual(try Data(contentsOf: extracted.appendingPathComponent("Main")), main)
         XCTAssertFalse(FileManager.default.fileExists(atPath: output.appendingPathComponent("iTunesMetadata.plist").path))
     }

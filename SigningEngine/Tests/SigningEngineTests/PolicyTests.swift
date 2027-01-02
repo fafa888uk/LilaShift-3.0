@@ -72,21 +72,74 @@ final class PolicyTests: XCTestCase {
         }
     }
 
-    func testNoUnrequestedRightsOnOtherApps() throws {
-        // Other apps keep only the App Groups the profile
-        // actually grants (so a renamed app and its
-        // extensions still share a container); system
-        // groups and unrequested rights never leak across.
+    func testOtherAppsTakeTheProfilesGrantsAsIssued() throws {
+        // Third-party components sign with the profile's
+        // grants as issued (the zsign shape): every granted
+        // key passes through, known or not, because Apple
+        // granted it for this App ID when the profile was
+        // signed. Only the App Groups are filtered to the
+        // group.* entries the profile grants (system groups
+        // stay out) and the Wi-Fi info key stays host-only.
         var source = allowed("example.app")
         source[group] = ["group.example.app", "group.example.app",
                          "systemgroup.com.apple.mobilegestaltcache"]
+        source["aps-environment"] = "production"
         let rights = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app")
         XCTAssertEqual(rights[group] as? [String], ["group.example.app"])
-        XCTAssertNil(rights[network])
-        XCTAssertNil(rights["unused"])
+        XCTAssertEqual(rights[network] as? [String], ["packet-tunnel-provider", "dns-proxy"])
+        XCTAssertEqual(rights["aps-environment"] as? String, "production")
+        XCTAssertEqual(rights["unused"] as? Bool, true)
+        XCTAssertEqual(rights["application-identifier"] as? String, team + ".example.app")
         source[group] = ["systemgroup.com.apple.mobilegestaltcache"]
         let stripped = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app")
         XCTAssertNil(stripped[group])
+        source["com.apple.developer.networking.wifi-info"] = true
+        let wifi = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app")
+        XCTAssertNil(wifi["com.apple.developer.networking.wifi-info"])
+    }
+
+    func testKeychainGroupsRewritePerComponent() {
+        // The team's wildcard group survives verbatim, the
+        // main app's group is derived to the component's own,
+        // and groups of another team or an unrelated
+        // identifier are dropped.
+        func groups(_ granted: [String], id: String) -> [String] {
+            SigningPolicy.rewrittenKeychainGroups(
+                allowed: ["keychain-access-groups": granted], team: team, id: id)
+        }
+        XCTAssertEqual(groups([team + ".*"], id: "example.app"), [team + ".*"])
+        XCTAssertEqual(groups([team + ".example.app"], id: "example.app"), [team + ".example.app"])
+        XCTAssertEqual(groups([team + ".example.app"], id: "example.app.share"), [team + ".example.app.share"])
+        XCTAssertEqual(groups([team + ".example.app", team + ".*"], id: "example.app.share"),
+                       [team + ".example.app.share", team + ".*"])
+        XCTAssertEqual(groups(["OTHERTEAM.example.app"], id: "example.app"), [])
+        XCTAssertEqual(groups([team + ".unrelated.app"], id: "example.app"), [])
+        XCTAssertEqual(groups([], id: "example.app"), [])
+    }
+
+    func testSingleProfileDerivationWaivesOnlyThePatternMatch() throws {
+        // A profile issued for the main identifier does not
+        // cover its extensions by pattern: without derivation
+        // the rights computation refuses, with it the rights
+        // are derived onto the extension's own identifier
+        // from the profile's grants.
+        let source = allowed("example.app")
+        XCTAssertThrowsError(try SigningPolicy.entitlements(
+            allowed: source, team: team, id: "example.app.share"))
+        let derived = try SigningPolicy.entitlements(
+            allowed: source, team: team, id: "example.app.share",
+            singleProfileDerivation: true)
+        XCTAssertEqual(derived["application-identifier"] as? String, team + ".example.app.share")
+        XCTAssertEqual(derived["com.apple.developer.team-identifier"] as? String, team)
+        XCTAssertEqual(derived["keychain-access-groups"] as? [String], [team + ".*"])
+        XCTAssertEqual(derived[group] as? [String], ["group." + bundle, "group.other"])
+        // Derivation never waives the team checks: a profile
+        // of another team still refuses.
+        var foreign = allowed("example.app")
+        foreign["com.apple.developer.team-identifier"] = "OTHERTEAM99"
+        XCTAssertThrowsError(try SigningPolicy.entitlements(
+            allowed: foreign, team: team, id: "example.app.share",
+            singleProfileDerivation: true))
     }
     func testReinstallingSameProfileIsNotRenewal() {
         let expiry = now.addingTimeInterval(60)
@@ -683,6 +736,32 @@ final class FreeFullVariantTests: XCTestCase {
                 profiles: [facts(glass, expired: true), facts("com.zhosix.*")],
                 now: now),
             .ok)
+    }
+
+    /// The rename derivation is a pure function of the
+    /// package and the profile identifier: the same
+    /// certificate signing the same app any number of times
+    /// produces byte-identical identifiers for the main app
+    /// and every extension, so a re-sign is an overwrite
+    /// install of the same app, never a second app. No
+    /// random or generated identifier enters this path.
+    func testRenamePlanIsDeterministicAcrossRepeatedSigns() {
+        let glass = "com.zhosix.glass"
+        let components = [glass, glass + ".Widget", glass + ".ShareExtension",
+                          glass + ".PacketTunnel"]
+        let first = SigningPolicy.renamePlan(
+            mainID: glass, componentIDs: components,
+            profileIdentifier: "com.random9x.app")
+        for _ in 0..<8 {
+            let again = SigningPolicy.renamePlan(
+                mainID: glass, componentIDs: components,
+                profileIdentifier: "com.random9x.app")
+            XCTAssertEqual(again, first)
+            XCTAssertEqual(again?.componentIDs.count, components.count)
+            for id in components {
+                XCTAssertEqual(again?.renamedID(for: id), first?.renamedID(for: id))
+            }
+        }
     }
 
     /// Random bundle-ID material signing another app: the

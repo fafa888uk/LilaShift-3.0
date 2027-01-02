@@ -115,8 +115,10 @@ NSDictionary<NSString *, id> *LSCertificateInfo(NSData *certificate) {
 }
 
 BOOL LSSignBundle(NSString *directory, NSString *identity, NSString *password,
-                  NSArray<NSString *> *profiles, NSArray<NSString *> *rights) {
-    if (profiles.count == 0 || profiles.count != rights.count || !password.UTF8String) return NO;
+                  NSArray<NSString *> *profiles, NSArray<NSString *> *rights,
+                  NSArray<NSString *> *bundleIDs) {
+    if (profiles.count == 0 || profiles.count != rights.count || profiles.count != bundleIDs.count ||
+        !password.UTF8String) return NO;
     std::lock_guard<std::mutex> lock(serial);
     prepareCrypto();
     try {
@@ -125,6 +127,24 @@ BOOL LSSignBundle(NSString *directory, NSString *identity, NSString *password,
             assets.emplace_back();
             if (!assets.back().Init("", identity.fileSystemRepresentation, profiles[i].fileSystemRepresentation,
                                     rights[i].fileSystemRepresentation, password.UTF8String, false, false, false)) return NO;
+            // Expand the match key to the component this asset
+            // signs. The vendored matcher compares the asset's
+            // application identifier against team + "." + the
+            // node's bundle ID with exact equality (the local
+            // replacement for upstream's suffix match, which
+            // mis-matched identifiers ending in another app's
+            // ID). An asset issued as a wildcard ("TEAM.*") or
+            // reused for an extension in single-profile mode
+            // can never equal a concrete component under its
+            // issued identifier, so without this expansion it
+            // matches nothing and the node is stamped with
+            // another asset's rights and no profile. Only the
+            // key is rewritten: the profile bytes and the
+            // entitlements the asset signs with are untouched.
+            const char *component = bundleIDs[i].UTF8String;
+            if (component && component[0] != '\0') {
+                assets.back().m_strApplicationId = assets.back().m_strTeamId + "." + component;
+            }
         }
         ZBundle signer;
         return signer.SignFolder(&assets, directory.fileSystemRepresentation, "", "", "", {}, {}, true, false, false, false);

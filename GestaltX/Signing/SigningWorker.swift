@@ -257,6 +257,12 @@ struct PendingImport: Codable, Sendable, Equatable {
     // Independent of the permission to install an OTA update. Only new file
     // imports carry this integrity binding. Legacy entries require re-import for export.
     var sourceSHA256: String? = nil
+    // App-relative paths of FairPlay-protected extensions the
+    // user confirmed stripping at import time (the main app
+    // itself was unprotected). Later re-extractions of the
+    // stored package strip exactly this set again. Missing in
+    // legacy records; nil means nothing was stripped.
+    var protectedStrippedPaths: [String]? = nil
 
     func permitsFileExport(host: String?) -> Bool {
         guard !isLilaShiftUpdate, updateSHA256 == nil, let sourceSHA256,
@@ -1362,8 +1368,9 @@ actor SigningWorker {
         try SigningStorage.erase()
     }
 
-    func importIPA(_ url: URL) throws {
-        try importPackage(from: url, handoff: nil)
+    func importIPA(_ url: URL, strippingProtectedExtensions: Set<String> = []) throws {
+        try importPackage(from: url, handoff: nil,
+                          strippingProtectedExtensions: strippingProtectedExtensions)
     }
 
     /// File URL of the package currently staged as the pending
@@ -1446,8 +1453,13 @@ actor SigningWorker {
         try importPackage(from: url, handoff: credential)
     }
 
-    private func importPackage(from url: URL, handoff: OTAUpdateHandoffCredential?) throws {
+    private func importPackage(from url: URL, handoff: OTAUpdateHandoffCredential?,
+                               strippingProtectedExtensions: Set<String> = []) throws {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
+        // A verified OTA update package is never altered at
+        // import: the protected-extension strip set only exists
+        // on the plain manual path.
+        let stripSet = handoff == nil ? strippingProtectedExtensions : []
         // Each I/O step wraps its own unclassified errors with
         // the step name (SigningImportStepError); errors that
         // already carry dedicated copy pass through untouched.
@@ -1466,13 +1478,20 @@ actor SigningWorker {
                   bytes > 0, bytes <= SigningArchive.maxIPAFileBytes else { throw SigningLocalError.importLimit }
             try copyForImport(from: url, to: copy)
         }
-        let app = try SigningImportStepError.run(chinese: handoff == nil ? "解压安装包" : "解压更新包", english: "extract package") {
-            try SigningArchive.extract(copy, in: staging)
+        let extracted = try SigningImportStepError.run(chinese: handoff == nil ? "解压安装包" : "解压更新包", english: "extract package") {
+            try SigningArchive.extract(copy, in: staging,
+                                       strippingProtectedExtensions: stripSet)
         }
+        let app = extracted.app
+        let strippedProtected = extracted.strippedProtectedExtensions
         let info = try SigningImportStepError.run(chinese: "检查器复核", english: "inspect package") {
             try DVTIPAPackageInspector.inspect(copy)
         }
-        guard !info.isFairPlayEncrypted else { throw SigningPackageIssue.protectedCode }
+        // The inspector reads only the main executable, so
+        // this gate is the main-app refusal; protected
+        // extensions were already resolved by the extract
+        // above (stripped with confirmation, or proposed).
+        guard !info.isFairPlayEncrypted else { throw SigningPackageIssue.protectedCode(info.bundleID) }
         guard SigningPolicy.validID(info.bundleID) else { throw SigningPackageIssue.bundleID }
         guard let version = info.version, !version.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { throw SigningPackageIssue.version }
@@ -1508,7 +1527,8 @@ actor SigningWorker {
                                         build: build, importedAt: Date(), updateSHA256: handoff?.sha256,
                                         componentIDs: inventory,
                                         componentExtensionPoints: Self.componentExtensionPoints(in: app),
-                                        sourceSHA256: handoff == nil ? try OTASHA256.fileDigest(copy) : nil))
+                                        sourceSHA256: handoff == nil ? try OTASHA256.fileDigest(copy) : nil,
+                                        protectedStrippedPaths: strippedProtected.isEmpty ? nil : strippedProtected))
         }
     }
 
@@ -1671,7 +1691,9 @@ actor SigningWorker {
         let source = staging.appendingPathComponent("input.ipa")
         try fm.copyItem(at: pendingStore.packageURL, to: source)
         guard try OTASHA256.fileDigest(source) == digest else { throw SigningLocalError.staleTask }
-        let app = try SigningArchive.extract(source, in: staging)
+        let app = try SigningArchive.extract(
+            source, in: staging,
+            strippingProtectedExtensions: Set(selected.protectedStrippedPaths ?? [])).app
         let actual = try BundleSigner.componentIdentifiers(in: app)
         guard actual.first == selected.bundleID, actual.count == ids.count, Set(actual) == Set(ids) else {
             throw SigningLocalError.staleTask
@@ -1791,7 +1813,7 @@ actor SigningWorker {
               Set(after) == Set(before).subtracting(strip) else {
             throw SigningLocalError.staleTask
         }
-        try SigningArchive.verifyExecutables(in: app)
+        try SigningArchive.verifyNoProtectedComponents(in: app)
     }
 
     private static func componentIDs(in app: URL, fallback: String) -> [String] {
@@ -2069,7 +2091,7 @@ actor SigningWorker {
             try fm.createDirectory(at: payload, withIntermediateDirectories: false)
             app = payload.appendingPathComponent(Bundle.main.bundleURL.lastPathComponent, isDirectory: true)
             try fm.copyItem(at: Bundle.main.bundleURL, to: app)
-            try SigningArchive.verifyExecutables(in: app)
+            try SigningArchive.verifyNoProtectedComponents(in: app)
         } else {
             // Resolve the task's own source and verify it
             // still is the identity the task was created for
@@ -2122,7 +2144,19 @@ actor SigningWorker {
             sourcePackage = snapshot
             cacheSnapshot = SigningPolicy.AppSnapshot(
                 bundleID: info.bundleID, version: info.version, build: info.build)
-            app = try SigningArchive.extract(snapshot, in: staging)
+            // A manual package whose protected extensions the
+            // user confirmed stripping at import time extracts
+            // with exactly that set stripped again; every other
+            // source (renewal caches, update packages) extracts
+            // under the plain gate.
+            let importStripSet: Set<String> = {
+                if case .manual(let pending) = task {
+                    return Set(pending.protectedStrippedPaths ?? [])
+                }
+                return []
+            }()
+            app = try SigningArchive.extract(snapshot, in: staging,
+                                             strippingProtectedExtensions: importStripSet).app
             if isUpdate {
                 // The package was verified at handoff, but the user may
                 // have switched teams or replaced profiles since then.
@@ -2177,7 +2211,7 @@ actor SigningWorker {
                 _ = try PluginInjector.inject(
                     into: app, plugins: plugins, storeRoot: store.root,
                     weakDowngradeMissing: downgrade)
-                try SigningArchive.verifyExecutables(in: app)
+                try SigningArchive.verifyNoProtectedComponents(in: app)
                 injectedPluginIDs = selectionIDs
                 injectedWeakDowngrade = downgrade
             }
