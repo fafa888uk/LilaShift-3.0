@@ -145,7 +145,7 @@ class SynchronousEntranceRemovalTests(unittest.TestCase):
             "mayWriteDevice: { DeviceAccessProvider.cachedLiveProbeVerdict ?? false }",
             MANAGER)
         self.assertIn(
-            "accessGranted: { DeviceAccessProvider.cachedLiveProbeVerdict ?? false }",
+            "accessGranted: { probedVerdict ?? DeviceAccessProvider.cachedLiveProbeVerdict ?? false }",
             MANAGER)
         self.assertNotIn(
             "mayWriteDevice: { DeviceAccessProvider.liveAccessAvailable }",
@@ -163,10 +163,15 @@ class SynchronousEntranceRemovalTests(unittest.TestCase):
     def test_restore_refreshes_the_verdict_through_the_bounded_probe(self):
         restore = body(MANAGER, "func restore(_ record: BackupRecord",
                        "accessGranted:")
-        self.assertIn("if DeviceAccessProvider.cachedLiveProbeVerdict == nil",
+        # A completed round's verdict is captured for the
+        # step, not re-read from the five-second cache when
+        # the step runs; a timed-out round captures nothing
+        # and the step reads the cache the acquisition fills.
+        self.assertIn("if let cached = DeviceAccessProvider.cachedLiveProbeVerdict {",
                       restore)
-        self.assertIn("_ = await DeviceAccessProvider.probeLiveAccess()",
+        self.assertIn("switch await DeviceAccessProvider.probeLiveAccess() {",
                       restore)
+        self.assertIn("case .timedOut: probedVerdict = nil", restore)
 
 
 class RootViewDeferralTests(unittest.TestCase):

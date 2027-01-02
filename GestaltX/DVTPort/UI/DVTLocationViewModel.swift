@@ -531,7 +531,11 @@ final class DVTLocationViewModel: ObservableObject {
     /// The progress line for one probe stage, in the page's
     /// existing status wording: which stage is running and,
     /// for the two multi-port stages, how far it has got.
-    private static func probeProgressText(_ progress: DVTVPNProbe.Progress) -> String {
+    /// Pure — a function of the stage and the copy constants
+    /// only — so it is nonisolated: the probe's @Sendable
+    /// progress handler renders the line off-actor and hops
+    /// to the main actor only to publish it.
+    private nonisolated static func probeProgressText(_ progress: DVTVPNProbe.Progress) -> String {
         switch progress {
         case .polling:
             return LilaCopy.localized(
