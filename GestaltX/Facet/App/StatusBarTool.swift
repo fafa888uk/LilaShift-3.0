@@ -217,24 +217,28 @@ struct StatusBarTool: View {
             if case .failure(let error) = result {
                 transferMessage = LilaCopy.localized("导入失败：", "Import failed: ") + error.localizedDescription
             }
-            if case .success(let url) = result,
-               url.startAccessingSecurityScopedResource(),
-               let data = try? Data(contentsOf: url) {
-                do {
-                    // Whole-bundle validation first; only a valid
-                    // bundle touches presets, config or tweak domains.
-                    let bundle = try PortableSettingsCodec.validate(data)
-                    try StatusBarPresetStore.save(bundle.presets)
-                    presets = bundle.presets
-                    model.config = bundle.statusBar
-                    try PortableSettingsCodec.applyTweakPreferences(bundle.tweakPreferences)
-                    transferMessage = LilaCopy.localized("设置已导入。", "Settings imported.")
-                } catch { transferMessage = error.localizedDescription }
-                url.stopAccessingSecurityScopedResource()
-            } else if case .success(let url) = result {
-                transferMessage = LilaCopy.localized("导入失败：文件无法读取或访问权限已失效，请重新选择文件。",
-                                                     "Import failed: the file could not be read or access expired. Pick the file again.")
-                _ = url
+            if case .success(let url) = result {
+                // Access is started once and always balanced by
+                // the defer, including the read-failure path (the
+                // previous shape leaked the access whenever the
+                // start succeeded but the read returned nil).
+                let started = url.startAccessingSecurityScopedResource()
+                defer { if started { url.stopAccessingSecurityScopedResource() } }
+                if let data = try? Data(contentsOf: url) {
+                    do {
+                        // Whole-bundle validation first; only a valid
+                        // bundle touches presets, config or tweak domains.
+                        let bundle = try PortableSettingsCodec.validate(data)
+                        try StatusBarPresetStore.save(bundle.presets)
+                        presets = bundle.presets
+                        model.config = bundle.statusBar
+                        try PortableSettingsCodec.applyTweakPreferences(bundle.tweakPreferences)
+                        transferMessage = LilaCopy.localized("设置已导入。", "Settings imported.")
+                    } catch { transferMessage = error.localizedDescription }
+                } else {
+                    transferMessage = LilaCopy.localized("导入失败：文件无法读取或访问权限已失效，请重新选择文件。",
+                                                         "Import failed: the file could not be read or access expired. Pick the file again.")
+                }
             }
         }
         .navigationTitle(L("Status Bar"))
