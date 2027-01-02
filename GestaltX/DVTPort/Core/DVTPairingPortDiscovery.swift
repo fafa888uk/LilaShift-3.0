@@ -19,14 +19,15 @@
 // cannot redirect the engine. Only a validated port is
 // recorded in `DVTLoopbackEndpoint`.
 //
-// This browse is also the ONLY source of non-default
-// candidates, and mDNS runs only on local-network
-// interfaces: on a cellular-only path it finds nothing by
-// construction. That emptiness is evidence about the
-// transport, not about the service's health — the caller
-// attributes it via a separate transport check before the
-// page says so (see the cellular-only ceiling note in
-// DVTVPNProbe).
+// Discovery is one of three candidate sources for a
+// non-default port (see the port-fallback note in
+// DVTVPNProbe): the endpoint's persisted record seeds the
+// dial order at launch, this browse can find the port while
+// a local network is up, and the bounded scan of the window
+// above the default covers the rest. This browse needs a
+// local-network interface — on a path without one it finds
+// nothing by construction, which says nothing about the
+// service itself.
 //
 // Browsing needs `_remotepairing._tcp` in
 // `NSBonjourServices` (Configuration/App-Info.plist) and the

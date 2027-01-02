@@ -103,19 +103,6 @@ final class DVTLocationViewModel: ObservableObject {
     /// instead of repeating the generic hint. Non-secret by
     /// construction (ports and error codes only).
     @Published private(set) var lastCheckDetail: String?
-    /// True when the last check stopped at the service stage
-    /// (stage two of the channel chain) while the device was
-    /// on a cellular-only path: the built-in loopback tunnel
-    /// (stage one) can connect, but the local service is
-    /// discovered and reached only over a Wi-Fi local
-    /// network, so discovery finds nothing and the default
-    /// port stays silent — and pair-verify (stage three) has
-    /// nothing to verify against, so it waits at the same
-    /// place. Set only from a fresh transport query on the
-    /// failure path and only for the built-in provider, so a
-    /// Wi-Fi failure with the same probe shape keeps the
-    /// generic copy. See the ceiling note in DVTVPNProbe.
-    @Published private(set) var serviceBlockedByCellularOnly = false
     @Published private(set) var loopbackStatus: NEVPNStatus?
     private var verifiedProvider: DVTTunnelApp?
     private var recheckAfterTransition = false
@@ -140,12 +127,7 @@ final class DVTLocationViewModel: ObservableObject {
         switch evidence {
         case .off: return LilaCopy.localized("在本页启动紫序内置回环，再检查本机服务。", "Start built-in loopback here and check the local service.")
         case .changing: return LilaCopy.localized("请等待系统确认回环连接，再检查本机服务。", "Wait for iOS to finish connecting, then recheck.")
-        case .needsService:
-            if serviceBlockedByCellularOnly {
-                return LilaCopy.localized("当前只有蜂窝网络：本机服务需要 WiFi 才能被发现和响应，配对验证也随之无法进行。连接 WiFi 后点「重新检查通道和配对」。",
-                                          "Cellular only: the local service needs Wi-Fi to be discovered and to answer, so pair-verify cannot run either. Connect Wi-Fi, then recheck.")
-            }
-            return LilaCopy.localized("解锁设备，核对本地网络权限，点「重新检查」。无需再打开其他 VPN。",
+        case .needsService: return LilaCopy.localized("解锁设备，核对本地网络权限，点「重新检查」。无需再打开其他 VPN。",
                                                       "Unlock, check Local Network permission and recheck. No second VPN is needed.")
         case .needsPairing:
             if let lastError, lastError != .vpnUnreachable { return L(lastError.recoveryKey) }
@@ -180,7 +162,6 @@ final class DVTLocationViewModel: ObservableObject {
         vpnState = .unknown
         tunnelMessage = nil
         lastCheckDetail = nil
-        serviceBlockedByCellularOnly = false
         awaitingVPNReturn = false
         showVPNPrompt = false
         mechanisms.removeAll { $0.mechanism == .m12VPNReturnRecheck || $0.mechanism == .m6PairVerify }
@@ -437,7 +418,6 @@ final class DVTLocationViewModel: ObservableObject {
         verifiedProvider = nil
         tunnelMessage = nil
         lastCheckDetail = nil
-        serviceBlockedByCellularOnly = false
         vpnState = .checking
         if lastError == .vpnUnreachable { lastError = nil }
         mechanisms.removeAll { $0.mechanism == .m12VPNReturnRecheck || $0.mechanism == .m6PairVerify }
@@ -518,23 +498,6 @@ final class DVTLocationViewModel: ObservableObject {
         case let failure:
             vpnState = .notConnected(provider == .builtIn ? .interfaceOnly : failure)
             lastCheckDetail = Self.probeFailureDetail(report)
-            // Cellular-only ceiling (see DVTVPNProbe): the
-            // tunnel stage can pass while the service stage
-            // is unreachable, because the local service is
-            // discovered and answered only over a Wi-Fi local
-            // network. Attribute it only on this exact shape —
-            // built-in provider, tunnel interface up, service
-            // silent through the discovery round — and only
-            // with a fresh cellular-only reading, so a Wi-Fi
-            // failure with the same shape is never relabelled.
-            if provider == .builtIn, report.result == .interfaceOnly, report.discoveryRan {
-                serviceBlockedByCellularOnly = await OTANetworkMonitor().isCellularOnly()
-                if serviceBlockedByCellularOnly {
-                    lastCheckDetail = (lastCheckDetail ?? "") + LilaCopy.localized(
-                        " · 当前为蜂窝网络，本机服务在蜂窝下不广播、也不应答",
-                        " · on cellular data the local service neither advertises nor answers")
-                }
-            }
             setMechanism(DVTMechanismStatus(
                 mechanism: .m12VPNReturnRecheck, outcome: .failed,
                 messageKey: DVTStrings.Error.vpnUnreachable,

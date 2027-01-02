@@ -35,6 +35,14 @@
 // - The paired device's UDID / model / name (identification
 //   only, no secrets) so the UI can show WHICH device the
 //   record belongs to and M2/M15 can refuse a different one.
+// - The last RemotePairing service port the loopback probe
+//   validated (non-secret metadata). remotepairingd takes
+//   whatever ephemeral port iOS hands it, so the port is a
+//   candidate for the next cold start's dial order, seeded
+//   back into `DVTLoopbackEndpoint` on first use; like the
+//   in-memory record it displaces, it is only ever dialled,
+//   and the probe validates an answer before pair-verify
+//   relies on it.
 //
 // WHAT IS NEVER STORED
 // --------------------
@@ -60,6 +68,7 @@ final class DVTPairingStore: @unchecked Sendable {
     private static let hostAltIRKAccount = "host-alt-irk"
     private static let rsdHandshakeUUIDAccount = "rsd-handshake-uuid"
     private static let peerDeviceAccount = "peer-device"
+    private static let verifiedServicePortAccount = "verified-service-port"
 
     init(servicePrefix: String = "com.fafa.lilashift.aurora.dvt") {
         self.servicePrefix = servicePrefix
@@ -148,15 +157,40 @@ final class DVTPairingStore: @unchecked Sendable {
         return try JSONDecoder().decode(PeerDevice.self, from: data)
     }
 
+    // MARK: - Verified service port (non-secret metadata)
+
+    /// Persists the RemotePairing port the loopback probe
+    /// last validated, so the next cold start can seed it
+    /// into the endpoint's candidate order instead of
+    /// starting from the default port alone. Stored as its
+    /// decimal string; anything unreadable reads back as nil.
+    func saveVerifiedServicePort(_ port: UInt16) throws {
+        try save(Data(String(port).utf8), account: Self.verifiedServicePortAccount)
+    }
+
+    func loadVerifiedServicePort() throws -> UInt16? {
+        guard let data = try load(account: Self.verifiedServicePortAccount),
+              let text = String(data: data, encoding: .utf8),
+              let port = UInt16(text), port > 0
+        else { return nil }
+        return port
+    }
+
+    func deleteVerifiedServicePort() throws {
+        try delete(account: Self.verifiedServicePortAccount)
+    }
+
     /// Deletes everything this store owns (pairing file,
-    /// alt_irk, handshake UUID, peer device). Used for an
-    /// explicit "forget pairing" action and by tests. Deleting
-    /// the record does NOT unpair the device side: the device
-    /// keeps its own record until the user removes it there.
+    /// alt_irk, handshake UUID, peer device, verified
+    /// service port). Used for an explicit "forget pairing"
+    /// action and by tests. Deleting the record does NOT
+    /// unpair the device side: the device keeps its own
+    /// record until the user removes it there.
     func deleteAll() throws {
         for account in [
             Self.pairingFileAccount, Self.hostAltIRKAccount,
             Self.rsdHandshakeUUIDAccount, Self.peerDeviceAccount,
+            Self.verifiedServicePortAccount,
         ] {
             try delete(account: account)
         }

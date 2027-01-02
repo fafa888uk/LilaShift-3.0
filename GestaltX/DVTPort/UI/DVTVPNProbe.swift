@@ -24,33 +24,19 @@
 // hands it at listener start (ports are handed out in order
 // from 49152), so on some devices the listener answers on a
 // later port and 49152 stays silent while the tunnel is
-// healthy. When Layer A passes but the default port never
-// answers, the combined probe therefore runs ONE Bonjour
-// discovery round (`DVTPairingPortDiscovery`) and probes
-// each candidate port through the tunnel; a candidate that
-// answers becomes the endpoint's effective port for the
-// session (`DVTLoopbackEndpoint.noteDiscoveredPort`). Only
-// if no candidate answers either does the probe report
+// healthy. The probe therefore has three candidate sources,
+// in the order it pays for them: the endpoint's recorded
+// port (seeded at launch from the persisted record of the
+// last validated port, then the default — see
+// `DVTLoopbackEndpoint`), ONE Bonjour discovery round
+// (`DVTPairingPortDiscovery`), and a bounded sequential scan
+// of the window above the default port. A candidate from
+// any source counts only once the probe itself validates it
+// through the tunnel; a validated port is recorded on the
+// endpoint (`DVTLoopbackEndpoint.noteDiscoveredPort`), which
+// also persists it for the next launch. Only if no source
+// produces an answering port does the probe report
 // `.interfaceOnly`.
-//
-// CELLULAR-ONLY CEILING (device-verified 2027-01-02,
-// iPhone18,4 / iOS 27.0.1, built-in loopback): the three
-// stages are one chain — tunnel, local service, pair-verify.
-// On a cellular-only path stage one (the tunnel) connects,
-// but stage two cannot complete: candidate ports come only
-// from the Bonjour browse below (mDNS is link-local
-// multicast and runs only on LAN interfaces, which a
-// cellular-only path does not have), and the service itself
-// does not answer at 10.7.0.1:49152 either — independent
-// implementations of this same loopback mechanism document
-// it as not working over cellular data and require Wi-Fi.
-// Stage three then has nothing to verify against; it is the
-// same root cause cascading, not a third fault. There is no
-// code path around this from inside the app: the remedy on
-// this side is attribution — the view model recognises the
-// cellular-only shape and the page explains the chain and
-// asks for Wi-Fi (see `serviceBlockedByCellularOnly` in
-// DVTLocationViewModel).
 //
 // `canOpenURL("localdevvpn://")` is only a weak "is it
 // installed" hint (audit U-12: third-party reports of it
@@ -94,6 +80,21 @@ enum DVTVPNProbe {
     /// Cap on discovered candidates probed per check, so a
     /// crowded LAN cannot stretch the gate.
     static let maxDiscoveredCandidates = 3
+    /// Width of the bounded sequential scan window above
+    /// the default port. Ports are handed out in order from
+    /// 49152 (see the file header), so a listener that
+    /// started after the default was taken lands within a
+    /// modest window above it; 256 covers that window
+    /// without turning the fallback into an open-ended port
+    /// sweep. A non-listening port on the loopback refuses
+    /// immediately, so the window is walked quickly; the
+    /// per-attempt timeout only bounds a blackholed port.
+    static let scanWindowSize: UInt16 = 256
+    /// The scan window itself: every port above the default,
+    /// up to `scanWindowSize` ports.
+    static var scanWindow: ClosedRange<UInt16> {
+        (DVTLoopbackEndpoint.port + 1)...(DVTLoopbackEndpoint.port + scanWindowSize)
+    }
 
     enum Result: Sendable, Equatable {
         /// Both layers pass: the tunnel is up and RSD answers.
@@ -112,7 +113,8 @@ enum DVTVPNProbe {
     /// What one combined-probe run actually did, kept so a
     /// failure can be attributed instead of guessed at: which
     /// ports were dialled, whether the Bonjour fallback ran and
-    /// what it produced, and which port answered if any did.
+    /// what it produced, which window the sequential scan
+    /// covered, and which port answered if any did.
     /// Ports are non-secret metadata (see `DVTLogger.info`), so
     /// the whole report is safe to log and to show on the page.
     struct ProbeReport: Sendable, Equatable {
@@ -131,6 +133,13 @@ enum DVTVPNProbe {
         /// actually probed (empty when discovery did not run
         /// or found nothing).
         let discoveredCandidates: [UInt16]
+        /// Bounds of the sequential scan window actually
+        /// dialled after discovery produced no answer (first
+        /// and last port dialled), nil when the scan did not
+        /// run. The scan walks a range rather than a candidate
+        /// list, so the report keeps its bounds instead of
+        /// every port it touched.
+        let scanBounds: ClosedRange<UInt16>?
     }
 
     // MARK: - Layer A (interface)
@@ -165,8 +174,9 @@ enum DVTVPNProbe {
     /// passed, and each attempt is bounded so the 6 s budget
     /// holds. When the poll ends with the interface up but the
     /// default port silent, one Bonjour discovery round runs
-    /// (see the file header): a discovered port that answers
-    /// through the tunnel also counts as `.connected`.
+    /// and then the bounded sequential scan (see the file
+    /// header): a port either fallback validates through the
+    /// tunnel also counts as `.connected`.
     static func probeOrder(cached: UInt16) -> [UInt16] {
         let standard = DVTLoopbackEndpoint.port
         return cached == standard || cached == 0 ? [standard] : [cached, standard]
@@ -218,13 +228,15 @@ enum DVTVPNProbe {
                         return ProbeReport(
                             result: .noInterface, attemptedPorts: attempted,
                             answeredPort: nil, sawInterface: sawInterface,
-                            discoveryRan: false, discoveredCandidates: [])
+                            discoveryRan: false, discoveredCandidates: [],
+                            scanBounds: nil)
                     }
                     if candidate == DVTLoopbackEndpoint.port { DVTLoopbackEndpoint.resetDiscoveredPort() }
                     let report = ProbeReport(
                         result: .connected, attemptedPorts: attempted,
                         answeredPort: candidate, sawInterface: sawInterface,
-                        discoveryRan: false, discoveredCandidates: [])
+                        discoveryRan: false, discoveredCandidates: [],
+                        scanBounds: nil)
                     DVTLogger.info("probe: \(report.summary)")
                     return report
                 }
@@ -239,7 +251,18 @@ enum DVTVPNProbe {
                 let report = ProbeReport(
                     result: .connected, attemptedPorts: attempted,
                     answeredPort: answered, sawInterface: sawInterface,
-                    discoveryRan: true, discoveredCandidates: outcome.candidates)
+                    discoveryRan: true, discoveredCandidates: outcome.candidates,
+                    scanBounds: nil)
+                DVTLogger.info("probe: \(report.summary)")
+                return report
+            }
+            let scan = await probeScannedEndpointDetailed()
+            if let answered = scan.answeredPort {
+                let report = ProbeReport(
+                    result: .connected, attemptedPorts: attempted,
+                    answeredPort: answered, sawInterface: sawInterface,
+                    discoveryRan: true, discoveredCandidates: outcome.candidates,
+                    scanBounds: scan.bounds)
                 DVTLogger.info("probe: \(report.summary)")
                 return report
             }
@@ -247,7 +270,8 @@ enum DVTVPNProbe {
                 result: sawInterface ? .interfaceOnly : .noInterface,
                 attemptedPorts: attempted, answeredPort: nil,
                 sawInterface: sawInterface, discoveryRan: true,
-                discoveredCandidates: outcome.candidates)
+                discoveredCandidates: outcome.candidates,
+                scanBounds: scan.bounds)
             DVTLogger.info("probe: \(report.summary)")
             return report
         }
@@ -255,7 +279,7 @@ enum DVTVPNProbe {
             result: sawInterface ? .interfaceOnly : .noInterface,
             attemptedPorts: attempted, answeredPort: nil,
             sawInterface: sawInterface, discoveryRan: false,
-            discoveredCandidates: [])
+            discoveredCandidates: [], scanBounds: nil)
     }
 
     /// The port-discovery fallback: asks `discoverer` for
@@ -311,6 +335,69 @@ enum DVTVPNProbe {
         return DiscoveredProbeOutcome(answeredPort: nil, candidates: probed)
     }
 
+    /// The sequential-scan fallback: dials every port in
+    /// `scanWindow` at 10.7.0.1 through the tunnel, in order,
+    /// and records + returns the first that answers. Runs
+    /// only after the discovery round produced no answer —
+    /// the browse needs a local-network interface, so on a
+    /// path without one it finds nothing by construction,
+    /// while the listener still sits in the window above the
+    /// default port (ports are handed out in order). Returns
+    /// nil when the whole window stays silent; that outcome
+    /// is reported as the window that was covered, nothing
+    /// more. Split out from `probeCombined` so the selection
+    /// logic is unit-testable with fakes.
+    static func probeScannedEndpoint(
+        probe: (UInt16) async -> Bool = { port in
+            await DVTLoopbackProbe.probe(
+                port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
+        }
+    ) async -> UInt16? {
+        await probeScannedEndpointDetailed(probe: probe).answeredPort
+    }
+
+    /// What one scan round did: the port that answered, if
+    /// any, and the bounds of the window it actually dialled
+    /// (first and last port touched — short of the full
+    /// window when a port answered early or the check was
+    /// cancelled). Split out so the probe report can name the
+    /// covered window even when nothing answered.
+    struct ScannedProbeOutcome: Sendable, Equatable {
+        let answeredPort: UInt16?
+        let bounds: ClosedRange<UInt16>?
+    }
+
+    static func probeScannedEndpointDetailed(
+        probe: (UInt16) async -> Bool = { port in
+            await DVTLoopbackProbe.probe(
+                port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
+        }
+    ) async -> ScannedProbeOutcome {
+        var first: UInt16?
+        var last: UInt16?
+        for candidate in scanWindow {
+            if Task.isCancelled { break }
+            if first == nil { first = candidate }
+            last = candidate
+            if await probe(candidate) {
+                guard !Task.isCancelled else {
+                    return ScannedProbeOutcome(
+                        answeredPort: nil,
+                        bounds: first.map { $0...candidate })
+                }
+                DVTLoopbackEndpoint.noteDiscoveredPort(candidate)
+                DVTLogger.info("probe scan: answered=\(candidate)")
+                return ScannedProbeOutcome(
+                    answeredPort: candidate,
+                    bounds: first.map { $0...candidate })
+            }
+        }
+        let bounds = first.flatMap { lower in last.map { lower...$0 } }
+        DVTLogger.info("probe scan: no answer"
+            + (bounds.map { " in \($0.lowerBound)-\($0.upperBound)" } ?? ""))
+        return ScannedProbeOutcome(answeredPort: nil, bounds: bounds)
+    }
+
     // MARK: - Opening LocalDevVPN
 
     /// Weak "is it installed" hint only (audit U-12). Requires
@@ -346,7 +433,7 @@ enum DVTVPNProbe {
 extension DVTVPNProbe.ProbeReport {
     /// One-line, non-secret rendering for the log and the
     /// page's diagnostic line: ports dialled, interface seen,
-    /// discovery outcome, and the verdict.
+    /// discovery outcome, scan coverage, and the verdict.
     var summary: String {
         let ports = attemptedPorts.map { String($0) }.joined(separator: ",")
         var line = "result=\(result) ports=[\(ports)] interface=\(sawInterface ? "yes" : "no")"
@@ -355,6 +442,11 @@ extension DVTVPNProbe.ProbeReport {
             line += " discovery=[\(found)]"
         } else {
             line += " discovery=skipped"
+        }
+        if let scanBounds {
+            line += " scan=[\(scanBounds.lowerBound)-\(scanBounds.upperBound)]"
+        } else {
+            line += " scan=skipped"
         }
         if let answeredPort { line += " answered=\(answeredPort)" }
         return line

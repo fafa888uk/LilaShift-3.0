@@ -289,21 +289,6 @@ struct DVTLocationPage: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("dvt-check-detail")
                     }
-                    if viewModel.serviceBlockedByCellularOnly {
-                        // The three stages are one chain, and on
-                        // a cellular-only path the chain stops at
-                        // the service stage: say so for all three
-                        // stages instead of leaving the pairing
-                        // step an unexplained grey circle.
-                        Label(LilaCopy.localized(
-                            "三段是一条链：内置回环（隧道）已经连上；本机服务靠 WiFi 本地网络广播和响应，蜂窝下发现不到、也不会应答；配对验证要等本机服务响应后才能进行，所以会一起停在这里。连接 WiFi 后重新检查即可继续，配对记录不用重做。",
-                            "The three stages are one chain: the loopback tunnel is connected; the local service advertises and answers only over a Wi-Fi local network, so on cellular it is neither discovered nor reached; pair-verify runs only after the service answers, so it waits at the same place. Connect Wi-Fi and recheck — the saved pairing record stays valid."),
-                              systemImage: "wifi.exclamationmark")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("dvt-cellular-block")
-                    }
                     vpnActionRow.disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy
                                           || viewModel.vpnChecking || viewModel.pairingActive)
                     if viewModel.tunnelApp == .builtIn && viewModel.localTunnelActive {
